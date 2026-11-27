@@ -5,7 +5,8 @@ Mira's page, no second panel in Home Assistant, a path convention, the companion
 writing, to be confirmed. Not built. Decisions 22 to 27 by the maintainer 2026-11-24 (a companion's skills from the
 companion, its address checked at registration), built the same day (steps 8, 9). Decisions 28 to 31 by the
 maintainer 2026-11-24 (a companion's skills on a tab of its own, groups, Home Assistant for the companion), built the
-same day (steps 10 to 12). Scenarios: [companions.feature](companions.feature) (`BS-…`).
+same day (steps 10 to 12). Decision 37 by the maintainer 2026-11-27 (the integration names a caller's address),
+built the same day (step 13). Scenarios: [companions.feature](companions.feature) (`BS-…`).
 
 ## Goal
 
@@ -244,6 +245,36 @@ BS-25, BS-26. **12.** The registration's answer (decision 31). BS-27.
 - The skills tab: nothing while it is closed; open, its files and calls as the first page's.
 - The answer to a registration: a few hundred bytes more; nothing grows.
 
+## The integration names a caller's address (decided 2026-11-27, the maintainer)
+
+Proposed for the companion mira-pro (its spec `speaker-id.md`, decision 5, and `setup.md`, decision 10a), in general
+terms. A companion that offers Home Assistant a service of its own (a Wyoming server, an MCP server) needs the address
+under which Home Assistant reaches it. Its own end of a connection does not tell it: in a container with a bridge
+network that is the container's address. Home Assistant sees the address that reaches it, so the integration says
+it. Decided by the maintainer 2026-11-27 (an endpoint in the integration, used by mira-pro for its Wyoming entry and
+as the default of its MCP address); the details below were taken while building, to be confirmed.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 37 | The call | `GET /api/mira/caller` on Home Assistant, with a Home Assistant token (any user's; the answer is only the caller's own address). Answer `200 {"address": "<address>"}` | Not partner-specific: any service in the house may ask; the integration's other routes are under `/api/mira/` |
+| 38 | Which address | The one Home Assistant's HTTP server gives the request (`request.remote`): behind a reverse proxy Home Assistant trusts (`http: trusted_proxies`), the address it forwarded; otherwise the connection's end. IPv6 as written, without brackets | Home Assistant's own rules for forwarded addresses decide, none of the integration's |
+| 39 | Without Mira set up | Answered all the same: the route is registered with the integration, not with its entry | It reads nothing of Mira |
+
+### Step of this part
+
+**13.** `GET /api/mira/caller` in the integration (decisions 37 to 39). BS-28, BS-29, tested in pytest.
+
+### When something fails
+
+| Fails | Who learns of it |
+|---|---|
+| No token or a refused one | the caller: 401, Home Assistant's own answer and log |
+| Home Assistant gives no address (none known for the request) | the caller: 500 `no address known for this request`; a log line of the integration |
+
+### Cost
+
+One answer per call, nothing kept; a companion asks once when it sets something up.
+
 ## What it does
 
 1. **Registering** (decision 6): a companion calls `PUT /v1/companions/{name}` with its partner token; Mira checks the
@@ -289,6 +320,8 @@ BS-25, BS-26. **12.** The registration's answer (decision 31). BS-27.
     BS-24. Built 2026-11-24.
 11. **Groups** (decisions 30, 35): `category` on the tab "Skills". BS-25, BS-26. Built 2026-11-24.
 12. **Home Assistant for the companion** (decisions 31, 36): the registration's answer. BS-27. Built 2026-11-24.
+13. **The integration names a caller's address** (decisions 37 to 39): `GET /api/mira/caller`. BS-28, BS-29, in
+    pytest. Built 2026-11-27.
 
 Built: steps 1 to 4 and 8 to 12 (2026-11-24). BS-07 (a non-admin through the integration) has no coded test yet.
 

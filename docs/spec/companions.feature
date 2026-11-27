@@ -173,3 +173,14 @@ Feature: BS Companion services
     When the companion pro registers
     Then the answer is 200 with {"home_assistant": {"url": <ha.url>, "token": <ha.token>}}
     And no log line holds the token
+
+  @step13
+  Scenario: BS-28 The integration names the address Home Assistant sees a caller at
+    Given a service calls Home Assistant with a Home Assistant token
+    When it asks GET /api/mira/caller
+    Then the answer is 200 with {"address": <the address Home Assistant sees the call from>}
+
+  @step13
+  Scenario: BS-29 Without a token the address is not named
+    When a caller without a token asks GET /api/mira/caller
+    Then the answer is 401
