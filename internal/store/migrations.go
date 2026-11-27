@@ -591,6 +591,14 @@ CREATE TABLE companions (
 		name: "0037_companion_skills_page",
 		stmt: `ALTER TABLE companions ADD COLUMN skills_page TEXT NOT NULL DEFAULT '';`,
 	},
+	{
+		// The speaker recognition a companion offers (docs/spec/companions.md,
+		// decision 43): its address and token; empty for none.
+		name: "0038_companion_speaker_id",
+		stmt: `
+ALTER TABLE companions ADD COLUMN speaker_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE companions ADD COLUMN speaker_token TEXT NOT NULL DEFAULT '';`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

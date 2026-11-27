@@ -332,9 +332,15 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	}
 	// Every registered companion is a skill source of its own, asked side by
 	// side (docs/spec/companions.md, decisions 22 to 25).
-	if list, err := a.store.Companions(ctx); err != nil {
-		a.log.Error("the companions could not be read; mira starts without their skills", "error", err)
-	} else if len(list) > 0 {
+	list, err := a.store.Companions(ctx)
+	if err != nil {
+		a.log.Error("the companions could not be read; mira starts without their skills and speaker recognition", "error", err)
+	}
+	// Speaker recognition from mira.yaml, else from a companion (decisions 40 to 44).
+	if u, t := speakerSource(a.log, cfg.SpeakerID, list); u != "" {
+		a.speaker = speakerid.New(u, t)
+	}
+	if len(list) > 0 {
 		cs := make([]skillsource.Companion, len(list))
 		for i, c := range list {
 			cs[i] = skillsource.Companion{Name: c.Name, Title: c.Title, URL: c.URL, Token: c.Token}

@@ -104,6 +104,10 @@ timeout (300 ms) and never holds up the turn.
       voice_threshold: 0.65         # a voice that scores lower than most
   ```
 
+- **Or a companion offers it**: without `speaker_id.url` in `mira.yaml`, a registered companion's speaker recognition
+  is asked, with its token ([Companion services](companions.md), decisions 40 to 44); the threshold of `mira.yaml`
+  holds for it too.
+
 - **The threshold** is Mira's: one for everyone, and one for a person whose voice scores lower or higher than
   most. 0.7 to start with: with the first model, enrolled persons reached about 0.8, while a voice that was not
   enrolled (a synthetic one) still reached 0.55.

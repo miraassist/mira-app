@@ -51,6 +51,15 @@ type Registration struct {
 	URL        string `json:"url"`
 	Token      string `json:"token"`
 	SkillsPage string `json:"skills_page,omitempty"`
+	// SpeakerID is the speaker recognition it offers, optional
+	// (docs/spec/companions.md, decisions 40 to 44).
+	SpeakerID *SpeakerID `json:"speaker_id,omitempty"`
+}
+
+// SpeakerID is the address of a speaker-id service's API and its token.
+type SpeakerID struct {
+	URL   string `json:"url"`
+	Token string `json:"token"`
 }
 
 // Registered is the answer to a registration: Mira's Home Assistant, which
@@ -154,6 +163,17 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 	if why := skillsPageProblem(reg.SkillsPage); why != "" {
 		errs["skills_page"] = why
 	}
+	// Its form only; nothing is called (decision 42).
+	var speakerURL, speakerToken string
+	if sp := reg.SpeakerID; sp != nil {
+		if u, err := url.Parse(sp.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs["speaker_id.url"] = fmt.Sprintf("%q is not an address like http://host:8792/speaker-id", sp.URL)
+		}
+		if sp.Token == "" {
+			errs["speaker_id.token"] = "a token is needed"
+		}
+		speakerURL, speakerToken = strings.TrimRight(sp.URL, "/"), sp.Token
+	}
 	if len(errs) > 0 {
 		h.Log.Warn("a companion's registration refused", "name", name, "token", c.Name, "errors", errs)
 		writeJSON(w, http.StatusBadRequest, Errors{Errors: errs})
@@ -168,7 +188,7 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	takenFrom, err := h.Store.PutCompanion(r.Context(), store.Companion{Name: name, Title: reg.Title, URL: addr,
-		Token: reg.Token, TokenID: c.TokenID, SkillsPage: reg.SkillsPage})
+		Token: reg.Token, TokenID: c.TokenID, SkillsPage: reg.SkillsPage, SpeakerURL: speakerURL, SpeakerToken: speakerToken})
 	if err == nil && takenFrom != "" {
 		// The newest registration wins (decision 6): a new partner token, made because the old one was lost, works.
 		h.Log.Warn("a companion's name taken over by another token", "name", name, "token", c.Name, "before", takenFrom)
@@ -178,7 +198,8 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		h.Log.Error("a companion could not be kept", "name", name, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the registration could not be kept"})
 	default:
-		h.Log.Info("companion registered", "name", name, "url", reg.URL, "token", c.Name, "skills_page", reg.SkillsPage)
+		h.Log.Info("companion registered", "name", name, "url", reg.URL, "token", c.Name, "skills_page", reg.SkillsPage,
+			"speaker_id", speakerURL)
 		// Mira's Home Assistant goes to the companion; never into the log (decision 31).
 		var ans Registered
 		if h.HomeAssistant != nil {

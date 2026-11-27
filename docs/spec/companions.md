@@ -6,7 +6,8 @@ writing, to be confirmed. Not built. Decisions 22 to 27 by the maintainer 2026-1
 companion, its address checked at registration), built the same day (steps 8, 9). Decisions 28 to 31 by the
 maintainer 2026-11-24 (a companion's skills on a tab of its own, groups, Home Assistant for the companion), built the
 same day (steps 10 to 12). Decision 37 by the maintainer 2026-11-27 (the integration names a caller's address),
-built the same day (step 13). Scenarios: [companions.feature](companions.feature) (`BS-…`).
+built the same day (step 13). Decisions 40 to 42 by the maintainer 2026-11-27 (a companion offers speaker
+recognition), built the same day (step 14). Scenarios: [companions.feature](companions.feature) (`BS-…`).
 
 ## Goal
 
@@ -275,6 +276,56 @@ as the default of its MCP address); the details below were taken while building,
 
 One answer per call, nothing kept; a companion asks once when it sets something up.
 
+## A companion offers speaker recognition (decided 2026-11-27, the maintainer)
+
+Proposed for the companion mira-pro (its spec `speaker-id.md`, decision 6), in general terms: a companion that runs
+the speaker-id service's API ([Speaker recognition](speaker-id.md)) names it in its registration, and Mira asks it
+while `mira.yaml` names none. Decisions 40 to 42 by the maintainer 2026-11-27 (1A, 2A, 3A), the rest taken while
+writing, to be confirmed.
+
+| # | Question | Decision | Why |
+|---|---|---|---|
+| 40 | When it takes effect | **At Mira's start**, as a companion's skills (decision 23): the registrations kept then name it. A companion whose `speaker_id` changed (turned on or off) registers anew and asks for a reload (decision 10) | Mira's speaker-id client is wired at the start, for the turns and the card "Ich"; the simple variant |
+| 41 | Several companions offer it | **The first by name** is used; for each other one a log line at the start names it and the one used | One service recognizes the voices; which is a matter for the owner, rare |
+| 42 | The check at registration | **The form only**: `speaker_id.url` `http` or `https` with a host, `speaker_id.token` not empty; otherwise `400` per field (`speaker_id.url`, `speaker_id.token`). Nothing called | A service that does not answer shows in the turn as today (`speaker-id did not answer`) |
+| 43 | The field | Optional `"speaker_id": {"url", "token"}` in the body of `PUT /v1/companions/{name}`; kept in the table `companions` (columns `speaker_url`, `speaker_token`, migration `0038_companion_speaker_id`); a registration without it keeps none (the newest registration wins, decision 6) | Mira needs no other client: the address is the service's API (`/api/match`, …), as `speaker_id.url` in `mira.yaml` |
+| 44 | `mira.yaml` and the companion | `speaker_id.url` in `mira.yaml` wins; then a companion's is not used, and a log line at the start says so. `speaker_id.threshold` of `mira.yaml` holds for either | The owner's own setting wins, as for skills |
+
+### Step of this part
+
+**14.** `speaker_id` in the registration (decisions 40 to 44). BS-30 to BS-33.
+
+### What it does
+
+1. **Registering**: `speaker_id` is checked with the other fields and kept; the log line `companion registered` names
+   its address, never its token.
+2. **At Mira's start**: without `speaker_id.url` in `mira.yaml`, the first registered companion (by name) with a
+   `speaker_id` gives the address and token of the speaker-id client. One log line names the source:
+   `speaker recognition from mira.yaml` or `speaker recognition from a companion` (its name and the address); a
+   companion not used gets `a companion's speaker recognition not used` with its name and the reason (`mira.yaml
+   names one` or the companion used).
+
+### When something fails
+
+| Fails | Who learns of it |
+|---|---|
+| A wrong `speaker_id` | the companion: 400 with the field; Mira's log `a companion's registration refused` with the name |
+| The companions cannot be read at the start | the log line of today (`the companions could not be read`), naming the speaker recognition too; Mira runs without a companion's |
+| The companion's service does not answer in a turn | as today: a warning `speaker-id did not answer`, the turn goes on without the voice |
+
+**The run on the test HA (2026-11-27)** with a fake companion `speakfake` (it answered `/v1/ping` and `/v1/skills`):
+registered with `speaker_id` (200, its address in the log, its token not), refused with a wrong one (400 naming both
+fields); after the reload, with `speaker_id` in `mira.yaml`: `speaker recognition from mira.yaml` and
+`a companion's speaker recognition not used … because="mira.yaml names one"`; started with a copy of `mira.yaml`
+without it: `speaker recognition from a companion`, and a voice turn at the fake Show asked the companion's
+`/speaker-id/api/match` with its token (the fake answered 404: a warning, the turn went on). Registration and token
+removed afterwards.
+
+### Cost
+
+Nothing per turn beyond today's speaker recognition; two columns per companion; one read at the start, the one
+already made for the companions' skills.
+
 ## What it does
 
 1. **Registering** (decision 6): a companion calls `PUT /v1/companions/{name}` with its partner token; Mira checks the
@@ -322,6 +373,8 @@ One answer per call, nothing kept; a companion asks once when it sets something 
 12. **Home Assistant for the companion** (decisions 31, 36): the registration's answer. BS-27. Built 2026-11-24.
 13. **The integration names a caller's address** (decisions 37 to 39): `GET /api/mira/caller`. BS-28, BS-29, in
     pytest. Built 2026-11-27.
+14. **A companion offers speaker recognition** (decisions 40 to 44): `speaker_id` in the registration. BS-30 to
+    BS-33. Built 2026-11-27.
 
 Built: steps 1 to 4 and 8 to 12 (2026-11-24). BS-07 (a non-admin through the integration) has no coded test yet.
 

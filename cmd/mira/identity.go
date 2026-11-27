@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"log/slog"
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/speakerid"
+	"github.com/miraassist/mira-app/internal/store"
 )
 
 // identify says who is speaking in a turn: a person key, or "" for someone
@@ -141,4 +143,31 @@ func aloneAtHome(persons map[string]config.Person, states []haws.State) string {
 		return ""
 	}
 	return home
+}
+
+// speakerSource is the speaker-id service Mira asks (docs/spec/companions.md,
+// decisions 40 to 44): mira.yaml's speaker_id.url, else the first registered
+// companion by name that offers one. It logs the source and each companion
+// not used; empty when there is none.
+func speakerSource(log *slog.Logger, cfg config.SpeakerID, list []store.Companion) (url, token string) {
+	url, token = cfg.URL, cfg.Token
+	if url != "" {
+		log.Info("speaker recognition from mira.yaml", "url", url)
+	}
+	used := ""
+	for _, c := range list {
+		if c.SpeakerURL == "" {
+			continue
+		}
+		switch {
+		case cfg.URL != "":
+			log.Info("a companion's speaker recognition not used", "companion", c.Name, "because", "mira.yaml names one")
+		case used != "":
+			log.Info("a companion's speaker recognition not used", "companion", c.Name, "because", "the companion "+used+" offers it too and comes first by name")
+		default:
+			used, url, token = c.Name, c.SpeakerURL, c.SpeakerToken
+			log.Info("speaker recognition from a companion", "companion", c.Name, "url", url)
+		}
+	}
+	return url, token
 }

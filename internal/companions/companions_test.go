@@ -494,3 +494,42 @@ func TestBS27_TheAnswerToARegistrationHandsMirasHomeAssistant(t *testing.T) {
 	}
 	t.Error("no route PUT /v1/companions/{name}")
 }
+
+func TestBS30_ARegistrationNamesTheCompanionsSpeakerRecognition(t *testing.T) {
+	f := newFixture(t)
+	tok := f.partner("Pro")
+	reg := Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x",
+		SpeakerID: &SpeakerID{URL: "http://mira-pro:8792/speaker-id/", Token: "speaker-secret"}}
+	if rec := f.call("PUT", "/v1/companions/pro", tok, reg); rec.Code != http.StatusOK {
+		t.Fatalf("answer %d %s", rec.Code, rec.Body)
+	}
+	list, err := f.h.Store.Companions(context.Background())
+	if err != nil || len(list) != 1 || list[0].SpeakerURL != "http://mira-pro:8792/speaker-id" || list[0].SpeakerToken != "speaker-secret" {
+		t.Fatalf("kept %+v %v", list, err)
+	}
+	if log := f.logs.String(); !strings.Contains(log, "speaker_id=http://mira-pro:8792/speaker-id") || strings.Contains(log, "speaker-secret") {
+		t.Errorf("log %s", log)
+	}
+	// A registration without it keeps none: the newest registration wins (decision 43).
+	reg.SpeakerID = nil
+	if rec := f.call("PUT", "/v1/companions/pro", tok, reg); rec.Code != http.StatusOK {
+		t.Fatalf("again %d", rec.Code)
+	}
+	if list, _ := f.h.Store.Companions(context.Background()); len(list) != 1 || list[0].SpeakerURL != "" || list[0].SpeakerToken != "" {
+		t.Errorf("kept %+v", list)
+	}
+}
+
+func TestBS31_AWrongSpeakerIDIsRefusedPerField(t *testing.T) {
+	f := newFixture(t)
+	rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x",
+		SpeakerID: &SpeakerID{URL: "mira-pro"}})
+	var e Errors
+	json.NewDecoder(rec.Body).Decode(&e)
+	if rec.Code != http.StatusBadRequest || e.Errors["speaker_id.url"] == "" || e.Errors["speaker_id.token"] == "" || len(e.Errors) != 2 {
+		t.Errorf("answer %d %+v", rec.Code, e)
+	}
+	if list, _ := f.h.List(context.Background()); len(list) != 0 {
+		t.Errorf("kept %+v", list)
+	}
+}

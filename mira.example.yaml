@@ -135,7 +135,7 @@ web_search:
 # Who speaks at a satellite, by the voice (docs/spec/speaker-id.md): the
 # speaker-id service (services/speaker-id) in front of the STT. Without a
 # URL the satellites are anonymous unless the "alone at home" rule names
-# someone.
+# someone, or a companion (Mira Pro) offers it.
 # speaker_id:
 #   url: http://192.168.x.y:10311
 #   token: ${SPEAKER_ID_TOKEN}  # the service's SPEAKER_TOKEN

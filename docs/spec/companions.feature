@@ -184,3 +184,32 @@ Feature: BS Companion services
   Scenario: BS-29 Without a token the address is not named
     When a caller without a token asks GET /api/mira/caller
     Then the answer is 401
+
+  @step14
+  Scenario: BS-30 A registration names the companion's speaker recognition
+    When the companion pro registers with speaker_id {"url": "http://mira-pro:8792/speaker-id", "token": "s"}
+    Then the registration is kept with it
+    And the log line names its address and never its token
+    And a registration without speaker_id keeps none
+
+  @step14
+  Scenario: BS-31 A wrong speaker_id is refused per field
+    When a companion registers with speaker_id {"url": "mira-pro", "token": ""}
+    Then the answer is 400 naming speaker_id.url and speaker_id.token
+    And nothing is kept
+
+  @step14
+  Scenario: BS-32 Without speaker_id in mira.yaml Mira asks the companion's
+    Given mira.yaml names no speaker_id url
+    And the companions pro and zeta are registered with speaker_id
+    When Mira starts
+    Then she asks pro's speaker recognition with pro's token
+    And the log names pro as the source and zeta as not used
+
+  @step14
+  Scenario: BS-33 speaker_id in mira.yaml wins
+    Given mira.yaml names a speaker_id url
+    And the companion pro is registered with speaker_id
+    When Mira starts
+    Then she asks the one of mira.yaml
+    And the log says pro's is not used because mira.yaml names one
