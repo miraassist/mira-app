@@ -315,8 +315,9 @@ func (a *app) announceNext(ctx context.Context, entity, text string) bool {
 }
 
 // watchPhone keeps Mira FRITZ!Box's two sensors current (a filtered
-// subscription) and updates the indicators as soon as one changes. While it
-// runs, the counts are read from it, not asked for.
+// subscription) and updates the indicators as soon as one changes; without a
+// notifier (the eval service) it only keeps the thread and the message. While
+// it runs, the counts are read from it, not asked for.
 func (a *app) watchPhone(ctx context.Context, n *notifier.Notifier) {
 	msgID, missedID, _ := a.phoneSensors()
 	if msgID == "" && missedID == "" {
@@ -364,7 +365,9 @@ func (a *app) watchPhone(ctx context.Context, n *notifier.Notifier) {
 			now := count()
 			a.voicemailCounted(sync, before, now)
 			before = now
-			n.SyncIndicators(sync)
+			if n != nil {
+				n.SyncIndicators(sync)
+			}
 			done()
 		}
 	}

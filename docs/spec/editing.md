@@ -112,7 +112,8 @@ change in her database and laid it over the file ("changed in the UI", "Back to 
   of Mira. Restarts of the notifier run one after the other (2026-11-21, after a review): a save and a change of the
   persons at the same moment each stop, wait for and start it as a whole, so exactly one notifier runs afterwards. A
   restart before Mira's first start of the notifier (or in an eval, where it never runs) starts nothing: the first
-  start reads the live configuration itself. BE-27.
+  start reads the live configuration itself. BE-27. In an eval only the answering machine's watch runs, on its own
+  ([The answering machine](voicemail.md), decision 12).
 - **The page shows no source any more:** no "changed in the UI", no "Back to mira.yaml". What is in the file is what
   holds. "Managed in Home Assistant" stays for what the integration sends.
 - **Without a writable mira.yaml** saving is refused with the reason, as for models and skills.

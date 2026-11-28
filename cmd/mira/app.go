@@ -1298,6 +1298,11 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		a.startProactive(ctx)
 		a.proactiveOn = true
 		a.restartMu.Unlock()
+	} else if a.voicemailOn() {
+		// It watches the answering machine without the notifier: a recording
+		// becomes a message as in the house (docs/spec/voicemail.md,
+		// decision 12).
+		a.goRun(ctx, "voicemail-watch", func(ctx context.Context) error { a.watchPhone(ctx, nil); return nil })
 	}
 	// Asynchronous runs that were running when the service stopped go on;
 	// threads that were working start their work anew.

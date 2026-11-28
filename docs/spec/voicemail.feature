@@ -103,6 +103,12 @@ Feature: AB The answering machine at the satellite
     Then a warning names the action, the hint runs out after its minute
     And the call is not tried again
 
+  @step2
+  Scenario: AB-43 The eval service watches the answering machine without the notifier
+    Given the watch runs without a notifier, as in the eval service
+    When the count of new recordings rises
+    Then the answering machine's thread and message are kept
+
   # --- On Mira's page -------------------------------------------------------------------------------------
 
   @step3

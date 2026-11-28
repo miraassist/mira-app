@@ -1,6 +1,6 @@
 # The answering machine at the satellite – Spec
 
-Status 2026-10-29: built (steps 1 to 4), released in 0.14.0; 2026-11-18 decision 11 built (step 2). Scenarios: [voicemail.feature](voicemail.feature). Builds on
+Status 2026-10-29: built (steps 1 to 4), released in 0.14.0; 2026-11-18 decision 11 built (step 2); 2026-11-28 decision 12 built (step 2). Scenarios: [voicemail.feature](voicemail.feature). Builds on
 the integration Mira FRITZ!Box ([miraassist/mira-fritz](https://github.com/miraassist/mira-fritz), its spec
 `docs/spec/fritz.md`) and on the indicators of [Messages](messages.md).
 
@@ -28,6 +28,7 @@ the integration Mira FRITZ!Box ([miraassist/mira-fritz](https://github.com/miraa
 | 9 | Who may go on with the listening | Anyone at that satellite, as anyone may hear and delete messages with the wake word; answering never makes them the person who started it |
 | 10 | The screen hint while playing | Held back on the satellite that plays, shown once with the new count when the playing ends; other screens at once |
 | 11 | A screen hint when everything was heard (2026-11-18) | Taken down by the device's clear action by its tag (`esphome.<node>_notify_clear`, TECHO5), at once, even during a turn; Mira's messages (tag `mira`) and the answering machine (tag `phone`) alike. No "all heard" card. Firmware without the action refuses the call: a warning in the log, the hint runs out after its minute, no second try |
+| 12 | The answering machine in the eval service (2026-11-28) | The eval service runs the watch of the two sensors alone, without the notifier: it announces nothing and lights nothing, but a recording starts the thread and the message as in the house, so the evals of the answering machine have something to read |
 
 ## The skill `anrufbeantworter`
 
@@ -109,6 +110,9 @@ anything else is needed.
 Mira reads the integration's two sensors by what they are, not by their names (their entity ids follow Home
 Assistant's language: `sensor.fritz_box_neue_nachrichten`): the entities of the platform `mira_fritz` whose unique
 ids end in `_new_messages` and `_missed_calls`. A change of either updates the indicators at once.
+
+In the eval service the watch runs without the notifier (decision 12): a count changes the thread and the message,
+no indicator.
 
 - **The ring** (a satellite with an indicator light, [ha-integration.md](ha-integration.md)): lights while anything waits,
   in the colour of what ranks first (4, 5).
