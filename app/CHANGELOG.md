@@ -3,6 +3,17 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.42.0
+
+- **Things in the house with HomeBox** (skill `homebox`): ask Mira where something is and what is in a place, tell
+  her what you put where or that something moved; a place that is missing she creates after a yes. Needs your own
+  HomeBox (0.27 or newer) and an API key from it.
+- **For skill authors:** a skill without a login can send a key from its settings to its web API (`token` in the
+  `api` section); web addresses may start with `http` as well as `https`, also for skill sources and programs.
+- **Wake word "Hey Mira"** for Echo devices running TECHO5, with how to install it: `wakeword/hey_mira`.
+- **Speaker recognition from a companion service:** without `speaker_id` in `mira.yaml`, Mira uses one a companion
+  service offers.
+
 ## 0.41.1
 
 - **Departures** (skill `fahrplan`): buses and trams of every network the timetable service knows, also VBN (Bremen

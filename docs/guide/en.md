@@ -40,7 +40,7 @@ And with a question that has nothing to do with lights and switches:
 
 ## How to talk to Mira
 
-- **By voice**: through a voice satellite (e.g. the Echo in the living room). Say the wake word and then what you want. Mira knows which room the satellite is in: "Turn on the light" means the light in that room. If her answer is a question, the satellite keeps listening. If you interrupt a long answer with the wake word, Mira knows how far you heard it: "How did it go on?" goes on from there. "Stop" or "Be quiet" means she says nothing more at all, not even "okay".
+- **By voice**: through a voice satellite (e.g. the Echo in the living room). Say the wake word and then what you want. Mira knows which room the satellite is in: "Turn on the light" means the light in that room. If her answer is a question, the satellite keeps listening. If you interrupt a long answer with the wake word, Mira knows how far you heard it: "How did it go on?" goes on from there. "Stop" or "Be quiet" means she says nothing more at all, not even "okay". For Echo devices running TECHO5 there is the wake word **"Hey Mira"**; how to install it is [next to its two files](https://github.com/miraassist/mira-app/tree/main/wakeword/hey_mira).
 - **On Telegram**: write to the bot you set up in Home Assistant (integration "Telegram bot"). For Mira to answer, your chat must be one of your person's channels (see below). Answers can be longer here, with lists and links. `/new` starts a new conversation.
 - **In the companion app**: the Assist chat of the companion app (Home Assistant's app on your phone) talks to Mira too, typed or spoken.
 
