@@ -177,7 +177,7 @@ func TestDL09_WhatDoesNotFitIsRefusedWithItsValue(t *testing.T) {
 		in   Input
 		says string
 	}{
-		{Input{What: "x", End: "2027-02-15", Notice: "3 Monate"}, "Sonntag, 15. November 2026, vor 13 Tagen. Das Ende ist Montag, 15. Februar 2027"},
+		{Input{What: "x", End: "2027-02-15", Notice: "3 Monate"}, "Sonntag, 15. November 2026, vor 13 Tagen. Das Ende liegt noch vor uns: Montag, 15. Februar 2027"},
 		{Input{What: "x", LastDay: "2026-11-20"}, "Freitag, 20. November 2026, vor 8 Tagen"},
 		{Input{What: "x", End: "2027-06-15", LastDay: "2027-03-15"}, "nicht beides"},
 		{Input{What: "x"}, "Frag danach"},
@@ -196,5 +196,43 @@ func TestDL09_WhatDoesNotFitIsRefusedWithItsValue(t *testing.T) {
 		if !errors.As(err, &r) || !strings.Contains(r.Text, c.says) {
 			t.Errorf("%+v: %v, want a refusal saying %q", c.in, err, c.says)
 		}
+	}
+}
+
+func TestDL26_ADateWithoutAYearIsTheNextToCome(t *testing.T) {
+	for _, c := range []struct {
+		in   Input
+		want string
+	}{
+		// End of September: the one to come, 2027.
+		{Input{End: "09", Notice: "1 Monat", MonthEnd: true}, "2027-08-31"},
+		{Input{End: "12-31"}, "2026-12-31"},
+		{Input{LastDay: "01-31"}, "2027-01-31"},
+		{Input{LastDay: "11-28"}, "2026-11-28"}, // today
+		{Input{LastDay: "02-29"}, "2027-02-28"}, // no 29th in 2027
+	} {
+		if got := lastDay(t, c.in); got != c.want {
+			t.Errorf("%+v: last day %s, want %s", c.in, got, c.want)
+		}
+	}
+	// The end to come decides, not the last day: a contract ending on 15
+	// January has its last day behind it, and Mira says so.
+	_, err := Compute(Input{What: "x", End: "01-15", Notice: "3 Monate"}, now, berlin, de)
+	var r *Refusal
+	if !errors.As(err, &r) || !strings.Contains(r.Text, "Das Ende liegt noch vor uns: Freitag, 15. Januar 2027") {
+		t.Fatalf("end in January, three months: %v", err)
+	}
+}
+
+func TestDL27_APassedDateWithAYearAsksForOneWithout(t *testing.T) {
+	_, err := Compute(Input{What: "x", End: "2026-09", Notice: "1 Monat", MonthEnd: true}, now, berlin, de)
+	var r *Refusal
+	if !errors.As(err, &r) || !strings.Contains(r.Text, "31. August 2026") || !strings.Contains(r.Text, "ohne Jahr auf (MM-DD oder MM)") {
+		t.Fatalf("a year in the past: %v", err)
+	}
+	// Without a year the hint is not given: the next end is meant.
+	_, err = Compute(Input{What: "x", End: "01-15", Notice: "3 Monate"}, now, berlin, de)
+	if !errors.As(err, &r) || strings.Contains(r.Text, "ohne Jahr") {
+		t.Fatalf("no year: %v", err)
 	}
 }

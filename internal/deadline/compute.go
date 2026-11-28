@@ -174,7 +174,7 @@ func Compute(in Input, now time.Time, loc *time.Location, tx texts) (Deadline, e
 	}
 	today := time.Date(now.In(loc).Year(), now.In(loc).Month(), now.In(loc).Day(), 0, 0, 0, 0, loc)
 	if lastDay != "" {
-		day, err := time.ParseInLocation(time.DateOnly, lastDay, loc)
+		day, err := parseDay(lastDay, today, false)
 		if err != nil {
 			return refuse(tx.badDay, "last_day", lastDay)
 		}
@@ -183,7 +183,7 @@ func Compute(in Input, now time.Time, loc *time.Location, tx texts) (Deadline, e
 		}
 		d.LastDay = day
 	} else {
-		e, err := parseEnd(end, loc)
+		e, err := parseDay(end, today, true)
 		if err != nil {
 			return refuse(tx.badEnd, end)
 		}
@@ -212,7 +212,12 @@ func Compute(in Input, now time.Time, loc *time.Location, tx texts) (Deadline, e
 		if !d.End.IsZero() && !d.End.Before(today) {
 			return refuse(tx.passedEndAhead, formatDay(tx, d.LastDay), ago, formatDay(tx, d.End))
 		}
-		return refuse(tx.passed, formatDay(tx, d.LastDay), ago)
+		text := fmt.Sprintf(tx.passed, formatDay(tx, d.LastDay), ago)
+		if yearSaid(end + lastDay) {
+			// The model may have put a year nobody said (decision 23).
+			text += " " + tx.withoutYear
+		}
+		return refuseWith(text)
 	}
 	if d.LastDay.After(today.AddDate(0, 0, maxAheadDays)) {
 		return refuse(tx.tooFar, formatDay(tx, d.LastDay))
@@ -232,17 +237,42 @@ func Compute(in Input, now time.Time, loc *time.Location, tx texts) (Deadline, e
 	return d, nil
 }
 
-// parseEnd reads YYYY-MM-DD, or YYYY-MM for the month's last day
-// (decision 6).
-func parseEnd(s string, loc *time.Location) (time.Time, error) {
+// yearSaid: the date was given with a year (YYYY-…).
+func yearSaid(s string) bool { return len(s) >= 5 && s[4] == '-' }
+
+// parseDay reads a day: YYYY-MM-DD; MM-DD without a year, the next such
+// day on or after today (decision 23); with month, also YYYY-MM and MM,
+// the month's last day (decision 6).
+func parseDay(s string, today time.Time, month bool) (time.Time, error) {
+	loc := today.Location()
 	if d, err := time.ParseInLocation(time.DateOnly, s, loc); err == nil {
 		return d, nil
 	}
-	m, err := time.ParseInLocation("2006-01", s, loc)
-	if err != nil {
-		return time.Time{}, err
+	if month {
+		if m, err := time.ParseInLocation("2006-01", s, loc); err == nil {
+			return lastOfMonth(m), nil
+		}
 	}
-	return lastOfMonth(m), nil
+	// Without a year: read in a leap year, so the 29th of February reads.
+	var d time.Time
+	var err error
+	if d, err = time.Parse("2006-01-02", "2000-"+s); err != nil {
+		if !month {
+			return time.Time{}, err
+		}
+		if d, err = time.Parse("2006-01", "2000-"+s); err != nil {
+			return time.Time{}, err
+		}
+		d = lastOfMonth(d)
+	}
+	for y := today.Year(); y <= today.Year()+4; y++ {
+		first := time.Date(y, d.Month(), 1, 0, 0, 0, 0, loc)
+		c := time.Date(y, d.Month(), min(d.Day(), daysIn(first)), 0, 0, 0, 0, loc)
+		if !c.Before(today) {
+			return c, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("no day %s to come", s)
 }
 
 // reminders are the reminder times (decisions 8 and 12): the first day, the

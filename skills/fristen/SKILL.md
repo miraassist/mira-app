@@ -1,6 +1,6 @@
 ---
 name: fristen
-description: Eine Frist einrichten und daran erinnern, vor allem eine Kündigungsfrist („Mein Handyvertrag läuft bis 15. Juni, drei Monate Kündigungsfrist, erinner mich zwei Wochen vorher“, „Ich muss das Fitnessstudio bis 31. März kündigen“). Mira rechnet den letzten Tag aus, setzt ihn als To-do auf die Liste, erinnert vorher von selbst und fragt nach, ob es erledigt ist. Auch „Welche Fristen habe ich?“ und „Lösch die Frist …“.
+description: Eine Frist einrichten und daran erinnern, vor allem eine Kündigungsfrist („Mein Handyvertrag läuft bis 15. Juni, drei Monate Kündigungsfrist, erinner mich zwei Wochen vorher“, „Ich muss das Fitnessstudio bis 31. März kündigen“). Mira rechnet den letzten Tag aus, setzt ihn als To-do auf die Liste, erinnert vorher von selbst und fragt nach, ob es erledigt ist. Auch „Welche Fristen habe ich?“ und „Lösch die Frist …“. Einrichten mit frist_anlegen, nie mit thread_start.
 license: MIT
 metadata:
   mira:
@@ -23,9 +23,10 @@ metadata:
   - oder last_day, wenn der letzte Tag selbst genannt ist („bis 31. März kündigen“).
   - lead: wie lange vorher erinnert werden soll („2 Wochen“); nichts gesagt: leer lassen, nicht nachfragen.
   - list: genannt, sonst die Standard-Liste aus dem Gedächtnis, sonst leer.
-- Fehlt, was zu tun ist, oder sowohl das Ende als auch der letzte Tag, frag kurz danach. Ein Jahr, das nicht genannt ist, ist das nächste, in dem der Tag noch kommt.
-- Nicht nachfragen, ob es passt: einrichten und sagen, was die Antwort sagt, mit den Daten genau so (letzter Tag, Liste, Erinnerungstage).
-- Sagt die Antwort, dass die Frist schon vorbei ist, sag das mit dem Datum; es ist nichts eingerichtet.
+- Fehlt, was zu tun ist, oder sowohl das Ende als auch der letzte Tag, frag kurz danach.
+- Ist kein Jahr genannt, lass es weg (MM-DD, beim Monat allein MM): Mira nimmt das nächste. Setz nie selbst ein Jahr ein, das nicht gesagt wurde.
+- Nicht nachfragen, ob es passt: einrichten und danach immer den letzten Tag und den ersten Erinnerungstag nennen, mit Wochentag und Datum genau wie in der Antwort von frist_anlegen, und die Liste („Spätestens Montag, 15. März kündigen; ich erinnere dich ab Montag, 1. März. Steht auf deiner Liste Anna.“). Nie nur „erledigt“ oder „eingetragen“.
+- Sagt die Antwort, dass die Frist abgelaufen ist, sag das mit dem letzten Tag; nennt sie ein Ende, das noch kommt, sag auch, bis wann der Vertrag noch läuft. Es ist nichts eingerichtet.
 - Korrigiert die Person („Nein, der Vertrag läuft bis Juli“), ruf frist_anlegen mit demselben what noch einmal auf: die alte Frist wird ersetzt.
 
 ## Wenn Mira erinnert
@@ -33,7 +34,7 @@ metadata:
 Die Erinnerung fragt, ob es erledigt ist. Der Vorgang hat einen Plan mit einem Kästchen „erledigt“.
 
 - **Ja** („Ja, hab ich“, „Ist erledigt“): thread_plan mit action check und step 1. Sag kurz, dass du es auf der Liste abhakst.
-- **Nein** („Noch nicht“, „Mach ich morgen“): nichts tun. Sag, wann du wieder erinnerst, wie es in der Erinnerung steht; war es die letzte, sag, dass heute der letzte Tag ist und das To-do auf der Liste bleibt.
+- **Nein** („Noch nicht“, „Mach ich morgen“): nichts tun, auch kein Werkzeug. Nenn den Tag der nächsten Erinnerung mit Wochentag und Datum, wie er in der Erinnerung steht („Gut, ich erinnere dich am Montag, 15. März, wieder.“), nie nur „rechtzeitig“; war es die letzte, sag, dass heute der letzte Tag ist und das To-do auf der Liste bleibt.
 - **Nicht mehr nötig** („Lösch die Frist“, „Hat sich erledigt, ich behalte den Vertrag“): thread_cancel; das To-do kommt dann von der Liste.
 - Schreib den Plan nie neu (kein thread_plan write).
 

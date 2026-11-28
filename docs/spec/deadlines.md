@@ -1,7 +1,7 @@
 # Deadlines and contracts – spec
 
-Status 2026-11-28: decided while building (decisions 4 to 21, to be confirmed by the maintainer); steps 1 to 4
-built (not released); step 5 (the guide) open. Scenarios: [deadlines.feature](deadlines.feature). Terms:
+Status 2026-11-28: decided while building (decisions 2 to 23, to be confirmed by the maintainer; 1 is the
+maintainer's); steps 1 to 5 built (not released). Scenarios: [deadlines.feature](deadlines.feature). Terms:
 [Glossary](../glossary.md), Calendars and lists (deadline, end, notice period, lead time, deadline thread, deadline
 reminder, resting thread).
 
@@ -83,6 +83,8 @@ follow-up) and left the rest to Claude; each decision below is to be confirmed.
 | 18 | Where it is spoken | As a reminder: in the room it was set up in, at the satellite asked; set up in a chat or the companion app, sent privately | The building block's rule; no setting |
 | 19 | Mira's inbox and deadlines | The inbox hands nothing to `fristen`: a deadline in a mail stays a to-do of the skill `todo` (Later) | Kept small: the inbox's things are proposals of a field target started by code; the deadline thread is a plan started by the tool. A contract's deadline in a mail would need its own reading rule and a field target |
 | 20 | Several deadlines | Each has its own thread, its own to-do and its own reminders | |
+| 22 | Always on or switched on | Switched on on the page like the other skills, not one of the built-in targets (`builtinTargets`) | Not every household needs it; it brings threads and messages of its own |
+| 23 | A date without a year ("läuft bis Ende September") | The model leaves the year out (`MM-DD`, `MM`); the code takes the next such day on or after today, for the end (not the last day: a contract ending in January whose notice period has passed is said to have passed, not moved a year) and for the last day. A passed date given with a year is refused with the hint to call again without one, if no year was said |  Seen on the test HA 2026-11-28: Flash Lite wrote 2026-09 for "Ende September" in November, and the deadline counted as passed. Choosing the year is date work, so code (decision 2) |
 | 21 | "Welche Fristen habe ich?" | The tool `fristen` lists the owner's open deadline threads with their ids, last days and next reminders | A resting thread is not in the context; the list is how the model finds one before its reminder ("Ich habe den Handyvertrag schon gekündigt") |
 
 ## What it does
@@ -94,10 +96,10 @@ Input (the parameters of `frist_anlegen`, filled by the model):
 | Parameter | Meaning |
 |---|---|
 | `what` | required, at most 80 characters: what is to be done, "Handyvertrag kündigen"; the to-do's item |
-| `end` | the end, `YYYY-MM-DD`, or `YYYY-MM` for the last day of a month |
+| `end` | the end, `YYYY-MM-DD`, or `YYYY-MM` for the last day of a month; without a year said, `MM-DD` or `MM` (decision 23) |
 | `notice` | the notice period, `<number> <unit>`: "3 Monate", "2 Wochen", "30 Tage", "1 Jahr" (also "months", "weeks", "days", "years"); empty when there is none (the last day is the end) |
 | `month_end` | true when the notice period is "zum Monatsende" |
-| `last_day` | the deadline itself, `YYYY-MM-DD`, when the person names it ("bis 15. März kündigen"); then `end`, `notice` and `month_end` stay empty |
+| `last_day` | the deadline itself, `YYYY-MM-DD` (`MM-DD` without a year), when the person names it ("bis 15. März kündigen"); then `end`, `notice` and `month_end` stay empty |
 | `lead` | the lead time, as `notice`; empty: 14 days (decision 10) |
 | `list` | the to-do list's name; "standard" or empty for the list rule of `todo.create` |
 
@@ -105,7 +107,8 @@ Step by step (code, no call outside):
 
 1. Either `last_day`, or `end` (with `notice` and `month_end` or without); both or neither is the tool's error
    naming what to give.
-2. `end` as `YYYY-MM` is its month's last day. With `month_end`, an end that is no month's last day becomes the last
+2. A date without a year is the next such day on or after today (decision 23). `end` as a month is its month's last
+   day. With `month_end`, an end that is no month's last day becomes the last
    day of the month before (decision 4).
 3. The last day: the day after the end, minus the notice period (months and years by the calendar, a missing day
    is the month's last day), minus one day (decision 3). Without a notice period, the end.
@@ -231,14 +234,24 @@ prose (`fristen` lists what is not in the context); the plan's single box by the
 
 ## Steps
 
-1. **Working out the deadline** (`internal/deadline`, `Compute`): DL-01 to DL-09.
+1. **Working out the deadline** (`internal/deadline`, `Compute`): DL-01 to DL-09, DL-26, DL-27.
 2. **The building blocks in the core**: the kind `deadline` (stored, scheduled, not gathered); the resting thread
    (`threads.rests_until`, `Begin.RestsUntil`, a code start at a turn's place); `Ended` told how. DL-10 to DL-13.
 3. **The skill and its tools**: `frist_anlegen`, `fristen`, the thread's end and the to-do, the skill `fristen` with
    `## Ansage`. DL-14 to DL-25.
-4. **The run end to end on the test HA**: set up at the fake Show, the reminder made due, said, answered "nein" and
-   "ja"; listed; cancelled. No scenarios (a run, not a test).
-5. **The guide** (de/en): the skill under "Kalender und Listen". Open.
+4. **The run end to end on the test HA** (2026-11-28, Flash Lite as the main model, through Mira's conversation API
+   with the fake Show's device and `techo5_fake.say`): set up ("Handyvertrag … bis 15. Juni, drei Monate …", the list
+   asked for and named; "Stromvertrag … Ende September, ein Monat zum Monatsende"), the first reminder made due in
+   the database and said by `start_conversation` (the satellite `responding`, then `listening` in its state
+   history), the second answered "Nein, noch nicht" through the whole pipeline (the turn joined the thread, read the
+   plan, changed nothing; the last reminder still waited), the last answered "Ja, hab ich gekündigt" (`thread_plan
+   check`; five minutes later the thread done and the to-do ticked in Home Assistant), "Welche Fristen habe ich?",
+   "Lösch die Frist für den Stromvertrag" (`fristen`, `thread_take`, `thread_cancel`; the to-do taken off), a
+   correction ("Nein, Moment, er läuft bis Ende April": replaced), a deadline passed. Found on the way and fixed
+   before the commit: the model wrote a year nobody said (decision 23), and its words for a passed deadline and for
+   "nein" were vague (the refusal's text and the skill's prose). No scenarios (a run, not a test). Left for the
+   maintainer: how the reminder sounds at a real satellite, and an answer by voice.
+5. **The guide** (de/en): "Fristen und Verträge" under "Kalender und Listen".
 
 ## Later
 

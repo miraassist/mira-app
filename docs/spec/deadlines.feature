@@ -50,6 +50,19 @@ Feature: Deadlines and contracts
     When the last day has passed, both or neither of the end and the last day are given, what is empty or too long, a date, a notice period or a lead time does not read, or a bound is crossed
     Then the refusal names the parameter and its value, the last day and how long ago, the end when it is still to come
 
+  @step1
+  Scenario: DL-26 A date without a year is the next to come
+    Given it is 28 November 2026
+    When the end is "09" (zum Monatsende, one month), "12-31", or the last day "01-31", "11-28" or "02-29"
+    Then the last day is 2027-08-31, 2026-12-31, 2027-01-31, 2026-11-28 (today), 2027-02-28
+    And the end "01-15" with three months is 15 January 2027, whose last day has passed: Mira says so
+
+  @step1
+  Scenario: DL-27 A passed date with a year asks for one without
+    When the end is "2026-09" with one month zum Monatsende on 28 November 2026
+    Then the refusal names 31 August 2026 and asks to call again without a year, if none was said
+    And a date given without a year gets no such hint
+
   @step2
   Scenario: DL-10 Deadline reminders are scheduled apart and leave with their thread
     Given a thread resting for two days

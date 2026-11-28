@@ -12,7 +12,7 @@ type texts struct {
 	lang i18n.Lang
 	// Refusals of Compute.
 	noWhat, whatTooLong, bothGiven, noneGiven, badDay, noticeWithLastDay, badEnd, badPeriod, noticeTooLong string
-	passed, passedEndAhead, tooFar, leadTooLong                                                            string
+	passed, passedEndAhead, tooFar, leadTooLong, withoutYear                                               string
 	// frist_anlegen.
 	setUpDesc, pWhat, pEnd, pNotice, pMonthEnd, pLastDay, pLead, pList                         string
 	badArgs, noOwner, unreadable, noThread, noReminder, replaced, lastDayToday, setUp, request string
@@ -38,22 +38,23 @@ var catalog = map[i18n.Lang]texts{
 		whatTooLong:       "what ist länger als %d Zeichen: %q",
 		bothGiven:         "Gib entweder end (%q) mit notice an oder last_day (%q), nicht beides.",
 		noneGiven:         "Es fehlt das Ende (end, mit der Kündigungsfrist notice) oder der letzte Tag (last_day). Frag danach.",
-		badDay:            "%s %q passt nicht; erwartet ist ein Tag wie 2027-03-15.",
+		badDay:            "%s %q passt nicht; erwartet ist ein Tag wie 2027-03-15, oder ohne Jahr 03-15.",
 		noticeWithLastDay: "Mit last_day bleiben notice und month_end leer: der letzte Tag ist die Frist selbst.",
-		badEnd:            "end %q passt nicht; erwartet ist ein Tag wie 2027-06-15 oder ein Monat wie 2027-06.",
+		badEnd:            "end %q passt nicht; erwartet ist ein Tag wie 2027-06-15 oder ein Monat wie 2027-06, ohne Jahr 06-15 oder 06.",
 		badPeriod:         "%s %q passt nicht; erwartet ist eine Zahl und eine Einheit wie 3 Monate, 2 Wochen, 30 Tage oder 1 Jahr.",
 		noticeTooLong:     "Die Kündigungsfrist %q ist länger als fünf Jahre; frag nach, ob das stimmt.",
 		passed:            "Nichts eingerichtet: der letzte Tag war %s, vor %d Tagen.",
-		passedEndAhead:    "Nichts eingerichtet: der letzte Tag war %s, vor %d Tagen. Das Ende ist %s.",
+		passedEndAhead:    "Nichts eingerichtet: die Frist ist abgelaufen, der letzte Tag zum Kündigen war %s, vor %d Tagen. Das Ende liegt noch vor uns: %s.",
 		tooFar:            "Der letzte Tag %s ist mehr als fünf Jahre entfernt; frag nach, ob das stimmt.",
 		leadTooLong:       "Der Vorlauf %q ist länger als ein Jahr.",
+		withoutYear:       "Hat die Person kein Jahr gesagt, ruf frist_anlegen noch einmal ohne Jahr auf (MM-DD oder MM); Mira nimmt das nächste.",
 
 		setUpDesc: "Eine Frist einrichten (Skill fristen): Mira rechnet den letzten Tag aus Ende und Kündigungsfrist aus, setzt ein To-do mit diesem Tag auf die Liste der Person und erinnert sie vorher, bis sie es erledigt hat. Daten nur eintragen, nie selbst rechnen.",
 		pWhat:     "Was zu tun ist, kurz, z. B. Handyvertrag kündigen (höchstens 80 Zeichen)",
-		pEnd:      "Das Ende (Vertragsende) als YYYY-MM-DD, oder YYYY-MM, wenn nur der Monat genannt ist (Ende Juni); leer, wenn last_day genannt ist",
+		pEnd:      "Das Ende (Vertragsende). Ohne Jahr, außer es wurde gesagt: MM-DD (15. Juni: 06-15) oder MM, wenn nur der Monat genannt ist (Ende Juni: 06); Mira nimmt das nächste. Mit gesagtem Jahr YYYY-MM-DD oder YYYY-MM. Leer, wenn last_day genannt ist",
 		pNotice:   "Die Kündigungsfrist als Zahl und Einheit: 3 Monate, 2 Wochen, 30 Tage, 1 Jahr; leer ohne Frist",
 		pMonthEnd: "true, wenn die Kündigungsfrist zum Monatsende gilt",
-		pLastDay:  "Nur wenn der letzte Tag selbst genannt ist (bis 15. März kündigen): als YYYY-MM-DD; dann end und notice leer",
+		pLastDay:  "Nur wenn der letzte Tag selbst genannt ist (bis 15. März kündigen): ohne Jahr, außer es wurde gesagt, als MM-DD (03-15), mit Jahr YYYY-MM-DD; dann end und notice leer",
 		pLead:     "Wie lange vorher erinnert werden soll, als Zahl und Einheit (2 Wochen, 3 Tage); leer, wenn nichts gesagt ist",
 		pList:     "Die To-do-Liste (Name); steht im Gedächtnis eine Standard-Liste der Person, nimm sie; sonst leer",
 
@@ -105,22 +106,23 @@ var catalog = map[i18n.Lang]texts{
 		whatTooLong:       "what is longer than %d characters: %q",
 		bothGiven:         "Give either end (%q) with notice or last_day (%q), not both.",
 		noneGiven:         "The end (end, with the notice period notice) or the last day (last_day) is missing. Ask for it.",
-		badDay:            "%s %q does not fit; a day like 2027-03-15 is expected.",
+		badDay:            "%s %q does not fit; a day like 2027-03-15 is expected, or without a year 03-15.",
 		noticeWithLastDay: "With last_day, notice and month_end stay empty: the last day is the deadline itself.",
-		badEnd:            "end %q does not fit; a day like 2027-06-15 or a month like 2027-06 is expected.",
+		badEnd:            "end %q does not fit; a day like 2027-06-15 or a month like 2027-06 is expected, without a year 06-15 or 06.",
 		badPeriod:         "%s %q does not fit; a number and a unit like 3 months, 2 weeks, 30 days or 1 year is expected.",
 		noticeTooLong:     "The notice period %q is longer than five years; ask whether that is right.",
 		passed:            "Nothing set up: the last day was %s, %d days ago.",
-		passedEndAhead:    "Nothing set up: the last day was %s, %d days ago. The end is %s.",
+		passedEndAhead:    "Nothing set up: the deadline has passed, the last day to cancel was %s, %d days ago. The end is still to come: %s.",
 		tooFar:            "The last day %s is more than five years away; ask whether that is right.",
 		leadTooLong:       "The lead time %q is longer than a year.",
+		withoutYear:       "If the person said no year, call frist_anlegen again without one (MM-DD or MM); Mira takes the next.",
 
 		setUpDesc: "Set up a deadline (skill fristen): Mira works out the last day from the end and the notice period, puts a to-do with that day on the person's list and reminds them before it until it is done. Only fill in dates, never work them out.",
 		pWhat:     "What is to be done, short, e.g. cancel the phone contract (at most 80 characters)",
-		pEnd:      "The end as YYYY-MM-DD, or YYYY-MM when only the month is said (end of June); empty when last_day is said",
+		pEnd:      "The end. Without a year unless one was said: MM-DD (15 June: 06-15) or MM when only the month is said (end of June: 06); Mira takes the next. With a year said YYYY-MM-DD or YYYY-MM. Empty when last_day is said",
 		pNotice:   "The notice period as a number and a unit: 3 months, 2 weeks, 30 days, 1 year; empty without one",
 		pMonthEnd: "true when the notice period is to the end of a month",
-		pLastDay:  "Only when the last day itself is said (cancel by 15 March): as YYYY-MM-DD; then end and notice stay empty",
+		pLastDay:  "Only when the last day itself is said (cancel by 15 March): without a year unless one was said, as MM-DD (03-15), with a year YYYY-MM-DD; then end and notice stay empty",
 		pLead:     "How long before to remind, as a number and a unit (2 weeks, 3 days); empty when nothing is said",
 		pList:     "The to-do list (name); if the memory has a default list of the person, take it; else empty",
 
