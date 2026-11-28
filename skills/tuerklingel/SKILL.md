@@ -4,6 +4,7 @@ description: "Die Türklingel einrichten: wenn es klingelt, sagt Mira es an und 
 license: MIT
 metadata:
   mira:
+    category: Haus und Geräte
     settings:
       bildschirme:
         description: Die Echo Show mit TECHO5, auf denen beim Klingeln das Bild der Türkamera erscheint, als ESPHome-Namen mit Komma, z. B. "show, show_bad". Leer heißt, Mira sagt das Klingeln nur an.

@@ -4,6 +4,7 @@ description: Den Einkaufszettel bei REWE bestellen, eine offene Bestellung ergä
 license: MIT
 metadata:
   mira:
+    category: Essen und Einkaufen
     chapter: "## Einkaufen bei REWE"
     settings:
       limit:

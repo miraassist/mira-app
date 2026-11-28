@@ -4,6 +4,7 @@ description: In den Dokumenten aus Paperless-ngx suchen und recherchieren („Su
 license: MIT
 metadata:
   mira:
+    category: Post und Telefon
     settings:
       url:
         description: Adresse des Paperless-MCP-Servers (baruchiro/paperless-mcp im HTTP-Modus), z. B. http://paperless-mcp:3000/mcp.

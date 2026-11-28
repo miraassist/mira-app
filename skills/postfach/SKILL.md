@@ -4,6 +4,7 @@ description: "Miras Postfach: wie Mira Briefe und Mails auswertet, die sie lesen
 license: MIT
 metadata:
   mira:
+    category: Post und Telefon
     inbox:
       extract: >-
         Es gibt zwei Arten, mit einem Dokument umzugehen. Ein Ding der Art

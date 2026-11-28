@@ -2,6 +2,9 @@
 name: sprit
 description: "Spritpreise an den Tankstellen in der Nähe („Wo ist Diesel gerade günstig?“, „Was kostet Super E10?“, „Lohnt sich Tanken jetzt?“)."
 license: MIT
+metadata:
+  mira:
+    category: Nachrichten und Infos
 ---
 # Spritpreise
 

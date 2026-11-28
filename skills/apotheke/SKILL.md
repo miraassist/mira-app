@@ -2,6 +2,9 @@
 name: apotheke
 description: "Apotheken mit Notdienst in der Nähe, heute („Welche Apotheke hat Notdienst?“, „Wo ist die nächste Notapotheke?“)."
 license: MIT
+metadata:
+  mira:
+    category: Nachrichten und Infos
 ---
 # Apotheken-Notdienst
 

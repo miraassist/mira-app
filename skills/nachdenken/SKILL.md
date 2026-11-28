@@ -4,6 +4,7 @@ description: "Gibt eine Frage, die viel Wissen oder gründliches Nachdenken brau
 license: MIT
 metadata:
   mira:
+    category: Wissen
     agents:
       nachdenken:
         description: Beantwortet eine Wissensfrage, eine Erklärung, einen Vergleich oder eine Abwägung gründlich, mit dem stärksten Modell. Es kann nachschlagen, aber nichts verändern.

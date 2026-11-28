@@ -4,6 +4,7 @@ description: "Eine Gute-Nacht-Geschichte erzählen, selbst ausgedacht, passend z
 license: MIT
 metadata:
   mira:
+    category: Unterhaltung und Lernen
     random:
       held: [kleiner Drache, Igel, Mädchen, Junge, Roboter, Eule, Fuchs, Prinzessin, Ritter, Hase, Schildkröte, Bär, Fee, Pinguin, Maus, Astronautin]
       ort: [Wald, Unterwasserwelt, Burg, Bauernhof, Weltall, Wüste, verschneite Berge, große Stadt, Insel, Zauberschule, Leuchtturm am Meer, Dschungel]

@@ -4,6 +4,7 @@ description: Abfuhrtermine aus dem Abfallkalender – wann welcher Müll abgehol
 license: MIT
 metadata:
   mira:
+    category: Kalender und Alltag
     chapter: "## Skills: zum Beispiel die Müllabfuhr"
     settings:
       calendar:

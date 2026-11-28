@@ -4,6 +4,7 @@ description: "Schulferien und Feiertage im eigenen Bundesland („Wann sind die 
 license: MIT
 metadata:
   mira:
+    category: Kalender und Alltag
     settings:
       bundesland:
         description: Dein Bundesland als Kürzel, z. B. BW, BY, NW oder HE.

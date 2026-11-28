@@ -4,6 +4,7 @@ description: "Ergebnisse, nächste Spiele und Tabelle des eigenen Fußballverein
 license: MIT
 metadata:
   mira:
+    category: Nachrichten und Infos
     settings:
       verein:
         description: Der Verein des Hauses, ein Wort aus seinem Namen, wie er bei OpenLigaDB heißt, z. B. Karlsruher oder Bayern. Hat eine Person einen eigenen Verein in Miras Gedächtnis, gilt für sie der.

@@ -2,6 +2,9 @@
 name: nachrichten
 description: "Nur Nachrichten aus der Welt – Politik, Wirtschaft, Sport, Wissen – von tagesschau.de und sportschau.de, nichts aus dem Haus („Was ist heute in der Welt los?“, „Was gibt's Neues im Sport?“, „Gibt es Nachrichten zu …?“). Nicht für Miras eigene Nachrichten an dich und nicht für den Tag im Haus (dafür ist briefing da)."
 license: MIT
+metadata:
+  mira:
+    category: Nachrichten und Infos
 ---
 # Nachrichten
 

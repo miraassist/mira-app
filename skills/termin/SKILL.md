@@ -4,6 +4,7 @@ description: Einen Termin in einen Kalender eintragen („Trag mir Freitag um 15
 license: MIT
 metadata:
   mira:
+    category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     takes: appointment
     target:

@@ -4,6 +4,7 @@ description: Eine bestehende Aufgabe ändern, auch eine, die der Haushalt selbst
 license: MIT
 metadata:
   mira:
+    category: Haus und Geräte
     chapter: "## Mira passt aufs Haus auf"
     target:
       timeout: 15m

@@ -4,6 +4,7 @@ description: "Gibt eine gründliche Recherche an einen Recherche-Agenten im Heim
 license: MIT
 metadata:
   mira:
+    category: Wissen
     settings:
       url:
         description: Adresse des Recherche-Agenten, der A2A spricht, z. B. http://192.168.1.20:9900 (Hermes mit eingeschaltetem A2A).

@@ -4,6 +4,7 @@ description: "Abfahrten an der Haltestelle oder am Bahnhof („Wann fährt die n
 license: MIT
 metadata:
   mira:
+    category: Nachrichten und Infos
     api:
       - url: https://dbf.finalrewind.org/
         methods: [GET]

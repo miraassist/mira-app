@@ -2,6 +2,9 @@
 name: routine
 description: "Eine eigene Routine lernen und ausführen: ein Satz, mehrere Schritte („Lern die Routine Gute Nacht: Licht aus, Rollläden runter“, „Gute Nacht“, „Filmabend“, „Was macht die Routine Gute Nacht?“)."
 license: MIT
+metadata:
+  mira:
+    category: Haus und Geräte
 ---
 # Routine
 

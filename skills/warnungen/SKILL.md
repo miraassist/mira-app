@@ -4,6 +4,7 @@ description: "Amtliche Warnungen für den eigenen Landkreis aus der Warn-App NIN
 license: MIT
 metadata:
   mira:
+    category: Nachrichten und Infos
     jobs:
       pruefen:
         description: Amtliche Wetterwarnungen prüfen

@@ -4,6 +4,7 @@ description: "Anwesenheit vortäuschen, solange niemand zu Hause ist: abends geh
 license: MIT
 metadata:
   mira:
+    category: Haus und Geräte
     target:
       timeout: 15m
       confirm: true

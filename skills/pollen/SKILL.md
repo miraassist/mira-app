@@ -2,6 +2,9 @@
 name: pollen
 description: "Pollenflug zu Hause, heute und morgen („Fliegen heute Pollen?“, „Wie sieht es morgen mit Birke aus?“)."
 license: MIT
+metadata:
+  mira:
+    category: Nachrichten und Infos
 ---
 # Pollen
 

@@ -4,6 +4,7 @@ description: "Pakete – wann welches Paket kommt, aus den Versandmails der Pake
 license: MIT
 metadata:
   mira:
+    category: Post und Telefon
     mail:
       done: "●"
       extract: >-

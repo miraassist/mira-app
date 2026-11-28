@@ -4,6 +4,7 @@ description: "Neue Geräte einbinden: ein Zigbee-Gerät koppeln („Ich hab ein 
 license: MIT
 metadata:
   mira:
+    category: Haus und Geräte
     settings:
       wlan_ssid:
         description: Der Name deines WLANs (2,4 GHz). Damit richtet Mira Geräte ein, die nach dem WLAN fragen.

@@ -4,6 +4,7 @@ description: "Ein Quiz spielen, allein oder mit mehreren, mit Punkten („Lass u
 license: MIT
 metadata:
   mira:
+    category: Unterhaltung und Lernen
     target:
       plan: true
       bound: room

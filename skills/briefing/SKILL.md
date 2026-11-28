@@ -4,6 +4,7 @@ description: "Morgen- und Abendbriefing – was heute (oder morgen) im Haus anst
 license: MIT
 metadata:
   mira:
+    category: Kalender und Alltag
     settings:
       kalender:
         description: 'Die Kalender fürs Haus-Briefing, Namen mit Komma, z. B. "Familie". Leer heißt alle freigegebenen Kalender, auch persönliche; dann hört das ganze Haus deren Termine.' 

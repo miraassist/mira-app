@@ -4,6 +4,7 @@ description: "Posts auf X (früher Twitter) lesen: suchen, was ein Account schre
 license: MIT
 metadata:
   mira:
+    category: Nachrichten und Infos
     oauth:
       name: X
       authorize_url: https://x.com/i/oauth2/authorize
