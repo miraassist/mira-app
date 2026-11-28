@@ -1,0 +1,13 @@
+# Everything on Google Gemma 4 26B A4B it (MoE, 4B active; Q4_K_M, lmstudio-community GGUF) in llama.cpp (Vulkan,
+# b11706) on this host's Radeon 890M: the llama-gemma container (the GGUF's own chat template, 2 slots of 32K),
+# thinking off on the server (--reasoning off).
+models:
+  main:
+    endpoint: "http://localhost:4324/v1"
+    model: "google/gemma-4-26b-a4b"
+    privacy: local
+    cache_prompt: true
+    reasoning_effort: none
+    timeout: 2m
+    context_tokens: 32768
+    warmup_on_start: true
