@@ -524,6 +524,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.todo = todo.New(todo.Options{Lang: a.lang, Lists: a.todoLists, Owner: a.calendarOwner, Act: a.callAction,
 		Items: a.todoItems, Logger: a.log})
 	internal = append(internal, a.todo.DueTool(a.lang, "briefing"))
+	// Going through a list (docs/spec/list-walk.md): its plan thread is
+	// looked up when used, the threads are built after the tools.
+	internal = append(internal, a.todo.WalkTool(a.lang, todo.WalkOptions{All: a.todoAll,
+		SetPlan:  a.walkPlan,
+		PlanText: a.walkPlanText,
+		Finish:   a.walkFinish}))
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)

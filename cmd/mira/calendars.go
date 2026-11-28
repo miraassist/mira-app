@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/todo"
+	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/trace"
 )
 
@@ -84,6 +86,43 @@ func (a *app) todoItems(ctx context.Context, entity string) ([]todo.Item, error)
 		return nil, fmt.Errorf("todo.get_items for %s: %w (answer starts %q)", entity, err, todo.Cut(string(raw), 80))
 	}
 	return resp[entity].Items, nil
+}
+
+// todoAll calls todo.get_items without a status filter: every entry in the
+// list's order, for list_walk (docs/spec/list-walk.md).
+func (a *app) todoAll(ctx context.Context, entity string) ([]todo.Item, error) {
+	trace.Add(ctx, trace.Action, "todo.get_items", entity)
+	raw, err := a.ha.CallServiceResponse(ctx, "todo", "get_items", map[string]any{"entity_id": entity})
+	if err != nil {
+		return nil, err
+	}
+	var resp map[string]struct {
+		Items []todo.Item `json:"items"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return nil, fmt.Errorf("todo.get_items for %s: %w (answer starts %q)", entity, err, todo.Cut(string(raw), 80))
+	}
+	return resp[entity].Items, nil
+}
+
+func (a *app) walkPlan(ctx context.Context, inv tools.Invocation, request, text string) (string, error) {
+	if a.threads == nil {
+		return "", errors.New("no threads")
+	}
+	return a.threads.SetPlan(ctx, inv, todo.WalkSkill, request, text)
+}
+
+func (a *app) walkPlanText(ctx context.Context, inv tools.Invocation) string {
+	if a.threads == nil {
+		return ""
+	}
+	return a.threads.PlanText(ctx, inv, todo.WalkSkill)
+}
+
+func (a *app) walkFinish(ctx context.Context, threadID string) {
+	if a.threads != nil {
+		a.threads.Finish(ctx, threadID)
+	}
 }
 
 // checkTodoList is the check "todo_list": an exposed to-do list by name or
