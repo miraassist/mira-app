@@ -598,6 +598,12 @@ CREATE TABLE companions (
 		stmt: `
 ALTER TABLE companions ADD COLUMN speaker_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE companions ADD COLUMN speaker_token TEXT NOT NULL DEFAULT '';`,
+	}, {
+		// A resting thread (docs/spec/threads.md, Resting threads;
+		// docs/spec/deadlines.md): not shown waiting until this time; ''
+		// for a thread that does not rest.
+		name: "0039_thread_rests_until",
+		stmt: `ALTER TABLE threads ADD COLUMN rests_until TEXT NOT NULL DEFAULT '';`,
 	},
 }
 

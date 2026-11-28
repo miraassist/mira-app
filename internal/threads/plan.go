@@ -194,6 +194,12 @@ type Begin struct {
 	Fields                        map[string]string
 	Deadline                      time.Time
 	Source                        string
+	// RestsUntil makes a resting thread (docs/spec/threads.md, Resting
+	// threads): not shown waiting until then.
+	RestsUntil time.Time
+	// Place, Area and Device are a turn's (StartHere); empty for a thread
+	// of the person or of the house.
+	Place, Area, Device string
 }
 
 // StartAt starts a thread from Mira's code (decisions 11 and 13; Started by
@@ -209,9 +215,12 @@ func (m *Manager) StartAt(ctx context.Context, b Begin) (store.Thread, error) {
 	if person != "" {
 		place = "person:" + person
 	}
+	if b.Place != "" {
+		place = b.Place
+	}
 	th := store.Thread{ID: strings.ToLower(ulid.Make().String()), Target: target, Place: place,
 		Person: person, State: store.ThreadCollecting, Request: strings.TrimSpace(request), Fields: map[string]string{},
-		Deadline: b.Deadline, Source: b.Source}
+		Deadline: b.Deadline, Source: b.Source, RestsUntil: b.RestsUntil, Area: b.Area, Device: b.Device}
 	if sk.Target.Plan {
 		for k, v := range fields {
 			th.Fields[k] = v
@@ -245,6 +254,34 @@ func (m *Manager) StartAt(ctx context.Context, b Begin) (store.Thread, error) {
 	m.start(ctx, th, launches)
 	m.log.Info("thread started", "thread", th.ID, "target", target, "place", th.Place, "by", "code", "source", th.Source)
 	return th, nil
+}
+
+// StartHere starts, from Mira's own code within a turn (a tool of a skill:
+// frist_anlegen, docs/spec/deadlines.md), a thread of the target at the
+// place the turn's own thread would start (Assignment 2): the person when
+// recognised, else the room, else the chat. The turn is not linked to it.
+// An error when the turn has no place.
+func (m *Manager) StartHere(ctx context.Context, inv tools.Invocation, b Begin) (store.Thread, error) {
+	place, _ := m.startPlace(ctx, inv, b.Target)
+	if place == "" {
+		return store.Thread{}, errors.New("the turn has no place for a thread")
+	}
+	turn := m.withTurnArea(ctx, inv)
+	b.Place, b.Person, b.Area, b.Device = place, inv.Person, areaOf(turn), deviceOf(turn)
+	return m.StartAt(ctx, b)
+}
+
+// StartPlace is where a thread of the target started in this turn would
+// live (Assignment 2); "" for none.
+func (m *Manager) StartPlace(ctx context.Context, inv tools.Invocation, target string) string {
+	place, _ := m.startPlace(ctx, inv, target)
+	return place
+}
+
+// TurnPlaces are the places a turn sees threads at (Assignment 3c): its own
+// place and its room.
+func (m *Manager) TurnPlaces(ctx context.Context, inv tools.Invocation) []string {
+	return m.turnPlaces(ctx, inv)
 }
 
 // CancelFrom cancels the open threads from a source (a document of the

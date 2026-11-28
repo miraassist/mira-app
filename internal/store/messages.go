@@ -42,6 +42,9 @@ const (
 	// SourceVoicemail is a recording on the answering machine
 	// (docs/spec/messages.md, step 4).
 	SourceVoicemail = "voicemail"
+	// SourceDeadline is a deadline reminder of the skill fristen
+	// (docs/spec/deadlines.md).
+	SourceDeadline = "deadline"
 )
 
 // Kinds of messages (docs/spec/messages.md, Kinds of messages). Every message
@@ -56,8 +59,12 @@ const (
 	// an appointment into a calendar, a to-do onto a list (decision 33).
 	KindAppointment = "appointment"
 	KindTodo        = "todo"
-	KindVoicemail   = "voicemail"
-	KindDevice      = "device"
+	// KindDeadline is a deadline reminder (docs/spec/deadlines.md): due at
+	// a time like a reminder, its entry leads to the deadline thread, and
+	// the skill that takes it says how it is worded.
+	KindDeadline  = "deadline"
+	KindVoicemail = "voicemail"
+	KindDevice    = "device"
 	// KindReply is what comes back to a request at once: a thread's
 	// question or proposal, a helper's result (decision 16).
 	KindReply = "reply"
@@ -256,8 +263,8 @@ func (s *Store) PutMessage(ctx context.Context, n Message) (Message, bool, error
 		return Message{}, false, fmt.Errorf("message needs spoken text")
 	}
 	switch n.Kind {
-	case KindSimple, KindReminder, KindUrgent, KindPrivate, KindConfidential, KindAppointment, KindTodo, KindVoicemail, KindDevice,
-		KindReply, KindAgentRequest:
+	case KindSimple, KindReminder, KindUrgent, KindPrivate, KindConfidential, KindAppointment, KindTodo, KindDeadline,
+		KindVoicemail, KindDevice, KindReply, KindAgentRequest:
 	case "":
 		return Message{}, false, fmt.Errorf("message %q needs a kind", excerpt.Of(n.Spoken))
 	default:
