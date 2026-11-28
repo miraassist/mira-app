@@ -74,6 +74,10 @@ type Thread struct {
 	// Source is where a thread started by code comes from (the inbox: the
 	// document's or mail's key); the model does not see it.
 	Source string
+	// RestsUntil is when a resting thread starts to be shown waiting
+	// (docs/spec/threads.md, Resting threads); zero for one that does not
+	// rest.
+	RestsUntil time.Time
 	// Version counts the changes; PutThread writes only over the version it
 	// was read with.
 	Version int
@@ -118,17 +122,17 @@ func (s *Store) PutThread(ctx context.Context, t *Thread) error {
 		calls = []byte("{}")
 	}
 	res, err := s.db.ExecContext(ctx, `
-INSERT INTO threads(id, target, place, person, state, request, fields, log, content, created_at, updated_at, expires_at, version, calls, area, device, deadline, source)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO threads(id, target, place, person, state, request, fields, log, content, created_at, updated_at, expires_at, version, calls, area, device, deadline, source, rests_until)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET place = excluded.place, person = excluded.person, state = excluded.state,
 	request = excluded.request, fields = excluded.fields,
 	log = excluded.log, content = excluded.content, updated_at = excluded.updated_at, expires_at = excluded.expires_at,
 	calls = excluded.calls, deadline = excluded.deadline, area = excluded.area, device = excluded.device,
-	version = threads.version + 1
+	rests_until = excluded.rests_until, version = threads.version + 1
 WHERE threads.version = excluded.version`,
 		t.ID, t.Target, t.Place, t.Person, t.State, t.Request, string(fields), string(log), string(content),
 		formatTime(t.CreatedAt), formatTime(t.UpdatedAt), formatTime(t.ExpiresAt), t.Version, string(calls), t.Area, t.Device,
-		formatTime(t.Deadline), t.Source)
+		formatTime(t.Deadline), t.Source, formatTime(t.RestsUntil))
 	if err != nil {
 		return err
 	}
@@ -146,13 +150,13 @@ WHERE threads.version = excluded.version`,
 	return nil
 }
 
-const threadSelect = `SELECT id, target, place, person, state, request, fields, log, content, created_at, updated_at, expires_at, version, calls, area, device, deadline, source, participants FROM threads`
+const threadSelect = `SELECT id, target, place, person, state, request, fields, log, content, created_at, updated_at, expires_at, version, calls, area, device, deadline, source, participants, rests_until FROM threads`
 
 func scanThread(row scannable) (Thread, error) {
 	var t Thread
-	var fields, log, content, created, updated, expires, calls, deadline, participants string
+	var fields, log, content, created, updated, expires, calls, deadline, participants, rests string
 	if err := row.Scan(&t.ID, &t.Target, &t.Place, &t.Person, &t.State, &t.Request, &fields, &log, &content,
-		&created, &updated, &expires, &t.Version, &calls, &t.Area, &t.Device, &deadline, &t.Source, &participants); err != nil {
+		&created, &updated, &expires, &t.Version, &calls, &t.Area, &t.Device, &deadline, &t.Source, &participants, &rests); err != nil {
 		return Thread{}, err
 	}
 	// A row that does not read is an error, not an empty thread.
@@ -166,7 +170,7 @@ func scanThread(row scannable) (Thread, error) {
 	}
 	t.Content = json.RawMessage(content)
 	t.CreatedAt, t.UpdatedAt, t.ExpiresAt = parseTime(created), parseTime(updated), parseTime(expires)
-	t.Deadline = parseTime(deadline)
+	t.Deadline, t.RestsUntil = parseTime(deadline), parseTime(rests)
 	return t, nil
 }
 

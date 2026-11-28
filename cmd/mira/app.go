@@ -31,6 +31,7 @@ import (
 	"github.com/miraassist/mira-app/internal/companions"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
+	"github.com/miraassist/mira-app/internal/deadline"
 	"github.com/miraassist/mira-app/internal/devices"
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
@@ -127,6 +128,8 @@ type app struct {
 	// calendar reads and changes Home Assistant's calendars.
 	calendar *calendar.Calendar
 	todo     *todo.Todo
+	// deadlines are the skill fristen's part (docs/spec/deadlines.md).
+	deadlines *deadline.Deadlines
 	// mail keeps the mail calendars (mail.go); nil without a mail skill.
 	mail *mailcal.Service
 	// inbox is Mira's inbox in Paperless (docs/spec/inbox.md); nil when off.
@@ -524,6 +527,11 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.todo = todo.New(todo.Options{Lang: a.lang, Lists: a.todoLists, Owner: a.calendarOwner, Act: a.callAction,
 		Items: a.todoItems, Logger: a.log})
 	internal = append(internal, a.todo.DueTool(a.lang, "briefing"))
+	// Deadlines (docs/spec/deadlines.md): the skill fristen's tools; its
+	// threads' manager is bound late, as it is built after the tools.
+	a.deadlines = deadline.New(deadline.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Store: a.store,
+		Threads: lateThreads{a}, Create: a.todo.Create, Act: a.callAction})
+	internal = append(internal, a.deadlines.Tools()...)
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)
@@ -896,7 +904,8 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Asking:        a.remote.Asking,
 		Answer:        a.remoteAnswer(),
 		// A watch offer is started by watch_wait only.
-		CodeStarted: []string{watch.OfferSkill},
+		// So is a deadline thread, by frist_anlegen (docs/spec/deadlines.md).
+		CodeStarted: []string{watch.OfferSkill, deadline.Skill},
 		// Bound late: the engine is built after the threads
 		// (docs/spec/thread-history.md, the summary).
 		Record: a.record,
@@ -920,6 +929,11 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			// A watch offer's device is not followed any more.
 			if a.watchWaiter != nil && th.Target == watch.OfferSkill {
 				a.watchWaiter.Ended(offerOf(th))
+			}
+			// A deadline's to-do goes as its thread went
+			// (docs/spec/deadlines.md, decision 13).
+			if a.deadlines != nil {
+				a.deadlines.Ended(ctx, th)
 			}
 		},
 		// A done plan stops its clip: the last song of a quiz does not play

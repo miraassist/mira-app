@@ -241,6 +241,25 @@ for a target without `confirm`.
 | Unknown target or field | no thread | the caller's error; a log line with the target and the field |
 | The database write fails | no thread | the caller's error (the inbox: the document stays unread) |
 
+## Resting threads (decided 2026-11-28 while building, to be confirmed)
+
+A thread Mira's code starts may **rest** until a time ([Deadlines](deadlines.md), decision 9): a deadline thread lives
+for months, and shown as waiting in every turn of its owner (Assignment 3c), with its skill's instructions, it would
+cost every turn for that long and offer itself as the newest open thread to every thread tool.
+
+1. **Start:** the starter gives the time (`Begin.RestsUntil`, the column `threads.rests_until`). A tool of a skill
+   may start such a thread at its turn's place (`StartHere`: the place a thread of the target would start at,
+   Assignment 2), without linking the turn to it.
+2. **While it rests:** it is not shown waiting (3c), and no thread tool takes it as the newest open thread at the
+   place. What reaches it all the same: an announcement of it answered at that satellite (3a), `thread_take` with its
+   id, and the tools of its skill (which list it). The Plans tab shows it.
+3. **From its time on** it is shown as every thread. Its expiry is its starter's, as for every thread started by
+   code.
+
+**Cost:** none beyond the read of the open threads that 3c makes anyway; the time is compared in memory.
+
+**Errors:** none of its own: a resting thread is a thread; its writes fail as every thread's.
+
 ## Plans: long processes step by step
 
 Status 2026-10-21: decided. First use: the skill `kochen`.

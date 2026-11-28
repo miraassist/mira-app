@@ -132,7 +132,7 @@ type Options struct {
 	AgentNames func(skill string) []string
 	// Ended is told when a thread ended (done, cancelled, expired), for what
 	// runs on its behalf outside it: the answering machine's recordings stop
-	// with their thread.
+	// with their thread. The thread's State is how it ended.
 	Ended func(ctx context.Context, th store.Thread)
 	// Record writes a thread's summary into a participant's own history as
 	// one turn: the record and the answer that closes it
@@ -267,9 +267,11 @@ func (m *Manager) turnPlaces(ctx context.Context, inv tools.Invocation) []string
 	return visible(place, areaOf(m.withTurnArea(ctx, inv)))
 }
 
-// openAt are the open threads at the places, newest first.
+// openAt are the open threads at the places, newest first; a resting one
+// is left out until its time (docs/spec/threads.md, Resting threads).
 func (m *Manager) openAt(ctx context.Context, places []string) ([]store.Thread, error) {
 	var all []store.Thread
+	now := m.opts.Clock.Now()
 	for _, p := range places {
 		if p == "" {
 			continue // an empty place would be every place
@@ -278,7 +280,12 @@ func (m *Manager) openAt(ctx context.Context, places []string) ([]store.Thread, 
 		if err != nil {
 			return nil, err
 		}
-		all = append(all, open...)
+		for _, th := range open {
+			if now.Before(th.RestsUntil) {
+				continue
+			}
+			all = append(all, th)
+		}
 	}
 	sort.SliceStable(all, func(i, j int) bool { return all[i].UpdatedAt.After(all[j].UpdatedAt) })
 	return all, nil
@@ -1162,6 +1169,8 @@ func (m *Manager) endHow(ctx context.Context, th store.Thread, state, how string
 	}
 	m.log.Info("thread ended", "thread", th.ID, "state", state)
 	if m.opts.Ended != nil {
+		// Told how it ended (docs/spec/deadlines.md, decision 13).
+		th.State = state
 		m.opts.Ended(ctx, th)
 	}
 	// The summary and the drop of the history wait for the turns that hold
