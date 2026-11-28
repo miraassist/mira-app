@@ -30,7 +30,8 @@ type hbEntity struct {
 // is in an entity; the path; create; move. It records every request.
 type homeboxFake struct {
 	ents   []*hbEntity
-	status int // when set, every answer has it
+	status int    // when set, every answer has it
+	types  string // the answer of entity-types; empty is Item and Location
 	reqs   []string
 	bodies []map[string]any
 }
@@ -102,10 +103,18 @@ func (f *homeboxFake) Request(_ context.Context, skill, method, raw string, body
 			way = append([]map[string]any{{"id": e.ID, "name": e.Name}}, way...)
 		}
 		return answer(way)
+	case method == "GET" && path == "entity-types":
+		if f.types == "" {
+			return 200, []byte(`[{"id":"t-item","name":"Item","isLocation":false},{"id":"t-wo","name":"Bereich","isLocation":true},{"id":"t-loc","name":"Location","isLocation":true}]`), nil
+		}
+		return 200, []byte(f.types), nil
 	case method == "POST" && path == "entities":
 		var b map[string]any
 		_ = json.Unmarshal(body, &b)
 		f.bodies = append(f.bodies, b)
+		parent, _ := b["parentId"].(string)
+		name, _ := b["name"].(string)
+		f.ents = append(f.ents, &hbEntity{ID: fmt.Sprint("neu", len(f.ents)), Name: name, Parent: parent, Place: b["entityTypeId"] == "t-loc"})
 		return answer(map[string]any{"id": "neu"})
 	case method == "PATCH" && strings.HasPrefix(path, "entities/"):
 		var b map[string]any
@@ -153,7 +162,7 @@ func runHomebox(t *testing.T, f *homeboxFake, tool, args string) (map[string]any
 		t.Fatalf("homebox did not load: %v", problems)
 	}
 	res := sk.Starlark.Call(context.Background(), tool, json.RawMessage(args), startools.Env{Requester: f,
-		Writes: tool == "eintragen" || tool == "umlagern"})
+		Writes: tool == "eintragen" || tool == "umlagern" || tool == "ort_anlegen"})
 	if res.Err != nil {
 		return nil, res.Err
 	}
@@ -182,10 +191,10 @@ func TestHB01_TheSkillReachesHomeBoxWithTheKeyFromItsSettings(t *testing.T) {
 	for _, tl := range sk.Starlark.Tools {
 		names = append(names, tl.Name)
 	}
-	if slices.Sort(names); strings.Join(names, ",") != "eintragen,inhalt,suchen,umlagern" {
+	if slices.Sort(names); strings.Join(names, ",") != "eintragen,inhalt,ort_anlegen,suchen,umlagern" {
 		t.Errorf("tools %v", names)
 	}
-	if strings.Join(sk.Writes, ",") != "eintragen,umlagern" {
+	if strings.Join(sk.Writes, ",") != "eintragen,umlagern,ort_anlegen" {
 		t.Errorf("writes %v", sk.Writes)
 	}
 	// And without a url or a token the skill does not start, the problem naming the setting
@@ -355,5 +364,78 @@ func TestHB07_HomeBoxsErrorsBecomeSentences(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%d: %v", status, err)
 		}
+	}
+}
+
+// HB-08 Creating a place in a place
+func TestHB08_CreatingAPlaceInAPlace(t *testing.T) {
+	// Given a place "Keller" without a "Regal 2"
+	f := newHomebox()
+	f.ents = slices.DeleteFunc(f.ents, func(e *hbEntity) bool { return e.ID == "regal2" })
+	// When ort_anlegen("Regal 2", "Keller") runs
+	out, err := runHomebox(t, f, "ort_anlegen", `{"name":"Regal 2","in_ort":"Keller"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Then HomeBox gets one POST with the name, the Keller as parentId and the type of a place named "Location"
+	if len(f.bodies) != 1 || f.bodies[0]["name"] != "Regal 2" || f.bodies[0]["parentId"] != "keller" || f.bodies[0]["entityTypeId"] != "t-loc" {
+		t.Errorf("bodies %v", f.bodies)
+	}
+	// And the answer is "Keller › Regal 2"
+	if out["angelegt"] != "Keller › Regal 2" {
+		t.Errorf("answer %v", out)
+	}
+	// And ort_anlegen("Garage 2") creates a place at the top, without a parentId
+	if out, err := runHomebox(t, f, "ort_anlegen", `{"name":"Garage 2"}`); err != nil || out["angelegt"] != "Garage 2" ||
+		len(f.bodies) != 2 || f.bodies[1]["parentId"] != nil {
+		t.Errorf("top: %v %v %v", out, err, f.bodies)
+	}
+	// The new place takes the thing.
+	if out, _ := runHomebox(t, f, "eintragen", `{"name":"Bohrmaschine","ort":"Regal 2"}`); out["ort"] != "Keller › Regal 2" {
+		t.Errorf("entering into it: %v", out)
+	}
+}
+
+// HB-09 Entering into a place that does not exist offers to create it
+func TestHB09_EnteringIntoAPlaceThatDoesNotExistOffersToCreateIt(t *testing.T) {
+	// Given no place "Regal 3"
+	f := newHomebox()
+	// When eintragen("Bohrmaschine", "Regal 3") runs
+	out, err := runHomebox(t, f, "eintragen", `{"name":"Bohrmaschine","ort":"Regal 3"}`)
+	// Then nothing is created and the hint says the place does not exist and to ask whether to create it with ort_anlegen
+	h := fmt.Sprint(out["hinweis"])
+	if err != nil || len(f.bodies) != 0 || !strings.Contains(h, "gibt es in HomeBox nicht") || !strings.Contains(h, "homebox__ort_anlegen") {
+		t.Errorf("%v %v %v", out, err, f.bodies)
+	}
+	// The same for moving.
+	if out, _ := runHomebox(t, f, "umlagern", `{"ding":"Leiter","ort":"Regal 3"}`); !strings.Contains(fmt.Sprint(out["hinweis"]), "homebox__ort_anlegen") {
+		t.Errorf("umlagern: %v", out)
+	}
+	// A thing that is not found is no place to create.
+	if out, _ := runHomebox(t, f, "umlagern", `{"ding":"Hammer","ort":"Garage"}`); strings.Contains(fmt.Sprint(out["hinweis"]), "anlegen") {
+		t.Errorf("thing: %v", out)
+	}
+}
+
+// HB-10 Only the innermost place is created
+func TestHB10_OnlyTheInnermostPlaceIsCreated(t *testing.T) {
+	// Given no place "Dachboden"
+	f := newHomebox()
+	// When ort_anlegen("Kiste 3", "Dachboden") runs
+	out, err := runHomebox(t, f, "ort_anlegen", `{"name":"Kiste 3","in_ort":"Dachboden"}`)
+	// Then nothing is created and the hint says the Dachboden is missing too
+	if err != nil || len(f.bodies) != 0 || !strings.Contains(fmt.Sprint(out["hinweis"]), "„Dachboden“") ||
+		!strings.Contains(fmt.Sprint(out["hinweis"]), "nichts angelegt") {
+		t.Errorf("%v %v %v", out, err, f.bodies)
+	}
+	// And ort_anlegen("Regal 2", "Keller") where the Keller already has a "Regal 2" creates nothing and says it is there
+	if out, _ := runHomebox(t, f, "ort_anlegen", `{"name":"regal 2","in_ort":"Keller"}`); len(f.bodies) != 0 ||
+		!strings.Contains(fmt.Sprint(out["hinweis"]), "Keller › Regal 2 gibt es schon") {
+		t.Errorf("there: %v %v", out, f.bodies)
+	}
+	// And without a type of a place in HomeBox the tool's error is "HomeBox hat keinen Typ für Orte"
+	f.types = `[{"id":"t-item","name":"Item","isLocation":false}]`
+	if _, err := runHomebox(t, f, "ort_anlegen", `{"name":"Kiste 3","in_ort":"Keller"}`); err == nil || !strings.Contains(err.Error(), "keinen Typ für Orte") {
+		t.Errorf("no type: %v", err)
 	}
 }

@@ -54,3 +54,25 @@ Feature: HB HomeBox
     Given HomeBox answers 401, or 500
     When a tool runs
     Then its error is "HomeBox lehnt den Schlüssel ab", or "HomeBox antwortet mit Fehler 500" with the start of the answer
+
+  @step3
+  Scenario: HB-08 Creating a place in a place
+    Given a place "Keller" without a "Regal 2"
+    When ort_anlegen("Regal 2", "Keller") runs
+    Then HomeBox gets one POST with the name, the Keller as parentId and the type of a place named "Location"
+    And the answer is "Keller › Regal 2"
+    And ort_anlegen("Garage 2") creates a place at the top, without a parentId
+
+  @step3
+  Scenario: HB-09 Entering into a place that does not exist offers to create it
+    Given no place "Regal 2"
+    When eintragen("Bohrmaschine", "Regal 2") runs
+    Then nothing is created and the hint says the place does not exist and to ask whether to create it with ort_anlegen
+
+  @step3
+  Scenario: HB-10 Only the innermost place is created
+    Given no place "Dachboden"
+    When ort_anlegen("Kiste 3", "Dachboden") runs
+    Then nothing is created and the hint says the Dachboden is missing too
+    And ort_anlegen("Regal 2", "Keller") where the Keller already has a "Regal 2" creates nothing and says it is there
+    And without a type of a place in HomeBox the tool's error is "HomeBox hat keinen Typ für Orte"

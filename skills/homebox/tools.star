@@ -69,7 +69,7 @@ def eintragen(name, ort, beschreibung = "", anzahl = 1):
     """
     if anzahl < 1:
         fail("anzahl ist mindestens 1, nicht %d" % anzahl)
-    e, h = _finde(ort, True)
+    e, h = _finde(ort, True, True)
     if h:
         h["hinweis"] += " Es ist nichts eingetragen."
         return h
@@ -95,7 +95,7 @@ def umlagern(ding, ort):
         h["hinweis"] += " Es ist nichts geändert."
         return h
     von = _pfad(d)[:-1]
-    o, h = _finde(ort, True)
+    o, h = _finde(ort, True, True)
     if h:
         h["hinweis"] += " Es ist nichts geändert."
         return h
@@ -105,8 +105,50 @@ def umlagern(ding, ort):
     _pruefe(api.patch(_basis() + "entities/" + d["id"], body = {"id": d["id"], "parentId": o["id"]}))
     return {"umgelagert": d["name"], "von": " › ".join(von), "nach": " › ".join(nach)}
 
-def _finde(name, ort):
-    """One entity by its name or asset id: (entity, None), or (None, a hint)."""
+def ort_anlegen(name, in_ort = ""):
+    """Legt einen neuen Ort in HomeBox an (Raum, Regal, Kiste), in einem Ort, den es schon gibt, oder ganz oben.
+
+    Legt nur diesen einen Ort an: Fehlt auch in_ort, wird nichts angelegt und ein Hinweis sagt das. Gibt es dort
+    schon einen Ort dieses Namens, wird nichts angelegt. 3 bis 6 Anfragen.
+
+    Args:
+      name (str): Der Name des neuen Orts (Regal 2).
+      in_ort (str): Der Ort, in dem er liegt (Keller), oder seine Kennung (#000-019) aus einem Hinweis; leer für einen Ort ganz oben.
+    """
+    body = {"name": name}
+    pfad = []
+    if in_ort:
+        e, h = _finde(in_ort, True)
+        if h:
+            h["hinweis"] = ("Den Ort „%s“, in dem „%s“ liegen soll, gibt es nicht oder nicht eindeutig. " % (in_ort, name) +
+                            h["hinweis"] + " Es ist nichts angelegt.")
+            return h
+        body["parentId"] = e["id"]
+        pfad = _pfad(e)
+    da = _get("entities", _anfrage(name, True))["items"] or []
+    for i in da:
+        oben = (i.get("parent") or {}).get("id", "")
+        if i["name"].lower() == name.strip().lower() and oben == body.get("parentId", ""):
+            return {"hinweis": "Den Ort %s gibt es schon. Es ist nichts angelegt." % " › ".join(pfad + [i["name"]])}
+    body["entityTypeId"] = _ortstyp()
+    _pruefe(api.post(_basis() + "entities", body = body))
+    return {"angelegt": " › ".join(pfad + [name])}
+
+def _ortstyp():
+    """The id of the type of a place: the one named Location, else the first."""
+    typen = [t for t in (_get("entity-types") or []) if t.get("isLocation")]
+    if not typen:
+        fail("HomeBox hat keinen Typ für Orte")
+    for t in typen:
+        if t["name"] == "Location":
+            return t["id"]
+    return typen[0]["id"]
+
+def _finde(name, ort, anlegen = False):
+    """One entity by its name or asset id: (entity, None), or (None, a hint).
+
+    anlegen: a place that is not found may be created (ort_anlegen); the hint says so.
+    """
     r = _get("entities", _anfrage(name, ort))
     if ort and not r["items"]:
         r = _get("entities", _anfrage(name, False))
@@ -117,6 +159,11 @@ def _finde(name, ort):
     if not gleich and len(items) == 1 and r["total"] == 1:
         return items[0], None
     kandidaten = gleich or items
+    if not kandidaten and anlegen:
+        return None, {"hinweis": ("Den Ort „%s“ gibt es in HomeBox nicht. Hast du noch nicht mit dem Wort in der Sprache " +
+                                  "der Einträge gesucht, tu das zuerst. Sonst frag, ob du ihn anlegen sollst, und in welchem Ort er liegt, falls " +
+                                  "der Nutzer es nicht gesagt hat. Beim Ja: homebox__ort_anlegen, danach dieses Werkzeug " +
+                                  "noch einmal.") % name}
     if not kandidaten:
         return None, {"hinweis": _nichts(name)}
     return None, {
