@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/miraassist/mira-app/internal/skills"
 )
 
 const (
@@ -19,18 +21,20 @@ const (
 
 // Request makes one request of a skill's Starlark tool
 // (docs/spec/api-tools.md): only to an address below one of the skill's api
-// prefixes that allows the method, with the connection's token (none for a
-// skill without a login, decision 8) and Mira's name (decision 16); the
-// service's status and body (at most 2 MB).
+// prefixes that allows the method, with the connection's token (for a skill
+// without a login the token its prefix names from its settings, or none:
+// decisions 8 and 20) and Mira's name (decision 16); the service's status
+// and body (at most 2 MB). http is allowed as https (decision 21).
 func (m *Manager) Request(ctx context.Context, skill, method, raw string, body []byte) (int, []byte, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" {
-		return 0, nil, fmt.Errorf("%q is no https address", raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return 0, nil, fmt.Errorf("%q is no http or https address", raw)
 	}
 	if !m.hasAPI(skill) {
 		return 0, nil, fmt.Errorf("%s has no api section: its tools reach no address (%s %s)", skill, method, u.Redacted())
 	}
-	if !m.allows(skill, method, u) {
+	prefix, ok := m.allows(skill, method, u)
+	if !ok {
 		return 0, nil, fmt.Errorf("%s %s is not allowed for %s: see the skill's api section", method, u.Redacted(), skill)
 	}
 	var rd io.Reader
@@ -52,6 +56,9 @@ func (m *Manager) Request(ctx context.Context, skill, method, raw string, body [
 	hc := m.http
 	if m.logins[skill] != nil {
 		hc = &http.Client{Transport: m.Transport(skill, m.http.Transport)}
+	} else if prefix.Token != "" {
+		// Go's client drops the header on a redirect to another host.
+		req.Header.Set("Authorization", "Bearer "+prefix.Token)
 	}
 	resp, err := hc.Do(req)
 	if err != nil {
@@ -73,17 +80,17 @@ func (m *Manager) hasAPI(skill string) bool {
 	return len(m.plain[skill]) > 0
 }
 
-// allows reports whether an api prefix of the skill takes method at u: of
-// its login, or its own for a skill without one.
-func (m *Manager) allows(skill, method string, u *url.URL) bool {
+// allows gives the api prefix of the skill that takes method at u: of its
+// login, or its own for a skill without one.
+func (m *Manager) allows(skill, method string, u *url.URL) (skills.APIPrefix, bool) {
 	list := m.plain[skill]
 	if o := m.logins[skill]; o != nil {
 		list = o.API
 	}
 	for _, a := range list {
 		if Below(u, a.URL) && slices.Contains(a.Methods, method) {
-			return true
+			return a, true
 		}
 	}
-	return false
+	return skills.APIPrefix{}, false
 }

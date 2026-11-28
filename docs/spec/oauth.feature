@@ -12,7 +12,7 @@ Feature: CO Connections (OAuth)
 
   @step2
   Scenario: CO-02 A mistake in the oauth section is a problem of the skill
-    Given a skill whose oauth section has a token_url that is not https
+    Given a skill whose oauth section has a token_url that is no web address (empty, or another scheme than http and https)
     When Mira starts
     Then the skill does not start and the problem names the field
 

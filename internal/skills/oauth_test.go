@@ -75,9 +75,11 @@ func TestCO01_AnOAuthSectionBringsClientIDAndSecretAsSettings(t *testing.T) {
 func TestCO02_AMistakeInTheOAuthSectionIsAProblemOfTheSkill(t *testing.T) {
 	dir := t.TempDir()
 	for _, c := range []struct{ from, to, want string }{
-		// Given a skill whose oauth section has a token_url that is not https
-		{`token_url: "{{ server }}/token"`, `token_url: http://login.example/token`, "https-Adresse"},
+		// Given a skill whose oauth section has a token_url that is no web address
+		{`token_url: "{{ server }}/token"`, `token_url: ftp://login.example/token`, "http:// oder https://"},
+		{`token_url: "{{ server }}/token"`, `token_url: ""`, "http:// oder https://"},
 		{"token_auth: basic", "token_auth: header", "„header“"},
+		{"methods: [get, post]", "methods: [get, post]\n          token: eigen", "Token seiner Verbindung"},
 		{"methods: [get, post]", "methods: [fetch]", "„FETCH“"},
 	} {
 		writeOAuthSkill(t, dir, strings.Replace(testOAuth, c.from, c.to, 1))

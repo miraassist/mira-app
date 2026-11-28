@@ -125,6 +125,10 @@ skills:
     token: ${PAPERLESS_API_TOKEN:-}
     # Mira's inbox (docs/spec/inbox.md): the token Paperless's workflow sends.
     inbox_token: ${MIRA_INBOX_TOKEN:-}
+  # HomeBox on this machine (docs/spec/homebox.md).
+  homebox:
+    url: http://localhost:7745
+    token: ${HOMEBOX_API_KEY:-}
   abfall:
     calendar: calendar.abfuhrtermine
     types: [Restabfall, Wertstoff, Bioabfall, Altpapier]

@@ -210,16 +210,17 @@ func (m *Manager) fetch(ctx context.Context, p skills.Program) error {
 	return nil
 }
 
-// allowed: https, or http on this machine (tests).
+// allowed: an http or https address with a host; the SHA-256 checks the
+// file either way (docs/spec/skill-programs.md, The download).
 func allowed(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return err
 	}
-	if u.Scheme == "https" || (u.Scheme == "http" && (u.Hostname() == "127.0.0.1" || u.Hostname() == "localhost")) {
+	if u.Host != "" && (u.Scheme == "http" || u.Scheme == "https") {
 		return nil
 	}
-	return errors.New("only https")
+	return errors.New("no http or https address")
 }
 
 // cleanup deletes the programs no skill names (a skill's new version

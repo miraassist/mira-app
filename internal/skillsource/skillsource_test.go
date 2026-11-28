@@ -214,19 +214,19 @@ func TestSQ08_NoCopyOnDisk(t *testing.T) {
 	}
 }
 
-// The address must be https, http only on this machine (decision 14).
-func TestSourceAddressMustBeHTTPS(t *testing.T) {
+// The address is http or https (decision 14, changed 2026-11-28).
+func TestSourceAddressIsHTTPOrHTTPS(t *testing.T) {
 	for addr, ok := range map[string]bool{"https://skills.example.org": true, "http://127.0.0.1:8792": true,
-		"http://localhost:8792": true, "http://skills.example.org": false, "ftp://x": false, "skills.example.org": false} {
+		"http://localhost:8792": true, "http://skills.example.org": true, "ftp://x": false, "skills.example.org": false} {
 		if allowed(addr) != ok {
 			t.Errorf("%s: allowed %v", addr, !ok)
 		}
 	}
-	root, problems := Load(context.Background(), Options{Source: config.SkillSource{URL: "http://skills.example.org", Key: "k"}})
+	root, problems := Load(context.Background(), Options{Source: config.SkillSource{URL: "ftp://skills.example.org", Key: "k"}})
 	if root != nil {
-		t.Error("asked an http source elsewhere")
+		t.Error("asked an ftp source")
 	}
-	kindOf(t, problems, "https://")
+	kindOf(t, problems, "http://")
 }
 
 // PA-04 A skill of the subscription that cannot be read is left out

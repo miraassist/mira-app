@@ -13,7 +13,6 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/url"
 	"path"
@@ -57,7 +56,7 @@ func Load(ctx context.Context, o Options) (*skills.Root, []skills.Problem) {
 	log := logger(o)
 	addr := strings.TrimRight(o.Source.URL, "/")
 	if !allowed(addr) {
-		log.Error("the skill source's address is not https and not on this machine; it is not asked", "url", addr)
+		log.Error("the skill source's address is no http or https address; it is not asked", "url", addr)
 		return nil, []skills.Problem{skills.NewProblem(host(addr), skills.KindSourceURL, addr)}
 	}
 	return load(ctx, o, log, addr, o.Source.Key, nil)
@@ -262,24 +261,11 @@ func fetch(ctx context.Context, client *http.Client, addr, key, version string) 
 	return nil, se
 }
 
-// allowed: https, or http to this machine itself (decision 14).
+// allowed: an http or https address with a host (decision 14, changed
+// 2026-11-28).
 func allowed(addr string) bool {
 	u, err := url.Parse(addr)
-	if err != nil || u.Host == "" {
-		return false
-	}
-	if u.Scheme == "https" {
-		return true
-	}
-	if u.Scheme != "http" {
-		return false
-	}
-	h := u.Hostname()
-	if h == "localhost" {
-		return true
-	}
-	ip := net.ParseIP(h)
-	return ip != nil && ip.IsLoopback()
+	return err == nil && u.Host != "" && (u.Scheme == "http" || u.Scheme == "https")
 }
 
 // host is what a problem of the whole source is named by.

@@ -49,6 +49,10 @@ type OAuth struct {
 type APIPrefix struct {
 	URL     string   `yaml:"url"`
 	Methods []string `yaml:"methods"`
+	// Token goes as a bearer token with every request below URL, for a
+	// skill without a login, filled from its settings
+	// (docs/spec/api-tools.md, decision 20). Never shown.
+	Token string `yaml:"token" json:"-"`
 }
 
 // Ready reports whether client id and secret are set, so a login can start.
@@ -68,7 +72,7 @@ func oauthSection(name string, o OAuth, vals map[string]string) (OAuth, *Problem
 	}
 	o.AuthorizeURL, o.TokenURL = all(o.AuthorizeURL), all(o.TokenURL)
 	for _, u := range []string{o.AuthorizeURL, o.TokenURL} {
-		if !isHTTPS(u) {
+		if !isWebAddress(u) {
 			return o, problem("oauthurl")
 		}
 	}
@@ -87,16 +91,22 @@ func oauthSection(name string, o OAuth, vals map[string]string) (OAuth, *Problem
 	if p := apiSection(o.API, all); p != nil {
 		return o, p
 	}
+	for _, a := range o.API {
+		if a.Token != "" {
+			return o, problem("apitoken", a.URL)
+		}
+	}
 	o.ClientID, o.ClientSecret = vals[SettingClientID], vals[SettingClientSecret]
 	return o, nil
 }
 
-// apiSection fills the settings into api prefixes and checks them: https
-// only, GET when no method is named (docs/spec/api-tools.md).
+// apiSection fills the settings into api prefixes and checks them: an http
+// or https address, GET when no method is named (docs/spec/api-tools.md,
+// decisions 20 and 21).
 func apiSection(list []APIPrefix, all func(string) string) *Problem {
 	for i, a := range list {
-		a.URL = all(a.URL)
-		if !isHTTPS(a.URL) {
+		a.URL, a.Token = all(a.URL), all(a.Token)
+		if !isWebAddress(a.URL) {
 			return problem("oauthapi", a.URL)
 		}
 		if len(a.Methods) == 0 {
@@ -114,7 +124,9 @@ func apiSection(list []APIPrefix, all func(string) string) *Problem {
 	return nil
 }
 
-func isHTTPS(s string) bool {
+// isWebAddress: http or https with a host; whoever enters http knows what
+// he does (docs/spec/api-tools.md, decision 21).
+func isWebAddress(s string) bool {
 	u, err := url.Parse(s)
-	return err == nil && u.Scheme == "https" && u.Host != ""
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }

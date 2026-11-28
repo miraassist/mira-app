@@ -31,6 +31,7 @@ var builtSteps = map[string][]int{
 	"MX": {1, 2},                                   // docs/spec/mcp-connections.md
 	"EN": {1},                                      // docs/spec/endings.md
 	"BO": {1, 2},                                   // docs/spec/boerse.md
+	"HB": {2},                                      // docs/spec/homebox.md, Steps; step 1 is SL's step 8
 	"MF": {1},                                      // docs/spec/main-in-file.md; step 2 in Go (MF-10 to 14) and pytest (MF-15)
 	"PC": {2, 3, 5, 6},                             // docs/spec/private-choices.md; step 1 was the check on the test HA
 	"PA": {1},                                      // docs/spec/parsing.md; step 4 is tested in pytest
@@ -80,7 +81,7 @@ var builtSteps = map[string][]int{
 	"HE": {1, 2},                                   // docs/spec/ha-api.md, Steps
 	"OA": {1, 2},                                   // docs/spec/openapi.md, Steps
 	"SV": {1, 4},                                   // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
-	"SL": {1, 2, 3, 4, 7},                          // docs/spec/api-tools.md, Steps
+	"SL": {1, 2, 3, 4, 7, 8},                       // docs/spec/api-tools.md, Steps
 	"YT": {2},                                      // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
 	"SJ": {1, 2, 3},                                // docs/spec/scheduled-jobs.md, Steps
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10},             // docs/spec/music-players.md, Steps; step 3 is the run on live

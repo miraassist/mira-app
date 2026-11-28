@@ -77,9 +77,10 @@ metadata:
   on the page. They are entered on the Connections page, not among the skill's settings (decision 8).
 - **`token: oauth`** in the `mcp` section: the connection's current access token goes into each request to the
   server. Without a connection the server is not connected, and the skill says what is missing (below, Problems).
-- **`api`**: the addresses the skill's Starlark tools ([API tools in Starlark](api-tools.md)) may call with the token, each a prefix of an `https` address,
+- **`api`**: the addresses the skill's Starlark tools ([API tools in Starlark](api-tools.md)) may call with the token, each a prefix of an `http` or `https` address
+  ([API tools in Starlark](api-tools.md), decision 21),
   and the methods allowed there. Without `api` there is no such tool.
-- **A mistake in the `oauth` section** (no `authorize_url` or `token_url`, an address that is not `https`, an
+- **A mistake in the `oauth` section** (no `authorize_url` or `token_url`, an address that is no web address, an
   unknown `token_auth`) is a problem of the skill: it does not start, as for a wrong `mcp` section.
 
 ## The login

@@ -183,9 +183,10 @@ func TestPG05_AFailedDownloadIsTriedAgainLater(t *testing.T) {
 	}
 }
 
-// Only https, or http on this machine.
-func TestOnlyHTTPS(t *testing.T) {
-	for url, ok := range map[string]bool{"https://github.com/x": true, "http://127.0.0.1:8080/x": true, "http://example.com/x": false} {
+// http or https; the SHA-256 checks the file either way.
+func TestHTTPOrHTTPS(t *testing.T) {
+	for url, ok := range map[string]bool{"https://github.com/x": true, "http://127.0.0.1:8080/x": true, "http://example.com/x": true,
+		"ftp://example.com/x": false, "example.com/x": false} {
 		if (allowed(url) == nil) != ok {
 			t.Errorf("%s: %v", url, allowed(url))
 		}

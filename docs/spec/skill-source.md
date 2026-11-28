@@ -58,7 +58,7 @@ Taken while writing, confirmed by the maintainer (2026-11-16):
 | 11 | Not in the log | An error in a source's skill names the skill, the source's address, the file and the line, but not the text (an exception to decision 5 of [Silent fallbacks](fallbacks.md): the text is what is protected) |
 | 12 | A name taken twice | A source's skill with the name of a skill from a folder is left out; the problem names both. The user's own skill wins: it is the one he can see |
 | 13 | What Mira sends | The key and Mira's version, nothing about the house or its persons. The source learns who loads which skills and when Mira starts |
-| 14 | Only https | The address must be `https`; `http` only for an address on the same machine (tests). Reason: the key and the skills travel over it |
+| 14 | http or https | The address must be `https`; `http` only for an address on the same machine (tests). Reason: the key and the skills travel over it. **Changed 2026-11-28 (the maintainer):** `http` or `https`, anywhere; whoever enters `http` knows what he does ([API tools in Starlark](api-tools.md), decision 21) |
 
 ## The source's interface
 
@@ -106,7 +106,7 @@ text at every turn that carries it, as with any skill.
 | A skill in the answer without `name` or `SKILL.md`, or with a path refused | That skill is left out, the others load | a problem of the source naming the skill and the path |
 | A source's skill does not load (its `SKILL.md` is wrong) | As for every skill: left out, a problem | the problem names the skill, the file and the line, not the text (decision 11) |
 | A name taken twice | The source's skill is left out | a problem naming both (decision 12) |
-| `skills.source.url` not `https` and not on this machine | The source is not asked | a repair naming the address |
+| `skills.source.url` no web address (not `http` or `https`, no host) | The source is not asked | a repair naming the address |
 
 ## Not part of it
 

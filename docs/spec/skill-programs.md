@@ -91,7 +91,8 @@ cannot be reached; the skill shows "Programm wird geladen" on its entry.
 to a temporary name in the same folder and renamed only after the sum matched. A file that is already there with the
 right sum is not downloaded again; one with a wrong sum (changed on disk) is replaced.
 
-**The download:** HTTPS only, redirects followed (GitHub's releases redirect to their storage), at most 100 MB, a
+**The download:** `http` or `https` (changed 2026-11-28, [API tools in Starlark](api-tools.md), decision 21: the
+SHA-256 checks the file either way), redirects followed (GitHub's releases redirect to their storage), at most 100 MB, a
 timeout of 2 minutes, through Mira's proxy settings if any. Failing (no network, 404, a wrong sum) the skill has a
 problem naming the address and, for a wrong sum, both sums; Mira tries again after 10 minutes and at the next start,
 not in a loop.

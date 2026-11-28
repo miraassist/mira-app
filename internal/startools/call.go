@@ -536,8 +536,8 @@ func response(thread *starlark.Thread, status int, data []byte) (resp starlark.V
 // None left out, a list as repeated parameters, a time in RFC 3339 (UTC).
 func withQuery(raw string, params starlark.Value) (string, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || u.Scheme != "https" || u.Host == "" {
-		return "", fmt.Errorf("%q is no https address", raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("%q is no http or https address", raw)
 	}
 	if params == starlark.None {
 		return u.String(), nil

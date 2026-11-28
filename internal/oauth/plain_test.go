@@ -2,6 +2,7 @@ package oauth_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/oauth"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/startools"
@@ -151,5 +153,114 @@ func TestSL21_AToolsStarWithoutAnAPISectionLoadsAndReachesNoAddress(t *testing.T
 	res = sk.Starlark.Call(context.Background(), "holen", []byte(`{}`), startools.Env{Requester: m})
 	if res.Err == nil || !strings.Contains(res.Err.Error(), "rechnen has no api section") {
 		t.Errorf("holen: %v", res.Err)
+	}
+}
+
+// keySkill is a skill "lager" without a login whose api prefix comes from
+// its settings url and token (docs/spec/api-tools.md, decisions 20 and 21),
+// loaded as Mira loads it.
+func keySkill(t *testing.T, vals map[string]any) (skills.Skill, []skills.Problem) {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "lager")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	md := "---\nname: lager\ndescription: Lager\nmetadata:\n  mira:\n    settings:\n      url:\n        description: Adresse\n" +
+		"      token:\n        description: Schlüssel\n        secret: true\n    api:\n" +
+		"      - url: \"{{ url }}/api/v1/\"\n        token: \"{{ token }}\"\n      - url: \"{{ url }}/offen/\"\n---\nLager.\n"
+	star := "def holen(pfad):\n    \"\"\"Holt.\n\n    Args:\n        pfad (str): Pfad\n    \"\"\"\n" +
+		"    r = api.get(settings[\"url\"] + pfad)\n    return {\"status\": r.status, \"settings\": sorted(settings.keys())}\n"
+	for name, body := range map[string]string{"SKILL.md": md, "tools.star": star} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	loaded, problems := skills.Load([]string{filepath.Dir(dir)}, map[string]map[string]any{"lager": vals})
+	if len(loaded) != 1 {
+		return skills.Skill{}, problems
+	}
+	return loaded[0], problems
+}
+
+// SL-23 A skill without a login sends the key from its settings
+func TestSL23_ASkillWithoutALoginSendsTheKeyFromItsSettings(t *testing.T) {
+	var auth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization"))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	// Given a skill without a login whose api prefix is "{{ url }}/api/v1/" with token "{{ token }}"
+	// And its settings url and the secret token "abc"
+	sk, problems := keySkill(t, map[string]any{"url": srv.URL, "token": "abc"})
+	if len(problems) > 0 || len(sk.API) != 2 || sk.API[0].URL != srv.URL+"/api/v1/" || sk.API[0].Token != "abc" {
+		t.Fatalf("skill %+v %v", sk.API, problems)
+	}
+	m := plainManager(t, sk, srv.Client())
+	// When its tool calls api.get below the prefix
+	res := sk.Starlark.Call(context.Background(), "holen", []byte(`{"pfad":"/api/v1/entities"}`), startools.Env{Requester: m})
+	if res.Err != nil {
+		t.Fatal(res.Err)
+	}
+	// Then the request carries "Authorization: Bearer abc"
+	if len(auth) != 1 || auth[0] != "Bearer abc" {
+		t.Errorf("Authorization %q", auth)
+	}
+	// And settings in the tool has url but not token
+	if !strings.Contains(res.Text, `"url"`) || strings.Contains(res.Text, "token") {
+		t.Errorf("settings %s", res.Text)
+	}
+	// And the log line of the request does not show the token
+	for _, e := range res.Events {
+		if strings.Contains(fmt.Sprint(e), "abc") {
+			t.Errorf("event shows the token: %+v", e)
+		}
+	}
+}
+
+// SL-24 The key goes nowhere else
+func TestSL24_TheKeyGoesNowhereElse(t *testing.T) {
+	var auth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth = append(auth, r.Header.Get("Authorization"))
+	}))
+	defer srv.Close()
+	// Given a skill without a login whose api prefix names a token
+	sk, _ := keySkill(t, map[string]any{"url": srv.URL, "token": "abc"})
+	m := plainManager(t, sk, srv.Client())
+	// When its tool calls an address outside the prefix
+	res := sk.Starlark.Call(context.Background(), "holen", []byte(`{"pfad":"/anderswo"}`), startools.Env{Requester: m})
+	// Then the call fails before anything is sent
+	if res.Err == nil || !strings.Contains(res.Err.Error(), "not allowed") || len(auth) != 0 {
+		t.Errorf("outside: %v, %d sent", res.Err, len(auth))
+	}
+	// And a prefix without a token, or with an empty one, sends no Authorization header
+	if res := sk.Starlark.Call(context.Background(), "holen", []byte(`{"pfad":"/offen/x"}`), startools.Env{Requester: m}); res.Err != nil {
+		t.Fatal(res.Err)
+	}
+	empty, _ := keySkill(t, map[string]any{"url": srv.URL, "token": ""})
+	me := plainManager(t, empty, srv.Client())
+	if res := empty.Starlark.Call(context.Background(), "holen", []byte(`{"pfad":"/api/v1/x"}`), startools.Env{Requester: me}); res.Err != nil {
+		t.Fatal(res.Err)
+	}
+	if len(auth) != 2 || auth[0] != "" || auth[1] != "" {
+		t.Errorf("Authorization %q", auth)
+	}
+}
+
+// SL-25 An http address is a web address like https
+func TestSL25_AnHTTPAddressIsAWebAddressLikeHTTPS(t *testing.T) {
+	// Given a skill whose api prefix is an http address
+	// Then the skill loads and its tool reaches the address (SL-23 runs over http)
+	if sk, problems := keySkill(t, map[string]any{"url": "http://lager.example:7745", "token": "abc"}); len(problems) > 0 ||
+		sk.API[0].URL != "http://lager.example:7745/api/v1/" {
+		t.Errorf("http: %+v %v", sk.API, problems)
+	}
+	// And a prefix that is empty because its setting is missing, or not a web address, is a problem of the skill naming it
+	for _, u := range []string{"", "ftp://lager.example"} {
+		_, problems := keySkill(t, map[string]any{"url": u, "token": "abc"})
+		if len(problems) != 1 || !strings.Contains(problems[0].Text(i18n.DE), u+"/api/v1/") {
+			t.Errorf("%q: %v", u, problems)
+		}
 	}
 }

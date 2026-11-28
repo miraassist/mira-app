@@ -152,3 +152,25 @@ Feature: SL API tools in Starlark
     And a call of a tool not under tools.reads fails naming it
     And a call of a tool that is not read-only fails, even when tools.reads names it
     And a call of a tool that returns third-party text fails, even when tools.reads names it
+
+  @step8
+  Scenario: SL-23 A skill without a login sends the key from its settings
+    Given a skill without a login whose api prefix is "{{ url }}/api/v1/" with token "{{ token }}"
+    And its settings url "http://homebox.example:7745" and the secret token "abc"
+    When its tool calls api.get below the prefix
+    Then the request carries "Authorization: Bearer abc"
+    And settings in the tool has url but not token
+    And the log line of the request does not show the token
+
+  @step8
+  Scenario: SL-24 The key goes nowhere else
+    Given a skill without a login whose api prefix names a token
+    When its tool calls an address outside the prefix
+    Then the call fails before anything is sent
+    And a prefix without a token, or with an empty one, sends no Authorization header
+
+  @step8
+  Scenario: SL-25 An http address is a web address like https
+    Given a skill whose api prefix is an http address
+    Then the skill loads and its tool reaches the address
+    And a prefix that is empty because its setting is missing, or not a web address, is a problem of the skill naming it
