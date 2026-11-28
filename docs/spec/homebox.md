@@ -1,6 +1,6 @@
 # HomeBox – spec
 
-Status 2026-11-28: decisions made (the maintainer); steps 1 and 2 built, step 3 being built. Run on the test HA against the maintainer's
+Status 2026-11-28: decisions made (the maintainer); steps 1 to 4 built. Run on the test HA against the maintainer's
 HomeBox 0.27.1, reading only: `suchen` and `inhalt` through "Ausprobieren" and two voice turns through the
 conversation API. Entering and moving only against the fake HomeBox; at a real one by voice, by the maintainer. Scenarios: [homebox.feature](homebox.feature).
 
@@ -121,4 +121,5 @@ No error is retried by the tool: the user hears it and can ask again.
    Then the maintainer tries it by voice against his HomeBox.
 3. **Creating a place** (decision 8): `ort_anlegen`, the hint of `eintragen` and `umlagern`. Scenarios HB-08 to
    HB-10.
-4. **The guide** names the skill with the next release (the skill list, how to make the key).
+4. **The guide**: a section in both languages (what to ask, how to make the key), and the key from a setting in
+   the Starlark section. Written 2026-11-28.

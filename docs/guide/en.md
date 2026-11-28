@@ -803,7 +803,7 @@ metadata:
 
 ### A skill brings tools in Starlark
 
-Some skills need no code. Others bring scripts, blueprints or automations for Home Assistant, a program, or tools in Starlark, a small language that looks like Python. This way a skill gets fixed tools for a service's web API, as with an MCP server, without you writing a server: `strava` and `youtube` with a sign-in, `boerse` without.
+Some skills need no code. Others bring scripts, blueprints or automations for Home Assistant, a program, or tools in Starlark, a small language that looks like Python. This way a skill gets fixed tools for a service's web API, as with an MCP server, without you writing a server: `strava` and `youtube` with a sign-in, `boerse` and `homebox` without.
 
 Where the tools may go is in the section `api`: for a skill with a sign-in in the section `oauth` (above), for one without a sign-in directly under `mira`:
 
@@ -813,6 +813,20 @@ metadata:
     api:
       - url: https://query1.finance.yahoo.com/
         methods: [GET]                         # without it only GET
+```
+
+When a service without a sign-in needs a key, the entry under `api` names it from the skill's settings; the address can come from a setting as well. Mira sends the key as `Authorization: Bearer …`, only to addresses under that entry; the `tools.star` never sees it. `http` works like `https`, for example for a service in your home network:
+
+```yaml
+metadata:
+  mira:
+    settings:
+      url: { description: The address of your HomeBox, required: true }
+      token: { description: An API key from HomeBox, required: true, secret: true }
+    api:
+      - url: "{{ url }}/api/v1/"
+        methods: [GET, POST, PATCH]
+        token: "{{ token }}"
 ```
 
 The tools are in the file `tools.star` in the skill's folder. Every function whose name does not begin with `_` is a tool `<skill>__<function>`; functions with `_` are helpers. What the tool does and which values it needs is in the function's docstring:
@@ -837,7 +851,7 @@ def suche(thema, tage = 7):
 ```
 
 - **The docstring:** the text before `Args:` is the description the model reads. Under `Args:` each value with its type: `str`, `int`, `float`, `bool` or `list` (a list of texts). A value with a default is optional. Mira checks the model's values before the function runs.
-- **What a function can do:** `api.get(address, params = {...})` fetches from the service, only to the addresses under `api`, for a skill with a sign-in with the connection's token; every request names itself `Mira/<version>`; Mira puts the values into the address correctly, leaves out `None`, makes a time an ISO time. The answer has `status`, `ok`, `text` and `json`. Besides there are `json`, `time`, `math`, the skill's settings as `settings` (only those that are not secret), `fail("…")` for a message to the model and `print(…)` for the log. Nothing else: no files, no other network.
+- **What a function can do:** `api.get(address, params = {...})` fetches from the service, only to the addresses under `api`, for a skill with a sign-in with the connection's token, otherwise with the entry's key when it names one; every request names itself `Mira/<version>`; Mira puts the values into the address correctly, leaves out `None`, makes a time an ISO time. The answer has `status`, `ok`, `text` and `json`. Besides there are `json`, `time`, `math`, the skill's settings as `settings` (only those that are not secret), `fail("…")` for a message to the model and `print(…)` for the log. Nothing else: no files, no other network.
 - **Only computing:** a tool that only computes needs no `api` section; it then reaches no address.
 - **Reading Mira's tools:** `mira.tool(name, args)` calls one of Mira's tools, such as an MCP server's, by its full name (`<server>__<tool>`). Only tools that only read and return no third-party text, and only those the skill names under `tools:` → `reads:`. The answer has `ok`, `text`, `json` and `error`; a tool that is not there right now is `ok = False`, not an abort. So the model carries no data from one tool to another, and the tool does the computing.
 - **Writing:** `api.post`, `api.put`, `api.patch` and `api.delete` are only for tools the skill names under `tools:` → `writes:`; a writing tool asks first when third-party text came before, one under `confirm:` always asks.
@@ -880,7 +894,7 @@ def suche(thema, tage = 7, sprachen = ["de"]):
 
 | Name | What it is |
 |---|---|
-| `api.get(address, params = {})` | a request to the service, for a skill with a sign-in with the connection's token |
+| `api.get(address, params = {})` | a request to the service, for a skill with a sign-in with the connection's token, otherwise with the key of the entry under `api` |
 | `mira.tool(name, args = {})` | one of Mira's reading tools under `tools:` → `reads:`; answer with `ok`, `text`, `json`, `error` |
 | `api.delete(address, params = {})` | the same, deleting; only for tools under `writes` |
 | `api.post`, `api.put`, `api.patch` `(address, params = {}, body = …)` | writing, `body` goes along as JSON; only for tools under `writes` |
@@ -895,7 +909,7 @@ Not there: `load()`, files, any network but the addresses under `api`. As usual 
 
 **Requests**
 
-- The address must begin with `https` and lie below an entry of `api` that allows the method; otherwise nothing goes out and the tool ends with an error naming the address.
+- The address must begin with `http` or `https` and lie below an entry of `api` that allows the method; otherwise nothing goes out and the tool ends with an error naming the address.
 - An address is refused the same way if its path has a part `.` or `..`, encoded dots or slashes (`%2e`, `%2f`, `%5c`) or a backslash: so a tool cannot leave the range under `api` through the path.
 - `params` go into the address: texts and numbers as they are, `True`/`False` as `true`/`false`, a time as an ISO time in UTC, a list as a repeated parameter (`id=a&id=b`), `None` not at all. Mira encodes everything correctly.
 - The answer has `status` (the number), `ok` (2xx), `text` (at most 2 MB) and `json` (the JSON read, `None` if it is none). A status of 400 or more is no error: the function decides what to make of it, with `fail` say.
@@ -1246,6 +1260,18 @@ The data comes from Flightradar24 through an integration from HACS. It needs no 
 The prices come from Yahoo Finance and may be up to 15 minutes old. Yahoo offers no official access for this: the query may change or not work for a while; then Mira says the prices cannot be fetched right now.
 
 **Setting it up:** Switch on the skill `boerse`: Mira → Capabilities → Skills → boerse → **Switch on**. It needs no account and no key.
+
+## Finding things at home with HomeBox
+
+"Wo ist der Akkuschrauber?" – "Was liegt in der Kiste im Keller?" – "Trag ein: Bohrmaschine, Keller, Regal 2." – "Die Leiter ist jetzt in der Garage." – "Leg im Keller ein Regal 3 an." Mira searches and keeps your inventory in [HomeBox](https://homebox.software): what there is, where it is and how many. She says the place as a way ("in the cellar, shelf 2"). She enters, moves and creates a place without asking and says afterwards what she did. When the place to enter into does not exist yet, she asks whether to create it; she creates one place at a time. When a name fits several things, she asks which one you mean. She cannot delete anything. The skill speaks German.
+
+HomeBox searches the text of the entries, the description too. When your entries are in another language (say "Basement" instead of "Keller"), Mira also searches with the word in that language. A place with "Keller" in its description counts for "Keller" too.
+
+**Setting it up:**
+1. In HomeBox, in your **Profile** under **API Keys**, create a key with **Create API Key** and copy it. Mira may do with it whatever your account may do.
+2. Switch on the skill `homebox`: Mira → Capabilities → Skills → homebox → **Switch on**, with the address of your HomeBox (as in the browser, without `/` at the end, e.g. `http://homebox.local:7745`) under **url** and the key under **token**.
+
+Mira needs HomeBox 0.27 or later, where things and places are kept together.
 
 ## Adding new devices
 

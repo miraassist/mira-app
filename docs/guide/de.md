@@ -808,7 +808,7 @@ metadata:
 
 ### Ein Skill bringt Werkzeuge in Starlark mit
 
-Manche Skills kommen ohne Code aus. Andere bringen Skripte, Blueprints oder Automationen für Home Assistant mit, ein Programm, oder Werkzeuge in Starlark, einer kleinen Sprache, die aussieht wie Python. So bekommt ein Skill feste Werkzeuge für die Web-API eines Dienstes, wie bei einem MCP-Server, ohne dass du einen Server schreibst: `strava` und `youtube` mit Anmeldung, `boerse` ohne.
+Manche Skills kommen ohne Code aus. Andere bringen Skripte, Blueprints oder Automationen für Home Assistant mit, ein Programm, oder Werkzeuge in Starlark, einer kleinen Sprache, die aussieht wie Python. So bekommt ein Skill feste Werkzeuge für die Web-API eines Dienstes, wie bei einem MCP-Server, ohne dass du einen Server schreibst: `strava` und `youtube` mit Anmeldung, `boerse` und `homebox` ohne.
 
 Wohin die Werkzeuge dürfen, steht im Abschnitt `api`: bei einem Skill mit Anmeldung im Abschnitt `oauth` (oben), bei einem ohne Anmeldung direkt unter `mira`:
 
@@ -818,6 +818,20 @@ metadata:
     api:
       - url: https://query1.finance.yahoo.com/
         methods: [GET]                         # ohne Angabe nur GET
+```
+
+Braucht ein Dienst ohne Anmeldung einen Schlüssel, nennt ihn der Eintrag unter `api` aus den Einstellungen des Skills; die Adresse kann ebenso aus einer Einstellung kommen. Mira schickt den Schlüssel als `Authorization: Bearer …` mit, nur an Adressen unter diesem Eintrag; die `tools.star` sieht ihn nie. `http` geht wie `https`, etwa für einen Dienst im Heimnetz:
+
+```yaml
+metadata:
+  mira:
+    settings:
+      url: { description: Die Adresse deines HomeBox, required: true }
+      token: { description: Ein API-Key aus HomeBox, required: true, secret: true }
+    api:
+      - url: "{{ url }}/api/v1/"
+        methods: [GET, POST, PATCH]
+        token: "{{ token }}"
 ```
 
 Die Werkzeuge stehen in der Datei `tools.star` im Ordner des Skills. Jede Funktion, deren Name nicht mit `_` beginnt, ist ein Werkzeug `<skill>__<funktion>`; Funktionen mit `_` sind Helfer. Was das Werkzeug tut und welche Angaben es braucht, steht im Docstring der Funktion:
@@ -842,7 +856,7 @@ def suche(thema, tage = 7):
 ```
 
 - **Der Docstring:** Der Text vor `Args:` ist die Beschreibung, die das Modell liest. Unter `Args:` steht jede Angabe mit ihrem Typ: `str`, `int`, `float`, `bool` oder `list` (eine Liste von Texten). Eine Angabe mit Standardwert ist freiwillig. Mira prüft die Angaben des Modells, bevor die Funktion läuft.
-- **Was eine Funktion kann:** `api.get(adresse, params = {...})` holt etwas vom Dienst, nur an die Adressen unter `api`, bei einem Skill mit Anmeldung mit dem Token der Verbindung; jede Anfrage nennt sich `Mira/<Version>`; Mira setzt die Werte richtig in die Adresse, `None` lässt sie weg, eine Zeit wird ISO-Zeit. Die Antwort hat `status`, `ok`, `text` und `json`. Dazu gibt es `json`, `time`, `math`, die Einstellungen des Skills als `settings` (nur die nicht geheimen), `fail("…")` für eine Meldung an das Modell und `print(…)` fürs Log. Sonst nichts: keine Dateien, kein anderes Netz.
+- **Was eine Funktion kann:** `api.get(adresse, params = {...})` holt etwas vom Dienst, nur an die Adressen unter `api`, bei einem Skill mit Anmeldung mit dem Token der Verbindung, sonst mit dem Schlüssel des Eintrags, wenn er einen nennt; jede Anfrage nennt sich `Mira/<Version>`; Mira setzt die Werte richtig in die Adresse, `None` lässt sie weg, eine Zeit wird ISO-Zeit. Die Antwort hat `status`, `ok`, `text` und `json`. Dazu gibt es `json`, `time`, `math`, die Einstellungen des Skills als `settings` (nur die nicht geheimen), `fail("…")` für eine Meldung an das Modell und `print(…)` fürs Log. Sonst nichts: keine Dateien, kein anderes Netz.
 - **Nur rechnen:** Ein Werkzeug, das nur rechnet, braucht keinen Abschnitt `api`; es erreicht dann keine Adresse.
 - **Miras Werkzeuge lesen:** `mira.tool(name, args)` ruft eines von Miras Werkzeugen auf, etwa eines MCP-Servers, mit seinem vollen Namen (`<server>__<werkzeug>`). Erlaubt sind nur Werkzeuge, die nur lesen und keinen fremden Text liefern, und nur die, die der Skill unter `tools:` → `reads:` nennt. Die Antwort hat `ok`, `text`, `json` und `error`; ein Werkzeug, das es gerade nicht gibt, ist `ok = False`, kein Abbruch. So trägt das Modell keine Daten von einem Werkzeug zum anderen, und gerechnet wird im Werkzeug.
 - **Schreiben:** `api.post`, `api.put`, `api.patch` und `api.delete` dürfen nur Werkzeuge, die der Skill unter `tools:` → `writes:` nennt; ein schreibendes Werkzeug fragt nach, wenn vorher fremder Text im Spiel war, eins unter `confirm:` fragt immer.
@@ -885,7 +899,7 @@ def suche(thema, tage = 7, sprachen = ["de"]):
 
 | Name | Was es ist |
 |---|---|
-| `api.get(adresse, params = {})` | eine Anfrage an den Dienst, bei einem Skill mit Anmeldung mit dem Token der Verbindung |
+| `api.get(adresse, params = {})` | eine Anfrage an den Dienst, bei einem Skill mit Anmeldung mit dem Token der Verbindung, sonst mit dem Schlüssel des Eintrags unter `api` |
 | `mira.tool(name, args = {})` | eines von Miras lesenden Werkzeugen unter `tools:` → `reads:`; Antwort mit `ok`, `text`, `json`, `error` |
 | `api.delete(adresse, params = {})` | ebenso, löschen; nur für Werkzeuge unter `writes` |
 | `api.post`, `api.put`, `api.patch` `(adresse, params = {}, body = …)` | schreiben, `body` geht als JSON mit; nur für Werkzeuge unter `writes` |
@@ -900,7 +914,7 @@ Nicht da: `load()`, Dateien, ein anderes Netz als die Adressen unter `api`. Wie 
 
 **Anfragen**
 
-- Die Adresse muss mit `https` beginnen und unter einem Eintrag von `api` liegen, der die Methode erlaubt; sonst geht nichts raus und das Werkzeug endet mit einem Fehler, der die Adresse nennt.
+- Die Adresse muss mit `http` oder `https` beginnen und unter einem Eintrag von `api` liegen, der die Methode erlaubt; sonst geht nichts raus und das Werkzeug endet mit einem Fehler, der die Adresse nennt.
 - Ebenso abgewiesen wird eine Adresse, deren Pfad einen Teil `.` oder `..` hat, kodierte Punkte oder Schrägstriche (`%2e`, `%2f`, `%5c`) oder einen umgekehrten Schrägstrich: So kommt ein Werkzeug nicht über den Pfad aus dem Bereich unter `api` heraus.
 - `params` kommen in die Adresse: Texte und Zahlen wie sie sind, `True`/`False` als `true`/`false`, eine Zeit als ISO-Zeit in UTC, eine Liste als mehrfache Angabe (`id=a&id=b`), `None` gar nicht. Mira kodiert alles richtig.
 - Die Antwort hat `status` (die Zahl), `ok` (2xx), `text` (höchstens 2 MB) und `json` (das gelesene JSON, `None` wenn es keins ist). Ein Status ab 400 ist kein Fehler: Die Funktion entscheidet, was sie daraus macht, etwa mit `fail`.
@@ -1258,6 +1272,18 @@ Die Daten kommen von Flightradar24 über eine Integration aus HACS. Sie braucht 
 Die Kurse kommen von Yahoo Finance und können bis zu 15 Minuten alt sein. Yahoo bietet dafür keinen offiziellen Zugang: Die Abfrage kann sich ändern oder eine Zeit lang nicht gehen; dann sagt Mira, dass die Kurse gerade nicht abrufbar sind.
 
 **Einrichten:** Den Skill `boerse` einschalten: Mira → Fähigkeiten → Skills → boerse → **Einschalten**. Ein Konto oder einen Schlüssel braucht er nicht.
+
+## Dinge im Haus finden mit HomeBox
+
+„Wo ist der Akkuschrauber?“ – „Was liegt in der Kiste im Keller?“ – „Trag ein: Bohrmaschine, Keller, Regal 2.“ – „Die Leiter ist jetzt in der Garage.“ – „Leg im Keller ein Regal 3 an.“ Mira sucht und pflegt dein Inventar in [HomeBox](https://homebox.software): was es gibt, wo es liegt und wie viele. Den Ort sagt sie als Weg („im Keller, Regal 2“). Eintragen, Umlagern und einen Ort anlegen tut sie ohne Rückfrage und sagt danach, was sie getan hat. Gibt es den Ort beim Eintragen noch nicht, fragt sie, ob sie ihn anlegen soll; sie legt dabei nur einen Ort auf einmal an. Passt ein Name zu mehreren Dingen, fragt sie, welches du meinst. Löschen kann sie nichts.
+
+HomeBox sucht im Text der Einträge, auch in der Beschreibung. Stehen deine Einträge in einer anderen Sprache (etwa „Basement“ statt „Keller“), sucht Mira auch mit dem Wort in dieser Sprache. Hat ein Ort „Keller“ in seiner Beschreibung, zählt er für „Keller“ mit.
+
+**Einrichten:**
+1. In HomeBox in deinem **Profil** unter **API-Keys** mit **API-Key erstellen** einen Schlüssel erzeugen und kopieren. Mira darf damit alles, was dein Konto darf.
+2. Den Skill `homebox` einschalten: Mira → Fähigkeiten → Skills → homebox → **Einschalten**, mit der Adresse deines HomeBox (wie im Browser, ohne `/` am Ende, etwa `http://homebox.local:7745`) unter **url** und dem Schlüssel unter **token**.
+
+Mira braucht dafür HomeBox ab Version 0.27, in der Dinge und Orte gemeinsam verwaltet werden.
 
 ## Neue Geräte einbinden
 
