@@ -649,7 +649,10 @@ func (r *Runtime) runTool(ctx context.Context, me *run, call llm.ToolCall, t tex
 	spec, ok := r.o.Tools.Lookup(name)
 	if !ok || (spec.Skilled() && !spec.Within(append([]string{me.cc.Skill}, me.cc.Uses...))) {
 		// A skill's tool only for a run of that skill, or of a job that
-		// uses it (docs/spec/kurioses.md, decision 10).
+		// uses it (docs/spec/kurioses.md, decision 10). The model reads
+		// that the tool is unknown; the log says so too (SM-17).
+		r.log.Warn("tool unknown to the run; the model is told so", "agent", me.agent, "call_id", me.cc.CallID,
+			"tool", name, "skill", me.cc.Skill, "uses", me.cc.Uses, "registered", ok)
 		return fmt.Sprintf(t.unknownTool, name)
 	}
 	args := json.RawMessage(call.Function.Arguments)

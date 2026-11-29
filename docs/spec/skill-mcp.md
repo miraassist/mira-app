@@ -66,6 +66,9 @@ skills:
   Assistant's MCP server does not list it; exposed, it would be in every turn and the model would call it without
   the skill's prose.
 - **The skill's schedules** (`skill.task` running for that skill) get its tools.
+- **A run that calls a tool it was not given** (an unknown name, or a skill's tool outside the run's skill and the
+  skills its job uses) reads "Unbekanntes Werkzeug …" as the tool's result, and Mira logs a warning with the agent,
+  the tool, the run's skill and the skills it uses (added 2026-11-29: the refusal was silent before).
 - **The skill's agents** (`metadata.mira.agents`) get the tools their `tools` list names, whether the conversation,
   a thread or Home Assistant calls them (agents.md, Factory). Such an agent with `conversation: true` is a tool of
   the conversation once the skill is opened:

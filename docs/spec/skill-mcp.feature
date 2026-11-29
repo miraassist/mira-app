@@ -104,3 +104,10 @@ Feature: SM MCP servers in skills
     Then the call's _meta has io.mira-assist/third_party_text true
     And a call of a turn without third-party text has it false
     And a call of Mira's own code without a turn has none
+
+  @step4
+  Scenario: SM-17 A run's call of a tool it was not given leaves a trace
+    Given a background run of the skill abfall
+    When its model calls a tool of another skill, or a name Mira does not know
+    Then the model reads that the tool is unknown
+    And Mira logs a warning with the agent, the tool and the run's skill

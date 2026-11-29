@@ -1085,3 +1085,28 @@ func TestAG117_TheLastRoundSaysItIsTheLast(t *testing.T) {
 		t.Errorf("run %+v", run)
 	}
 }
+
+// SM-17 A run's call of a tool it was not given leaves a trace
+// (docs/spec/skill-mcp.md).
+func TestSM17_ARunsCallOfAToolItWasNotGivenLeavesATrace(t *testing.T) {
+	e := setup(t)
+	// Given a background run of the skill abfall
+	cc := CallContext{Rights: AllRights, Skill: "abfall"}
+	// When its model calls a name Mira does not know
+	e.main.steps = []step{{calls: []llm.ToolCall{call("paperless__query_documents", "{}")}}, {text: "ok"}}
+	if _, err := e.rt.Call(context.Background(), background("a", AllRights), "x", cc); err != nil {
+		t.Fatal(err)
+	}
+	// Then the model reads that the tool is unknown
+	e.main.mu.Lock()
+	msgs := e.main.reqs[len(e.main.reqs)-1].Messages
+	e.main.mu.Unlock()
+	if got := msgs[len(msgs)-1]; got.Role != llm.RoleTool || !strings.Contains(got.Content, "Unbekanntes Werkzeug paperless__query_documents") {
+		t.Errorf("tool result %+v", got)
+	}
+	// And Mira logs a warning with the agent, the tool and the run's skill
+	lines := e.logLines(t, "tool unknown to the run; the model is told so")
+	if len(lines) != 1 || !strings.Contains(lines[0], "tool=paperless__query_documents") || !strings.Contains(lines[0], "skill=abfall") {
+		t.Errorf("log %q", lines)
+	}
+}
