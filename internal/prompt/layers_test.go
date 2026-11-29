@@ -7,16 +7,20 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 )
 
-// CR-04 (layer 1) The first sentence is the identity identityAs replaces, in
-// every language: else a character would read "You are Mira" first.
-func TestCR04_ACharacterIsNamedInTheFirstSentence(t *testing.T) {
+// CR-22 The code names no one: layer 1 holds what the assistant needs to act,
+// who it is stands in the persona (docs/spec/characters.md, decision 13).
+func TestCR22_TheCodeNamesNoOne(t *testing.T) {
+	rules := map[i18n.Lang]string{i18n.DE: "Arbeitsweise:", i18n.EN: "How you work:"}
 	for _, l := range []i18n.Lang{i18n.DE, i18n.EN} {
-		got := AgentLayerAs(l, "Billy", "Blubb.")
-		if strings.Contains(got, textsFor(l).identity) || !strings.Contains(got, "Billy") || !strings.HasSuffix(got, "\n\nBlubb.") {
-			t.Errorf("%s:\n%.300s", l, got)
+		got := AgentLayer(l, "")
+		if strings.Contains(got, "Mira") || strings.Contains(got, "Du bist") || strings.Contains(got, "You are") || !strings.Contains(got, rules[l]) {
+			t.Errorf("%s:\n%.400s", l, got)
 		}
-		if AgentLayerAs(l, "", "x") != AgentLayer(l, "x") {
-			t.Errorf("%s: Mira's layer changed", l)
+		if !strings.HasSuffix(AgentLayer(l, "Du bist Billy."), "\n\nDu bist Billy.") {
+			t.Errorf("%s: the persona is not appended", l)
 		}
+	}
+	if StartPersona(i18n.DE) != "Du bist Mira, die Sprachassistentin dieses Haushalts." || !strings.HasPrefix(StartPersona(i18n.EN), "You are Mira") {
+		t.Errorf("starting texts %q %q", StartPersona(i18n.DE), StartPersona(i18n.EN))
 	}
 }

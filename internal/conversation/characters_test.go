@@ -79,9 +79,8 @@ func TestCR04_ATurnOfACharacterSpeaksWithItsPersona(t *testing.T) {
 	if !strings.Contains(sys, "Du bist Robo, ein Roboter.") || strings.Contains(sys, "HAUS-PERSONA") {
 		t.Errorf("layer 1:\n%s", sys)
 	}
-	// Mira's own instructions stay, the first sentence names Robo.
-	if !strings.Contains(sys, "Du bist Robo, ein Charakter von Mira") || strings.Contains(sys, "Du bist Mira, die Assistentin") ||
-		!strings.Contains(sys, "Arbeitsweise:") {
+	// Mira's own instructions stay; they name no one (decision 13).
+	if strings.Contains(sys, "Du bist Mira") || !strings.Contains(sys, "Arbeitsweise:") {
 		t.Errorf("layer 1:\n%.400s", sys)
 	}
 }
@@ -193,5 +192,25 @@ func TestCR19_SpeculationRunsWithTheModelOfTheSatellitesCharacter(t *testing.T) 
 	}
 	if sys := systemText(smart.Last()); !strings.Contains(sys, "Du bist Billy, ein singender Fisch.") {
 		t.Errorf("the run's layer 1:\n%.300s", sys)
+	}
+}
+
+// CR-23 An empty persona is the starting text
+func TestCR23_AnEmptyPersonaIsTheStartingText(t *testing.T) {
+	for _, persona := range []string{"", "  "} {
+		h := newHarness(t, fakellm.Step{Content: "Ich bin Mira."})
+		_ = persona
+		h.say(t, config.ChannelVoice, "c1", "Wer bist du?")
+		if sys := systemText(h.llm.Last()); !strings.Contains(sys, "\n\nDu bist Mira, die Sprachassistentin dieses Haushalts.") {
+			t.Errorf("layer 1 without a persona:\n%.300s", sys)
+		}
+	}
+	// A persona of one's own replaces it entirely: no name then.
+	harnessOptions = func(o *conversation.Options) { o.Persona = func() string { return "Du bist Alexa." } }
+	t.Cleanup(func() { harnessOptions = nil })
+	h := newHarness(t, fakellm.Step{Content: "Ich bin Alexa."})
+	h.say(t, config.ChannelVoice, "c1", "Wer bist du?")
+	if sys := systemText(h.llm.Last()); strings.Contains(sys, "Mira") || !strings.Contains(sys, "Du bist Alexa.") {
+		t.Errorf("layer 1 with Alexa:\n%.300s", sys)
 	}
 }

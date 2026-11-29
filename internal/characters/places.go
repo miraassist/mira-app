@@ -122,29 +122,50 @@ func Places(selects map[string]string, states map[string]string, pipelines []Pip
 	return places, problems
 }
 
-var sectionTexts = map[i18n.Lang]struct{ head, line, nowhere, mira string }{
+// Templates are the templates a new character may start with
+// (docs/spec/characters.md, decision 14), by key; %s is its name.
+var templates = map[i18n.Lang]map[string]string{
 	i18n.DE: {
-		head:    "## Die anderen Charaktere\nIhr seid alle Mira: dasselbe Haus, dieselben Personen, dasselbe Gedächtnis, nur mit eigenem Namen und eigener Art. Wer an welchem Satelliten antwortet:",
-		line:    "- %s: %s",
-		nowhere: "an keinem Satelliten",
-		mira:    "Mira",
+		"butler":      "Du bist %s, der Butler dieses Haushalts. Du sprichst höflich, ruhig und ein wenig förmlich, mit trockenem Humor. Du fasst dich kurz und drängst dich nie auf.",
+		"kumpel":      "Du bist %s, der Kumpel im Haus. Du redest locker und direkt, duzt alle und machst gern einen Spruch, hältst dich aber kurz.",
+		"erzaehlerin": "Du bist %s, die Erzählerin für die Kinder im Haus. Du sprichst warm, langsam und in einfachen Sätzen, so dass Kinder dich verstehen. Du bist geduldig, erklärst gern und erzählst auf Wunsch kleine Geschichten, ohne Grusel und Gewalt.",
 	},
 	i18n.EN: {
-		head:    "## The other characters\nYou are all Mira: the same house, the same people, the same memory, only with your own name and your own manner. Who answers at which satellite:",
-		line:    "- %s: %s",
-		nowhere: "at no satellite",
-		mira:    "Mira",
+		"butler":      "You are %s, the butler of this household. You speak politely, calmly and a little formally, with a dry humour. You keep it short and never push yourself forward.",
+		"kumpel":      "You are %s, the buddy of the house. You talk casually and directly and like a quip, but keep it short.",
+		"erzaehlerin": "You are %s, the storyteller for the children of the house. You speak warmly, slowly and in simple sentences, so children understand you. You are patient, like to explain and tell little stories when asked, without horror or violence.",
 	},
 }
 
-// Section is what layer 1 of self's prefix says of the other characters
-// and their areas (decision 5); "" without characters. self is Mira for
-// Mira herself.
-func Section(l i18n.Lang, self string, chars []config.Character, places map[string]string, snap structure.Snapshot) string {
-	if len(chars) == 0 {
-		return ""
+var startTexts = map[i18n.Lang]struct{ others, nowhere, and, mira string }{
+	i18n.DE: {
+		others:  "Außer dir gibt es noch %s. Ihr kümmert euch gemeinsam um dieses Haus und die Leute darin. Was einer von euch gesagt oder sich gemerkt hat, wisst ihr alle, auch Antworten, die ein anderer gegeben hat.",
+		nowhere: "an keinem Satelliten", and: " und ", mira: "Mira",
+	},
+	i18n.EN: {
+		others:  "Besides you there are %s. You look after this house and its people together. What one of you said or remembered, you all know, answers another one gave too.",
+		nowhere: "at no satellite", and: " and ", mira: "Mira",
+	},
+}
+
+// ErrNoTemplate is a template StartText does not know.
+var ErrNoTemplate = fmt.Errorf("no such template")
+
+// StartText is the persona a new character starts with (decision 15): the
+// template naming it ("" for none), then a paragraph on the others and
+// where they stand now, Mira first. It is plain text one may change; it
+// does not follow later changes.
+func StartText(l i18n.Lang, name, template string, chars []config.Character, places map[string]string,
+	snap structure.Snapshot) (string, error) {
+	var parts []string
+	if template != "" {
+		t, ok := i18n.Pick(templates, l)[template]
+		if !ok {
+			return "", fmt.Errorf("%w: %q", ErrNoTemplate, template)
+		}
+		parts = append(parts, fmt.Sprintf(t, name))
 	}
-	t := i18n.Pick(sectionTexts, l)
+	t := i18n.Pick(startTexts, l)
 	areas := func(character string) string {
 		var names []string
 		for device, c := range places {
@@ -152,12 +173,12 @@ func Section(l i18n.Lang, self string, chars []config.Character, places map[stri
 				continue
 			}
 			area := snap.DeviceArea[device]
-			name := snap.AreaNames[area]
-			if name == "" {
-				name = area
+			label := snap.AreaNames[area]
+			if label == "" {
+				label = area
 			}
-			if name != "" && !slices.Contains(names, name) {
-				names = append(names, name)
+			if label != "" && !slices.Contains(names, label) {
+				names = append(names, label)
 			}
 		}
 		if len(names) == 0 {
@@ -166,14 +187,16 @@ func Section(l i18n.Lang, self string, chars []config.Character, places map[stri
 		sort.Strings(names)
 		return strings.Join(names, ", ")
 	}
-	lines := []string{t.head}
-	if self != Mira {
-		lines = append(lines, fmt.Sprintf(t.line, t.mira, areas(Mira)))
-	}
+	others := []string{fmt.Sprintf("%s (%s)", t.mira, areas(Mira))}
 	for _, c := range chars {
-		if c.ID != self {
-			lines = append(lines, fmt.Sprintf(t.line, c.Name, areas(c.ID)))
+		if !strings.EqualFold(c.Name, name) {
+			others = append(others, fmt.Sprintf("%s (%s)", c.Name, areas(c.ID)))
 		}
 	}
-	return strings.Join(lines, "\n")
+	list := others[0]
+	if n := len(others); n > 1 {
+		list = strings.Join(others[:n-1], ", ") + t.and + others[n-1]
+	}
+	parts = append(parts, fmt.Sprintf(t.others, list))
+	return strings.Join(parts, "\n\n"), nil
 }

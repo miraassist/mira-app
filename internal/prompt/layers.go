@@ -2,7 +2,6 @@ package prompt
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/config"
@@ -35,21 +34,15 @@ func StyleFor(l i18n.Lang, ch config.Channel) string {
 	}
 }
 
-// AgentLayer returns layer 1, with the configured persona appended. The
-// persona is part of the cached prefix, so it must be static text.
-func AgentLayer(l i18n.Lang, persona string) string {
-	return AgentLayerAs(l, "", persona)
-}
+// StartPersona is the persona while the house's is empty: who the assistant
+// is, a text one may change (docs/spec/characters.md, decision 13).
+func StartPersona(l i18n.Lang) string { return textsFor(l).startPersona }
 
-// AgentLayerAs is layer 1 for a character (docs/spec/characters.md): Mira's
-// own instructions with the first sentence naming the character, and its
-// persona appended; name "" is Mira herself.
-func AgentLayerAs(l i18n.Lang, name, persona string) string {
-	t := textsFor(l)
-	agent := t.agent
-	if name = strings.TrimSpace(name); name != "" {
-		agent = strings.Replace(agent, t.identity, fmt.Sprintf(t.identityAs, name), 1)
-	}
+// AgentLayer returns layer 1: what the assistant needs to act, naming no one,
+// with the persona appended. The persona is part of the cached prefix, so it
+// must be static text.
+func AgentLayer(l i18n.Lang, persona string) string {
+	agent := textsFor(l).agent
 	persona = strings.TrimSpace(persona)
 	if persona == "" {
 		return agent

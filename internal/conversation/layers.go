@@ -21,12 +21,12 @@ import (
 // tools, so the start of the prompt is shared; that background jobs only
 // read is enforced by the guard, not by hiding tools.
 func (e *Engine) Prefix(ctx context.Context, ch config.Channel) (prompt.Prefix, error) {
-	return e.prefix(ctx, ch, "", "", e.currentPersona())
+	return e.prefix(ctx, ch, e.currentPersona(ctx))
 }
 
-// prefix assembles layers 1 to 5 as a character speaks (name "" for Mira):
-// its persona instead of the house's (docs/spec/characters.md, decision 6).
-func (e *Engine) prefix(ctx context.Context, ch config.Channel, id, name, persona string) (prompt.Prefix, error) {
+// prefix assembles layers 1 to 5 with this persona: the house's, or a
+// character's instead of it (docs/spec/characters.md, decision 6).
+func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string) (prompt.Prefix, error) {
 	// Skills' texts follow the turn's language (docs/spec/skill-languages.md).
 	defs := e.tools.Defs(e.lang(ctx), false)
 	toolList, err := prompt.BuildTools(defs)
@@ -43,7 +43,7 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, id, name, person
 	}
 	return prompt.Prefix{
 		Lang:      e.lang(ctx),
-		Agent:     e.agentLayer(e.lang(ctx), id, name, persona),
+		Agent:     prompt.AgentLayer(e.lang(ctx), persona),
 		Style:     prompt.StyleFor(e.lang(ctx), ch),
 		Tools:     toolList,
 		Structure: structure,
@@ -53,25 +53,18 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, id, name, person
 	}, nil
 }
 
-// agentLayer is layer 1 as character id speaks, with the section on the
-// other characters (docs/spec/characters.md, decision 5).
-func (e *Engine) agentLayer(l i18n.Lang, id, name, persona string) string {
-	layer := prompt.AgentLayerAs(l, name, persona)
-	if e.others != nil {
-		if others := e.others(l, id); others != "" {
-			layer += "\n\n" + others
-		}
-	}
-	return layer
-}
-
 // currentPersona is the persona as the web UI last set it, else the
 // config's.
-func (e *Engine) currentPersona() string {
+func (e *Engine) currentPersona(ctx context.Context) string {
+	persona := e.cfg.Prompt.Persona
 	if e.persona != nil {
-		return e.persona()
+		persona = e.persona()
 	}
-	return e.cfg.Prompt.Persona
+	// Empty is the starting text: who the assistant is (decision 13).
+	if strings.TrimSpace(persona) == "" {
+		return prompt.StartPersona(e.lang(ctx))
+	}
+	return persona
 }
 
 // musicText is the section on the Music Assistant players; "" without.

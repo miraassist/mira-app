@@ -311,7 +311,7 @@ Ein Haus kann mehr als eine Mira haben. Der Echo in der Küche ist Mira, der sin
 
 Eine Erinnerung, die im Wohnzimmer fällig wird, sagt Billy, in seinen Worten und mit seiner Stimme. Eine dringende Meldung im ganzen Haus sagt immer Mira.
 
-**Einen Charakter anlegen.** Auf Miras Seite unter Einrichtung → **Charaktere** → **Charakter anlegen**: ein Name, dann die **Persönlichkeit** (wie er redet, wer er ist) und auf Wunsch ein eigenes **Modell**. Mira steht dort als erster Eintrag; ihren Text und ihr Modell kannst du genauso ändern. Ändern geht auch in Home Assistant: Einstellungen → Geräte & Dienste → Mira → **Konfigurieren** → **Charaktere**. Eine Änderung gilt sofort.
+**Einen Charakter anlegen.** Auf Miras Seite unter Einrichtung → **Charaktere**: einen Namen eingeben, eine **Vorlage** wählen (Butler, Kumpel, Erzählerin für Kinder oder keine) und **Charakter anlegen**. Seine **Persönlichkeit** beginnt mit der Vorlage und einem Absatz über die anderen Charaktere und wo sie gerade antworten. Ab dann ist es dein Text: Ändere, was nicht passt, und halte Namen und Räume selbst aktuell. Auf Wunsch bekommt er ein eigenes **Modell**. Mira steht dort als erster Eintrag; ihr Text beginnt mit „Du bist Mira, die Sprachassistentin dieses Haushalts.“ und ist genauso deiner: Hörst du auf „Alexa“, schreib eben „Du bist Alexa …“. Ändern geht auch in Home Assistant: Einstellungen → Geräte & Dienste → Mira → **Konfigurieren** → **Charaktere**. Eine Änderung gilt sofort.
 
 **Wo ein Charakter spricht.** Jeder Charakter erscheint in Home Assistant als eigener Gesprächsagent. So bekommt er seinen Platz:
 

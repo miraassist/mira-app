@@ -2843,6 +2843,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/characters/start:
+    get:
+      tags:
+        - page
+      summary: The persona a new character starts with
+      description: 'Query: name, template (butler, kumpel, erzaehlerin or none), lang.'
+      operationId: getV1UiCharactersStart
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  persona:
+                    type: string
+                required:
+                  - persona
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/companion/{name}/{path}:
     delete:
       tags:
@@ -3119,6 +3164,8 @@ paths:
                           - entity
                     managed_by:
                       type: string
+                    default:
+                      type: string
                   required:
                     - value
         "401":
@@ -3183,6 +3230,8 @@ paths:
                           - name
                           - entity
                     managed_by:
+                      type: string
+                    default:
                       type: string
                   required:
                     - value

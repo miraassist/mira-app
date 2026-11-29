@@ -1000,7 +1000,6 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return config.Character{}, false
 		},
 		ModelFor:    func(agent string) string { return a.liveConfig().ModelFor(agent) },
-		Others:      a.otherCharacters,
 		CharacterAt: a.places.At,
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,
@@ -1790,8 +1789,10 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 			return ha.URL, ha.Token
 		}}
 	uiOpts := ui.Options{
-		Companions: comp,
-		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
+		StartPersona:   a.startPersona,
+		CharacterStart: a.characterStart,
+		Companions:     comp,
+		Token:          cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
 		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,

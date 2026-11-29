@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 6 and 8 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 15; 5 changed); steps 1 to 6, 8 and 9 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -49,13 +49,16 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 2 | Where characters are made | On Mira's page, stored in `mira.yaml` (1A); the integration creates an agent per character |
 | 3 | Who speaks what Mira says unasked (reminders, messages, announcements) | The character of the satellite it is spoken at, in its manner; its voice comes with the satellite's pipeline (3A) |
 | 4 | What characters share | Everything: the house, the persons, the memory, the threads, the turns' history (4A) |
-| 5 | Whether characters know of each other | Yes: each knows the others' names and where they stand (5B) |
-| 6 | The character's text and the house's persona | The character's text replaces the persona entirely (2B). Mira's own instructions (layer 1's built-in text: tools, rules) stay for every character; their first sentence names the character instead of Mira ("Du bist Billy, ein Charakter von Mira, der Assistentin dieses Haushalts: dasselbe Haus, …"), found in the build: else a character read "Du bist Mira" before its own persona |
+| 5 | Whether characters know of each other | Yes: each knows the others' names and where they stand (5B). Changed 2026-11-29 (the maintainer): not by a section Mira writes into every prompt, but by text in the character's persona, written there as a starting text when the character is made (decision 15); who sets up keeps names and rooms right. No placeholder Mira fills: "too much magic" |
+| 6 | The character's text and the house's persona | The character's text replaces the persona entirely (2B). Mira's own instructions (layer 1's built-in text: tools, rules) stay for every character; they name no one (decision 13) |
 | 7 | A device with two wake words (two pipelines) | Where it stands and who speaks unasked there: the character of its first pair ("Assistant"), the simpler variant. Home Assistant itself speaks an announcement with the pipeline of the wake word last heard, which Mira cannot read; the second pair's character answers its own turns all the same |
 | 8 | A pipeline edited in Home Assistant (its agent swapped) without a change of a select | Mira sees it at the next change of a satellite's select or her next start (2A). Home Assistant sends no event for it; reading the list at every turn is not done |
 | 9 | One text to several satellites with different characters (urgent, "everywhere") | Worded once, as Mira (3A) |
 | 11 | Where characters are edited (2026-11-29, the maintainer) | Made and removed only on Mira's page (tab "Characters", group "Setup"). Edited there and in the integration's options alike, once made: a menu "Characters" with a section per character (name, persona, model), as for persons and satellites; both write `mira.yaml`. Mira is the first entry of both: her persona is `prompt.persona` (the same field as the options' "General"), her model is the model of her voice agent (`agents: conversation.voice: model`, the same line the tab "Agents" shows: 1A); her name stays "Mira", the product's name (2B); she cannot be removed |
 | 12 | When a change holds | At once, like the persona (2A): no restart. A turn reads its character and model from the running configuration; agents added or removed appear in Home Assistant at the integration's next read of the status |
+| 13 | Who the assistant is (2026-11-29, the maintainer) | As Home Assistant does it: the code keeps only what the assistant needs to act (the rules of tools, confirmations, web content; what it does: controls the house, answers, speaks up), no name and no "you are". Who it is stands in the persona, which starts with a text one may change or delete: "Du bist Mira, die Sprachassistentin dieses Haushalts." A persona left empty is that starting text, and the page and the integration's options show it in the field (A), as Home Assistant fills its agents' instructions with its default. Reason: with the wake word "Alexa" the assistant may well be Alexa. Home Assistant's own split (checked in 2026.11): an editable "instructions" field with a default ("You are a voice assistant for Home Assistant. …") and a fixed part for controlling the house (the tools' rules, the house), without a name |
+| 14 | Templates (3A) | Making a character, one picks a template: "Butler", "Kumpel", "Erzählerin für Kinder", or none; the persona starts with it |
+| 15 | The starting text of a new character | The template (with the character's name), then a paragraph on the others, as plain text: "Außer dir gibt es noch Mira (Küche, Bad) und Martha (an keinem Satelliten). Ihr kümmert euch gemeinsam um dieses Haus und die Leute darin. Was einer von euch gesagt oder sich gemerkt hat, wisst ihr alle, auch Antworten, die ein anderer gegeben hat." Names and rooms as they are when it is made; it does not follow later changes. The last sentence matters: the history holds answers another character gave |
 | 10 | A model of its own | Optional: a character names one of the models in `mira.yaml` (`models`); without it, `main`. Its turns and its speculative runs use that model; `notify.compose` keeps its own model and takes only the persona (decision 3). Its prefix is its own anyway (one per character), so a model of its own adds no prefix |
 
 ## What it does
@@ -112,8 +115,8 @@ Mira's is no character.
   the house structure: Mira's agent by its unique id (the entry's id, which a pipeline may name as well), a
   character's by its unique id ending in `:character:<id>`. A character's agent that is younger than the structure's
   last rebuild (its debounce) is seen at the next change of a select.
-- Layer 1 of each character's prefix gets a short section: the other characters with their areas ("Billy:
-  Wohnzimmer. Mira: Küche, Bad, …"). It changes the prefix only when a character's place changes.
+- The places serve what is said unasked (4.), speculation (5.) and the starting text of a new character (decision
+  15). No section on the others goes into the prompt (decision 5, changed).
 - A device with two wake words has a second pair ("Assistant 2"): Mira takes the first pair for "where it stands"
   and for announcements (decision 7).
 
@@ -158,8 +161,8 @@ takes the character of the satellite from 3., with its persona and its model. Wh
    status, the character's model. CR-04 to CR-07, CR-18.
 3. **The integration**: an agent per character from the status, the field with each turn, the options' menu
    "Characters" (decision 11); both directions of the interface. CR-08 to CR-10, CR-21.
-4. **Where each character stands**: the subscription, the pipeline list, the section in layer 1, speculation.
-   CR-11 to CR-14, CR-19.
+4. **Where each character stands**: the subscription, the pipeline list, speculation. CR-11, CR-12, CR-14, CR-19
+   (CR-13, the section in layer 1, retired with decision 5's change).
 5. **Announcements in the character of the satellite**. CR-15, CR-16.
 6. **Voices for the pipelines** (ha-voice-rocm, not Mira): the Qwen shim reports every voice of its server to
    Home Assistant, so a pipeline can choose `aiden` or `uncle_fu`.
@@ -174,3 +177,7 @@ takes the character of the satellite from 3., with its persona and its model. Wh
    checked; the announce path itself in CR-15). Open: the evals, which need the eval runner to set up a character
    and a satellite's assistant. Left for the maintainer: hearing a character's own voice at a real satellite.
 8. **The guide** (de/en): "Several characters", with the pipeline and the select at the device. Built 2026-11-29.
+9. **No one named in the code; starting texts and templates** (decisions 5 changed, 13 to 15): layer 1 and the
+   tasks' judge without a name; the persona's starting text, used when it is empty and shown in the fields; the
+   templates and the starting text of a new character (`GET /v1/ui/characters/start`). CR-22 to CR-25. Built
+   2026-11-29.

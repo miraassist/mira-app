@@ -30,7 +30,7 @@ func TestCR15_WhatIsSaidUnaskedIsWordedByTheSatellitesCharacter(t *testing.T) {
 	if out := e.presence("bad"); len(out.Announced) != 1 || len(asked) != 1 {
 		t.Fatalf("announced %v, asked %d", out.Announced, len(asked))
 	}
-	if !strings.Contains(asked[0], "An diesem Satelliten spricht Billy, ein Charakter von Mira") ||
+	if !strings.Contains(asked[0], "An diesem Satelliten spricht Billy. Formuliere die Ansage so, wie Billy spricht") ||
 		!strings.Contains(asked[0], "Du bist ein singender Fisch und reimst gern.") {
 		t.Errorf("Billy's announcement:\n%s", asked[0])
 	}
@@ -39,7 +39,7 @@ func TestCR15_WhatIsSaidUnaskedIsWordedByTheSatellitesCharacter(t *testing.T) {
 	if out := e.presence("kueche"); len(out.Announced) != 1 || len(asked) != 2 {
 		t.Fatalf("announced %v, asked %d", out.Announced, len(asked))
 	}
-	if strings.Contains(asked[1], "Charakter von Mira") {
+	if strings.Contains(asked[1], "An diesem Satelliten spricht") {
 		t.Errorf("Mira's announcement:\n%s", asked[1])
 	}
 	// An urgent one everywhere is Mira's in every room (decision 9).
@@ -50,7 +50,7 @@ func TestCR15_WhatIsSaidUnaskedIsWordedByTheSatellitesCharacter(t *testing.T) {
 		t.Fatal("the urgent message was not worded")
 	}
 	for _, a := range asked {
-		if strings.Contains(a, "Charakter von Mira") {
+		if strings.Contains(a, "An diesem Satelliten spricht") {
 			t.Errorf("an urgent announcement worded as a character:\n%s", a)
 		}
 	}

@@ -75,20 +75,33 @@ func TestCR11_WhereACharacterStandsComesFromTheSatellitesPipeline(t *testing.T) 
 	}
 }
 
-// CR-13 Each character knows the others and where they stand
-func TestCR13_EachCharacterKnowsTheOthersAndWhereTheyStand(t *testing.T) {
+// CR-24 A new character starts with its template and a paragraph on the others
+func TestCR24_ANewCharacterStartsWithItsTemplateAndAParagraphOnTheOthers(t *testing.T) {
 	snap := house()
-	chars := []config.Character{{ID: "billy", Name: "Billy"}, {ID: "robo", Name: "Robo"}}
-	places := map[string]string{"sat-wz": "billy", "sat-k": Mira, "sat-bad": Mira}
-	billy := Section(i18n.DE, "billy", chars, places, snap)
-	if !strings.Contains(billy, "- Mira: Bad, Küche") || !strings.Contains(billy, "- Robo: an keinem Satelliten") || strings.Contains(billy, "- Billy") {
-		t.Errorf("Billy's:\n%s", billy)
+	chars := []config.Character{{ID: "martha", Name: "Martha"}}
+	places := map[string]string{"sat-k": Mira, "sat-bad": Mira}
+	got, err := StartText(i18n.DE, "Billy", "kumpel", chars, places, snap)
+	if err != nil {
+		t.Fatal(err)
 	}
-	mira := Section(i18n.DE, Mira, chars, places, snap)
-	if !strings.Contains(mira, "- Billy: Wohnzimmer") || strings.Contains(mira, "- Mira") {
-		t.Errorf("Mira's:\n%s", mira)
+	if !strings.HasPrefix(got, "Du bist Billy, der Kumpel im Haus.") ||
+		!strings.Contains(got, "\n\nAußer dir gibt es noch Mira (Bad, Küche) und Martha (an keinem Satelliten). Ihr kümmert euch") ||
+		!strings.HasSuffix(got, "auch Antworten, die ein anderer gegeben hat.") {
+		t.Errorf("start:\n%s", got)
 	}
-	if Section(i18n.DE, Mira, nil, places, snap) != "" {
-		t.Error("a section without characters")
+	if _, err := StartText(i18n.DE, "Billy", "pirat", chars, places, snap); err == nil {
+		t.Error("an unknown template")
+	}
+}
+
+// CR-25 Without others or without a template
+func TestCR25_WithoutOthersOrWithoutATemplate(t *testing.T) {
+	got, err := StartText(i18n.EN, "Billy", "", nil, nil, house())
+	if err != nil || got != "Besides you there are Mira (at no satellite). You look after this house and its people together. What one of you said or remembered, you all know, answers another one gave too." {
+		t.Errorf("%q %v", got, err)
+	}
+	// The character itself is not among the others.
+	if got, _ := StartText(i18n.DE, "Billy", "", []config.Character{{ID: "billy", Name: "Billy"}}, nil, house()); strings.Contains(got, "Billy") {
+		t.Errorf("names itself: %s", got)
 	}
 }

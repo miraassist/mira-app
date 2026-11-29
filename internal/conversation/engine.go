@@ -189,9 +189,6 @@ type Options struct {
 	// (docs/spec/characters.md, decision 12); without it no character is
 	// known and every turn is Mira's.
 	Character func(id string) (config.Character, bool)
-	// Others is layer 1's section on the other characters for the
-	// character self ("" for Mira); "" without characters (decision 5).
-	Others func(l i18n.Lang, self string) string
 	// CharacterAt is the character of a satellite device, for a
 	// speculative run, which does not know the turn's agent (step 4).
 	CharacterAt func(device string) string
@@ -250,7 +247,6 @@ type Engine struct {
 	personName func(person string) string
 	persona    func() string
 	character  func(id string) (config.Character, bool)
-	others     func(l i18n.Lang, self string) string
 	charAt     func(device string) string
 	modelFor_  func(agent string) string
 	languages  Languages
@@ -326,7 +322,6 @@ func New(opts Options) *Engine {
 		personName:        opts.PersonName,
 		persona:           opts.Persona,
 		character:         opts.Character,
-		others:            opts.Others,
 		charAt:            opts.CharacterAt,
 		modelFor_:         opts.ModelFor,
 		languages:         opts.Languages,
@@ -648,14 +643,14 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 	}
 
 	agentName := config.ChannelAgent(req.Channel)
-	persona, chosen, own := e.currentPersona(), e.liveModelFor(agentName), e.characterOf(req)
+	persona, chosen, own := e.currentPersona(ctx), e.liveModelFor(agentName), e.characterOf(req)
 	if own.ID != "" {
 		persona = own.Persona
 		if own.Model != "" {
 			chosen = own.Model
 		}
 	}
-	prefix, err := e.prefix(ctx, req.Channel, own.ID, own.Name, persona)
+	prefix, err := e.prefix(ctx, req.Channel, persona)
 	if err != nil {
 		return turnBuild{}, nil, err
 	}

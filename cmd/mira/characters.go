@@ -9,6 +9,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/prompt"
 )
 
 // Where each character stands (docs/spec/characters.md, step 4): a state
@@ -143,16 +144,6 @@ func (a *app) readPlaces(ctx context.Context, snap structure.Snapshot, selects m
 	a.log.Info("characters: places read", "satellites", len(places), "pipelines", len(pipelines))
 }
 
-// otherCharacters is the section of layer 1 on the other characters for the
-// character self (docs/spec/characters.md, decision 5).
-func (a *app) otherCharacters(l i18n.Lang, self string) string {
-	snap := structure.Snapshot{}
-	if a.structure != nil {
-		snap = a.structure.Snapshot()
-	}
-	return characters.Section(l, self, a.liveConfig().Characters, a.places.All(), snap)
-}
-
 // characterOfSatellite is the character that words what is said unasked at
 // a satellite, by its entity or device id (docs/spec/characters.md,
 // decision 3): its name and persona; "" for Mira, or when its place is not
@@ -174,4 +165,26 @@ func (a *app) characterOfSatellite(satellite string) (name, persona string) {
 		}
 	}
 	return "", ""
+}
+
+// pageLang is the language the page asks in ("" or unknown: Mira's).
+func (a *app) pageLang(lang string) i18n.Lang {
+	if lang == "" {
+		return a.lang
+	}
+	return i18n.Of(lang)
+}
+
+// startPersona is the persona's starting text (docs/spec/characters.md,
+// decision 13).
+func (a *app) startPersona(lang string) string { return prompt.StartPersona(a.pageLang(lang)) }
+
+// characterStart is the persona a new character starts with (decision 15):
+// its template and the others where they stand now.
+func (a *app) characterStart(lang, name, template string) (string, error) {
+	snap := structure.Snapshot{}
+	if a.structure != nil {
+		snap = a.structure.Snapshot()
+	}
+	return characters.StartText(a.pageLang(lang), name, template, a.liveConfig().Characters, a.places.All(), snap)
 }

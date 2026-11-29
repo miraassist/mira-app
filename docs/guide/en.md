@@ -307,7 +307,7 @@ A house can have more than one Mira. The Echo in the kitchen is Mira, the singin
 
 A reminder that comes due in the living room is said by Billy, in his words and his voice. An urgent message for the whole house is always said by Mira.
 
-**Adding a character.** On Mira's page under Setup → **Characters** → **Add a character**: a name, then the **personality** (how it speaks, who it is) and, if you like, a **model** of its own. Mira is the first entry there; you can change her text and model the same way. You can also change them in Home Assistant: Settings → Devices & services → Mira → **Configure** → **Characters**. A change counts at once.
+**Adding a character.** On Mira's page under Setup → **Characters**: enter a name, choose a **template** (butler, buddy, storyteller for children or none) and **Add a character**. Its **personality** starts with the template and a paragraph on the other characters and where they answer now. From then on it is your text: change what does not fit, and keep names and rooms up to date yourself. If you like, it gets a **model** of its own. Mira is the first entry there; her text starts with "You are Mira, the voice assistant of this household." and is just as much yours: if she listens to "Alexa", write "You are Alexa …". You can also change them in Home Assistant: Settings → Devices & services → Mira → **Configure** → **Characters**. A change counts at once.
 
 **Where a character speaks.** Each character appears in Home Assistant as a conversation agent of its own. This is how it gets its place:
 

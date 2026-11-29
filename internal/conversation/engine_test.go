@@ -878,7 +878,7 @@ func TestTurnFollowsTheSentLanguage(t *testing.T) {
 		t.Fatal(err)
 	}
 	system := h.llm.Last().Request.Messages[0].Content
-	if !strings.HasPrefix(system, "You are Mira") {
+	if !strings.HasPrefix(system, "You control the smart home") {
 		t.Errorf("English turn, system message starts: %.40s", system)
 	}
 	if _, err := h.engine.Handle(context.Background(), conversation.Request{
@@ -886,7 +886,7 @@ func TestTurnFollowsTheSentLanguage(t *testing.T) {
 		t.Fatal(err)
 	}
 	system = h.llm.Last().Request.Messages[0].Content
-	if !strings.HasPrefix(system, "Du bist Mira") {
+	if !strings.HasPrefix(system, "Du steuerst das Smart Home") {
 		t.Errorf("turn without language, system message starts: %.40s", system)
 	}
 	if len(langs.sent) != 2 || langs.sent[0] != "en-US" || langs.sent[1] != "" {

@@ -152,7 +152,7 @@ var catalog = map[i18n.Lang]texts{
 		viewToday:      "Heute bis %s Uhr %s %s %s.",
 		viewWeekdays:   "Dieselben Wochentage bis zu dieser Uhrzeit (%d): Median %s, Bereich %s–%s %s.",
 
-		judgeSystem: "Du bist Mira, die Assistentin eines Haushalts. Du beurteilst Beobachtungen aus dem Smart Home für eine Aufgabe des Nutzers. Behaupte nur, was in Beobachtung, Daten und Kontext steht. Antworte nur mit JSON.",
+		judgeSystem: "Du beurteilst Beobachtungen aus dem Smart Home eines Haushalts für eine Aufgabe des Nutzers. Behaupte nur, was in Beobachtung, Daten und Kontext steht. Antworte nur mit JSON.",
 		assessRules: `
 ## Antwort
 JSON-Objekt:
@@ -259,7 +259,7 @@ JSON-Objekt:
 		viewToday:      "Today until %s %s %s %s.",
 		viewWeekdays:   "The same weekdays up to this time (%d): median %s, range %s–%s %s.",
 
-		judgeSystem: "You are Mira, the assistant of a household. You judge observations from the smart home for a task of the user. Only claim what observation, data and context say. Answer only with JSON.",
+		judgeSystem: "You judge observations from the smart home of a household for a task of the user. Only claim what observation, data and context say. Answer only with JSON.",
 		assessRules: `
 ## Answer
 JSON object:

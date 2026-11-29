@@ -69,6 +69,14 @@ type Config interface {
 }
 
 type Options struct {
+	// StartPersona is the persona's starting text in a language ("" for
+	// Mira's), shown while the persona is empty (docs/spec/characters.md,
+	// decision 13).
+	StartPersona func(lang string) string
+	// CharacterStart is the persona a new character starts with: the
+	// template ("" for none) and the others where they stand now (decision
+	// 15); an unknown template is an error.
+	CharacterStart func(lang, name, template string) (string, error)
 	// Companions are the companion services registered with Mira (docs/spec/companions.md); nil: none.
 	Companions Companions
 	// SetExposed keeps what Home Assistant exposes to Assist, as the
@@ -173,6 +181,7 @@ func New(opts Options) *Handler {
 	h.mux.Hidden("GET /ui/", "the page's files, not part of the interface", http.HandlerFunc(h.page))
 	h.companionRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/config", Summary: "The settings' sections as the page edits them", Description: "Each section's value is free-form: it is the section as mira.yaml holds it.", Response: ConfigSections{}, Errors: []int{403, 500}}), h.auth(h.getConfig))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/characters/start", Summary: "The persona a new character starts with", Description: "Query: name, template (butler, kumpel, erzaehlerin or none), lang.", Response: CharacterStart{}, Errors: []int{400, 403, 404}}), h.auth(h.characterStart))
 	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/config", Summary: "Save settings' sections", Description: "The body maps a section's name to its new value; a value is free-form, the section as mira.yaml holds it.", Request: ConfigSectionsEdit{}, Response: ConfigSections{}, Errors: []int{400, 403, 409, 422, 500}}), h.auth(h.putSections))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/entities", Summary: "Home Assistant's entities, for completion", Response: []Entity{}, Errors: []int{403}}), h.auth(h.entities))
 	// Everyone sees the house's messages and, with mine=1, their own;
@@ -368,6 +377,10 @@ type ConfigSection struct {
 	// section; the page shows it read-only then. For the notifier it
 	// means only its morning_trigger.
 	ManagedBy string `json:"managed_by,omitempty"`
+	// Default is what holds while the section is empty: for the persona its
+	// starting text (docs/spec/characters.md, decision 13), which the page
+	// and the integration's options show in the empty field.
+	Default string `json:"default,omitempty"`
 }
 
 // ConfigSections are the settings' sections by name.
@@ -389,6 +402,9 @@ func (h *Handler) getConfig(w http.ResponseWriter, r *http.Request) {
 		s := ConfigSection{Value: v}
 		if name == "persons" {
 			s.People = h.people()
+		}
+		if name == "persona" && h.opts.StartPersona != nil {
+			s.Default = h.opts.StartPersona(r.URL.Query().Get("lang"))
 		}
 		if managed && (slices.Contains(haSections, name) || name == "notifier") {
 			s.ManagedBy = "home_assistant"
@@ -1032,4 +1048,30 @@ func (h *Handler) now() time.Time {
 		return h.opts.Store.Now()
 	}
 	return clock.Real().Now()
+}
+
+// CharacterStart is the persona a new character starts with.
+type CharacterStart struct {
+	Persona string `json:"persona"`
+}
+
+// characterStart answers the starting text of a new character
+// (docs/spec/characters.md, decision 15).
+func (h *Handler) characterStart(w http.ResponseWriter, r *http.Request) {
+	if h.opts.CharacterStart == nil {
+		writeError(w, http.StatusNotFound, "characters are not available")
+		return
+	}
+	q := r.URL.Query()
+	name := strings.TrimSpace(q.Get("name"))
+	if name == "" {
+		writeError(w, http.StatusBadRequest, "name is required")
+		return
+	}
+	text, err := h.opts.CharacterStart(q.Get("lang"), name, q.Get("template"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, CharacterStart{Persona: text})
 }

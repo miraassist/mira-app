@@ -482,6 +482,8 @@ const I18N = {
   "characters_hint": "Ein Charakter ist Mira mit anderem Namen, eigener Art zu reden und eigenem Modell. Jeder erscheint in Home Assistant als eigener Gesprächsagent; Stimme und Wake Word wählst du in einem eigenen Sprachassistenten (Einstellungen → Sprachassistenten), und am Gerät unter „Assistent“, wer dort spricht.",
   "char_persona": "Persönlichkeit", "char_model": "Modell", "char_model_main": "main (Standard)", "char_name": "Name",
   "char_add": "Charakter anlegen", "char_ask_name": "Wie soll der neue Charakter heißen?", "char_remove": "Entfernen",
+  "char_template": "Vorlage", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Kumpel", "char_tpl_erzaehlerin": "Erzählerin für Kinder", "char_tpl_none": "Ohne Vorlage",
+  "char_new_hint": "Die Persönlichkeit startet mit der Vorlage und einem Absatz über die anderen Charaktere und wo sie gerade antworten. Danach ist es dein Text: ändere, was nicht passt.",
   "char_remove_ask": "%s entfernen? Ein Sprachassistent, der ihn nutzt, braucht dann einen anderen Gesprächsagenten.",
   "char_mira_note": "Mira selbst: der Name bleibt, sie lässt sich nicht entfernen.",
   "tab_me": "Ich",
@@ -1043,6 +1045,8 @@ const I18N = {
   "characters_hint": "A character is Mira with another name, her own way of speaking and her own model. Each appears in Home Assistant as a conversation agent of its own; you choose its voice and wake word in an assistant of its own (Settings → Voice assistants), and at the device under “Assistant” who speaks there.",
   "char_persona": "Personality", "char_model": "Model", "char_model_main": "main (default)", "char_name": "Name",
   "char_add": "Add a character", "char_ask_name": "What is the new character called?", "char_remove": "Remove",
+  "char_template": "Template", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Buddy", "char_tpl_erzaehlerin": "Storyteller for children", "char_tpl_none": "No template",
+  "char_new_hint": "The personality starts with the template and a paragraph on the other characters and where they answer now. Then it is your text: change what does not fit.",
   "char_remove_ask": "Remove %s? An assistant that uses it then needs another conversation agent.",
   "char_mira_note": "Mira herself: her name stays, she cannot be removed.",
   "tab_me": "Me",
@@ -2288,10 +2292,19 @@ async function characters() {
       ${applyRow(mira ? "" : `<button type="button" class="danger" onclick="removeCharacter('${esc(id)}')">${T.char_remove}</button>`)}
     </form>`;
   const tags = c => c.model ? badge(esc(c.model), true) : "";
-  const mira = { persona: val("persona") || "", model: val("voice_model") || "" };
+  // Empty, the persona is its starting text, shown in the field (decision 13).
+  const mira = { persona: val("persona") || (config.persona || {}).default || "", model: val("voice_model") || "" };
   $("#view").innerHTML = `
   <section class="list-section">
-    ${listHead(T.tab_characters, list.length + 1, T.characters_hint, `<button class="secondary" onclick="addCharacter()">${T.char_add}</button>`)}
+    ${listHead(T.tab_characters, list.length + 1, T.characters_hint)}
+    <form class="card inline-editor" onsubmit="event.preventDefault(); addCharacter(this)">
+      <div class="grid">
+        <label>${T.char_name}</label><input data-f="name" required placeholder="${esc(T.char_ask_name)}">
+        <label>${T.char_template}</label><select data-f="template">${["butler", "kumpel", "erzaehlerin", ""].map(k => opt(k, "butler", T["char_tpl_" + (k || "none")])).join("")}</select>
+      </div>
+      <p class="hint">${T.char_new_hint}</p>
+      <div class="actions left"><button class="primary" type="submit">${T.char_add}</button></div>
+    </form>
     <div class="card-list">
       ${cardItem({ kind: "character", name: "Mira", short: esc((mira.persona || "").slice(0, 80)), tags: tags(mira), attrs: ` data-id="mira"` }, form("mira", mira, true))}
       ${list.map(c => cardItem({ kind: "character", name: esc(c.name), short: esc((c.persona || "").slice(0, 80)), tags: tags(c), attrs: ` data-id="${esc(c.id)}"` }, form(c.id, c, false))).join("")}
@@ -2319,14 +2332,18 @@ async function saveCharacter(f) {
 // out, everything else "_".
 const characterID = name => name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
   .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-async function addCharacter() {
-  const name = await ask({ text: T.char_ask_name, input: "text" });
+// addCharacter makes one from the form: its persona starts with the
+// template and the paragraph on the others (decisions 14 and 15).
+async function addCharacter(f) {
+  const name = f.querySelector('[data-f="name"]').value.trim(), template = f.querySelector('[data-f="template"]').value;
   if (!name) return;
   const list = val("characters") || [];
   let id = characterID(name) || "charakter", n = 2;
   while (id === "mira" || list.some(c => c.id === id)) id = `${characterID(name) || "charakter"}_${n++}`;
-  try { config = await api("PUT", "/v1/ui/config", { characters: [...list, { id, name }] }); }
-  catch (e) { message(e.message, false); return; }
+  try {
+    const start = await api("GET", `/v1/ui/characters/start?name=${encodeURIComponent(name)}&template=${encodeURIComponent(template)}&lang=${lang}`);
+    config = await api("PUT", "/v1/ui/config", { characters: [...list, { id, name, persona: start.persona }] });
+  } catch (e) { message(e.message, false); return; }
   await characters();
   const card = document.querySelector(`details[data-id="${id}"]`);
   if (card) card.open = true;

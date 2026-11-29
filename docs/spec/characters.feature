@@ -69,9 +69,7 @@ Feature: CR Characters
     When the living room's select changes to Mira's pipeline
     Then the pipeline list is read once and the places change, without reading anything else
 
-  @step4
-  Scenario: CR-13 Each character knows the others and where they stand
-    Then Billy's layer 1 names Mira with her areas, and Mira's names Billy with his
+  # CR-13 (each character's layer 1 names the others) is retired: decision 5 changed, 2026-11-29.
 
   @step4
   Scenario: CR-14 Speculation takes the satellite's character and is dropped when the turn names another
@@ -118,3 +116,25 @@ Feature: CR Characters
     Given Mira and Billy
     When the options' menu "Characters" is opened and Billy's persona is changed
     Then it shows a section for Mira (persona, model) and one for Billy (name, persona, model), and the service has the change
+
+  @step9
+  Scenario: CR-22 The code names no one
+    When layer 1 is built for Mira and for a character, in German and English, and the tasks' judge asks its model
+    Then none of them says "Du bist Mira" or "You are Mira", and the rules to act are there
+
+  @step9
+  Scenario: CR-23 An empty persona is the starting text
+    Given prompt.persona empty
+    When a turn is built and the page and the options read the persona
+    Then layer 1 has "Du bist Mira, die Sprachassistentin dieses Haushalts." and the section persona carries it as its default
+
+  @step9
+  Scenario: CR-24 A new character starts with its template and a paragraph on the others
+    Given Mira standing in the kitchen and the bathroom, and Martha standing nowhere
+    When the starting text for "Billy" with the template "kumpel" is asked for
+    Then it begins with the template naming Billy, then "Außer dir gibt es noch Mira (Bad, Küche) und Martha (an keinem Satelliten)" and the sentence on what they all know
+
+  @step9
+  Scenario: CR-25 Without others or without a template
+    When the starting text is asked for without other characters, and with no template
+    Then the paragraph names only Mira, and without a template the text is the paragraph alone
