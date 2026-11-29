@@ -154,6 +154,9 @@ type Entity struct {
 	HiddenBy     string         `json:"hidden_by"`
 	EntityCat    string         `json:"entity_category"`
 	Options      map[string]any `json:"options"`
+	// TranslationKey is the integration's key of the entity's kind
+	// ("pipeline": a satellite's select "Assistant", docs/spec/characters.md).
+	TranslationKey string `json:"translation_key"`
 }
 
 // DisplayName prefers the user's override over the integration's name.

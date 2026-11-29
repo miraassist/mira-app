@@ -156,7 +156,7 @@ func newHarnessTools(t *testing.T, mutate func(*config.Config), extra []tools.In
 	h.host = host
 
 	registry := tools.NewRegistry(host, append(tools.Internal(i18n.DE, h.store), extra...)...)
-	h.engine = conversation.New(conversation.Options{
+	opts := conversation.Options{
 		Config:          cfg,
 		LLM:             llm.New(llm.Options{BaseURL: h.llm.BaseURL(), Model: "test"}),
 		Store:           h.store,
@@ -179,9 +179,17 @@ func newHarnessTools(t *testing.T, mutate func(*config.Config), extra []tools.In
 			}
 			return "", ""
 		},
-	})
+	}
+	if harnessOptions != nil {
+		harnessOptions(&opts)
+	}
+	h.engine = conversation.New(opts)
 	return h
 }
+
+// harnessOptions, when set, changes the harness engine's options (a test
+// that sets it does not run in parallel).
+var harnessOptions func(*conversation.Options)
 
 func (h *harness) say(t *testing.T, ch config.Channel, convID, text string) conversation.Response {
 	t.Helper()

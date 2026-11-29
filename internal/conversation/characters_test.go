@@ -128,3 +128,46 @@ func TestCR18_ATurnOfACharacterRunsWithItsModel(t *testing.T) {
 		t.Errorf("mira: %+v", r)
 	}
 }
+
+// CR-14 Speculation takes the satellite's character and is dropped when the
+// turn names another
+func TestCR14_SpeculationTakesTheSatellitesCharacter(t *testing.T) {
+	billy := config.Character{ID: "billy", Name: "Billy", Persona: "Du bist Billy, ein singender Fisch."}
+	harnessOptions = func(o *conversation.Options) {
+		o.Character = func(id string) (config.Character, bool) { return billy, id == "billy" }
+		o.CharacterAt = func(device string) string {
+			if device == sat {
+				return "billy"
+			}
+			return ""
+		}
+	}
+	t.Cleanup(func() { harnessOptions = nil })
+	for _, c := range []struct {
+		character string
+		taken     bool
+	}{{"billy", true}, {"", false}} {
+		h := newHarness(t)
+		warm(t, h)
+		h.llm.Push(fakellm.Step{Content: "Blubb, es ist 7:12 Uhr."}, fakellm.Step{Content: "Es ist 7:12 Uhr."})
+		ready := h.logs.Await("speculative run ready")
+		h.engine.Speculate(reading("s1", 1, "Wie spät ist es?", 0.8), sat)
+		<-ready
+		if sys := systemText(h.llm.Requests()[0]); !strings.Contains(sys, "Du bist Billy, ein singender Fisch.") {
+			t.Fatalf("the run's layer 1:\n%.300s", sys)
+		}
+		ended := h.logs.Await("speculation", "ended=taken")
+		if !c.taken {
+			ended = h.logs.Await("speculation request differed", "device="+sat)
+		}
+		resp, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelVoice,
+			ConversationID: "c1", DeviceID: sat, Text: "Wie spät ist es?", Language: "de", Character: c.character})
+		if err != nil {
+			t.Fatal(err)
+		}
+		<-ended
+		if got := len(h.llm.Requests()); (got == 1) != c.taken {
+			t.Errorf("character %q: %d model requests, answer %q", c.character, got, resp.Text)
+		}
+	}
+}

@@ -21,12 +21,12 @@ import (
 // tools, so the start of the prompt is shared; that background jobs only
 // read is enforced by the guard, not by hiding tools.
 func (e *Engine) Prefix(ctx context.Context, ch config.Channel) (prompt.Prefix, error) {
-	return e.prefix(ctx, ch, "", e.currentPersona())
+	return e.prefix(ctx, ch, "", "", e.currentPersona())
 }
 
 // prefix assembles layers 1 to 5 as a character speaks (name "" for Mira):
 // its persona instead of the house's (docs/spec/characters.md, decision 6).
-func (e *Engine) prefix(ctx context.Context, ch config.Channel, name, persona string) (prompt.Prefix, error) {
+func (e *Engine) prefix(ctx context.Context, ch config.Channel, id, name, persona string) (prompt.Prefix, error) {
 	// Skills' texts follow the turn's language (docs/spec/skill-languages.md).
 	defs := e.tools.Defs(e.lang(ctx), false)
 	toolList, err := prompt.BuildTools(defs)
@@ -43,7 +43,7 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, name, persona st
 	}
 	return prompt.Prefix{
 		Lang:      e.lang(ctx),
-		Agent:     prompt.AgentLayerAs(e.lang(ctx), name, persona),
+		Agent:     e.agentLayer(e.lang(ctx), id, name, persona),
 		Style:     prompt.StyleFor(e.lang(ctx), ch),
 		Tools:     toolList,
 		Structure: structure,
@@ -51,6 +51,18 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, name, persona st
 		Profile:   clipProfile(profile, e.cfg.Memory.MaxProfileChars),
 		Examples:  prompt.Examples(e.lang(ctx), toolList),
 	}, nil
+}
+
+// agentLayer is layer 1 as character id speaks, with the section on the
+// other characters (docs/spec/characters.md, decision 5).
+func (e *Engine) agentLayer(l i18n.Lang, id, name, persona string) string {
+	layer := prompt.AgentLayerAs(l, name, persona)
+	if e.others != nil {
+		if others := e.others(l, id); others != "" {
+			layer += "\n\n" + others
+		}
+	}
+	return layer
 }
 
 // currentPersona is the persona as the web UI last set it, else the

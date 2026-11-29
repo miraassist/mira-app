@@ -189,6 +189,12 @@ type Options struct {
 	// (docs/spec/characters.md, decision 12); without it no character is
 	// known and every turn is Mira's.
 	Character func(id string) (config.Character, bool)
+	// Others is layer 1's section on the other characters for the
+	// character self ("" for Mira); "" without characters (decision 5).
+	Others func(l i18n.Lang, self string) string
+	// CharacterAt is the character of a satellite device, for a
+	// speculative run, which does not know the turn's agent (step 4).
+	CharacterAt func(device string) string
 	// ModelFor names an agent's model as the running configuration has it
 	// (Mira's own as a character, decision 11); without it the config's.
 	ModelFor  func(agent string) string
@@ -244,6 +250,8 @@ type Engine struct {
 	personName func(person string) string
 	persona    func() string
 	character  func(id string) (config.Character, bool)
+	others     func(l i18n.Lang, self string) string
+	charAt     func(device string) string
 	modelFor_  func(agent string) string
 	languages  Languages
 	tel        *telemetry.Provider
@@ -318,6 +326,8 @@ func New(opts Options) *Engine {
 		personName:        opts.PersonName,
 		persona:           opts.Persona,
 		character:         opts.Character,
+		others:            opts.Others,
+		charAt:            opts.CharacterAt,
 		modelFor_:         opts.ModelFor,
 		languages:         opts.Languages,
 		tel:               opts.Telemetry,
@@ -645,7 +655,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 			chosen = own.Model
 		}
 	}
-	prefix, err := e.prefix(ctx, req.Channel, own.Name, persona)
+	prefix, err := e.prefix(ctx, req.Channel, own.ID, own.Name, persona)
 	if err != nil {
 		return turnBuild{}, nil, err
 	}
@@ -1390,6 +1400,14 @@ func (e *Engine) characterOf(req Request) config.Character {
 	e.log.Warn("a turn names a character the configuration does not have; it is answered as Mira",
 		"character", req.Character, "device", req.DeviceID, "channel", req.Channel)
 	return config.Character{}
+}
+
+// characterAtDevice is the character of a satellite device, "" for Mira.
+func (e *Engine) characterAtDevice(device string) string {
+	if e.charAt == nil || device == "" {
+		return ""
+	}
+	return e.charAt(device)
 }
 
 // liveModelFor names an agent's model as the running configuration has it.

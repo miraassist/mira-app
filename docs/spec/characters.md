@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 3 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 4 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -107,7 +107,11 @@ Mira's is no character.
 
 - **Signal:** one state subscription, filtered to the satellites' pipeline selects (`select` entities with the
   translation key `pipeline` on a satellite's device, from the house structure). A changed select reads the pipeline
-  list once (one call). At the start: the states and the list once.
+  list once (one call); the subscription's first message is such a signal, so the start reads once too. A satellite
+  that comes or goes (a change of the house structure) subscribes anew. The agents (entity id → character) come from
+  the house structure: Mira's agent by its unique id (the entry's id, which a pipeline may name as well), a
+  character's by its unique id ending in `:character:<id>`. A character's agent that is younger than the structure's
+  last rebuild (its debounce) is seen at the next change of a select.
 - Layer 1 of each character's prefix gets a short section: the other characters with their areas ("Billy:
   Wohnzimmer. Mira: Küche, Bad, …"). It changes the prefix only when a character's place changes.
 - A device with two wake words has a second pair ("Assistant 2"): Mira takes the first pair for "where it stands"

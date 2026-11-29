@@ -80,6 +80,8 @@ import (
 
 // app is the wired service. Fields are nil for disabled parts.
 type app struct {
+	// places are where the characters stand (docs/spec/characters.md).
+	places *characterPlaces
 	// reader lets the skills' Starlark tools read Mira's read-only tools
 	// (docs/spec/api-tools.md, decision 19), once the registry exists.
 	reader starlarkReader
@@ -271,7 +273,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		return nil, err
 	}
 	slog.SetDefault(tel.Logger)
-	a := &app{cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
+	a := &app{places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
 		mainMoveErr: opts.mainMoveErr, speaker: speakerid.New(cfg.SpeakerID.URL, cfg.SpeakerID.Token)}
 
 	a.store, err = store.Open(ctx, store.Options{Path: cfg.Store.Path})
@@ -997,7 +999,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			}
 			return config.Character{}, false
 		},
-		ModelFor: func(agent string) string { return a.liveConfig().ModelFor(agent) },
+		ModelFor:    func(agent string) string { return a.liveConfig().ModelFor(agent) },
+		Others:      a.otherCharacters,
+		CharacterAt: a.places.At,
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,
 		Languages: a.langs,
@@ -1014,6 +1018,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.registerAgents(registry)
 	if anyModel(cfg, func(m config.LLM) bool { return m.WarmupOnPrefixChange || m.WarmSlots }) {
 		a.warmup = a.engine.RequestWarmup
+	}
+	// Where each character stands (docs/spec/characters.md, step 4).
+	if a.ha != nil {
+		a.goRun(ctx, "character places", func(ctx context.Context) error { return a.runCharacterPlaces(ctx, snapshot) })
 	}
 	// The side channel of the speech-to-text, if there is one
 	// (docs/spec/speculative-turns.md).
@@ -1079,6 +1087,9 @@ func (a *app) startHA(ctx context.Context) error {
 			// The Assist prompt follows the registry; its own change
 			// triggers the warmup.
 			a.assist.Trigger(ctx)
+			// A satellite that came or went has a select of its own
+			// (docs/spec/characters.md, step 4).
+			a.places.signal()
 		},
 	})
 

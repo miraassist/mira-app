@@ -383,7 +383,11 @@ func (e *Engine) runRounds(ctx context.Context, r *specRun) error {
 	if conv == "" {
 		conv = ulid.Make().String()
 	}
+	// The character of the satellite (docs/spec/characters.md, step 4): a
+	// turn of another character does not take the run's rounds, its request
+	// differs.
 	req := Request{Channel: config.ChannelVoice, ConversationID: conv, DeviceID: r.device, Language: lang, Text: r.text,
+		Character:   e.characterAtDevice(r.device),
 		Speculative: true, Voice: voice}
 	ctx, note := peek.With(ctx)
 	person, personBy := "", ""

@@ -7,6 +7,10 @@ import (
 	"testing"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/ha/structure"
+	haws "github.com/miraassist/mira-app/internal/ha/ws"
+	"github.com/miraassist/mira-app/internal/testsupport/fakeha"
+	"github.com/miraassist/mira-app/internal/testsupport/logcap"
 )
 
 // docs/spec/characters.md, step 1: the page's tab "Characters" saves
@@ -89,5 +93,60 @@ func TestCR20_MirasPersonaAndModelGoIntoTheFileAndHoldAtOnce(t *testing.T) {
 	}
 	if _, ok := a.liveConfig().Agents.Defined[config.VoiceAgent]; ok {
 		t.Error("the running config still has an entry for conversation.voice")
+	}
+}
+
+// CR-12 A changed select is the signal: the pipeline list is read once and
+// the places change, without reading anything else.
+func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
+	logger, lines := logcap.Logger()
+	ha := fakeha.New()
+	t.Cleanup(ha.Close)
+	ha.SetRegistry([]haws.Area{{AreaID: "wohnzimmer", Name: "Wohnzimmer"}},
+		[]haws.Device{{ID: "sat-wz", AreaID: "wohnzimmer"}},
+		[]haws.Entity{
+			{EntityID: "assist_satellite.wz", DeviceID: "sat-wz"},
+			{EntityID: "select.wz_assistant", DeviceID: "sat-wz", TranslationKey: "pipeline", EntityCat: "config"},
+			{EntityID: "conversation.mira", Platform: "mira", UniqueID: "entry1"},
+			{EntityID: "conversation.billy", Platform: "mira", UniqueID: "entry1:character:billy"},
+		})
+	ha.SetStates([]haws.State{{EntityID: "select.wz_assistant", State: "Billy"}})
+	ha.SetRawList("assist_pipeline/pipeline/list", `{"pipelines":[
+		{"id":"p1","name":"Mira","conversation_engine":"conversation.mira"},
+		{"id":"p2","name":"Billy","conversation_engine":"conversation.billy"}],"preferred_pipeline":"p1"}`)
+	client, err := haws.New(haws.Options{URL: ha.URL, Token: ha.Token, Logger: logger})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	go client.Run(ctx)
+	if err := client.WaitReady(ctx); err != nil {
+		t.Fatal(err)
+	}
+	a := &app{places: newCharacterPlaces(), log: logger, ha: client}
+	a.structure = structure.NewCache(structure.Options{Source: client, Logger: logger})
+	if _, err := a.structure.Rebuild(ctx); err != nil {
+		t.Fatal(err)
+	}
+	stopped := make(chan struct{})
+	go func() { a.runCharacterPlaces(ctx, a.structure.Snapshot); close(stopped) }()
+	t.Cleanup(func() { cancel(); <-stopped })
+
+	<-lines.Await("characters: places read", "satellites=1")
+	if got := a.places.At("sat-wz"); got != "billy" {
+		t.Fatalf("at the living room: %q", got)
+	}
+	before := ha.Count("assist_pipeline/pipeline/list")
+	next := lines.AwaitN(2, "characters: places read")
+	ha.SetState("select.wz_assistant", "preferred", nil)
+	<-next
+	if got := a.places.At("sat-wz"); got != "" {
+		t.Errorf("after the change: %q", got)
+	}
+	if n := ha.Count("assist_pipeline/pipeline/list") - before; n != 1 {
+		t.Errorf("%d reads of the pipelines for one change", n)
+	}
+	if n := ha.Count("get_states"); n != 0 {
+		t.Errorf("%d reads of all states", n)
 	}
 }

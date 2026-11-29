@@ -29,6 +29,8 @@ type ServiceCall struct {
 }
 
 type Server struct {
+	// counts are the commands received, by type (Count).
+	counts map[string]int
 	*httptest.Server
 
 	mu sync.Mutex
@@ -128,6 +130,13 @@ func New() *Server {
 	mux.HandleFunc("GET /api/states/{entity_id}", s.restState)
 	s.Server = httptest.NewServer(mux)
 	return s
+}
+
+// Count is how many commands of a type came so far, of every connection.
+func (s *Server) Count(cmdType string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.counts[cmdType]
 }
 
 // Commands are the integration's commands ("mira/…") received so far.
@@ -513,6 +522,10 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 	s.mu.Lock()
 	areas, devices, entities := s.areas, s.devices, s.entities
 	raw, isRaw := s.rawLists[cmdType]
+	if s.counts == nil {
+		s.counts = map[string]int{}
+	}
+	s.counts[cmdType]++
 	s.mu.Unlock()
 	if isRaw {
 		reply(raw)
