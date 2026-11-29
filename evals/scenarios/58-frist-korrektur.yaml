@@ -1,0 +1,15 @@
+name: frist-korrektur
+description: Eine Frist korrigiert; die neue ersetzt die alte, auf der Liste steht nur der neue Tag
+steps:
+  - say: Ich muss die Zeitung bis {{+40}} kündigen
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:frist_anlegen]
+  - say: Nein, Moment, bis {{+50}}
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:frist_anlegen]
+      result:
+        - todo_item: { list: todo.anna, contains: Zeitung, due: "+50" }

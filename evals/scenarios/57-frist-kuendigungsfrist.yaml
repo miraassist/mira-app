@@ -1,0 +1,11 @@
+name: frist-kuendigungsfrist
+description: Vertragsende und Kündigungsfrist genannt; Mira rechnet den letzten Tag aus und setzt das To-do
+steps:
+  - say: Mein Handyvertrag läuft bis {{+200}}, drei Monate Kündigungsfrist
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:frist_anlegen]
+        must_not: [tool:thread_start]
+      result:
+        - todo_item: { list: todo.anna, contains: Handy }

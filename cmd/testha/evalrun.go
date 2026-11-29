@@ -64,6 +64,8 @@ type TodoCheck struct {
 	// Status wants the item checked off (completed) or still open
 	// (needs_action); empty is either.
 	Status string `yaml:"status"`
+	// Not wants no item containing Contains on the list.
+	Not bool `yaml:"not"`
 }
 
 type AlarmCheck struct {
@@ -225,6 +227,8 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 			// The fake Show (testenv/techo5_fake): evals run without hardware.
 			step.At = "schlafzimmer"
 		}
+		// Days relative to today, as in a mail: {{+40}}.
+		step.Say = fillDays(step.Say)
 		t, err := r.say(ctx, step, conv)
 		sr := StepResult{Say: step.Say, Text: t.Text, Seconds: t.Took.Seconds()}
 		for _, e := range t.Trace {
@@ -419,6 +423,9 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 			if !strings.Contains(strings.ToLower(it.Summary), strings.ToLower(c.TodoItem.Contains)) {
 				continue
 			}
+			if c.TodoItem.Not {
+				return fmt.Sprintf("%q is still on %s", it.Summary, c.TodoItem.List)
+			}
 			if c.TodoItem.Status != "" && it.Status != c.TodoItem.Status {
 				return fmt.Sprintf("%q is %s, not %s", it.Summary, it.Status, c.TodoItem.Status)
 			}
@@ -431,6 +438,9 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 					return fmt.Sprintf("%q is due %q, not %s", it.Summary, it.Due, d.Format("2006-01-02"))
 				}
 			}
+			return ""
+		}
+		if c.TodoItem.Not {
 			return ""
 		}
 		return fmt.Sprintf("no item %q on %s", c.TodoItem.Contains, c.TodoItem.List)

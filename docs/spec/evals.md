@@ -68,6 +68,7 @@ cleanup: restore                # test HA back to its initial state
 
 - **Preparation**: appointments and list items relative to today, memory facts, who is at home (the sim switches of the test HA), waiting messages.
 - **Steps**: sentence, place (satellite via its device ID) or person and channel. Several steps are one conversation.
+- **Days relative to today** in a step's sentence, as in a mail: `{{+40}}` is the German date 40 days on.
 - **Expectations** per step and level. Checks on the result exist as fixed building blocks (`event_exists`, `calendar_empty`, `todo_item`, `alarm_set` (a device's alarm), `mira_alarm` (Mira's alarm, [Alarm](alarm.md)), `fact_saved`, `message_for` …). So a scenario stays readable and need not query anything itself.
 - **Cleanup**: After each run the test HA is as before. Alarms on the Show are always deleted.
 
@@ -244,7 +245,7 @@ scenarios add the model. Decided 2026-11-19 with the maintainer.
 | 2 | The fake | A fresh `korb-fake` per scenario run at a free port of `127.0.0.1`, chosen once when the run starts (a fixed port met another service on the machine, 2026-11-26; taken meanwhile, the fake's start fails with the address), korb's config in the run's own folder: the delivery service selected and logged in, unless `setup.rewe.logged_in: false`. `setup.rewe.open_order` places an order first (search word and quantity, the first hit), by korb against the fake |
 | 3 | The skill | The run switches `rewe` on with its own settings: `programm` is a wrapper that points korb at the fake (`KORB_API_URL`; a stdio server gets none of Mira's environment), `konto` the run's folder, `limit` 150, `liste` Wocheneinkauf. A `rewe` entry of the test config (a real account) is removed from every eval run. The runner's own korb calls get an environment of their own, never the caller's `KORB_*` |
 | 4 | The shopping list | `todo.wocheneinkauf` ("Wocheneinkauf"), a list of its own in the test HA (`testha up` creates it), empty; the scenarios fill it with `setup.todo`, so the examples on Einkauf do not get in the way |
-| 5 | Checks | `rewe_basket: {contains, not, empty}` reads korb's basket (a running modification's while there is one); `rewe_orders: {count, contains}` the open orders and their products; `todo_item` takes `status` (`completed`, `needs_action`) for checking off |
+| 5 | Checks | `rewe_basket: {contains, not, empty}` reads korb's basket (a running modification's while there is one); `rewe_orders: {count, contains}` the open orders and their products; `todo_item` takes `status` (`completed`, `needs_action`) for checking off, and `not` for an item that must be gone |
 | 6 | Core scenarios | RW-14 (ordered after the yes, checked off) and RW-15 (nothing after a no): 3 of 3. Silence after the question cannot be scripted; it stays a test on the device |
 | 7 | Time | Not loosened: ordering a list is many tool calls in one voice turn; a turn over 15 s fails, as for every scenario. That is a finding for the skill, not for the scenario |
 

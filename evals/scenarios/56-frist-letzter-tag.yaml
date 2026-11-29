@@ -1,0 +1,13 @@
+name: frist-letzter-tag
+description: Eine Frist mit genanntem letzten Tag; das To-do landet auf Annas Liste, fällig an diesem Tag
+steps:
+  - say: Ich muss mein Fitnessstudio bis {{+40}} kündigen
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:frist_anlegen]
+        must_not: [tool:thread_start]
+      result:
+        - todo_item: { list: todo.anna, contains: Fitness, due: "+40" }
+      answer:
+        contains: ["erinner"]

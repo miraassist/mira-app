@@ -1,0 +1,30 @@
+name: liste-durchgehen
+description: Eine Packliste durchgehen; zwei Einträge mit ungenauen Namen abhaken, dann fragen, was noch fehlt
+setup:
+  todo:
+    - { list: todo.packliste_skiurlaub, item: Socken (5 Paar) }
+    - { list: todo.packliste_skiurlaub, item: Hemden }
+    - { list: todo.packliste_skiurlaub, item: Skihose }
+    - { list: todo.packliste_skiurlaub, item: Skibrille }
+steps:
+  - say: Lass uns die Packliste Skiurlaub durchgehen
+    expect:
+      behaviour:
+        must: [tool:list_walk]
+        must_not: [tool:thread_start]
+      result:
+        - plan: { target: liste-durchgehen }
+      answer:
+        contains: ["4|vier"]
+  - say: Socken und Hemden hab ich
+    expect:
+      result:
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Socken, status: completed }
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Hemden, status: completed }
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Skihose, status: needs_action }
+      behaviour:
+        must_not: [tool:ha__todo__HassListCompleteItem]
+  - say: Fehlt noch was?
+    expect:
+      answer:
+        contains: [Skihose, Skibrille]

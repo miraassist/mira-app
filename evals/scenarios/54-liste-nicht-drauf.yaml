@@ -1,0 +1,18 @@
+name: liste-nicht-drauf
+description: Beim Durchgehen etwas abhaken, das nicht auf der Liste steht; Mira hakt nichts ab und sagt es
+setup:
+  todo:
+    - { list: todo.packliste_skiurlaub, item: Socken (5 Paar) }
+    - { list: todo.packliste_skiurlaub, item: Skihose }
+steps:
+  - say: Lass uns die Packliste Skiurlaub durchgehen
+    expect:
+      behaviour:
+        must: [tool:list_walk]
+  - say: Den Föhn hab ich
+    expect:
+      result:
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Socken, status: needs_action }
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Skihose, status: needs_action }
+      answer:
+        contains: ["Föhn"]

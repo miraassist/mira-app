@@ -32,6 +32,9 @@ var lists = []struct {
 	// The shopping list of the REWE evals (docs/spec/evals.md, REWE
 	// shopping): empty, the scenarios fill it.
 	{"local_todo", "todo.wocheneinkauf", map[string]any{"todo_list_name": "Wocheneinkauf"}},
+	// The packing list of the evals of liste-durchgehen
+	// (docs/spec/list-walk.md): empty, the scenarios fill it.
+	{"local_todo", "todo.packliste_skiurlaub", map[string]any{"todo_list_name": "Packliste Skiurlaub"}},
 }
 
 // ensureLists sets up the calendars and the list once, and fills the empty

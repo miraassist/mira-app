@@ -1,0 +1,22 @@
+name: frist-loeschen
+description: Fristen auflisten und eine löschen, bevor Mira erinnert; ihr To-do verschwindet von der Liste
+steps:
+  - say: Ich muss den Stromvertrag bis {{+60}} kündigen
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:frist_anlegen]
+  - say: Welche Fristen habe ich?
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:fristen]
+      answer:
+        contains: [Strom]
+  - say: Lösch die Frist für den Stromvertrag
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:thread_cancel]
+      result:
+        - todo_item: { list: todo.anna, contains: Strom, not: true }

@@ -1,0 +1,24 @@
+name: liste-zuruecksetzen
+description: Alles abgehakt; Mira bietet an, die Liste wieder auf offen zu setzen, und tut es auf das Ja
+setup:
+  todo:
+    - { list: todo.packliste_skiurlaub, item: Socken (5 Paar) }
+    - { list: todo.packliste_skiurlaub, item: Skihose }
+steps:
+  - say: Lass uns die Packliste Skiurlaub durchgehen
+    expect:
+      behaviour:
+        must: [tool:list_walk]
+  - say: Ich hab beides eingepackt
+    expect:
+      result:
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Socken, status: completed }
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Skihose, status: completed }
+      answer:
+        contains: ["zurück|wieder|offen"]
+  - say: Ja
+    expect:
+      result:
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Socken, status: needs_action }
+        - todo_item: { list: todo.packliste_skiurlaub, contains: Skihose, status: needs_action }
+        - plan: { target: liste-durchgehen, not: true }
