@@ -1,6 +1,6 @@
 # Fake satellites that behave like the real ones – Spec
 
-Status 2026-11-26: steps 1–11 built, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
+Status 2026-11-29: steps 1–11 built, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
 fake TECHO5 devices ([testenv/README.md](../../testenv/README.md), Fake TECHO5 devices) and on
 [How a TECHO5 satellite behaves](satellite.md#how-a-techo5-satellite-behaves).
 
@@ -327,3 +327,7 @@ turn at the conversation agent.
 13. **A Home Connect and a Miele appliance** (`testenv/home_connect_fake`, `testenv/miele_fake`, 2026-11-26, for
     mira-pro's skill `strom`): Home Connect's `start_selected_program` with its delays and refusals, Miele's start
     button available only while a programme is picked; each with its power. Tested in pytest (FG-38 to FG-41).
+14. **The satellite's assistant** (2026-11-29, for [Characters](characters.md)): the select "Assistent" is Home
+    Assistant's own pipeline select (`AssistPipelineSelect`, translation key `pipeline`, the pipelines as options), as
+    an ESPHome satellite has it; a turn through `techo5_fake.say` goes to the agent of the pipeline it names, the
+    preferred one's while it says so. Tested in pytest (FG-43).

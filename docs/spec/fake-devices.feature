@@ -234,3 +234,9 @@ Feature: FG Fake satellites that behave like the real ones
     Then the Fernstart, the start button and the power sensors belong to the devices Fake Trockner and Fake Waschtrockner
     And the entities' integrations are home_connect and miele
 
+  @step14
+  Scenario: FG-43 The satellite runs the pipeline its assistant names
+    Given a pipeline "Billy" whose agent is conversation.billy
+    When the fake Show's select "Assistent" is set to "Billy" and a turn is said, then set to "preferred" and a turn is said
+    Then the select has the translation key "pipeline" and the pipelines as options, the first turn goes to
+      conversation.billy and the second to the preferred pipeline's agent

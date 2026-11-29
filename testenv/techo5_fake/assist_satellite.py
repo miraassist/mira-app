@@ -66,6 +66,10 @@ class FakeSatellite(FakeEntity, AssistSatelliteEntity):
 
     def __init__(self, dev) -> None:
         super().__init__(dev, "assist_satellite", "assist_satellit", "Assist-Satellit")
+        # Its pipeline is the one its select "Assistant" names, as a real
+        # satellite's (docs/spec/fake-devices.md, step 14).
+        if dev.has_entity("select.assistent"):
+            self._attr_pipeline_entity_id = f"select.{dev.node}_assistent"
         self._listen_end: CALLBACK_TYPE | None = None
         # The conversation a follow-up continues: set by an answer that
         # listens on, until the listening is over.

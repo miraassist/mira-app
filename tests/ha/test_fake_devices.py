@@ -381,3 +381,56 @@ async def test_FG22_an_empty_answer_is_not_spoken(hass, fakes, monkeypatch):
     assert (SAT, "responding") not in seen
     assert (SPK, "playing") not in seen
     assert seen[-1] == (SAT, "idle")
+
+
+async def test_FG43_the_satellite_runs_the_pipeline_its_assistant_names(hass, fakes, monkeypatch):
+    """FG-43: the select "Assistant" is Home Assistant's pipeline select
+    (translation key "pipeline", the pipelines as options); a turn goes to the
+    agent of the pipeline it names, the preferred one's while it says so."""
+    import importlib
+    from types import SimpleNamespace
+
+    from homeassistant.components.assist_pipeline.pipeline import KEY_ASSIST_PIPELINE
+    from homeassistant.helpers import entity_registry as er
+
+    sat = importlib.import_module("custom_components.techo5_fake.assist_satellite")
+    agents: list[str] = []
+
+    async def converse(*_args, agent_id=None, **_kwargs):
+        agents.append(agent_id)
+        response = SimpleNamespace(speech={"plain": {"speech": ""}})
+        return SimpleNamespace(response=response, continue_conversation=False, conversation_id="c1")
+
+    monkeypatch.setattr(sat.conversation, "async_converse", converse)
+    store = hass.data[KEY_ASSIST_PIPELINE].pipeline_store
+    await store.async_create_item(
+        {
+            "conversation_engine": "conversation.billy",
+            "conversation_language": "de",
+            "language": "de",
+            "name": "Billy",
+            "stt_engine": None,
+            "stt_language": None,
+            "tts_engine": None,
+            "tts_language": None,
+            "tts_voice": None,
+            "wake_word_entity": None,
+            "wake_word_id": None,
+        }
+    )
+    await hass.async_block_till_done()
+    select = "select.fake_show_assistent"
+    assert er.async_get(hass).async_get(select).translation_key == "pipeline"
+    assert "Billy" in hass.states.get(select).attributes["options"]
+    await hass.services.async_call("select", "select_option", {"entity_id": select, "option": "Billy"}, blocking=True)
+    await hass.services.async_call(
+        "techo5_fake", "say", {"device": "fake_show", "text": "Wer bist du?"}, blocking=True, return_response=True
+    )
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": select, "option": "preferred"}, blocking=True
+    )
+    await hass.services.async_call(
+        "techo5_fake", "say", {"device": "fake_show", "text": "Wer bist du?"}, blocking=True, return_response=True
+    )
+    assert agents[0] == "conversation.billy"
+    assert agents[1] != "conversation.billy"
