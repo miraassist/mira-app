@@ -1101,6 +1101,8 @@ Mira braucht dafür ihre Internetsuche; sie ist eingebaut und an, solange du sie
 
 ▶ [Erklärvideo: To-dos mit Fälligkeit (1:00)](https://mira-assist.com/videos/erklaer/todos.mp4)
 
+▶ [Erklärvideo: Packliste durchgehen (1:12)](https://mira-assist.com/videos/erklaer/packliste.mp4)
+
 Mira nutzt die Kalender und To-do-Listen aus Home Assistant, die für Assist freigegeben sind (Einstellungen → Sprachassistenten → Entitäten freigeben). Mehrere Kalender sind kein Problem.
 
 - „Was steht diese Woche an?“ – „Wann ist der Elternabend?“ Mira liest die Termine knapp, nach Tag; lange Beschreibungen nennt sie nur, wenn du danach fragst.

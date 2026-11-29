@@ -1097,6 +1097,8 @@ Mira needs her web search for this; it is built in and on unless you switch it o
 
 ▶ [Explainer video: To-dos with a due date (0:58)](https://mira-assist.com/videos/erklaer/todos-en.mp4)
 
+▶ [Explainer video: Going through a packing list (1:11)](https://mira-assist.com/videos/erklaer/packliste-en.mp4)
+
 Mira uses the calendars and to-do lists from Home Assistant that are exposed to Assist (Settings → Voice assistants → Expose entities). Several calendars are no problem.
 
 - "What's on this week?" – "When is the parents' evening?" Mira reads the events briefly, by day; long descriptions only when you ask.
