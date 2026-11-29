@@ -1,6 +1,6 @@
 # Going through a list – spec
 
-Status 2026-11-28: decided (decisions 1 to 10); steps 1 to 3 built, step 3 run on the test HA (2026-11-28). Builds on [Threads](threads.md) (a thread with a
+Status 2026-11-28: decided (decisions 1 to 10); steps 1 to 4 built, step 3 run on the test HA (2026-11-28). Builds on [Threads](threads.md) (a thread with a
 plan, written by Mira's code), [To-dos with a due date](todo-due.md) (the exposed to-do lists, `todo.get_items`) and
 Home Assistant's to-do lists. Terms: [Glossary](../glossary.md), Calendars and lists, Threads. Scenarios:
 [list-walk.feature](list-walk.feature).
@@ -109,6 +109,8 @@ network, well under a second. `reset` grows with the number of completed entries
    entry not on the list („Föhn“) not ticked; „Schluss“ ended the thread with the list as it was; an unknown list
    named the exposed lists and started no thread. Left for the maintainer: hearing it at a real satellite, and
    going from one room to another with a recognised voice.
+4. **The guide** (de/en): "Eine Liste durchgehen" under "Kalender und Listen"; its evals are
+   `evals/scenarios/53` to `55`.
 
 ## Later
 
