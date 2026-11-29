@@ -301,6 +301,25 @@ Die Stimmerkennung ist **freiwillig**. Ohne sie läuft Mira wie bisher; auf dein
 
    und Mira neu starten. Auf den Karten lässt sich die Stimme jetzt anlernen.
 
+## Mehrere Charaktere: Mira mit anderem Gesicht
+
+Ein Haus kann mehr als eine Mira haben. Der Echo in der Küche ist Mira, der singende Fisch an der Wohnzimmerwand ist **Billy**: eigener Name, eigene Art zu reden, eigene Stimme. Dahinter steckt dieselbe Mira, mit demselben Haus, denselben Personen und demselben Gedächtnis.
+
+> Wohnzimmer: „Hey Billy, wer bist du?“ – „Blubb! Ich bin Billy, der singende Fisch. Im Bad und in der Küche hört Mira dich.“
+>
+> Küche: „Okay Mira, was hat Billy mir vorhin gesagt?“ – Mira weiß es, denn die Gespräche gehören allen.
+
+Eine Erinnerung, die im Wohnzimmer fällig wird, sagt Billy, in seinen Worten und mit seiner Stimme. Eine dringende Meldung im ganzen Haus sagt immer Mira.
+
+**Einen Charakter anlegen.** Auf Miras Seite unter Einrichtung → **Charaktere** → **Charakter anlegen**: ein Name, dann die **Persönlichkeit** (wie er redet, wer er ist) und auf Wunsch ein eigenes **Modell**. Mira steht dort als erster Eintrag; ihren Text und ihr Modell kannst du genauso ändern. Ändern geht auch in Home Assistant: Einstellungen → Geräte & Dienste → Mira → **Konfigurieren** → **Charaktere**. Eine Änderung gilt sofort.
+
+**Wo ein Charakter spricht.** Jeder Charakter erscheint in Home Assistant als eigener Gesprächsagent. So bekommt er seinen Platz:
+
+1. Einstellungen → Sprachassistenten → **Assistent hinzufügen**: ein Name (etwa „Billy“), als **Gesprächsagent** der Charakter, dazu die **Stimme** und, wenn dein Gerät eins erkennt, das **Aktivierungswort**.
+2. Am Gerät (Einstellungen → Geräte & Dienste → das Gerät → Konfiguration) unter **Assistent** den neuen Assistenten wählen.
+
+Ab dem nächsten Satz antwortet dort der Charakter. Das geht mit jedem Sprachsatelliten, der in Home Assistant einen **Assistenten** zur Auswahl hat, auch mit einem selbst gebauten aus einem ESP32. Hat ein Gerät zwei Aktivierungswörter, kann es zwei Charaktere tragen; Meldungen spricht dort der des ersten.
+
 ## Skills: zum Beispiel die Müllabfuhr
 
 ▶ [Erklärvideo: Müllabfuhr (0:41)](https://mira-assist.com/videos/erklaer/muell.mp4)

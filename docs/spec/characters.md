@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 5 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 6 and 8 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -163,5 +163,14 @@ takes the character of the satellite from 3., with its persona and its model. Wh
 5. **Announcements in the character of the satellite**. CR-15, CR-16.
 6. **Voices for the pipelines** (ha-voice-rocm, not Mira): the Qwen shim reports every voice of its server to
    Home Assistant, so a pipeline can choose `aiden` or `uncle_fu`.
-7. **End to end on the test HA** with the fake satellite and a pipeline per character; written as evals.
-8. **The guide** (de/en): "Several characters", with the pipeline and the select at the device.
+7. **End to end on the test HA** with the fake satellite and a pipeline per character; written as evals. Run
+   2026-11-29 (Gemini Flash Lite as on the test Mira; the fake Show's select "Assistent" became Home Assistant's
+   pipeline select for it, [Fake devices](fake-devices.md), step 14): Billy made on the page, his agent appeared in
+   the test HA within the integration's next status read; a pipeline "Billy" with his agent, the fake Show set to it:
+   "Wer bist du und wer steht sonst noch im Haus?" was answered by Billy ("Blubb! Ich bin Billy, der singende Fisch …
+   Mira, die in Bad und Wohnzimmer …"), and the afterword added to it was worded in his manner; set back to
+   "preferred", Mira answered. Billy removed on the page: his agent was gone from the test HA after 40 s. Not run
+   end to end: an announcement on motion at a satellite that stands for a character (its wording is the afterword's,
+   checked; the announce path itself in CR-15). Open: the evals, which need the eval runner to set up a character
+   and a satellite's assistant. Left for the maintainer: hearing a character's own voice at a real satellite.
+8. **The guide** (de/en): "Several characters", with the pipeline and the select at the device. Built 2026-11-29.

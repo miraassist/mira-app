@@ -297,6 +297,25 @@ Speaker recognition is **optional**. Without it Mira works as before; **Enroll t
 
    and restart Mira. The voice can now be enrolled on the cards.
 
+## Several characters: Mira with another face
+
+A house can have more than one Mira. The Echo in the kitchen is Mira, the singing fish on the living room wall is **Billy**: his own name, his own way of speaking, his own voice. Behind him is the same Mira, with the same house, the same people and the same memory.
+
+> Living room: "Hey Billy, who are you?" – "Blub! I'm Billy, the singing fish. In the bathroom and the kitchen Mira hears you."
+>
+> Kitchen: "Okay Mira, what did Billy tell me earlier?" – Mira knows, the conversations belong to all of them.
+
+A reminder that comes due in the living room is said by Billy, in his words and his voice. An urgent message for the whole house is always said by Mira.
+
+**Adding a character.** On Mira's page under Setup → **Characters** → **Add a character**: a name, then the **personality** (how it speaks, who it is) and, if you like, a **model** of its own. Mira is the first entry there; you can change her text and model the same way. You can also change them in Home Assistant: Settings → Devices & services → Mira → **Configure** → **Characters**. A change counts at once.
+
+**Where a character speaks.** Each character appears in Home Assistant as a conversation agent of its own. This is how it gets its place:
+
+1. Settings → Voice assistants → **Add assistant**: a name (say "Billy"), the character as its **conversation agent**, its **voice** and, if your device listens for one, its **wake word**.
+2. At the device (Settings → Devices & services → the device → Configuration) choose the new assistant under **Assistant**.
+
+From the next sentence on, the character answers there. This works with every voice satellite that offers an **Assistant** to choose in Home Assistant, a home-made one from an ESP32 too. A device with two wake words can carry two characters; messages there are spoken by the first one's.
+
 ## Skills: the waste collection, for example
 
 ▶ [Explainer video: Waste collection (0:42)](https://mira-assist.com/videos/erklaer/muell-en.mp4)
