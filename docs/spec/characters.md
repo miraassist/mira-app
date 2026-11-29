@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); step 1 built. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); steps 1 and 2 built. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -50,7 +50,7 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 3 | Who speaks what Mira says unasked (reminders, messages, announcements) | The character of the satellite it is spoken at, in its manner; its voice comes with the satellite's pipeline (3A) |
 | 4 | What characters share | Everything: the house, the persons, the memory, the threads, the turns' history (4A) |
 | 5 | Whether characters know of each other | Yes: each knows the others' names and where they stand (5B) |
-| 6 | The character's text and the house's persona | The character's text replaces the persona entirely (2B). Mira's own instructions (layer 1's built-in text: tools, rules) stay for every character |
+| 6 | The character's text and the house's persona | The character's text replaces the persona entirely (2B). Mira's own instructions (layer 1's built-in text: tools, rules) stay for every character; their first sentence names the character instead of Mira ("Du bist Billy, ein Charakter von Mira, der Assistentin dieses Haushalts: dasselbe Haus, …"), found in the build: else a character read "Du bist Mira" before its own persona |
 | 7 | A device with two wake words (two pipelines) | Where it stands and who speaks unasked there: the character of its first pair ("Assistant"), the simpler variant. Home Assistant itself speaks an announcement with the pipeline of the wake word last heard, which Mira cannot read; the second pair's character answers its own turns all the same |
 | 8 | A pipeline edited in Home Assistant (its agent swapped) without a change of a select | Mira sees it at the next change of a satellite's select or her next start (2A). Home Assistant sends no event for it; reading the list at every turn is not done |
 | 9 | One text to several satellites with different characters (urgent, "everywhere") | Worded once, as Mira (3A) |
@@ -86,7 +86,10 @@ likewise.
 The integration creates one conversation entity per character beside today's, named by the character's name, its
 unique id the entry's id and the character's `id`. Each sends its `id` with a turn: a new optional field `character`
 in `POST /v1/conversation` (and the streaming call). The service builds that turn's prefix with the character's
-persona in layer 1 instead of the house's, and runs its rounds with the character's model. Without the field, or from Telegram and the conversation API without it,
+persona in layer 1 instead of the house's (the first sentence naming it, decision 6), and runs its rounds with the
+character's model, or else with Mira's (her voice agent's), both read from the running configuration. A model with
+warm slots (docs/spec/warm-slot.md) keeps Mira's prompt warm; a character's turn does not take the warm slot and
+reads its own prompt as any changed prompt is read. Without the field, or from Telegram and the conversation API without it,
 it is Mira.
 
 Interface (both ways optional): an older integration sends no `character`, every turn is Mira; an older service

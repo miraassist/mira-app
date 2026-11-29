@@ -40,6 +40,9 @@ type Conversation interface {
 type HealthCheck func(ctx context.Context) error
 
 type Options struct {
+	// Characters are the characters of the running configuration, for the
+	// status (docs/spec/characters.md).
+	Characters func() []config.Character
 	// Eval is eval mode (docs/spec/evals.md): answers carry their trace,
 	// and POST /v1/eval/reset empties Mira's state between scenarios.
 	Eval  bool
@@ -213,6 +216,12 @@ type Health struct {
 	Version        string `json:"version"`
 }
 
+// StatusCharacter is a character as the integration needs it: no persona.
+type StatusCharacter struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
 	// real time: a bound of a request of the integration or of a turn; no test waits for it
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -294,6 +303,10 @@ type conversationRequest struct {
 	// chat to a person's channels. Trusted, like everything that comes with
 	// the token.
 	Person string `json:"person"`
+	// Character is the character whose agent in Home Assistant handles the
+	// turn (docs/spec/characters.md); absent is Mira herself, and an older
+	// integration sends none.
+	Character string `json:"character"`
 	// Stream asks for a voice answer while it is written: one JSON line per
 	// piece ({"delta": "…"}) and per tool call as it starts ({"tool_call":
 	// {id, name, arguments}}) and ends ({"tool_result": {id, name, result}}),
@@ -338,7 +351,7 @@ func (s *Server) conversation(w http.ResponseWriter, r *http.Request) {
 	creq := conversation.Request{
 		Channel: channel, ConversationID: req.ConversationID, DeviceID: req.DeviceID,
 		Language: req.Language, Text: req.Text, Extra: req.ExtraSystemPrompt, HAUser: req.UserID,
-		Person: req.Person,
+		Person: req.Person, Character: strings.TrimSpace(req.Character),
 	}
 	var lines *lineWriter
 	if req.Stream && channel == config.ChannelVoice {
@@ -514,6 +527,9 @@ type Status struct {
 	// (docs/spec/versions.md, decision 4); an older service sends none.
 	MinIntegration string `json:"min_integration"`
 	Version        string `json:"version"`
+	// Characters are Mira's characters beside herself, one agent each in
+	// Home Assistant (docs/spec/characters.md); an older service sends none.
+	Characters []StatusCharacter `json:"characters"`
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
@@ -553,6 +569,12 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		inboxApps = append(inboxApps, MailInboxApp)
 	}
 	status.InboxApps = inboxApps
+	status.Characters = []StatusCharacter{}
+	if s.opts.Characters != nil {
+		for _, c := range s.opts.Characters() {
+			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name})
+		}
+	}
 	writeJSON(w, http.StatusOK, status)
 }
 

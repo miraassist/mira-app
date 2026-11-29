@@ -1,0 +1,130 @@
+package conversation_test
+
+import (
+	"bytes"
+	"context"
+	"log/slog"
+	"strings"
+	"testing"
+
+	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/conversation"
+	"github.com/miraassist/mira-app/internal/testsupport/fakellm"
+)
+
+// docs/spec/characters.md, step 2: a turn of a character.
+
+// withCharacters is twoModels whose running configuration has Billy (on
+// smart) and Robo (no model), the house's persona, and voiceModel as the
+// model of Mira's voice agent; logs gets the engine's log.
+func withCharacters(t *testing.T, voiceModel string, logs *bytes.Buffer) (*conversation.Engine, *fakellm.Server, *fakellm.Server) {
+	t.Helper()
+	chars := []config.Character{
+		{ID: "billy", Name: "Billy", Persona: "Du bist Billy, ein singender Fisch.", Model: "smart"},
+		{ID: "robo", Name: "Robo", Persona: "Du bist Robo, ein Roboter."},
+	}
+	twoModelsOptions = func(o *conversation.Options) {
+		o.Persona = func() string { return "HAUS-PERSONA: freundlich und knapp." }
+		o.Character = func(id string) (config.Character, bool) {
+			for _, c := range chars {
+				if c.ID == id {
+					return c, true
+				}
+			}
+			return config.Character{}, false
+		}
+		o.ModelFor = func(agent string) string {
+			if agent == config.VoiceAgent && voiceModel != "" {
+				return voiceModel
+			}
+			return config.MainModel
+		}
+		if logs != nil {
+			o.Logger = slog.New(slog.NewTextHandler(logs, nil))
+		}
+	}
+	t.Cleanup(func() { twoModelsOptions = nil })
+	return twoModels(t)
+}
+
+func turnAs(t *testing.T, e *conversation.Engine, character, conv string) conversation.Response {
+	t.Helper()
+	resp, err := e.Handle(context.Background(), conversation.Request{Channel: config.ChannelVoice, ConversationID: conv,
+		DeviceID: "sat-wohnzimmer", Text: "Wer bist du?", Character: character})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
+func systemText(r fakellm.Recorded) string {
+	if len(r.Request.Messages) == 0 {
+		return ""
+	}
+	return r.Request.Messages[0].Content
+}
+
+// CR-04 A turn of a character speaks with its persona instead of the house's
+func TestCR04_ATurnOfACharacterSpeaksWithItsPersona(t *testing.T) {
+	e, main, _ := withCharacters(t, "", nil)
+	main.Push(fakellm.Step{Content: "Ich bin Robo."})
+	turnAs(t, e, "robo", "c1")
+	sys := systemText(main.Last())
+	if !strings.Contains(sys, "Du bist Robo, ein Roboter.") || strings.Contains(sys, "HAUS-PERSONA") {
+		t.Errorf("layer 1:\n%s", sys)
+	}
+	// Mira's own instructions stay, the first sentence names Robo.
+	if !strings.Contains(sys, "Du bist Robo, ein Charakter von Mira") || strings.Contains(sys, "Du bist Mira, die Assistentin") ||
+		!strings.Contains(sys, "Arbeitsweise:") {
+		t.Errorf("layer 1:\n%.400s", sys)
+	}
+}
+
+// CR-05 A turn without a character is Mira
+func TestCR05_ATurnWithoutACharacterIsMira(t *testing.T) {
+	e, main, _ := withCharacters(t, "", nil)
+	main.Push(fakellm.Step{Content: "Ich bin Mira."})
+	turnAs(t, e, "", "c1")
+	if sys := systemText(main.Last()); !strings.Contains(sys, "HAUS-PERSONA") || strings.Contains(sys, "Robo") {
+		t.Errorf("layer 1:\n%s", sys)
+	}
+	main.Push(fakellm.Step{Content: "Hallo."})
+	if _, err := e.Handle(context.Background(), conversation.Request{Channel: config.ChannelTelegram, ConversationID: "t",
+		Text: "Hallo"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// CR-06 A character the config does not have is answered as Mira, with a trace
+func TestCR06_AnUnknownCharacterIsAnsweredAsMiraWithATrace(t *testing.T) {
+	var logs bytes.Buffer
+	e, main, _ := withCharacters(t, "", &logs)
+	main.Push(fakellm.Step{Content: "Ich bin Mira."})
+	turnAs(t, e, "gone", "c1")
+	if sys := systemText(main.Last()); !strings.Contains(sys, "HAUS-PERSONA") {
+		t.Errorf("layer 1:\n%s", sys)
+	}
+	if l := logs.String(); !strings.Contains(l, "character the configuration does not have") || !strings.Contains(l, "character=gone") ||
+		!strings.Contains(l, "device=sat-wohnzimmer") {
+		t.Errorf("log:\n%s", l)
+	}
+}
+
+// CR-18 A turn of a character runs with its model
+func TestCR18_ATurnOfACharacterRunsWithItsModel(t *testing.T) {
+	e, main, smart := withCharacters(t, "", nil)
+	smart.Push(fakellm.Step{Content: "Blubb."})
+	if r := turnAs(t, e, "billy", "c1"); r.Model != "smart" || r.Text != "Blubb." {
+		t.Errorf("billy: %+v", r)
+	}
+	main.Push(fakellm.Step{Content: "Piep."})
+	if r := turnAs(t, e, "robo", "c2"); r.Model != config.MainModel {
+		t.Errorf("robo: %+v", r)
+	}
+	// Mira's model is her voice agent's, read from the running configuration.
+	e, _, smart = withCharacters(t, "smart", nil)
+	smart.Push(fakellm.Step{Content: "Hallo."})
+	if r := turnAs(t, e, "", "c3"); r.Model != "smart" {
+		t.Errorf("mira: %+v", r)
+	}
+}

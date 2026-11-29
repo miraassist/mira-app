@@ -23,6 +23,10 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// twoModelsOptions, when set, changes the engine's options of twoModels
+// (a test that sets it does not run in parallel).
+var twoModelsOptions func(*conversation.Options)
+
 // twoModels is an engine with a local main model (slots, cache_prompt) and
 // a cloud model "smart" that serves Telegram and the model of delegate,
 // which the conversation's agent tool "denker" takes.
@@ -102,7 +106,7 @@ func twoModelsOn(t *testing.T, clk fakeclock.Clock, agentsYAML string, deliver a
 		},
 		Logger: quietLogger(), Clock: clk,
 	})
-	engine = conversation.New(conversation.Options{StructurePrompt: func() string { return harnessHousePrompt },
+	opts := conversation.Options{StructurePrompt: func() string { return harnessHousePrompt },
 		Config: cfg,
 		LLM:    mainClient,
 		Models: map[string]conversation.Chatter{"smart": smartClient},
@@ -110,7 +114,11 @@ func twoModelsOn(t *testing.T, clk fakeclock.Clock, agentsYAML string, deliver a
 		Structure: houseSnapshot,
 		Guard:     guard,
 		Logger:    quietLogger(), Location: time.UTC,
-	})
+	}
+	if twoModelsOptions != nil {
+		twoModelsOptions(&opts)
+	}
+	engine = conversation.New(opts)
 	// An agent as a tool of the conversation, as the skill nachdenken's:
 	// it takes the model of delegate (cmd/mira builds such tools from
 	// YAML; docs/spec/agents.md, An agent as a tool in a conversation).

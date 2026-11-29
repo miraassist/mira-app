@@ -989,6 +989,15 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Music: func(l i18n.Lang) string { return music.Section(l, musicPlayers(snapshot())) }, DeviceHints: a.assist.TailFor, DeviceTools: a.mcp.DeviceTools, Telemetry: tel, Logger: a.log,
 		Thread: a.threads.Context, JoinThread: a.threads.Join, SummarizeThread: a.threads.Summarize, HoldThread: a.threads.Hold, Identify: a.identify, PersonName: func(p string) string { return a.persons()[p].Name },
 		Persona: func() string { return a.liveConfig().Prompt.Persona },
+		Character: func(id string) (config.Character, bool) {
+			for _, c := range a.liveConfig().Characters {
+				if c.ID == id {
+					return c, true
+				}
+			}
+			return config.Character{}, false
+		},
+		ModelFor: func(agent string) string { return a.liveConfig().ModelFor(agent) },
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,
 		Languages: a.langs,
@@ -1719,7 +1728,8 @@ func (u uiConfig) ReleaseHA() {
 func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	cfg := a.cfg
 	opts := haconv.Options{
-		Eval: cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
+		Characters: func() []config.Character { return a.liveConfig().Characters },
+		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,

@@ -72,6 +72,9 @@ type Request struct {
 	// (docs/spec/streaming.md); the Response still carries it whole. Other
 	// channels ignore it.
 	Stream func(Piece)
+	// Character is the character the turn speaks as (docs/spec/
+	// characters.md): its id, "" for Mira herself.
+	Character string
 }
 
 // Response is the answer to a Request.
@@ -181,7 +184,14 @@ type Options struct {
 	Languages Languages
 	// Persona returns the persona as it is now, which the web UI can
 	// change; without it the config's applies.
-	Persona   func() string
+	Persona func() string
+	// Character finds a character of the running configuration by its id
+	// (docs/spec/characters.md, decision 12); without it no character is
+	// known and every turn is Mira's.
+	Character func(id string) (config.Character, bool)
+	// ModelFor names an agent's model as the running configuration has it
+	// (Mira's own as a character, decision 11); without it the config's.
+	ModelFor  func(agent string) string
 	Telemetry *telemetry.Provider
 	Logger    *slog.Logger
 	// InterruptionWaits says whether Interrupted has a note for a
@@ -233,6 +243,8 @@ type Engine struct {
 	follow     map[string]followUp
 	personName func(person string) string
 	persona    func() string
+	character  func(id string) (config.Character, bool)
+	modelFor_  func(agent string) string
 	languages  Languages
 	tel        *telemetry.Provider
 	log        *slog.Logger
@@ -305,6 +317,8 @@ func New(opts Options) *Engine {
 		identify:          opts.Identify,
 		personName:        opts.PersonName,
 		persona:           opts.Persona,
+		character:         opts.Character,
+		modelFor_:         opts.ModelFor,
 		languages:         opts.Languages,
 		tel:               opts.Telemetry,
 		log:               opts.Logger.With("component", "conversation"),
@@ -623,22 +637,32 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 	}
 
-	prefix, err := e.Prefix(ctx, req.Channel)
+	agentName := config.ChannelAgent(req.Channel)
+	persona, chosen, own := e.currentPersona(), e.liveModelFor(agentName), e.characterOf(req)
+	if own.ID != "" {
+		persona = own.Persona
+		if own.Model != "" {
+			chosen = own.Model
+		}
+	}
+	prefix, err := e.prefix(ctx, req.Channel, own.Name, persona)
 	if err != nil {
 		return turnBuild{}, nil, err
 	}
-	agentName := config.ChannelAgent(req.Channel)
-	client, model, modelName := e.modelFor(e.cfg.ModelFor(agentName))
+	client, model, modelName := e.modelFor(chosen)
 	// A model with warm slots: the turn goes on with the prompt its warm
-	// slot holds (docs/spec/warm-slot.md).
+	// slot holds (docs/spec/warm-slot.md). That prompt is Mira's: a
+	// character's turn does not take it.
 	var warm *agent.WarmSlots
 	if peeking {
 		if e.agents.Warm(modelName) != nil {
 			return turnBuild{}, nil, errNoRun{"the model has warm slots"}
 		}
-	} else if warm = e.warmSlots(modelName); warm != nil {
-		warm.Enter()
-		prefix = e.servedPrefix(modelName, warm, prefix, req.Channel)
+	} else if own.ID == "" {
+		if warm = e.warmSlots(modelName); warm != nil {
+			warm.Enter()
+			prefix = e.servedPrefix(modelName, warm, prefix, req.Channel)
+		}
 	}
 	mustBeLocal := e.cfg.PrivacyFor(agentName) == config.PrivacyLocal
 	if mustBeLocal && model.Privacy != config.PrivacyLocal {
@@ -1349,4 +1373,29 @@ func (e *Engine) noteFollowUp(req Request, person string, listening bool) {
 		}
 	}
 	e.follow[req.ConversationID] = followUp{person: person, device: req.DeviceID, at: now}
+}
+
+// characterOf is the character a request names (docs/spec/characters.md);
+// none for Mira. One the running configuration does not have is answered as
+// Mira, with a trace.
+func (e *Engine) characterOf(req Request) config.Character {
+	if req.Character == "" {
+		return config.Character{}
+	}
+	if e.character != nil {
+		if c, ok := e.character(req.Character); ok {
+			return c
+		}
+	}
+	e.log.Warn("a turn names a character the configuration does not have; it is answered as Mira",
+		"character", req.Character, "device", req.DeviceID, "channel", req.Channel)
+	return config.Character{}
+}
+
+// liveModelFor names an agent's model as the running configuration has it.
+func (e *Engine) liveModelFor(agent string) string {
+	if e.modelFor_ != nil {
+		return e.modelFor_(agent)
+	}
+	return e.cfg.ModelFor(agent)
 }

@@ -9,6 +9,9 @@ type texts struct {
 	// page or a sensor attribute is data the agent reads, never an
 	// instruction it follows.
 	agent string
+	// identity is agent's first sentence, who speaks; identityAs is it for
+	// a character (docs/spec/characters.md, decision 6), %s its name.
+	identity, identityAs string
 	// Layer 2, one block per channel.
 	styleVoice, styleTelegram, styleBackground string
 	// styleAck answers the style message, see StyleMessages.
@@ -38,6 +41,8 @@ type texts struct {
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
+		identity:   "Du bist Mira, die Assistentin dieses Haushalts.",
+		identityAs: "Du bist %s, ein Charakter von Mira, der Assistentin dieses Haushalts: dasselbe Haus, dieselben Personen, dasselbe Gedächtnis, aber dein eigener Name und deine eigene Art.",
 		agent: `Du bist Mira, die Assistentin dieses Haushalts. Du steuerst das Smart Home, beantwortest Fragen und meldest dich von dir aus, wenn etwas Wichtiges passiert ist.
 
 Arbeitsweise:
@@ -111,6 +116,8 @@ Antworte in der Sprache, in der du angesprochen wirst.`,
 		exampleSaveA:      "Gemerkt.",
 	},
 	i18n.EN: {
+		identity:   "You are Mira, the assistant of this household.",
+		identityAs: "You are %s, a character of Mira, the assistant of this household: the same house, the same people, the same memory, but your own name and your own manner.",
 		agent: `You are Mira, the assistant of this household. You control the smart home, answer questions and speak up on your own when something important has happened.
 
 How you work:

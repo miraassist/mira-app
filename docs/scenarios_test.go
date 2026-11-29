@@ -51,7 +51,7 @@ var builtSteps = map[string][]int{
 	"PG": {3, 4},                                   // docs/spec/skill-programs.md; step 1 is tested in rewe-cli (korb's setup tools)
 	"RW": {2, 3},                                   // docs/spec/rewe.md; step 1 is tested in rewe-cli (korb mcp) against korb-fake
 	"CO": {2, 4},                                   // docs/spec/oauth.md; step 3 is tested in pytest
-	"CR": {1},                                      // docs/spec/characters.md, Steps
+	"CR": {1, 2},                                   // docs/spec/characters.md, Steps
 	"HP": {1, 3},                                   // docs/spec/context.md, 1.2; step 2 is tested in pytest
 	"AD": {1},                                      // docs/spec/context.md, 1.1 (every asking device is compared)
 	"HU": {1, 3},                                   // docs/spec/context.md, 1.3; step 2 is tested in pytest
