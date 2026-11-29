@@ -147,6 +147,9 @@ is used in a spec; a term that is not here is not a term yet.
 | Partner portal | Partner-Portal | The partner's website where its people see and look after many installations | separate repository `mira-partner` | dashboard (alone) |
 | partner user | Partner-User | One of the partner's people, known to the Partner service; named in `X-Partner-User` | header `X-Partner-User` | technician (as a term) |
 | companion service | Begleit-Service | A program the owner installs beside Mira and connects with a partner token; it registers itself, brings skills of its own, and its own page shows as a tab on Mira's page ([Companion services](spec/companions.md)) | table `companions` | plugin, add-on (as terms for it) |
+| companion token | Begleit-Token | An access token Mira makes for one companion service when the owner allows its pairing; bound to the companion's name, it registers that companion and makes the calls a companion needs (proposal, [Companion services](spec/companions.md), decision 49) | `access_tokens` (kind `companion`) | partner token (for it) |
+| companion pairing | Kopplung eines Begleit-Service | A companion service asking Mira for a companion token, and the owner allowing it on Mira's page, comparing a code; Mira then hands the token to the companion (proposal, [Companion services](spec/companions.md), decisions 50 to 53) | `POST /v1/companions/requests`, `POST <url>/v1/paired` | linking, registration |
+| pairing request | Kopplungsanfrage | A companion's request to be paired, kept in Mira's memory until the owner answers it or it expires; shown on Mira's page with its code | `POST /v1/companions/requests` | — |
 | partner activity | Partner-Protokoll | What a partner token did, with time and partner user, shown on Mira's page | new table `access_log` | audit trail |
 
 ## Watching (new, [Device watch](spec/device-watch.md), [Group watch](spec/group-watch.md))

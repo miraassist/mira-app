@@ -213,3 +213,100 @@ Feature: BS Companion services
     When Mira starts
     Then she asks the one of mira.yaml
     And the log says pro's is not used because mira.yaml names one
+
+  # Pairing a companion (proposal 2026-11-29): steps 15 to 17.
+
+  @step15
+  Scenario: BS-34 A pairing request answers a code after Mira reached the companion
+    When a companion sends POST /v1/companions/requests without a token, with name, title, URL and its token
+    Then Mira calls its /v1/ping with that token
+    And the answer is 202 with a code of four digits and when it expires
+    And nothing is written to the database
+
+  @step15
+  Scenario: BS-35 A request Mira cannot reach, or with a wrong field, is refused
+    When the companion's address does not answer the ping
+    Then the answer is 422 with Mira's error
+    And a request with a wrong field is answered 400 per field
+
+  @step15
+  Scenario: BS-36 Open requests are bounded and expire
+    Given five open requests
+    When a sixth comes
+    Then it is answered 429
+    And a request with the address of an open one replaces it
+    And a request is gone after 15 minutes on Mira's clock
+
+  @step15
+  Scenario: BS-37 Allowing makes a companion token and hands it over
+    Given an open request of pro
+    When an admin allows it on Mira's page
+    Then Mira keeps a token of kind companion bound to pro, only its hash
+    And keeps the registration with the request's fields
+    And calls POST <url>/v1/paired with the companion's token and the new token in the body
+    And the log names the Home Assistant user who allowed it, never a token
+
+  @step15
+  Scenario: BS-38 A hand-over that fails leaves nothing half paired
+    Given an open request of pro
+    When the companion does not answer POST /v1/paired
+    Then the token made is deleted and no registration is kept
+    And the request stays open with the error for the page
+
+  @step15
+  Scenario: BS-39 Declining drops the request and calls nothing
+    Given an open request of pro
+    When an admin declines it
+    Then the request is gone and the companion is not called
+
+  @step15
+  Scenario: BS-40 Only an admin answers a request
+    When a non-admin, or a call without the integration's token, allows or declines a request
+    Then the answer is 403 and the request stays open
+
+  @step15
+  Scenario: BS-41 A companion token calls only what a companion needs
+    Given a companion token of pro
+    Then whoami, status, PUT and DELETE /v1/companions/pro, the reload and /v1/complete answer
+    And PUT /v1/companions/zeta is 403
+    And any other call is 403 before a handler and kept in the partner activity
+
+  @step15
+  Scenario: BS-42 A name is taken over only by a new pairing
+    Given pro is paired
+    When an admin allows a request of another companion named pro
+    Then the card had said it replaces the existing connection
+    And the old companion token and its registration are deleted
+
+  @step15
+  Scenario: BS-43 Disconnecting deletes the token and the registration together
+    Given pro is paired
+    When an admin disconnects it on Mira's page
+    Then its token and its registration are gone and its tab is gone
+    And its next registration is answered 401
+
+  @step15
+  Scenario: BS-44 A partner token registers no longer
+    Given a partner token
+    When it calls PUT /v1/companions/pro
+    Then the answer is 403 as for every call but whoami and status
+
+  @step15
+  Scenario: BS-45 A companion's skill that starts a program does not load
+    Given a companion serves a skill whose mcp section names transport stdio or a program
+    When Mira loads the companion's skills
+    Then that skill does not load and its problem says why
+    And the companion's other skills load
+
+  @step16
+  Scenario: BS-46 A pairing request shows as a notification in Home Assistant
+    When a pairing request comes
+    Then Home Assistant shows a notification with the link to Mira's panel
+    And it is dismissed when the request is allowed, declined or expires
+
+  @step17
+  Scenario: BS-47 The page shows open requests and paired companions
+    Given an open request and a paired companion
+    When an admin opens Setup, Connections
+    Then the request shows with title, address and code, and "Erlauben" and "Ablehnen"
+    And the companion shows with title, address and since when, and "Trennen"

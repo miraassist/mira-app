@@ -59,6 +59,11 @@ Assistant user whose rights the owner gives and takes, each change in Home Assis
 Partner service's tabs, which used Mira's interface, are gone with this decision (`mira-partner`, partner.md); it
 keeps the state it asks at an interval and `whoami`.
 
+**Not true since 2026-11-24:** [Companion services](companions.md), decisions 5, 16 and 31, let a partner token
+register a companion, which gets Mira's Home Assistant token in the answer. The proposal of 2026-11-29 (the same
+spec, "Pairing a companion", decisions 45 to 60) restores decision 23 for the partner token and gives a companion a
+token of a kind of its own, `companion`, made only when the owner allows its pairing on Mira's page.
+
 ## Building blocks
 
 - **The token check** of the three handlers that take the integration's token today: Mira's page (`internal/ui`,
