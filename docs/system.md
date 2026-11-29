@@ -101,7 +101,6 @@ flowchart LR
 | `internal/skillha` | A skill's part in Home Assistant at the start: its skill blueprints (saved when new or of another version, only with a compatible interface) and its skill automations made from them ([Skill files](spec/skill-files.md)) |
 | `internal/calendar`, `internal/timeline` | Read and change calendars from Home Assistant; the shared rendering of the timeline |
 | `internal/mailcal` | Mail calendar: evaluate mails from HA's IMAP integration (the integration passes them on via `POST /v1/mail`) in isolation and maintain them as an entry in a calendar; hourly cleanup ([Mail calendar](spec/mail-calendar.md)) |
-| `internal/feeds` | Read feeds (RSS/Atom) |
 | `internal/store` | SQLite: sessions, histories, messages, memory, reminders, task proposals, log of assessments; tables, relations and how long things are kept: [Database](database.md) |
 | `internal/profile` | Nightly condensation of the facts into the household profile |
 | `internal/ui` | Web UI and its API (`/v1/ui/*`), with each person's card ("Ich": settings, enrolling the voice) and the admins' list of persons |
