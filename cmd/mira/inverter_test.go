@@ -114,11 +114,22 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	}
 
 	// 2. Motion in the bathroom: exactly one announcement there.
+	// The deletion of old pictures at the start (docs/spec/pictures.md) is
+	// not the announcement's.
+	announcements := func() []fakeha.ServiceCall {
+		var out []fakeha.ServiceCall
+		for _, c := range ha.ServiceCalls() {
+			if c.Domain != "ai_task" {
+				out = append(out, c)
+			}
+		}
+		return out
+	}
 	push("binary_sensor.bad_motion", "off", "on")
-	<-ha.Await(func() bool { return len(ha.ServiceCalls()) > 0 })
+	<-ha.Await(func() bool { return len(announcements()) > 0 })
 	push("binary_sensor.bad_motion", "off", "on")
 	<-logs.AwaitN(2, `msg="presence `) // the second motion was handled too
-	calls := ha.ServiceCalls()
+	calls := announcements()
 	if len(calls) != 1 || calls[0].Domain != "assist_satellite" || calls[0].Service != "start_conversation" {
 		t.Fatalf("service calls = %+v", calls)
 	}

@@ -100,6 +100,7 @@ var ownToolRights = map[string]Rights{
 	"sound_play":             ActOnHouse,
 	"clip_play":              ActOnHouse,
 	"display_card":           ActOnHouse,
+	"draw_picture":           ActOnHouse,
 	"sleep_timer":            ActOnHouse,
 	"task_delete":            ActOnHouse,
 	"task_enable":            ActOnHouse,

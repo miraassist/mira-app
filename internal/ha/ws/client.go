@@ -572,11 +572,18 @@ func (c *Client) CallService(ctx context.Context, domain, service string, data m
 // CallServiceResponse invokes a Home Assistant action that answers, and
 // returns its response.
 func (c *Client) CallServiceResponse(ctx context.Context, domain, service string, data map[string]any) (json.RawMessage, error) {
+	return c.CallServiceResponseFor(ctx, domain, service, data, c.callTimeout)
+}
+
+// CallServiceResponseFor is CallServiceResponse with a bound of its own, for
+// an action that takes longer than any command: drawing a picture
+// (docs/spec/pictures.md).
+func (c *Client) CallServiceResponseFor(ctx context.Context, domain, service string, data map[string]any, timeout time.Duration) (json.RawMessage, error) {
 	cmd := map[string]any{"type": CmdCallService, "domain": domain, "service": service, "return_response": true}
 	if len(data) > 0 {
 		cmd["service_data"] = data
 	}
-	raw, err := c.Call(ctx, cmd)
+	raw, err := c.CallFor(ctx, cmd, timeout)
 	if err != nil {
 		return nil, err
 	}

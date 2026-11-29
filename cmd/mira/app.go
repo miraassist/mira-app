@@ -51,6 +51,7 @@ import (
 	"github.com/miraassist/mira-app/internal/notifier"
 	"github.com/miraassist/mira-app/internal/oauth"
 	"github.com/miraassist/mira-app/internal/phone"
+	"github.com/miraassist/mira-app/internal/picture"
 	"github.com/miraassist/mira-app/internal/profile"
 	"github.com/miraassist/mira-app/internal/programs"
 	"github.com/miraassist/mira-app/internal/prompt"
@@ -200,6 +201,8 @@ type app struct {
 	notifier  *notifier.Notifier
 	ha        *haws.Client
 	structure *structure.Cache
+	// pictures draws and shows pictures (docs/spec/pictures.md).
+	pictures *picture.Drawer
 	// serviceCache keeps Home Assistant's actions (lookup.go).
 	serviceCache serviceCache
 	assist       *assistprompt.Cache
@@ -811,6 +814,33 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return a.ha.CallService(ctx, domain, service, satellite.CardData(c), nil)
 		},
 	})...)
+	// Pictures drawn by Home Assistant's AI task, shown where the turn is
+	// (docs/spec/pictures.md).
+	a.pictures = picture.New(picture.Options{
+		Lang: a.lang, CardAction: a.cardActionOf, BaseURL: a.haAddress,
+		Draw: func(ctx context.Context, description string) (json.RawMessage, error) {
+			return a.ha.CallServiceResponseFor(ctx, "ai_task", "generate_image", picture.DrawData(description), picture.DrawBound)
+		},
+		Show: func(ctx context.Context, action string, c satellite.Card) error {
+			domain, service, _ := strings.Cut(action, ".")
+			return a.ha.CallService(ctx, domain, service, satellite.CardData(c), nil)
+		},
+		SendPhoto: func(ctx context.Context, chat, url, caption string) error {
+			_, err := a.ha.CallServiceResponse(ctx, "telegram_bot", "send_photo", picture.PhotoData(chat, url, caption))
+			return err
+		},
+		Clear: func(ctx context.Context, days int) error {
+			return a.ha.CallService(ctx, "ai_task", "clear_images", map[string]any{"days": days}, nil)
+		},
+		Start: func(job func(context.Context)) {
+			a.goRun(ctx, "picture", func(ctx context.Context) error { job(ctx); return nil })
+		},
+		Logger: a.log,
+	})
+	internal = append(internal, a.pictures.Tool())
+	if a.ha != nil {
+		a.goRun(ctx, "old pictures", a.pictures.Clean)
+	}
 	// Clips after the answer, titled, on the satellite of the turn
 	// (docs/spec/music-quiz.md).
 	a.clip = a.newClip()
@@ -2188,6 +2218,13 @@ var promptProblem = map[i18n.Lang]string{
 
 func (a *app) allProblems() []haconv.Problem {
 	out := append([]haconv.Problem(nil), a.problems...)
+	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
+	// goes away when a picture is drawn.
+	if a.pictures != nil {
+		if text := a.pictures.Problem(); text != "" {
+			out = append(out, haconv.Problem{Source: "picture", Name: picture.Tool, Text: text})
+		}
+	}
 	// A skill's program that could not be got (docs/spec/skill-programs.md).
 	if a.programs != nil {
 		for _, p := range a.programs.Problems() {

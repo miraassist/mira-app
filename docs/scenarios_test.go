@@ -90,6 +90,7 @@ var builtSteps = map[string][]int{
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11},         // docs/spec/music-players.md, Steps; step 3 is the run on live
 	"IR": {1},                                      // docs/spec/intent-results.md, Steps
 	"FS": {1, 3},                                   // docs/spec/flight-status.md, Steps; step 2 is the run on the test HA
+	"DP": {1, 2, 3, 4},                             // docs/spec/pictures.md
 	"TC": {2, 3, 5},                                // docs/spec/telegram-history.md, Steps; step 1 is tested in pytest (TC-01, TC-02)
 	"DL": {1, 2, 3},                                // docs/spec/deadlines.md, Steps; step 4 is the run on the test HA, step 5 the guide
 }

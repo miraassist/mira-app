@@ -1,0 +1,12 @@
+name: geschichte-bild-telegram
+description: "DP-11: die Gute-Nacht-Geschichte auf Telegram ruft draw_picture und erzählt gleich"
+steps:
+  - say: Erzähl mir eine Gute-Nacht-Geschichte mit einem Drachen
+    person: anna
+    channel: telegram
+    expect:
+      behaviour:
+        must: ["tool:random_pick", "tool:draw_picture"]
+      answer:
+        contains: [Drache]
+        not_contains: [malen, gemalt]

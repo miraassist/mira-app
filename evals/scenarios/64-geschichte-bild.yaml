@@ -1,0 +1,11 @@
+name: geschichte-bild
+description: "DP-11: „Erzähl mir eine Gute-Nacht-Geschichte mit einem Igel“ am (Fake-)Show malt ein Bild und erzählt gleich"
+steps:
+  - say: Erzähl mir eine Gute-Nacht-Geschichte mit einem Igel
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: ["tool:random_pick", "tool:draw_picture"]
+      answer:
+        contains: [Igel]
+        not_contains: [malen, gemalt]

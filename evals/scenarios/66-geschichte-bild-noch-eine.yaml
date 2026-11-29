@@ -1,0 +1,16 @@
+name: geschichte-bild-noch-eine
+description: "DP-11: nach einer Geschichte „noch eine“: wieder ein Bild, das die Karte der ersten ersetzt"
+steps:
+  - say: Erzähl mir eine Gute-Nacht-Geschichte mit einem Igel
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: ["tool:draw_picture"]
+  - say: Noch eine, mit einem Pinguin
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: ["tool:draw_picture"]
+      answer:
+        contains: [Pinguin]
+        not_contains: [malen, gemalt]

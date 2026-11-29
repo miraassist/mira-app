@@ -25,16 +25,22 @@ Regel „ein bis zwei kurze Sätze“ nicht: Die Geschichte ist so lang, wie sie
 3. **Auslosen:** Ruf vor der Geschichte `random_pick` auf, skill `geschichte`;
    unter `fixed`, was gewünscht ist („mit einem Drachen“: `held` Drache; ein Ort:
    `ort`). Die Geschichte nimmt Held, Ort, Problem und Gegenstand der Zeile.
-4. **Inhalt:**
+4. **Bild:** Ruf gleich nach dem Auslosen `draw_picture` auf, bevor du erzählst:
+   `description` auf Englisch, das Bild zur Geschichte (Held, Ort und Gegenstand,
+   eine ruhige Stimmung, „storybook illustration, soft colors“), `title` der Titel
+   der Geschichte, `line` Held und Ort in wenigen Wörtern. Dann erzählst du sofort;
+   das Bild kommt von selbst, du wartest nicht darauf und sagst nichts über das
+   Malen. Gibt es hier keinen Ort für ein Bild, erwähnst du es nicht.
+5. **Inhalt:**
    - passend zum Alter: für Kleine einfache Sätze, Wiederholungen, Tiere; für
      Größere ein kleines Abenteuer mit einem Rätsel oder einer Wendung;
    - das Kind darf mitspielen, mit seinem Namen, wenn es gewünscht ist;
    - ruhig und gut ausgehend, ohne Gewalt und ohne Angst am Ende; zum Schluss wird
      es still und gemütlich, jemand schläft ein.
-5. **Zum Vorlesen geschrieben:** kurze Sätze, kein Markdown, keine Überschrift,
+6. **Zum Vorlesen geschrieben:** kurze Sätze, kein Markdown, keine Überschrift,
    keine Aufzählung, keine Klammern. Wörtliche Rede ist schön, mit „sagte“ statt
    Anführungszeichen-Spielereien.
-6. **Danach** ein kurzer Satz: „Gute Nacht!“ Soll Mira danach das Licht ausmachen,
+7. **Danach** ein kurzer Satz: „Gute Nacht!“ Soll Mira danach das Licht ausmachen,
    tut sie es nur, wenn der Nutzer das sagt.
-7. Merk dir eine Geschichte nur, wenn der Nutzer es möchte („Merk dir, dass Ben
+8. Merk dir eine Geschichte nur, wenn der Nutzer es möchte („Merk dir, dass Ben
    die Drachengeschichte mochte“), mit memory_save.
