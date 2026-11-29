@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); steps 1 and 2 built. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 3 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
