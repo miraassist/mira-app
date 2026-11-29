@@ -121,3 +121,27 @@ func TestMU41_TheManufacturerComesFromTheDeviceRegistry(t *testing.T) {
 		t.Errorf("manufacturers %v, want %v", got, want)
 	}
 }
+
+// MU-50 … the player of the device the user speaks to: the names compared are
+// the ones the integrations gave the devices, not the user's.
+func TestMU50_TheDeviceNamesComeFromTheDeviceRegistry(t *testing.T) {
+	snap := structure.Build(structure.Registry{
+		Areas: []haws.Area{{AreaID: "wohnzimmer", Name: "Wohnzimmer"}},
+		Devices: []haws.Device{
+			{ID: "sat", Name: "wohnzimmer", NameByUser: "Jarvis", Manufacturer: "TECHO5", Model: "Echo Dot 2 (biscuit)"},
+			{ID: "ma", Name: "wohnzimmer", Manufacturer: "TECHO5", Model: "Echo Dot 2 (biscuit)"},
+		},
+		Entities: []haws.Entity{{EntityID: "media_player.wohnzimmer", Platform: "music_assistant", DeviceID: "ma", AreaID: "wohnzimmer"}},
+		Exposed:  map[string]bool{"media_player.wohnzimmer": true},
+	})
+	players := musicPlayers(snap)
+	if len(players) != 1 || players[0].DeviceName != "wohnzimmer" || players[0].Model != "Echo Dot 2 (biscuit)" {
+		t.Fatalf("players %+v", players)
+	}
+	if d, ok := musicDevice(snap, "sat"); !ok || d != (music.Device{Name: "wohnzimmer", Manufacturer: "TECHO5", Model: "Echo Dot 2 (biscuit)"}) {
+		t.Errorf("device %+v %v", d, ok)
+	}
+	if _, ok := musicDevice(snap, "gone"); ok {
+		t.Error("an unknown device was found")
+	}
+}

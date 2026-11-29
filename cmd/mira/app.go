@@ -731,6 +731,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Lang: a.lang, Logger: a.log,
 		Players: func() []music.Player { return musicPlayers(snapshot()) },
 		Area:    func(name string) string { return snapshot().AreaKeys[name] },
+		Device:  func(id string) (music.Device, bool) { return musicDevice(snapshot(), id) },
 		States: func(ctx context.Context, entities []string) (map[string]music.State, error) {
 			states, err := a.ha.GetStates(ctx, haws.StateFilter{EntityIDs: entities})
 			if err != nil {

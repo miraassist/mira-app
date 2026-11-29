@@ -23,9 +23,18 @@ func musicPlayers(snap structure.Snapshot) []music.Player {
 		area := snap.EntityArea[id]
 		out = append(out, music.Player{Entity: id, Name: snap.EntityLabel[id], Names: snap.EntityNames[id],
 			Area: area, AreaName: snap.AreaNames[area], Device: snap.EntityDevice[id],
-			Manufacturer: snap.Devices[snap.EntityDevice[id]].Manufacturer})
+			Manufacturer: snap.Devices[snap.EntityDevice[id]].Manufacturer,
+			DeviceName:   string(snap.Devices[snap.EntityDevice[id]].Name), Model: snap.Devices[snap.EntityDevice[id]].Model})
 	}
 	return out
+}
+
+// musicDevice is a device of the registry as music_move compares it with the
+// players' devices: the name the integration gave it, not the user's
+// (docs/spec/music-players.md, decision 50).
+func musicDevice(snap structure.Snapshot, id string) (music.Device, bool) {
+	d, ok := snap.Devices[id]
+	return music.Device{Name: string(d.Name), Manufacturer: d.Manufacturer, Model: d.Model}, ok
 }
 
 // groupMembers is a player's attribute group_members: the players of its

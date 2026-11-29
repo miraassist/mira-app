@@ -1,7 +1,7 @@
 # Scenarios of docs/spec/music-players.md. Every scenario has a number (MU-01, …); the Go test that checks it carries
 # the number in its name (TestMU01_…). @step1 is the players in the prefix, @step2 music_move, @step4 music_group, @step5 radio through Music Assistant,
 # @step6 music_queue, @step7 music_more, @step8 ducking, @step9 music_seek, @step10 a player named like its area
-# where the player that plays is looked for.
+# where the player that plays is looked for, @step11 "hier" is the device the user speaks to.
 
 Feature: MU Music with Music Assistant
 
@@ -341,3 +341,24 @@ Feature: MU Music with Music Assistant
     Then the Onkyo is wound, gets the item or more of the same, or its music moves
     And when the player named "Wohnzimmer" plays, it is the one taken
     And music_move with to "Wohnzimmer" still moves to the player named "Wohnzimmer"
+
+  @step11
+  Scenario: MU-50 "Hier" is the player of the device the user speaks to, not the room
+    Given the living room with three Music Assistant players, one of them named "Wohnzimmer"
+    And the turn comes from a satellite whose device has the same name, manufacturer and model as the player "Dot 2"
+    When music_move runs without to
+    Then the music moves to "Dot 2"
+    And a Music Assistant player on the satellite's own device wins over one matched by its name
+
+  @step11
+  Scenario: MU-51 Without a player of its own, nothing moves and the tool names the room's players
+    Given a turn from a device with no matching Music Assistant player, a turn without a device, and a device two players match
+    When music_move runs without to
+    Then nothing moves, the answer says the device has no player of its own and names the players of the turn's area
+    And with two that match the log names the device and both
+
+  @step11
+  Scenario: MU-52 The tool tells the model to leave to out for "hier"
+    When Mira offers music_move
+    Then its description says that "hier" and "auf diesem Gerät" leave to out, and a room is said by its name
+    And to is not required

@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-11-20: steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-11-29: steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, not on live. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -70,6 +70,7 @@ and that the others cannot.
 | 5 | Where the music comes from | Mira finds it herself: the Music Assistant player that plays; with several, the one in the area the user speaks in; otherwise the tool names them and the model asks (2A). Not chosen: leaving it to Music Assistant ("the first playing player") |
 | 6 | Where it goes | A room or a player: a room with one Music Assistant player is that player; with several the model names one (3A), knowing them from part 1 |
 | 49 | A word that is both a player's name and an area's (added 2026-11-20 after live) | Where a tool looks for the player that plays (`music_move`'s `from`, the `player` of `music_queue`, `music_more` and `music_seek`), the word stands for both: the named player and all players of that area are the candidates, and among them the one that plays is taken as in step 3. Where music goes (`music_move`'s `to`, the players `music_group` adds or takes out), a name wins over an area as before. Reason, seen on live: "Spring zehn Sekunden vor" in the living room, the model called `music_seek` with `player` "Wohnzimmer"; a Music Assistant player named "Wohnzimmer" (an Echo Dot, idle) is in the area Wohnzimmer beside the Onkyo, which played. The name won, only the idle Dot was a candidate, and the tool answered that no music plays there (the maintainer) |
+| 50 | "Hier", "auf diesem Gerät" (added 2026-11-29 after live) | The player of the device the user speaks to, never the room: a room is said by its name ("spiel im Wohnzimmer weiter"). The model leaves `to` out for it. That device's own Music Assistant player is found from Home Assistant's device registry: a Music Assistant player on the same device, else the one whose device has the same name as the integration gave it (not the name a user gave it), the same manufacturer and the same model (1A); Home Assistant links the two devices in no other way. Without exactly one such player (a phone, a device without one, a turn without a device, two that match), nothing moves: the tool says so and names the players of the turn's area, else all, and the model asks (2A). Only for `music_move` for now (3B). Reason, seen on live: "Spiele die Musik hier weiter" at an Echo Dot in the living room; the model passed the room, a player named "Wohnzimmer" (another Echo of that room) won by its name, and the speaker behind the user played (the maintainer) |
 
 ### What Music Assistant does (checked on live, 2026-11-20)
 
@@ -91,7 +92,7 @@ hierher", and "Lass die Musik hier weiterlaufen" when it plays in another room; 
 that sentence was taken as "unpause").
 
 1. **The Music Assistant players** are those of part 1. Without one the tool is not offered.
-2. **The target** (`to`): a player's name (as the house structure has its names and aliases) or an area (its name or
+2. **The target** (`to`): left out, it is the player of the device the user speaks to (decision 50): the Music Assistant player on the turn's device (`DeviceID`), else the one whose device has the same name as the integration gave it, the same manufacturer and the same model, read from the house structure (no call). Not exactly one: the tool says the device has no player of its own, names the players of the turn's area (all when the area has none or the turn has none) and nothing is moved; with two that match, a log line names the device and both. Given, `to` is a player's name (as the house structure has its names and aliases) or an area (its name or
    alias). An area with one Music Assistant player is that player; with several, the tool answers with their names
    and nothing is moved, so the model names one; an area or name without one: the tool says so. A player named like
    an area ("Wohnzimmer") is that player: a name wins over an area.
@@ -113,6 +114,7 @@ that sentence was taken as "unpause").
 | Reading the states fails | the tool's error: the players cannot be read now | one line with the error |
 | Home Assistant refuses the move | the tool's error with Home Assistant's message | one line with the source, the target and the error |
 | An unknown room or player, several in an area, none playing | a sentence saying so, with the names to choose from | nothing (no error) |
+| "Here" without exactly one player of the device | a sentence saying so, with the players of the area to choose from | one line when two match, with the device and both; none is no error |
 
 ### Its costs
 
@@ -562,3 +564,7 @@ prefix.
     helper for `music_move`'s `from` and the `player` of `music_queue`, `music_more` and `music_seek`). Scenario MU-49.
     Built 2026-11-20; the run on live ("Spring zehn Sekunden vor" in the living room while the Onkyo plays) is left
     for the maintainer.
+11. **"Hier" is the device the user speaks to** (decision 50; `internal/music`, `cmd/mira`). Scenarios MU-50 to
+    MU-52. Built 2026-11-29. Not run end to end and without an eval: the test HA's Music Assistant players are those
+    of a real house, so a move plays music there. The run on live ("Spiel die Musik hier weiter" at the Dot 2 in the
+    living room) is left for the maintainer.

@@ -35,6 +35,16 @@ type Player struct {
 	// Manufacturer is its device's manufacturer in Home Assistant's device
 	// registry ("TECHO5"), "" for none.
 	Manufacturer string
+	// DeviceName is its device's name as the integration gave it (not the
+	// name a user gave it) and Model its model, for finding the player of
+	// the device a turn comes from (docs/spec/music-players.md, decision 50).
+	DeviceName, Model string
+}
+
+// Device is a device of Home Assistant's device registry: its name as the
+// integration gave it, its manufacturer and its model.
+type Device struct {
+	Name, Manufacturer, Model string
 }
 
 func (p Player) label() string {
@@ -48,6 +58,7 @@ type texts struct {
 	header, rule, noArea                                     string
 	desc, toDesc, fromDesc                                   string
 	unknown, severalTo, nonePlays, severalFrom, alreadyThere string
+	noOwnPlayer                                              string
 	readFailed, moveFailed, moved                            string
 }
 
@@ -57,8 +68,8 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Musik und Radiosender spielst du mit media_player__search_media und media_player__play_media nur auf diesen Playern, mit ihrem " +
 			"Namen; andere Lautsprecher können keine Musik aus Music Assistant spielen.",
 		noArea:   "ohne Bereich",
-		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft; „hier“ ist der Raum, in dem der Nutzer spricht. Nur für Musik aus Music Assistant.",
-		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players.",
+		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
+		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht.",
 		fromDesc: "Woher, nur wenn der Nutzer es sagt: ein Raum oder der Name eines Players. Sonst findet das Werkzeug selbst, wo Musik läuft.",
 		unknown:  "Ergebnis: nichts mitgenommen. „%s“ ist weder ein Raum mit einem Music-Assistant-Player noch ein solcher Player. Die Player: %s.",
 		severalTo: "Ergebnis: nichts mitgenommen. Im Raum %s gibt es mehrere Music-Assistant-Player: %s. Nimm einen davon mit " +
@@ -66,17 +77,19 @@ var catalog = map[i18n.Lang]texts{
 		nonePlays:    "Ergebnis: nichts mitgenommen. Gerade läuft auf keinem Music-Assistant-Player Musik.",
 		severalFrom:  "Ergebnis: nichts mitgenommen. Musik läuft an mehreren Orten: %s. Frag den Nutzer, welche er mitnehmen will, und ruf music_move dann mit from auf.",
 		alreadyThere: "Ergebnis: nichts zu tun. Die Musik läuft schon auf %s.",
-		readFailed:   "Ich kann gerade nicht lesen, wo Musik läuft (%v).",
-		moveFailed:   "Home Assistant hat das Mitnehmen abgelehnt: %v",
-		moved:        "Ergebnis: Die Musik läuft jetzt auf %s weiter, an derselben Stelle; auf %s hat sie aufgehört. Sag es kurz auf deine Weise, mit den Räumen.",
+		noOwnPlayer: "Ergebnis: nichts mitgenommen. Das Gerät, mit dem der Nutzer spricht, hat keinen eigenen Music-Assistant-Player. " +
+			"Frag, auf welchem Player die Musik weiterlaufen soll: %s.",
+		readFailed: "Ich kann gerade nicht lesen, wo Musik läuft (%v).",
+		moveFailed: "Home Assistant hat das Mitnehmen abgelehnt: %v",
+		moved:      "Ergebnis: Die Musik läuft jetzt auf %s weiter, an derselben Stelle; auf %s hat sie aufgehört. Sag es kurz auf deine Weise, mit den Räumen.",
 	},
 	i18n.EN: {
 		header: "## Music (Music Assistant)",
 		rule: "Play music and radio stations with media_player__search_media and media_player__play_media only on these players, by their " +
 			"name; other speakers cannot play music from Music Assistant.",
 		noArea:   "no area",
-		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room; \"here\" is the room the user speaks in. Only for music from Music Assistant.",
-		toDesc:   "Where to: a room or the name of a Music Assistant player.",
+		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
+		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to.",
 		fromDesc: "Where from, only when the user says so: a room or a player's name. Otherwise the tool finds where music plays.",
 		unknown:  "Result: nothing moved. \"%s\" is neither a room with a Music Assistant player nor such a player. The players: %s.",
 		severalTo: "Result: nothing moved. The room %s has several Music Assistant players: %s. Take one of them by its " +
@@ -84,9 +97,11 @@ var catalog = map[i18n.Lang]texts{
 		nonePlays:    "Result: nothing moved. No Music Assistant player plays music now.",
 		severalFrom:  "Result: nothing moved. Music plays in several places: %s. Ask the user which to take along, then call music_move with from.",
 		alreadyThere: "Result: nothing to do. The music plays on %s already.",
-		readFailed:   "I cannot read where music plays right now (%v).",
-		moveFailed:   "Home Assistant refused to move the music: %v",
-		moved:        "Result: The music goes on on %s, at the same place; on %s it stopped. Say it briefly in your words, with the rooms.",
+		noOwnPlayer: "Result: nothing moved. The device the user speaks to has no Music Assistant player of its own. " +
+			"Ask on which player the music should go on: %s.",
+		readFailed: "I cannot read where music plays right now (%v).",
+		moveFailed: "Home Assistant refused to move the music: %v",
+		moved:      "Result: The music goes on on %s, at the same place; on %s it stopped. Say it briefly in your words, with the rooms.",
 	},
 }
 
@@ -138,6 +153,9 @@ type Options struct {
 	Players func() []Player
 	// Area resolves what the model says ("Küche") to an area id; "" if unknown.
 	Area func(name string) string
+	// Device is a device of the registry by its id; false when there is none
+	// (music_move without to, decision 50).
+	Device func(id string) (Device, bool)
 	// States reads the states of these players (one filtered read): the
 	// state and the group each is in.
 	States func(ctx context.Context, entities []string) (map[string]State, error)
@@ -189,7 +207,6 @@ func Tool(o Options) tools.InternalTool {
 			"to":   map[string]any{"type": "string", "description": t.toDesc},
 			"from": map[string]any{"type": "string", "description": t.fromDesc},
 		},
-		"required": []string{"to"},
 	})
 	log := o.Logger
 	if log == nil {
@@ -203,7 +220,7 @@ func Tool(o Options) tools.InternalTool {
 			if err := json.Unmarshal(inv.Args, &a); err != nil {
 				return "", fmt.Errorf("the arguments of %s are no JSON object: %.200q", ToolMove, string(inv.Args))
 			}
-			return move(ctx, o, t, log, inv.Area, a.To, a.From)
+			return move(ctx, o, t, log, inv, a.To, a.From)
 		},
 	}
 }
@@ -274,6 +291,59 @@ func inArea(o Options, players []Player, what string) ([]Player, string, bool) {
 	return out, areaName, len(out) > 0
 }
 
+// own is the Music Assistant player of the device a turn comes from
+// (docs/spec/music-players.md, decision 50): the one on that device, else the
+// one whose device has the same name as the integration gave it, the same
+// manufacturer and the same model. ok is false without exactly one; two that
+// match leave a log line.
+func own(o Options, log *slog.Logger, players []Player, deviceID string) (Player, bool) {
+	if deviceID == "" {
+		return Player{}, false
+	}
+	for _, p := range players {
+		if p.Device == deviceID {
+			return p, true
+		}
+	}
+	if o.Device == nil {
+		return Player{}, false
+	}
+	dev, ok := o.Device(deviceID)
+	name := strings.ToLower(strings.TrimSpace(dev.Name))
+	if !ok || name == "" {
+		return Player{}, false
+	}
+	var found []Player
+	for _, p := range players {
+		if strings.ToLower(strings.TrimSpace(p.DeviceName)) == name && p.Manufacturer == dev.Manufacturer && p.Model == dev.Model {
+			found = append(found, p)
+		}
+	}
+	if len(found) > 1 {
+		log.Info("music_move: several Music Assistant players match the device the user speaks to; none is taken",
+			"device", deviceID, "name", dev.Name, "players", list(found))
+	}
+	if len(found) != 1 {
+		return Player{}, false
+	}
+	return found[0], true
+}
+
+// inAreaID is the players of the area with this id; all players when it is
+// "" or has none.
+func inAreaID(players []Player, area string) []Player {
+	var out []Player
+	for _, p := range players {
+		if area != "" && p.Area == area {
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		return players
+	}
+	return out
+}
+
 func where(p Player) string {
 	if p.AreaName == "" {
 		return p.label()
@@ -289,16 +359,25 @@ func list(players []Player) string {
 	return strings.Join(out, ", ")
 }
 
-func move(ctx context.Context, o Options, t texts, log *slog.Logger, turnArea, to, from string) (string, error) {
+func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.Invocation, to, from string) (string, error) {
+	turnArea := inv.Area
 	players := o.Players()
-	targets, area, ok := find(o, players, to)
-	switch {
-	case !ok:
-		return fmt.Sprintf(t.unknown, to, list(players)), nil
-	case len(targets) > 1:
-		return fmt.Sprintf(t.severalTo, area, list(targets)), nil
+	var target Player
+	if strings.TrimSpace(to) == "" {
+		var ok bool
+		if target, ok = own(o, log, players, inv.DeviceID); !ok {
+			return fmt.Sprintf(t.noOwnPlayer, list(inAreaID(players, turnArea))), nil
+		}
+	} else {
+		targets, area, ok := find(o, players, to)
+		switch {
+		case !ok:
+			return fmt.Sprintf(t.unknown, to, list(players)), nil
+		case len(targets) > 1:
+			return fmt.Sprintf(t.severalTo, area, list(targets)), nil
+		}
+		target = targets[0]
 	}
-	target := targets[0]
 	var sources []Player
 	if strings.TrimSpace(from) != "" {
 		var ok bool
