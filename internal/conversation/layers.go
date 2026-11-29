@@ -57,7 +57,7 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string, 
 	}
 	return prompt.Prefix{
 		Lang:      e.lang(ctx),
-		Agent:     prompt.AgentLayer(e.lang(ctx), persona),
+		Agent:     agentLayer(e.lang(ctx), persona, house),
 		Style:     prompt.StyleFor(e.lang(ctx), ch),
 		Tools:     toolList,
 		Structure: structure,
@@ -271,3 +271,12 @@ var stopwords = func() map[string]bool {
 	}
 	return m
 }()
+
+// agentLayer is layer 1; a character without device control is told it
+// controls nothing (docs/spec/characters.md, decision 16).
+func agentLayer(l i18n.Lang, persona string, house bool) string {
+	if house {
+		return prompt.AgentLayer(l, persona)
+	}
+	return prompt.AgentLayerTalkOnly(l, persona)
+}

@@ -12,6 +12,9 @@ type texts struct {
 	// startPersona is who the assistant is while its persona is empty
 	// (docs/spec/characters.md, decision 13): agent names no one.
 	startPersona string
+	// talkOnly tells a character without device control that it controls
+	// nothing (docs/spec/characters.md, decision 16).
+	talkOnly string
 	// Layer 2, one block per channel.
 	styleVoice, styleTelegram, styleBackground string
 	// styleAck answers the style message, see StyleMessages.
@@ -42,6 +45,7 @@ type texts struct {
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		startPersona: "Du bist Mira, die Sprachassistentin dieses Haushalts.",
+		talkOnly:     "Geräte im Haus kannst du nicht schalten und ihren Zustand nicht sehen; Werkzeuge dafür hast du nicht. Bittet dich jemand darum, sag in deinen eigenen Worten und in deiner Art, dass du dafür nicht zuständig bist. Fragt jemand, ob etwas an, aus, offen, zu oder wie warm es ist, weißt du es nicht und sagst das. Behaupte nie, etwas geschaltet oder nachgesehen zu haben.",
 		agent: `Du steuerst das Smart Home dieses Haushalts, beantwortest Fragen und meldest dich von dir aus, wenn etwas Wichtiges passiert ist.
 
 Arbeitsweise:
@@ -116,6 +120,7 @@ Antworte in der Sprache, in der du angesprochen wirst.`,
 	},
 	i18n.EN: {
 		startPersona: "You are Mira, the voice assistant of this household.",
+		talkOnly:     "You cannot switch devices in the house nor see their state; you have no tools for it. If someone asks you to, say in your own words and your own manner that this is not your job. If someone asks whether something is on, off, open, closed or how warm it is, you do not know and say so. Never claim to have switched or checked anything.",
 		agent: `You control the smart home of this household, answer questions and speak up on your own when something important has happened.
 
 How you work:

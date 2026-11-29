@@ -256,6 +256,10 @@ func TestCR27_ACharacterWithoutDeviceControlGetsNothingOfTheHouse(t *testing.T) 
 	if strings.Contains(systemText(r), h.housePrompt) {
 		t.Errorf("billy's layer 1 to 5 has the house:\n%.500s", systemText(r))
 	}
+	// He is told that he controls nothing; Mira is not.
+	if !strings.Contains(systemText(r), "Geräte im Haus kannst du nicht schalten") || strings.Contains(systemText(mira), "Geräte im Haus kannst du nicht schalten") {
+		t.Errorf("the model is not told:\n%.600s", systemText(r))
+	}
 	// Without Home Assistant's description of the house he still answers.
 	h.housePrompt = ""
 	r = ask("billy")

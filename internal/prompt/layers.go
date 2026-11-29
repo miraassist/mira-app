@@ -34,6 +34,13 @@ func StyleFor(l i18n.Lang, ch config.Channel) string {
 	}
 }
 
+// AgentLayerTalkOnly is layer 1 of a character without device control: the
+// rules, then that it controls nothing, then its persona (decision 16).
+func AgentLayerTalkOnly(l i18n.Lang, persona string) string {
+	t := textsFor(l)
+	return AgentLayer(l, t.talkOnly+"\n\n"+strings.TrimSpace(persona))
+}
+
 // StartPersona is the persona while the house's is empty: who the assistant
 // is, a text one may change (docs/spec/characters.md, decision 13).
 func StartPersona(l i18n.Lang) string { return textsFor(l).startPersona }
