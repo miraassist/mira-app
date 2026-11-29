@@ -20,8 +20,9 @@ metadata:
           dem, was die Werkzeuge liefern: das Wetter, wie Home Assistant es jetzt
           meldet; die Termine von heute aus diesen Kalendern: {{kalender}} (leer heißt
           alle); was heute an Müll abgeholt wird, falls es einen Abfallkalender gibt;
-          und, nur wenn hier Themen stehen, zwei kurze Schlagzeilen von heute zu:
-          {{themen}}. Schlagzeilen zu allgemeinen Themen liest du mit web_page von
+          nur wenn hier Themen stehen, zwei kurze Schlagzeilen von heute zu:
+          {{themen}}; und, wenn du das Werkzeug kurioses__fakt hast, den Fakt des
+          Tages: ruf es mit nummer 1 auf. Schlagzeilen zu allgemeinen Themen liest du mit web_page von
           festen Seiten: Nachrichten allgemein https://www.tagesschau.de/,
           Deutschland https://www.tagesschau.de/inland, Welt
           https://www.tagesschau.de/ausland, Wirtschaft
@@ -31,10 +32,10 @@ metadata:
           nicht an, das sagt Mira selbst.
           Erwähne nur, was es gibt: keine Termine heißt, Termine kommen gar nicht vor
           (kein „keine Termine“), ebenso Müll. Die Schlagzeilen gehören in den
-          gesprochenen Text, als ein Satz am Ende. Gibt es das Werkzeug
-          kurioses__fakt, hol damit den Fakt des Tages (nummer 1) und sag ihn als
+          gesprochenen Text, als ein Satz am Ende. Den Fakt des Tages sagst du als
           allerletzten Satz, mit „Übrigens:“ oder „Schon gewusst?“ davor, in deinen
-          Worten und ohne etwas dazuzutun; meldet es einen Fehler, lass ihn weg.
+          Worten und ohne etwas dazuzutun; meldet das Werkzeug einen Fehler, lass ihn
+          weg.
           importance 1, spoken höchstens vier kurze Sätze zum Vorlesen (mit dem Fakt
           fünf), details die Termine mit Uhrzeit, die Schlagzeilen und der Fakt mit
           seiner Quelle, expires_in_hours 6.

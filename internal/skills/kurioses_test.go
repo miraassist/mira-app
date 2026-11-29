@@ -303,7 +303,7 @@ func TestKU13_TheMorningBriefingUsesTheFactOfTheDay(t *testing.T) {
 			continue
 		}
 		if len(sc.Uses) != 1 || sc.Uses[0] != "kurioses" ||
-			!strings.Contains(sc.Task, "kurioses__fakt, hol damit den Fakt des Tages (nummer 1)") {
+			!strings.Contains(sc.Task, "kurioses__fakt hast, den Fakt des Tages: ruf es mit nummer 1 auf") {
 			t.Errorf("morgen: uses %v, task %q", sc.Uses, sc.Task)
 		}
 		return

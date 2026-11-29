@@ -167,9 +167,13 @@ No thread: every request is one turn; "noch einer" relies on the conversation's 
    print, a box with an empty text (2011/03), left out as specified.
 3. **The job template `taeglich`** (no first job). KU-10. Built 2026-11-29.
 4. **The briefing** (decision 10 A): `uses` in job templates (`internal/skills`: read and checked, passed to the run
-   only for switched-on skills; `agent.CallContext.Uses`; `background.go` offers their tools; the page shows
-   "nutzt"), the briefing's `morgen` with the sentence above. KU-11 to KU-13. Built 2026-11-29; KU-13 checks the
-   briefing's file, what the model says is for the test HA.
+   only for switched-on skills; `agent.CallContext.Uses`; `background.go` offers their tools and the agent runtime runs them, a
+   sub-agent of the run inherits them with the skill; the page shows "nutzt"), the briefing's `morgen` with the
+   sentence above. KU-11 to KU-13. Built 2026-11-29; KU-13 checks the briefing's file. On the test HA (2026-11-29)
+   the first run offered `kurioses__fakt` but the runtime refused its call as unknown (it knew only the job's own
+   skill), and the model left the fact out as told; fixed, KU-11 now calls the tool. Then two runs of `morgen` ended
+   with the fact of the day ("Übrigens: …", "Schon gewusst? …"), the same one the fake Show gave for "Was ist der Fakt
+   des Tages?", with its source in the details.
 5. **The eval and the guide**: `evals/scenarios` 60 to 63 (on request, "noch einer", the fact of the day, "Woher
    weißt du das?"; Wikipedia failing cannot be forced there and is KU-08); the guide (de and en): "Kurioses" /
    "Curious facts" after the share prices, and one line in "Briefing". Written 2026-11-29; the eval is not run yet

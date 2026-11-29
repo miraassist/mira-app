@@ -510,7 +510,7 @@ func inherit(p *run, cc CallContext) CallContext {
 		cc.DeviceID = p.cc.DeviceID
 	}
 	if cc.Skill == "" {
-		cc.Skill = p.cc.Skill
+		cc.Skill, cc.Uses = p.cc.Skill, p.cc.Uses
 	}
 	return cc
 }
@@ -647,8 +647,9 @@ func (r *Runtime) runTool(ctx context.Context, me *run, call llm.ToolCall, t tex
 		return r.callSub(ctx, sub, call.Function.Arguments, t)
 	}
 	spec, ok := r.o.Tools.Lookup(name)
-	if !ok || (spec.Skilled() && !spec.Within([]string{me.cc.Skill})) {
-		// A skill's tool only for a run of that skill.
+	if !ok || (spec.Skilled() && !spec.Within(append([]string{me.cc.Skill}, me.cc.Uses...))) {
+		// A skill's tool only for a run of that skill, or of a job that
+		// uses it (docs/spec/kurioses.md, decision 10).
 		return fmt.Sprintf(t.unknownTool, name)
 	}
 	args := json.RawMessage(call.Function.Arguments)
