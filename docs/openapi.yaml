@@ -614,6 +614,8 @@ paths:
                   type: string
                 person:
                   type: string
+                character:
+                  type: string
                 stream:
                   type: boolean
               required:
@@ -626,6 +628,7 @@ paths:
                 - user_id
                 - channel
                 - person
+                - character
                 - stream
       responses:
         "200":
@@ -2137,6 +2140,20 @@ paths:
                     type: string
                   version:
                     type: string
+                  characters:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                      required:
+                        - id
+                        - name
                 required:
                   - inbox_apps
                   - mail_apps
@@ -2145,6 +2162,7 @@ paths:
                   - quiet_mode
                   - min_integration
                   - version
+                  - characters
         "401":
           description: Unauthorized
           content:
