@@ -146,9 +146,11 @@ func TestPS08_ThePersonIsFoundByKeyNameOrLogin(t *testing.T) {
 type countingTasker struct {
 	answer string
 	seen   []string
+	uses   [][]string
 }
 
-func (f *countingTasker) RunTask(_ context.Context, _, instruction string) (string, error) {
+func (f *countingTasker) RunTask(_ context.Context, _ string, uses []string, instruction string) (string, error) {
 	f.seen = append(f.seen, instruction)
+	f.uses = append(f.uses, uses)
 	return f.answer, nil
 }

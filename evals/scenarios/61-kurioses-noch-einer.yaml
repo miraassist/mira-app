@@ -1,0 +1,12 @@
+name: kurioses-noch-einer
+description: "KU-14: „Noch einer“ im selben Gespräch holt den nächsten Fakt"
+skills: [kurioses]
+steps:
+  - say: Erzähl mir was Unnützes
+    expect:
+      behaviour:
+        must: ["tool:kurioses__fakt"]
+  - say: Noch einer!
+    expect:
+      behaviour:
+        must: ["tool:kurioses__fakt"]

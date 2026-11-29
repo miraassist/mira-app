@@ -339,6 +339,7 @@ A short overview of what is coming, in three or four sentences.
 - In the morning Mira puts together what is on today: weather, appointments, waste collection and, if you name topics, two headlines. She says it the first time someone enters a room with "announce on entry"; otherwise the indicator lights up or she mentions it in passing. In the evening the same comes for tomorrow, but only when something is on tomorrow, and without the waste collection: the skill **Waste** reminds you of that on the evening before. To be reminded of the bins in the evening, turn it on as well.
 - **Your own briefing:** if Mira can reach you personally (your phone or Telegram under "Configure → Persons", or "alone at home is me"), you also get a message of your own in the morning. It has your appointments for today if you have a calendar of your own (one named like your Home Assistant login or like you as a person; with the login `stefan`, "Stefan"), your parcels of today if you have a parcel calendar of your own ("Pakete stefan", see "Parcels"), your to-dos due today or overdue for up to 30 days if you have a to-do list of your own (one named like you, as with the calendar), and two headlines on your topics if Mira knows them: "Remember that I'm interested in football and electric cars." With none of these, nothing comes.
 - "What's on today?" – "What's on tomorrow?" – "Give me my briefing." On request Mira adds your own calendar and your due to-dos too when she knows who is speaking.
+- With the skill **Kurioses** switched on, the morning briefing ends with the fact of the day (see "Curious facts").
 - When the briefings come is set under **Capabilities → Schedules** (see "Schedules").
 - In `mira.yaml` the skill `briefing` names the house's calendars (`kalender`) and the news topics (`themen`). Without `kalender` the house briefing reads every exposed calendar, personal ones too, and the whole house hears their appointments.
 
@@ -1283,6 +1284,14 @@ The data comes from Flightradar24 through an integration from HACS. It needs no 
 The prices come from Yahoo Finance and may be up to 15 minutes old. Yahoo offers no official access for this: the query may change or not work for a while; then Mira says the prices cannot be fetched right now.
 
 **Setting it up:** Switch on the skill `boerse`: Mira → Capabilities → Skills → boerse → **Switch on**. It needs no account and no key.
+
+## Curious facts
+
+"Erzähl mir was Kurioses." – "Noch einer!" – "Was ist der Fakt des Tages?" – "Woher weißt du das?" Mira tells you a surprising, true fact in one or two sentences: "Schon gewusst? Die Straßenbahn Mörchingen gab es nur sieben Jahre lang." The facts come from the archive "Schon gewusst?" of the German Wikipedia, checked by its authors; Mira makes none up. Ask for more and she reads the article. The skill speaks German.
+
+Every day has its own fact of the day, the same for everyone in the house. Within a year none comes twice. With the skill switched on, the morning briefing ends with it. There are up to five more a day; whoever asks twice on the same day in separate conversations may hear the same one again.
+
+**Setting it up:** Switch on the skill `kurioses`: Mira → Capabilities → Skills → kurioses → **Switch on**. It needs no account. For the fact of the day as a message of its own (without the briefing, say), make a job on the skill under **Scheduled jobs** with **New job** from the template "Fakt des Tages als eigene Nachricht".
 
 ## Finding things at home with HomeBox
 

@@ -189,6 +189,10 @@ type CallContext struct {
 	// Skill is the skill the call runs for (a skill's schedule): the tools
 	// of its MCP server come along (docs/spec/skill-mcp.md).
 	Skill string
+	// Uses are other skills whose tools come along too: those its job
+	// template names under uses and that are switched on
+	// (docs/spec/kurioses.md, decision 10).
+	Uses []string
 }
 
 // Status is how a run ended.

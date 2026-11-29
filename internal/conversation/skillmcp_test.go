@@ -192,7 +192,7 @@ func TestSM08_TheSkillsSchedulesGetItsTools(t *testing.T) {
 	// Given a skill with an mcp section and a schedule
 	p := newPaperless(t, fakellm.Step{Content: `{"importance":0,"spoken":""}`}, fakellm.Step{Content: `{"importance":0,"spoken":""}`})
 	// When the schedule runs
-	if _, err := p.engine.RunTask(context.Background(), "paperless", "Prüf die neuen Dokumente."); err != nil {
+	if _, err := p.engine.RunTask(context.Background(), "paperless", nil, "Prüf die neuen Dokumente."); err != nil {
 		t.Fatal(err)
 	}
 	// Then the skill's tools are offered to skill.task
@@ -200,7 +200,7 @@ func TestSM08_TheSkillsSchedulesGetItsTools(t *testing.T) {
 		t.Errorf("offered %v", got)
 	}
 	// Another skill's schedule does not get them.
-	p.engine.RunTask(context.Background(), "abfall", "Prüf den Kalender.")
+	p.engine.RunTask(context.Background(), "abfall", nil, "Prüf den Kalender.")
 	if got := offered(p.llm.Last().Request); len(got) != 0 {
 		t.Errorf("another skill got %v", got)
 	}
@@ -273,7 +273,7 @@ func TestSM13_WithConversationFalseOnlyTheSkillsAgentsGetTheTools(t *testing.T) 
 		json.RawMessage(`{"input":"x"}`), agent.CallContext{}); err != nil || len(p.server.Calls()) != 1 {
 		t.Errorf("agent: %q %v, calls %+v", res.Text, err, p.server.Calls())
 	}
-	p.engine.RunTask(context.Background(), "paperless", "Prüf.")
+	p.engine.RunTask(context.Background(), "paperless", nil, "Prüf.")
 	if got := offered(p.llm.Last().Request); len(got) != 2 {
 		t.Errorf("schedule offered %v", got)
 	}

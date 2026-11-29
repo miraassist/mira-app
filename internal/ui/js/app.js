@@ -405,7 +405,7 @@ class MiraSkills extends EditPage {
       const params = Object.entries(j.params || {}).map(([k, v]) => html` · <code>${k}</code> ${v}`);
       return html`<div class="job-line">
         <strong>${j.name}</strong> · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
-        ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${params}
+        ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${t && (t.uses || []).length ? html`<span class="hint"> · ${T.job_uses} ${t.uses.join(", ")}</span>` : nothing}${params}
         ${j.problem ? html`<div class="msg err">${j.problem}</div>` : nothing}
         <div class="actions left">
           <button class="secondary" @click=${e => { e.preventDefault(); this.openJob(s, j); }}>${T.sch_change}</button>

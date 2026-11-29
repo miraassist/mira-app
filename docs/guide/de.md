@@ -343,6 +343,7 @@ Eine kurze Übersicht, was ansteht, in drei, vier Sätzen.
 - Morgens stellt Mira zusammen, was heute ist: Wetter, Termine, Müllabfuhr und, wenn du Themen angibst, zwei Schlagzeilen. Sie sagt es an, wenn das erste Mal jemand in einen Raum mit „beim Hereinkommen ansagen“ kommt, sonst leuchtet die Anzeige oder sie erwähnt es nebenbei. Abends kommt dasselbe für morgen, aber nur, wenn morgen etwas ansteht, und ohne die Müllabfuhr: an die erinnert am Vorabend der Skill **Abfall**. Willst du abends an die Tonne erinnert werden, schalte ihn mit ein.
 - **Dein eigenes Briefing:** Erreicht Mira dich persönlich (dein Handy oder Telegram unter „Konfigurieren → Personen“, oder „allein zu Hause bin ich“), bekommst du morgens zusätzlich eine eigene Nachricht. Darin stehen deine Termine von heute, wenn du einen eigenen Kalender hast (einer, der so heißt wie dein Login-Name in Home Assistant oder wie du als Person; bei Login `stefan` also „Stefan“), deine Pakete von heute, wenn du einen eigenen Paketkalender hast („Pakete stefan“, siehe „Pakete“), deine To-dos, die heute fällig oder seit bis zu 30 Tagen überfällig sind, wenn du eine eigene To-do-Liste hast (eine, die so heißt wie du, wie beim Kalender), und zwei Schlagzeilen zu deinen Themen, wenn Mira sie kennt: „Merk dir, mich interessieren der KSC und E-Autos.“ Gibt es nichts davon, kommt nichts.
 - „Was steht heute an?“ – „Was ist morgen los?“ – „Gib mir mein Briefing.“ Auf Nachfrage nimmt Mira auch deinen eigenen Kalender und deine fälligen To-dos dazu, wenn sie weiß, wer spricht.
+- Ist der Skill **Kurioses** eingeschaltet, endet das Morgen-Briefing mit dem Fakt des Tages (siehe „Kurioses“).
 - Wann die Briefings kommen, stellst du unter **Fähigkeiten → Zeitplan** ein (siehe „Zeitplan“).
 - In `mira.yaml` stehen beim Skill `briefing` die Kalender fürs Haus (`kalender`) und die Nachrichten-Themen (`themen`). Ohne `kalender` nimmt das Haus-Briefing alle freigegebenen Kalender, auch persönliche, und das ganze Haus hört deren Termine.
 
@@ -1295,6 +1296,14 @@ Die Daten kommen von Flightradar24 über eine Integration aus HACS. Sie braucht 
 Die Kurse kommen von Yahoo Finance und können bis zu 15 Minuten alt sein. Yahoo bietet dafür keinen offiziellen Zugang: Die Abfrage kann sich ändern oder eine Zeit lang nicht gehen; dann sagt Mira, dass die Kurse gerade nicht abrufbar sind.
 
 **Einrichten:** Den Skill `boerse` einschalten: Mira → Fähigkeiten → Skills → boerse → **Einschalten**. Ein Konto oder einen Schlüssel braucht er nicht.
+
+## Kurioses
+
+„Erzähl mir was Kurioses.“ – „Noch einer!“ – „Was ist der Fakt des Tages?“ – „Woher weißt du das?“ Mira erzählt dir einen überraschenden, wahren Fakt in ein, zwei Sätzen: „Schon gewusst? Die Straßenbahn Mörchingen gab es nur sieben Jahre lang.“ Die Fakten kommen aus dem Archiv „Schon gewusst?“ der Wikipedia, das deren Autoren geprüft haben; Mira erfindet keine. Fragst du nach mehr, liest sie den Artikel dazu.
+
+Jeder Tag hat seinen eigenen Fakt des Tages, für alle im Haus gleich. Innerhalb eines Jahres kommt keiner zweimal. Ist der Skill eingeschaltet, endet das Morgen-Briefing damit. Am Tag gibt es bis zu fünf weitere; wer zweimal am selben Tag in getrennten Gesprächen fragt, kann denselben noch einmal hören.
+
+**Einrichten:** Den Skill `kurioses` einschalten: Mira → Fähigkeiten → Skills → kurioses → **Einschalten**. Ein Konto braucht er nicht. Willst du den Fakt des Tages als eigene Nachricht (etwa ohne Briefing), legst du beim Skill unter **Geplante Aufträge** mit **Neuer Auftrag** einen Auftrag aus der Vorlage „Fakt des Tages als eigene Nachricht“ an.
 
 ## Dinge im Haus finden mit HomeBox
 

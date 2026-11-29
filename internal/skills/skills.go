@@ -359,6 +359,8 @@ type Schedule struct {
 	Params   map[string]string `yaml:"-"`
 	// Window is how far back {{since}} reaches at the job's first run.
 	Window time.Duration `yaml:"-"`
+	// Uses: the skills of its template's uses (docs/spec/kurioses.md).
+	Uses []string `yaml:"-"`
 	// Issue: the job is wrong (an unknown template, a required parameter
 	// without a value) and does not run; the skill does.
 	Issue *Problem `yaml:"-"`

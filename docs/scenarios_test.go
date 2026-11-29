@@ -25,6 +25,7 @@ var builtSteps = map[string][]int{
 	"BE": {2, 4},                                      // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
 	"HK": {1, 2},
 	"HW": {1, 2, 3},                                // docs/spec/hooks.md, Steps
+	"KU": {2, 3, 4},                                // docs/spec/kurioses.md; step 5 is the eval
 	"MO": {1, 2, 3, 4, 5, 7},                       // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)
 	"SC": {1, 2, 3},                                // docs/spec/speculative-turns.md
 	"SM": {1, 2, 3, 4},                             // docs/spec/skill-mcp.md

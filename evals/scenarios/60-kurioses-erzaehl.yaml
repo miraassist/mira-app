@@ -1,0 +1,10 @@
+name: kurioses-erzaehl
+description: "KU-14: „Erzähl mir was Kurioses“ holt einen Fakt aus dem Archiv und sagt ihn kurz"
+skills: [kurioses]
+steps:
+  - say: Erzähl mir was Kurioses
+    expect:
+      behaviour:
+        must: ["tool:kurioses__fakt"]
+      answer:
+        not_contains: ["Wikipedia:", "[[", "''"]

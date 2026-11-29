@@ -20,9 +20,10 @@ import (
 )
 
 // Tasker runs one scheduled job and returns its JSON answer. The
-// conversation engine implements it (RunTask).
+// conversation engine implements it (RunTask). uses are the other skills
+// whose tools the run gets (docs/spec/kurioses.md, decision 10).
 type Tasker interface {
-	RunTask(ctx context.Context, skill, instruction string) (string, error)
+	RunTask(ctx context.Context, skill string, uses []string, instruction string) (string, error)
 }
 
 // maxTaskImportance caps what a scheduled job may report. Its input is
@@ -512,6 +513,19 @@ func (r *Runner) since(ctx context.Context, sk Skill, index int, person string) 
 	return at.In(r.Set.loc()).Format("2006-01-02 15:04")
 }
 
+// uses are the skills of a job's uses that are switched on: a skill switched
+// off is left out, and the job runs as without it (docs/spec/kurioses.md,
+// decision 10).
+func (r *Runner) uses(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if _, ok := r.Set.Get(n); ok {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
 // runFor runs one task, for the house when p is empty, else for p, and
 // keeps how it ran.
 func (r *Runner) runFor(ctx context.Context, sk Skill, index int, p Person) (bool, error) {
@@ -573,7 +587,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		limit, rules = urgentTaskImportance, t.taskRulesUrgent
 	}
 	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.Body+"\n\n---\n\n"+task+rules)
-	raw, err := r.Tasker.RunTask(ctx, sk.Name, instruction)
+	raw, err := r.Tasker.RunTask(ctx, sk.Name, r.uses(sk.Schedules[index].Uses), instruction)
 	if err != nil {
 		return false, "", err
 	}

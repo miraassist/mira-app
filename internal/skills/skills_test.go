@@ -187,7 +187,7 @@ type fakeTasker struct {
 	instruction string
 }
 
-func (f *fakeTasker) RunTask(_ context.Context, _, instruction string) (string, error) {
+func (f *fakeTasker) RunTask(_ context.Context, _ string, _ []string, instruction string) (string, error) {
 	f.instruction = instruction
 	return f.answer, nil
 }
@@ -425,7 +425,7 @@ type perPersonTasker struct {
 	seen    []string
 }
 
-func (f *perPersonTasker) RunTask(_ context.Context, _, instruction string) (string, error) {
+func (f *perPersonTasker) RunTask(_ context.Context, _ string, _ []string, instruction string) (string, error) {
 	f.seen = append(f.seen, instruction)
 	for name, a := range f.answers {
 		if strings.Contains(instruction, "Termine von "+name) {

@@ -24,6 +24,9 @@ type JobTemplate struct {
 	PerPerson   bool               `yaml:"per_person"`
 	To          string             `yaml:"to"`
 	Urgent      bool               `yaml:"urgent"`
+	// Uses are other skills whose tools the job's run gets while they are
+	// switched on (docs/spec/kurioses.md, decision 10).
+	Uses []string `yaml:"uses"`
 	// Window is how far back {{since}} reaches at a job's first run.
 	Window string     `yaml:"window"`
 	First  []FirstJob `yaml:"first"`
@@ -169,6 +172,11 @@ func templates(jobs map[string]JobTemplate, scheds []Schedule) ([]JobTemplate, *
 		if strings.TrimSpace(t.To) != "" && t.PerPerson {
 			return nil, problem("templateto", k)
 		}
+		for _, u := range t.Uses {
+			if !jobName.MatchString(u) {
+				return nil, problem("templateuses", k, u)
+			}
+		}
 		t.window = defaultWindow
 		if w := strings.TrimSpace(t.Window); w != "" {
 			d, err := time.ParseDuration(w)
@@ -281,7 +289,7 @@ func jobSchedules(tpls []JobTemplate, values map[string]any, changes map[string]
 			out = append(out, sc)
 			continue
 		}
-		sc.Description, sc.PerPerson, sc.Urgent, sc.Window = t.Description, t.PerPerson, t.Urgent, t.window
+		sc.Description, sc.PerPerson, sc.Urgent, sc.Window, sc.Uses = t.Description, t.PerPerson, t.Urgent, t.window, t.Uses
 		if issue := checkParams(e, t); issue != nil {
 			sc.Issue = issue
 			out = append(out, sc)

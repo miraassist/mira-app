@@ -40,8 +40,10 @@ func (e *Engine) BackgroundContext(ctx context.Context, cc agent.CallContext, in
 	b := agent.Built{Messages: built.Messages, Tools: built.Tools, PrefixHash: built.PrefixHash}
 	// A run for a skill gets the tools of its MCP server, after the shared
 	// ones (docs/spec/skill-mcp.md).
+	// So do the tools of the skills its job template uses
+	// (docs/spec/kurioses.md, decision 10).
 	if cc.Skill != "" {
-		more, err := prompt.BuildTools(e.tools.SkillDefs(cc.Skill))
+		more, err := prompt.BuildTools(e.tools.SkillDefs(append([]string{cc.Skill}, cc.Uses...)...))
 		if err != nil {
 			return agent.Built{}, err
 		}

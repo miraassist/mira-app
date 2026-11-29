@@ -1,0 +1,8 @@
+name: kurioses-fakt-des-tages
+description: "KU-14: „Was ist der Fakt des Tages?“ holt den Fakt des Tages, nicht einen erfundenen"
+skills: [kurioses]
+steps:
+  - say: Was ist heute der Fakt des Tages?
+    expect:
+      behaviour:
+        must: ["tool:kurioses__fakt"]

@@ -13,6 +13,7 @@ metadata:
     jobs:
       morgen:
         description: Morgen-Briefing fürs Haus
+        uses: [kurioses]
         task: >-
           Stell das Morgen-Briefing für heute zusammen, fürs ganze Haus (es wird
           angesagt, wenn jemand den Raum betritt, oder nebenbei erwähnt). Nur mit
@@ -30,9 +31,13 @@ metadata:
           nicht an, das sagt Mira selbst.
           Erwähne nur, was es gibt: keine Termine heißt, Termine kommen gar nicht vor
           (kein „keine Termine“), ebenso Müll. Die Schlagzeilen gehören in den
-          gesprochenen Text, als ein Satz am Ende. importance 1, spoken höchstens vier
-          kurze Sätze zum Vorlesen, details die Termine mit Uhrzeit und die
-          Schlagzeilen, expires_in_hours 6.
+          gesprochenen Text, als ein Satz am Ende. Gibt es das Werkzeug
+          kurioses__fakt, hol damit den Fakt des Tages (nummer 1) und sag ihn als
+          allerletzten Satz, mit „Übrigens:“ oder „Schon gewusst?“ davor, in deinen
+          Worten und ohne etwas dazuzutun; meldet es einen Fehler, lass ihn weg.
+          importance 1, spoken höchstens vier kurze Sätze zum Vorlesen (mit dem Fakt
+          fünf), details die Termine mit Uhrzeit, die Schlagzeilen und der Fakt mit
+          seiner Quelle, expires_in_hours 6.
         first:
           - { name: morgen, cron: "30 5 * * *" }
       persoenlich:

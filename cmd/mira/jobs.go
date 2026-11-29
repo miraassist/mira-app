@@ -263,7 +263,7 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 		if t.Legacy {
 			continue // a schedule of before: shown as its job only
 		}
-		ti := ui.TemplateInfo{Key: t.Key, Description: t.Description, PerPerson: t.PerPerson}
+		ti := ui.TemplateInfo{Key: t.Key, Description: t.Description, PerPerson: t.PerPerson, Uses: t.Uses}
 		for _, k := range t.ParamNames() {
 			d := t.Parameters[k]
 			ti.Parameters = append(ti.Parameters, ui.SettingInfo{Name: k, Description: d.Description, Secret: d.Secret,

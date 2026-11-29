@@ -62,10 +62,12 @@ func (e *Engine) delegateSpec(ctx context.Context) agent.Spec {
 
 // RunTask runs the agent skill.task: a scheduled job of a skill, a
 // background run that may look things up and ends with a JSON object, which
-// it returns. It gets the tools of the skill's MCP server, if it has one.
-func (e *Engine) RunTask(ctx context.Context, skill, instruction string) (string, error) {
+// it returns. It gets the tools of the skill's MCP server, if it has one,
+// and those of the skills it uses (docs/spec/kurioses.md, decision 10).
+func (e *Engine) RunTask(ctx context.Context, skill string, uses []string, instruction string) (string, error) {
 	res, err := e.agents.Call(ctx, taskSpec(), instruction,
-		agent.CallContext{Origin: agent.FromSchedule, Rights: agent.AllRights, Lang: string(e.lang(ctx)), Skill: skill})
+		agent.CallContext{Origin: agent.FromSchedule, Rights: agent.AllRights, Lang: string(e.lang(ctx)), Skill: skill,
+			Uses: uses})
 	if err != nil {
 		return "", err
 	}

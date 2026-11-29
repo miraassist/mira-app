@@ -13,6 +13,8 @@ type TemplateInfo struct {
 	Description string        `json:"description,omitempty"`
 	PerPerson   bool          `json:"per_person,omitempty"`
 	Parameters  []SettingInfo `json:"parameters,omitempty"`
+	// Uses: the other skills whose tools its runs get (docs/spec/kurioses.md).
+	Uses []string `json:"uses,omitempty"`
 }
 
 // JobInfo is a scheduled job of a skill as the page shows it.
