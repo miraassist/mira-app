@@ -482,7 +482,7 @@ const I18N = {
   "characters_hint": "Ein Charakter ist Mira mit anderem Namen, eigener Art zu reden und eigenem Modell. Jeder erscheint in Home Assistant als eigener Gesprächsagent; Stimme und Wake Word wählst du in einem eigenen Sprachassistenten (Einstellungen → Sprachassistenten), und am Gerät unter „Assistent“, wer dort spricht.",
   "char_persona": "Persönlichkeit", "char_model": "Modell", "char_model_main": "main (Standard)", "char_name": "Name",
   "char_add": "Charakter anlegen", "char_ask_name": "Wie soll der neue Charakter heißen?", "char_remove": "Entfernen",
-  "char_house": "Haus steuern", "char_house_hint": "Aus: nur zum Unterhalten. Er bekommt die Geräte und Werkzeuge von Home Assistant nicht, Miras eigene Werkzeuge (Gedächtnis, Timer, Websuche, Skills) schon.", "char_no_house": "nur Gespräch",
+  "char_house": "Haus steuern", "char_house_hint": "Aus: nur zum Unterhalten. Er bekommt die Geräte und Werkzeuge von Home Assistant nicht, Miras eigene Werkzeuge (Gedächtnis, Timer, Websuche, Skills) schon.", "char_no_house": "nur Gespräch", "char_bot": "Telegram-Bot", "char_bot_none": "keiner", "char_bot_gone": "nicht mehr in Home Assistant", "char_bot_hint": "Nachrichten an diesen Bot beantwortet dieser Charakter. Den Bot richtest du in Home Assistant unter Telegram-Bot ein und erlaubst dort deinen Chat, wie bei Miras Bot.",
   "char_template": "Vorlage", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Kumpel", "char_tpl_erzaehlerin": "Erzählerin für Kinder", "char_tpl_none": "Ohne Vorlage",
   "char_new_hint": "Die Persönlichkeit startet mit der Vorlage und einem Absatz über die anderen Charaktere und wo sie gerade antworten. Danach ist es dein Text: ändere, was nicht passt.",
   "char_remove_ask": "%s entfernen? Ein Sprachassistent, der ihn nutzt, braucht dann einen anderen Gesprächsagenten.",
@@ -1046,7 +1046,7 @@ const I18N = {
   "characters_hint": "A character is Mira with another name, her own way of speaking and her own model. Each appears in Home Assistant as a conversation agent of its own; you choose its voice and wake word in an assistant of its own (Settings → Voice assistants), and at the device under “Assistant” who speaks there.",
   "char_persona": "Personality", "char_model": "Model", "char_model_main": "main (default)", "char_name": "Name",
   "char_add": "Add a character", "char_ask_name": "What is the new character called?", "char_remove": "Remove",
-  "char_house": "Control the house", "char_house_hint": "Off: only for talking. It gets neither Home Assistant's devices nor its tools; Mira's own tools (memory, timers, web search, skills) it does.", "char_no_house": "talk only",
+  "char_house": "Control the house", "char_house_hint": "Off: only for talking. It gets neither Home Assistant's devices nor its tools; Mira's own tools (memory, timers, web search, skills) it does.", "char_no_house": "talk only", "char_bot": "Telegram bot", "char_bot_none": "none", "char_bot_gone": "no longer in Home Assistant", "char_bot_hint": "This character answers the messages to this bot. Set the bot up in Home Assistant under Telegram bot and allow your chat there, as for Mira's bot.",
   "char_template": "Template", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Buddy", "char_tpl_erzaehlerin": "Storyteller for children", "char_tpl_none": "No template",
   "char_new_hint": "The personality starts with the template and a paragraph on the other characters and where they answer now. Then it is your text: change what does not fit.",
   "char_remove_ask": "Remove %s? An assistant that uses it then needs another conversation agent.",
@@ -2274,13 +2274,19 @@ function saveRooms() {
 // ---- Charaktere (docs/spec/characters.md) -----------------------------------
 // Mira first (her persona and her voice agent's model), then the others. A
 // card saves at once; the whole list is one section of mira.yaml.
-let characterModels = null;
+let characterModels = null, characterTags = () => "";
 async function characters() {
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   if (!characterModels) {
     try { characterModels = Object.keys((await api("GET", "/v1/ui/edit")).models || {}).sort(); }
     catch (e) { characterModels = []; }
   }
+  // Home Assistant's Telegram bots, read once per opening (decision 18).
+  let bots = [];
+  try { bots = (await api("GET", "/v1/ui/characters/telegram_bots")).bots || []; }
+  catch (e) { message(e.message, false); }
+  const botTitle = id => (bots.find(b => b.id === id) || {}).title;
+  const botSelect = current => `<select data-f="telegram_bot">${opt("", current, T.char_bot_none)}${bots.map(b => opt(b.id, current, b.title)).join("")}${current && !botTitle(current) ? opt(current, current, T.char_bot_gone) : ""}</select>`;
   const list = val("characters") || [];
   const models = current => `<select data-f="model">${opt("", current, T.char_model_main)}${characterModels.filter(m => m !== "main").map(m => opt(m, current)).join("")}</select>`;
   const form = (id, c, mira) => `
@@ -2290,11 +2296,14 @@ async function characters() {
         <label>${T.char_persona}</label><textarea data-f="persona" rows="6" maxlength="4000">${esc(c.persona || "")}</textarea>
         <label>${T.char_model}</label>${models(c.model || "")}
         ${mira ? "" : `<label title="${esc(T.char_house_hint)}">${T.char_house}</label><input type="checkbox" data-f="device_control"${c.device_control === false ? "" : " checked"}>`}
+        ${mira ? "" : `<label title="${esc(T.char_bot_hint)}">${T.char_bot}</label>${botSelect(c.telegram_bot || "")}`}
       </div>
       ${mira ? `<p class="hint">${T.char_mira_note}</p>` : ""}
       ${applyRow(mira ? "" : `<button type="button" class="danger" onclick="removeCharacter('${esc(id)}')">${T.char_remove}</button>`)}
     </form>`;
-  const tags = c => (c.model ? badge(esc(c.model), true) : "") + (c.device_control === false ? badge(T.char_no_house) : "");
+  const tags = c => (c.model ? badge(esc(c.model), true) : "") + (c.device_control === false ? badge(T.char_no_house) : "")
+    + (c.telegram_bot ? badge("Telegram: " + esc(botTitle(c.telegram_bot) || T.char_bot_gone)) : "");
+  characterTags = tags;
   // Empty, the persona is its starting text, shown in the field (decision 13).
   const mira = { persona: val("persona") || (config.persona || {}).default || "", model: val("voice_model") || "" };
   $("#view").innerHTML = `
@@ -2323,13 +2332,13 @@ async function saveCharacter(f) {
   let sections;
   if (id === "mira") sections = { persona: v.persona, voice_model: v.model };
   else sections = { characters: (val("characters") || []).map(c => c.id === id ? { id, name: v.name, persona: v.persona, model: v.model,
-    ...(v.device_control ? {} : { device_control: false }) } : c) };
+    ...(v.device_control ? {} : { device_control: false }), ...(v.telegram_bot ? { telegram_bot: v.telegram_bot } : {}) } : c) };
   try { config = await api("PUT", "/v1/ui/config", sections); } catch (e) { message(e.message, false); return; }
   if (id === "mira") { applied(f); return; }
   const card = f.closest("details");
   card.querySelector("h3").textContent = v.name;
   card.querySelector(".short").textContent = v.persona.slice(0, 80);
-  card.querySelector(".item-tags").innerHTML = (v.model ? badge(esc(v.model), true) : "") + (v.device_control ? "" : badge(T.char_no_house));
+  card.querySelector(".item-tags").innerHTML = characterTags({ ...v, device_control: v.device_control ? undefined : false });
   applied(f);
 }
 // characterID makes a stable key from a name: lower case, umlauts written

@@ -432,6 +432,10 @@ type Character struct {
 	// agents without "Device control" (docs/spec/characters.md, decision
 	// 16). Absent is on.
 	DeviceControl *bool `yaml:"device_control,omitempty" json:"device_control,omitempty"`
+	// TelegramBot is the config entry id of the character's Telegram bot in
+	// Home Assistant: a message to that bot is this character's turn
+	// (docs/spec/characters.md, decisions 17 and 18). Empty: none.
+	TelegramBot string `yaml:"telegram_bot,omitempty" json:"telegram_bot,omitempty"`
 }
 
 // ControlsHouse says whether the character gets Home Assistant's tools and
@@ -1268,6 +1272,7 @@ func (c Config) characterProblems() []string {
 	var out []string
 	ids := map[string]bool{}
 	names := map[string]string{"mira": "Mira"}
+	bots := map[string]string{}
 	for i, ch := range c.Characters {
 		where := fmt.Sprintf("characters[%d]", i)
 		if ch.ID != "" {
@@ -1298,6 +1303,13 @@ func (c Config) characterProblems() []string {
 		if ch.Model != "" {
 			if _, ok := c.Models[ch.Model]; !ok {
 				out = append(out, fmt.Sprintf("%s.model: %q is not one of the models", where, ch.Model))
+			}
+		}
+		if bot := strings.TrimSpace(ch.TelegramBot); bot != "" {
+			if other, ok := bots[bot]; ok {
+				out = append(out, fmt.Sprintf("%s.telegram_bot: %q is the bot of %s already", where, bot, other))
+			} else {
+				bots[bot] = name
 			}
 		}
 	}

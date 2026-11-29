@@ -31,6 +31,15 @@ func TestCR07_TheStatusListsTheCharacters(t *testing.T) {
 	if got := fmt.Sprint(status["characters"]); got != "[map[id:billy name:Billy]]" {
 		t.Errorf("characters %s", got)
 	}
+	// CR-29: the character's Telegram bot goes with it.
+	srvBot := httptest.NewServer(New(Options{Token: "secret", Conversation: conv, Store: st,
+		Characters: func() []config.Character {
+			return []config.Character{{ID: "lisa", Name: "Lisa", TelegramBot: "01ENTRYLISA"}}
+		}}))
+	t.Cleanup(srvBot.Close)
+	if _, status := do(t, srvBot, "GET", "/v1/status", "secret", ""); fmt.Sprint(status["characters"]) != "[map[id:lisa name:Lisa telegram_bot:01ENTRYLISA]]" {
+		t.Errorf("with a bot: %v", status["characters"])
+	}
 	// A turn names its character; it reaches the conversation trimmed.
 	if code, _ := do(t, srv, "POST", "/v1/conversation", "secret", `{"text":"Hallo","character":" billy "}`); code != 200 {
 		t.Fatalf("code %d", code)

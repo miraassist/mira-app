@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"maps"
 	"sync"
 
@@ -187,4 +189,40 @@ func (a *app) characterStart(lang, name, template string) (string, error) {
 		snap = a.structure.Snapshot()
 	}
 	return characters.StartText(a.pageLang(lang), name, template, a.liveConfig().Characters, a.places.All(), snap)
+}
+
+// telegramBots are Home Assistant's Telegram bots, for the page and the
+// check of the characters' bots (docs/spec/characters.md, decision 18).
+func (a *app) telegramBots(ctx context.Context) ([]characters.Bot, error) {
+	if a.ha == nil {
+		return nil, errors.New("no connection to Home Assistant")
+	}
+	raw, err := a.ha.Call(ctx, characters.BotsRequest)
+	if err != nil {
+		return nil, fmt.Errorf("reading Home Assistant's Telegram bots: %w", err)
+	}
+	return characters.Bots(raw)
+}
+
+// checkCharacterBots logs every character whose Telegram bot Home Assistant
+// does not have: nothing reaches it on Telegram (docs/spec/characters.md,
+// Error paths). Nothing is read when no character names a bot.
+func (a *app) checkCharacterBots(ctx context.Context) error {
+	chars := a.liveConfig().Characters
+	if len(characters.UnknownBots(chars, nil)) == 0 {
+		return nil
+	}
+	bots, err := a.telegramBots(ctx)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil
+		}
+		a.log.Warn("characters: the Telegram bots are not checked this time", "error", err)
+		return nil
+	}
+	for _, c := range characters.UnknownBots(chars, bots) {
+		a.log.Warn("characters: the Telegram bot of a character is no bot in Home Assistant; nothing reaches it on Telegram",
+			"character", c.ID, "telegram_bot", c.TelegramBot, "bots", len(bots))
+	}
+	return nil
 }

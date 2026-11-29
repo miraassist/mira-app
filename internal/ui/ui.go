@@ -77,6 +77,9 @@ type Options struct {
 	// template ("" for none) and the others where they stand now (decision
 	// 15); an unknown template is an error.
 	CharacterStart func(lang, name, template string) (string, error)
+	// TelegramBots are Home Assistant's Telegram bots a character can be
+	// given (docs/spec/characters.md, decision 18); nil: none offered.
+	TelegramBots func(ctx context.Context) ([]TelegramBot, error)
 	// Companions are the companion services registered with Mira (docs/spec/companions.md); nil: none.
 	Companions Companions
 	// SetExposed keeps what Home Assistant exposes to Assist, as the
@@ -181,6 +184,7 @@ func New(opts Options) *Handler {
 	h.mux.Hidden("GET /ui/", "the page's files, not part of the interface", http.HandlerFunc(h.page))
 	h.companionRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/config", Summary: "The settings' sections as the page edits them", Description: "Each section's value is free-form: it is the section as mira.yaml holds it.", Response: ConfigSections{}, Errors: []int{403, 500}}), h.auth(h.getConfig))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/characters/telegram_bots", Summary: "Home Assistant's Telegram bots a character can be given", Response: TelegramBots{}, Errors: []int{403, 404, 502}}), h.auth(h.telegramBots))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/characters/start", Summary: "The persona a new character starts with", Description: "Query: name, template (butler, kumpel, erzaehlerin or none), lang.", Response: CharacterStart{}, Errors: []int{400, 403, 404}}), h.auth(h.characterStart))
 	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/config", Summary: "Save settings' sections", Description: "The body maps a section's name to its new value; a value is free-form, the section as mira.yaml holds it.", Request: ConfigSectionsEdit{}, Response: ConfigSections{}, Errors: []int{400, 403, 409, 422, 500}}), h.auth(h.putSections))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/entities", Summary: "Home Assistant's entities, for completion", Response: []Entity{}, Errors: []int{403}}), h.auth(h.entities))
@@ -1048,6 +1052,38 @@ func (h *Handler) now() time.Time {
 		return h.opts.Store.Now()
 	}
 	return clock.Real().Now()
+}
+
+// TelegramBot is one of Home Assistant's Telegram bots: its config entry's
+// id and title.
+type TelegramBot struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// TelegramBots are the bots the tab "Characters" offers.
+type TelegramBots struct {
+	Bots []TelegramBot `json:"bots"`
+}
+
+// telegramBots answers Home Assistant's Telegram bots
+// (docs/spec/characters.md, decision 18). A read that fails is the page's
+// error; the tab then offers only the bot set and none.
+func (h *Handler) telegramBots(w http.ResponseWriter, r *http.Request) {
+	if h.opts.TelegramBots == nil {
+		writeError(w, http.StatusNotFound, "Telegram bots are not available")
+		return
+	}
+	bots, err := h.opts.TelegramBots(r.Context())
+	if err != nil {
+		h.opts.Logger.Warn("ui: cannot read Home Assistant's Telegram bots", "error", err)
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	if bots == nil {
+		bots = []TelegramBot{}
+	}
+	writeJSON(w, http.StatusOK, TelegramBots{Bots: bots})
 }
 
 // CharacterStart is the persona a new character starts with.

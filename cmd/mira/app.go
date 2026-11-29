@@ -1052,6 +1052,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Where each character stands (docs/spec/characters.md, step 4).
 	if a.ha != nil {
 		a.goRun(ctx, "character places", func(ctx context.Context) error { return a.runCharacterPlaces(ctx, snapshot) })
+		a.goRun(ctx, "characters' Telegram bots", a.checkCharacterBots)
 	}
 	// The side channel of the speech-to-text, if there is one
 	// (docs/spec/speculative-turns.md).
@@ -1682,6 +1683,9 @@ func (a *app) setSections(runCtx context.Context, sections map[string][]byte, wr
 	a.live = next
 	a.liveMu.Unlock()
 	a.restartProactive(runCtx)
+	if _, ok := sections["characters"]; ok && a.ha != nil {
+		a.goRun(runCtx, "characters' Telegram bots", a.checkCharacterBots)
+	}
 	return nil
 }
 
@@ -1822,8 +1826,16 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	uiOpts := ui.Options{
 		StartPersona:   a.startPersona,
 		CharacterStart: a.characterStart,
-		Companions:     comp,
-		Token:          cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
+		TelegramBots: func(ctx context.Context) ([]ui.TelegramBot, error) {
+			bots, err := a.telegramBots(ctx)
+			out := make([]ui.TelegramBot, 0, len(bots))
+			for _, b := range bots {
+				out = append(out, ui.TelegramBot{ID: b.ID, Title: b.Title})
+			}
+			return out, err
+		},
+		Companions: comp,
+		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
 		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,

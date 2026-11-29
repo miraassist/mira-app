@@ -322,6 +322,14 @@ Eine Erinnerung, die im Wohnzimmer fällig wird, sagt Billy, in seinen Worten un
 
 Ab dem nächsten Satz antwortet dort der Charakter. Das geht mit jedem Sprachsatelliten, der in Home Assistant einen **Assistenten** zur Auswahl hat, auch mit einem selbst gebauten aus einem ESP32. Hat ein Gerät zwei Aktivierungswörter, kann es zwei Charaktere tragen; Meldungen spricht dort der des ersten.
 
+**Ein Charakter auf Telegram.** Jeder Charakter kann einen eigenen Telegram-Bot bekommen; dann schreibst du ihm in seinem eigenen Chat, neben dem von Mira.
+
+1. Bei Telegram mit @BotFather einen zweiten Bot anlegen (etwa „Billy“) und ihm eine Nachricht schicken.
+2. In Home Assistant: Einstellungen → Geräte & Dienste → **Integration hinzufügen** → „Telegram bot“, mit dem Token des neuen Bots. Dann beim neuen Bot **Zulässige Chat-ID hinzufügen**, mit derselben Chat-ID wie bei Miras Bot.
+3. Auf Miras Seite unter Einrichtung → **Charaktere** beim Charakter unter **Telegram-Bot** den neuen Bot wählen.
+
+Ab der nächsten Nachricht antwortet in diesem Chat der Charakter. Mira erkennt dich dort an derselben Chat-ID; bei deiner Person musst du nichts eintragen. Was Mira von sich aus schickt (Erinnerungen, Nachrichten, Meldungen), kommt weiter in Miras Chat. Ein Bot, den kein Charakter gewählt hat, ist Miras. Dafür braucht es die Mira-Integration ab 0.44.
+
 ## Skills: zum Beispiel die Müllabfuhr
 
 ▶ [Erklärvideo: Müllabfuhr (0:41)](https://mira-assist.com/videos/erklaer/muell.mp4)

@@ -220,6 +220,10 @@ type Health struct {
 type StatusCharacter struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// TelegramBot is the config entry id of its Telegram bot in Home
+	// Assistant (docs/spec/characters.md, decision 18); absent: none, and
+	// an older service never sends it.
+	TelegramBot string `json:"telegram_bot,omitempty"`
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
@@ -572,7 +576,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	status.Characters = []StatusCharacter{}
 	if s.opts.Characters != nil {
 		for _, c := range s.opts.Characters() {
-			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name})
+			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name, TelegramBot: strings.TrimSpace(c.TelegramBot)})
 		}
 	}
 	writeJSON(w, http.StatusOK, status)

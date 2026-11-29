@@ -318,6 +318,14 @@ A reminder that comes due in the living room is said by Billy, in his words and 
 
 From the next sentence on, the character answers there. This works with every voice satellite that offers an **Assistant** to choose in Home Assistant, a home-made one from an ESP32 too. A device with two wake words can carry two characters; messages there are spoken by the first one's.
 
+**A character on Telegram.** Each character can get a Telegram bot of its own; then you write to it in its own chat, beside Mira's.
+
+1. In Telegram, make a second bot with @BotFather (say "Billy") and send it a message.
+2. In Home Assistant: Settings → Devices & services → **Add integration** → "Telegram bot", with the new bot's token. Then, at the new bot, **Add allowed chat ID** with the same chat ID as at Mira's bot.
+3. On Mira's page under Setup → **Characters**, choose the new bot under **Telegram bot** at the character.
+
+From the next message on, the character answers in that chat. Mira knows you there by the same chat ID; nothing needs to be set at your person. What Mira sends on her own (reminders, messages, notices) still comes in Mira's chat. A bot no character has chosen is Mira's. This needs the Mira integration 0.44 or later.
+
 ## Skills: the waste collection, for example
 
 ▶ [Explainer video: Waste collection (0:42)](https://mira-assist.com/videos/erklaer/muell-en.mp4)

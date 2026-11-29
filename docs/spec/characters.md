@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 16; 5 changed); steps 1 to 6 and 8 to 10 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 21; 5 and 18 changed); steps 1 to 6 and 8 to 12 built, step 13 run on the test HA (2026-11-29; "/neu" in a character's chat open) (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -60,6 +60,11 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 14 | Templates (3A) | Making a character, one picks a template: "Butler", "Kumpel", "Erzählerin für Kinder", or none; the persona starts with it |
 | 15 | The starting text of a new character | The template (with the character's name), then a paragraph on the others, as plain text: "Außer dir gibt es noch Mira (Küche, Bad) und Martha (an keinem Satelliten). Ihr kümmert euch gemeinsam um dieses Haus und die Leute darin. Was einer von euch gesagt oder sich gemerkt hat, wisst ihr alle, auch Antworten, die ein anderer gegeben hat." Names and rooms as they are when it is made; it does not follow later changes. The last sentence matters: the history holds answers another character gave |
 | 16 | A character only for talking (2026-11-29, the maintainer) | A switch per character, "Haus steuern" (`device_control`, on when absent), as Home Assistant's agents have "Device control". Off: the character gets neither Home Assistant's tools (the MCP server `ha`, the asking device's own tools too) nor its description of the house (layer 4), nor the music section; a call of such a tool anyway is an unknown tool. Mira's own tools stay (memory, timers, web search, skills), and so do the persons and the shared memory. A turn of such a character waits for nothing of Home Assistant's house: no refusal because its description or the list of what Assist may see is missing. The model is told (layer 1, before the persona): it controls no devices and knows not their state, says so briefly when asked, and never claims to have switched or checked anything; found on the test HA (2026-11-29): without it Billy said "Ich habe das Licht im Schlafzimmer angemacht" with no tool at all. With it (Flash Lite, five requests to switch or check: the light, the heating, the front door twice, the bathroom's temperature) Billy claimed nothing and said in his manner that this is not his job or that he does not know; a first wording ("Hier steuerst du keine Geräte …") was read out word for word once, so the rule asks for the model's own words. Mira herself always controls the house. Checked in Home Assistant 2026.11: "Device control" is the API `assist` (the devices' tools and the house), "Home Assistant" the admin API `homeassistant`; Mira takes only the first, through MCP |
+| 17 | A character on Telegram (2026-11-29, the maintainer) | One Telegram bot per character: Lisa gets a bot of her own, and the user writes to her in that bot's chat, beside Mira's. Not a command that switches one chat between characters |
+| 18 | Which bot is whose (2026-11-29; changed the same day, the maintainer: A) | Set at the character: its bot's config entry in Home Assistant (`telegram_bot`, the entry's id), chosen on the page from Home Assistant's Telegram bots by their titles. A bot no character names is Mira's. One place, nothing at the person. First the bot's user name was meant; Home Assistant keeps it nowhere Mira can read it (checked on the test HA 2026-11-29: the config entry has only the title, the bot's display name; the user name comes only with an event, and the bot's event entity shows it only after its first message), while every `telegram_text` event names the entry (`bot.config_entry_id`) |
+| 19 | Whose chat it is (2026-11-29) | Found, not set: a private chat's id is the user's id in every bot (Telegram's API), so a character's chat belongs to the person whose chat with Mira's bot has the same id. The user allows the chat in the character's bot in Home Assistant, as for Mira's |
+| 20 | Where Mira's unasked words go on Telegram (2026-11-29, the maintainer) | Always Mira's chat, worded as Mira (as today: the person's channels). A character's chat has only what was asked there |
+| 21 | Whether a character's chat sees the other chats (2026-11-29, the maintainer: A) | No: each bot's chat is a chat of its own with its own history, as every Telegram chat ([The chat's history](telegram-history.md), decision 1). Shared are the memory, the threads and the person. Found on the test HA (2026-11-29): Mira's chat did not know what Julie had said, and the maintainer keeps it so. The first example dialogue assumed otherwise |
 | 10 | A model of its own | Optional: a character names one of the models in `mira.yaml` (`models`); without it, `main`. Its turns and its speculative runs use that model; `notify.compose` keeps its own model and takes only the persona (decision 3). Its prefix is its own anyway (one per character), so a model of its own adds no prefix |
 
 ## What it does
@@ -136,6 +141,44 @@ A speculative run (docs/spec/speculative-turns.md) begins before the turn arrive
 takes the character of the satellite from 3., with its persona and its model. When the turn arrives with another `character`, its rounds are not taken
 (a log line with both), as with a changed text.
 
+### 6. A character on Telegram (decisions 17 to 19)
+
+- **In `mira.yaml`**: `telegram_bot: 01J…` at the character (the id of the bot's config entry in Home Assistant;
+  optional, at most one character per bot). The page's tab "Characters" offers Home Assistant's Telegram bots (their
+  titles, read with `config_entries/get` for `telegram_bot` when the tab opens) and writes the field; a bot the list
+  does not have any more stays shown as "not in Home Assistant". The config check refuses a bot two characters name.
+- **The status**: each entry of `characters` gets the optional `telegram_bot`.
+- **The integration** (`telegram.py`): every `telegram_text` event names its bot (`bot.username`,
+  `bot.config_entry_id`; Home Assistant's `telegram_bot/bot.py`, `_get_bot_info`). The chats are found per bot and
+  chat, not per chat alone: today's map `chats_of_persons` keys by the chat's id, which is the same for the user in
+  every bot, so a second bot's chat would overwrite the first. Now:
+  1. The person: the person whose channels hold a chat of any bot with this chat's id (today Mira's bot's).
+  2. The reply's entity: the notify entity of the event's bot for this chat (its subentry with this `chat_id`). None
+     → the turn is not run, a log line names the bot and the chat (the user has not allowed the chat in that bot).
+  3. The character: the one whose `telegram_bot` is the event's `bot.config_entry_id`; none → Mira.
+  4. The turn goes as today with `conversation_id` the bot's notify entity and, new, `character`. "Typing …" and the
+     reply go through that entity, so through the character's bot.
+- **The service**: nothing new beyond the field it reads already (step 2): the turn is the character's, with its
+  persona, its model and its "Haus steuern". The chat's history is keyed by the notify entity
+  ([The chat's history](telegram-history.md), decision 4), so Lisa's chat has its own; the threads, the memory and the
+  person's history across turns are shared as at the satellites (decision 4). A picture (`draw_picture`) or a choice
+  asked in Lisa's chat goes back into Lisa's chat (both use the turn's notify entity).
+- **What Mira says unasked** (a reminder, a message, an announcement): Mira's chat, as today (decision 20).
+- **"/neu"** in a character's chat starts that chat afresh, not Mira's.
+
+Example dialogues (Mira's bot with the title "Mira", Lisa's bot with the title "Lisa" set at Lisa):
+
+1. In Lisa's chat: „Hallo Lisa, wer bist du?“ → Lisa answers in her manner, in her chat, through her bot.
+2. In Lisa's chat: „Setz Milch auf die Einkaufsliste.“ → done, as Lisa (with "Haus steuern" on); with it off, Lisa says
+   she cannot do that and that Mira can.
+3. In Mira's chat right after: „Was hat Lisa vorhin gesagt?“ → Mira does not know it: each chat has its own history
+   ([The chat's history](telegram-history.md), decision 1), so does each bot's (decision 21). What Lisa noted in the
+   memory or a thread she started, Mira knows.
+4. In Lisa's chat: „Erzähl mir eine Gute-Nacht-Geschichte.“ → the story as Lisa; the picture comes into Lisa's chat.
+5. A third bot no character names: its chat is Mira's.
+6. The chat not allowed in Lisa's bot in Home Assistant: Home Assistant does not pass the message on; Mira learns
+   nothing.
+
 ### Its costs
 
 - One prefix per character: the first turn of a character after a change of its prefix is not cached (with Gemini
@@ -143,6 +186,8 @@ takes the character of the satellite from 3., with its persona and its model. Wh
 - One state subscription filtered to the satellites' pipeline selects; one pipeline list per change of such a select.
   Nothing is read per turn.
 - A turn waits for nothing new.
+- Telegram: per message the integration looks up its maps in memory (the persons' channels, the bots' subentries);
+  the page reads Home Assistant's Telegram bots once when the tab opens.
 
 ### Error paths
 
@@ -150,9 +195,23 @@ takes the character of the satellite from 3., with its persona and its model. Wh
 |---|---|---|
 | The config has a duplicate or malformed `id`, an empty `name`, a persona too long, a `model` that is not in `models` (also after a model is removed) | The config is refused, as any wrong config | The page's error with the field; the check's line |
 | A turn names a character the config does not have (removed meanwhile) | The turn is answered as Mira | A log line with the `id` and the device; the next status read removes the agent |
+| Reading Home Assistant's Telegram bots fails (the tab, the start, a change of the config) | The characters keep their bots; nothing is checked this time; the tab offers only the bot set and "none" | A log line with the error; the page's error line |
 | Reading the pipeline list fails, or a select's option names no pipeline | The characters' places stay as they were (empty at the start); announcements there are worded as Mira | A log line with the error or the option; when it fails at the start, the places are read again at the next change of a select |
 | `GET /v1/status` without `characters` (an older service) | The integration keeps only today's agent | Nothing (an older partner is no error) |
 | A pipeline in Home Assistant still points to the agent of a removed character | Home Assistant's own handling of a missing agent | Home Assistant (not Mira's) |
+| Two characters name the same `telegram_bot` | The config is refused | The page's error with the field |
+| A character's `telegram_bot` is no bot in Home Assistant (removed, set up again) | Nothing reaches that character on Telegram; its other places work | A log line of the service at the start and at each change of the config, naming the character and the bot |
+| A message comes from a character's bot from a chat whose id is no person's | Ignored, as a chat of no person is today | A debug line, as today |
+| The event's bot has no subentry for this chat (the chat is not allowed there) | The turn is not run | A log line with the bot and the chat |
+| An older integration (no bot in its lookup) | Every Telegram turn is Mira, and a second bot's chat overwrites the first in its map | Nothing (an older partner); the guide names the version |
+
+## State table (Telegram, step 11)
+
+| # | Transition | Trigger | Signal | How Mira learns of it | Checked on the test HA |
+|---|---|---|---|---|---|
+| 1 | A message in Lisa's chat → the integration | The user writes to Lisa's bot | `telegram_text` with `bot.username` of Lisa's bot and the user's `chat_id` | The integration's event listener | 2026-11-29: `telegram_text` with the second bot's `bot.username` and `bot.config_entry_id`; today the service answers it through Mira's bot (the gap this step closes) |
+| 2 | The reply → Lisa's chat | A send to Lisa's bot's notify entity for the chat (`notify.send_message`) | The message in Lisa's chat; `telegram_sent` with Lisa's bot's `bot.username` | The event; the maintainer sees it | 2026-11-29: `telegram_sent` from the second bot |
+| 3 | The same user in both bots | Writing to each | The same `chat_id` in both events | The events | 2026-11-29: the same `chat_id` in both bots' `telegram_text` |
 
 ## Steps
 
@@ -184,3 +243,17 @@ takes the character of the satellite from 3., with its persona and its model. Wh
    2026-11-29.
 10. **"Haus steuern"** (decision 16): the field, the turn without Home Assistant's tools and house, the switch on the
     page and in the integration's options. CR-26 to CR-28.
+11. **A bot per character, the service** (decisions 17, 18): `telegram_bot` in `mira.yaml` and its check, in the
+    status, on the page (Home Assistant's bots to choose from), the log line for a bot Home Assistant does not have.
+    Before building: the second bot in the test HA, its `telegram_text` event with `bot` and its notify entity checked
+    (state table). CR-29 to CR-31.
+12. **A bot per character, the integration** (decision 19): the chats per bot and chat, the person by the chat's id,
+    the reply through the event's bot, `character` with the turn. CR-32 to CR-34.
+13. **End to end on the test HA** with the second bot (the maintainer writes in Lisa's chat; the rest by Mira's
+    conversation API and the log), the guide (de/en) on a second bot. Written as evals where the runner can. Run
+    2026-11-29 with the bot "Julie" (Kumpel template) set at the character julie on the page, which offered the test
+    HA's two bots by title: „Hallo Julie, wer bist du denn?“ was answered as Julie through Julie's bot; „Hey was meinte
+    Julie vorhin?“ in Mira's chat was Mira's turn in Mira's chat, without Julie's (decision 21); a story in Julie's
+    chat came as Julie, its picture into Julie's chat 23 s after the call (all checked by the bot of every
+    `telegram_sent`). Open: "/neu" in Julie's chat (the maintainer, later). No evals: the runner cannot write as a
+    second bot. The guide (de/en): "Ein Charakter auf Telegram".
