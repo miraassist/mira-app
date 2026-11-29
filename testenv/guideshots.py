@@ -42,9 +42,11 @@ class Session:
 
     def __init__(self, browser, lang: str, user: str, password: str):
         self.lang = lang
-        self.ctx = browser.new_context(viewport={"width": WIDTH, "height": 800},
+        self.ctx = browser.new_context(viewport={"width": WIDTH, "height": 800}, service_workers="block",
                                        locale="de-DE" if lang == "de" else "en-US")
         self.ctx.clock.set_system_time(MORNING)
+        # Companion services stay out of the guide's pictures: the test house's own (a paid one) is not the reader's.
+        self.ctx.route("**/v1/ui/companions", lambda r: r.fulfill(json={"companions": []}))
         self.page = self.ctx.new_page()
         self.page.goto(f"{HA}/mira")
         self.page.fill("input[name=username]", user)
@@ -89,6 +91,7 @@ def pictures(browser, lang: str, out: pathlib.Path, logins: dict[str, str]):
     try:
         s.shot(out, "mira-uebersicht", 1080)
         s.go("tasks"); s.shot(out, "aufgaben-liste", 760)
+        s.go("characters", "#view form.inline-editor"); s.shot(out, "mira-charaktere", 900)
         s.go("messages"); s.shot(out, "meldungen", 700)
         s.go("skills", "mira-skills details.item"); s.shot(out, "mira-skills", 900)
         s.go("agents", "details.item.agent"); s.shot(out, "mira-agenten", 900)

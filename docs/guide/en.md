@@ -309,6 +309,8 @@ A reminder that comes due in the living room is said by Billy, in his words and 
 
 **Adding a character.** On Mira's page under Setup → **Characters**: enter a name, choose a **template** (butler, buddy, storyteller for children or none) and **Add a character**. Its **personality** starts with the template and a paragraph on the other characters and where they answer now. From then on it is your text: change what does not fit, and keep names and rooms up to date yourself. If you like, it gets a **model** of its own. With **Control the house** off it is only for talking: it does not get Home Assistant's devices, memory, timers, web search and skills it does. Mira is the first entry there; her text starts with "You are Mira, the voice assistant of this household." and is just as much yours: if she listens to "Alexa", write "You are Alexa …". You can also change them in Home Assistant: Settings → Devices & services → Mira → **Configure** → **Characters**. A change counts at once.
 
+![Setup → Characters: Mira first, then the others, a new one with a template on top](img/mira-charaktere-en.png)
+
 **Where a character speaks.** Each character appears in Home Assistant as a conversation agent of its own. This is how it gets its place:
 
 1. Settings → Voice assistants → **Add assistant**: a name (say "Billy"), the character as its **conversation agent**, its **voice** and, if your device listens for one, its **wake word**.
