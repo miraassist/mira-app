@@ -98,7 +98,8 @@ now change what is there and add new ones, without opening a file on the server.
 ## Settings sections
 
 The pages Notifications, Satellites and Persons (without the integration) and the integration's options "General"
-(persona, web search, notifications) change whole sections of the configuration. Until 2026-10-30 Mira kept such a
+(web search, notifications) and "Characters" (the persona, the characters, Mira's model; [Characters](characters.md))
+change whole sections of the configuration. Until 2026-10-30 Mira kept such a
 change in her database and laid it over the file ("changed in the UI", "Back to mira.yaml"). Now:
 
 - **Saving writes the section into mira.yaml**, at its place there: most at the top, the persona under
