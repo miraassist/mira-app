@@ -33,6 +33,12 @@ func withCharacters(t *testing.T, voiceModel string, logs *bytes.Buffer) (*conve
 			}
 			return config.Character{}, false
 		}
+		o.CharacterAt = func(device string) string {
+			if device == "sat-wohnzimmer" {
+				return "billy"
+			}
+			return ""
+		}
 		o.ModelFor = func(agent string) string {
 			if agent == config.VoiceAgent && voiceModel != "" {
 				return voiceModel
@@ -169,5 +175,23 @@ func TestCR14_SpeculationTakesTheSatellitesCharacter(t *testing.T) {
 		if got := len(h.llm.Requests()); (got == 1) != c.taken {
 			t.Errorf("character %q: %d model requests, answer %q", c.character, got, resp.Text)
 		}
+	}
+}
+
+// CR-19 Speculation runs with the model of the satellite's character
+func TestCR19_SpeculationRunsWithTheModelOfTheSatellitesCharacter(t *testing.T) {
+	e, main, smart := withCharacters(t, "", nil)
+	// An earlier turn there: the satellite's language is known.
+	smart.Push(fakellm.Step{Content: "Blubb."})
+	turnAs(t, e, "billy", "c0")
+	taken := make(chan struct{})
+	smart.Push(fakellm.Step{Content: "Blubb, es ist 7:12 Uhr.", Taken: taken})
+	e.Speculate(reading("s1", 1, "Wie spät ist es?", 0.8), "sat-wohnzimmer")
+	<-taken
+	if n := len(main.Requests()); n != 0 {
+		t.Errorf("%d requests went to main", n)
+	}
+	if sys := systemText(smart.Last()); !strings.Contains(sys, "Du bist Billy, ein singender Fisch.") {
+		t.Errorf("the run's layer 1:\n%.300s", sys)
 	}
 }
