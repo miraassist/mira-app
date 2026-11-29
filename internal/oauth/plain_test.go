@@ -109,8 +109,8 @@ func TestBO02_EveryRequestOfAStarlarkToolNamesMira(t *testing.T) {
 	if _, _, err := m.Request(context.Background(), "kurse", "GET", srv.URL+"/q", nil); err != nil {
 		t.Fatal(err)
 	}
-	// Then the request carries the header User-Agent Mira and her version
-	if agent != "Mira/1.2.3" {
+	// Then the request carries the header User-Agent Mira, her version and the project's address
+	if agent != "Mira/1.2.3 (https://github.com/miraassist/mira-app)" {
 		t.Errorf("User-Agent %q", agent)
 	}
 }

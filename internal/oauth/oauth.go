@@ -99,9 +99,14 @@ type Options struct {
 	// connection expired; it must not block.
 	OnChange func(skill string)
 	// Version names Mira in the requests of the Starlark tools
-	// (User-Agent Mira/<version>, docs/spec/api-tools.md, decision 16).
+	// (User-Agent Mira/<version> (<project>), docs/spec/api-tools.md,
+	// decision 16).
 	Version string
 }
+
+// projectURL is the contact in Mira's name, as Wikimedia's User-Agent
+// policy asks (docs/spec/api-tools.md, decision 16).
+const projectURL = "https://github.com/miraassist/mira-app"
 
 // Manager holds the connections of the enabled skills.
 type Manager struct {
@@ -131,7 +136,7 @@ type Manager struct {
 // no connection, and the log says why.
 func New(ctx context.Context, o Options) (*Manager, error) {
 	m := &Manager{st: o.Store, sec: o.Secrets, http: o.HTTP, now: o.Now, log: o.Logger, onChange: o.OnChange,
-		logins: map[string]*skills.OAuth{}, plain: map[string][]skills.APIPrefix{}, agent: "Mira/" + o.Version, mcp: map[string]string{}, remote: map[string][]string{}, tokens: map[string]Token{}}
+		logins: map[string]*skills.OAuth{}, plain: map[string][]skills.APIPrefix{}, agent: "Mira/" + o.Version + " (" + projectURL + ")", mcp: map[string]string{}, remote: map[string][]string{}, tokens: map[string]Token{}}
 	if m.http == nil {
 		m.http = http.DefaultClient
 	}

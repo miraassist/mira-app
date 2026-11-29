@@ -11,7 +11,7 @@ Feature: BO Share prices
 
   @step1
   Scenario: BO-02 Every request of a Starlark tool names Mira
-    Then the request carries the header User-Agent Mira and her version
+    Then the request carries the header User-Agent Mira, her version and the project's address
 
   @step2
   Scenario: BO-03 A share by its name, on Xetra

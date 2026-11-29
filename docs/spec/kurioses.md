@@ -14,7 +14,7 @@ within a week, a month or a year; after many months it may come again.
 ## Building blocks
 
 - **A skill with a Starlark tool** ([API tools in Starlark](api-tools.md)) without a login, as `boerse`: its `api`
-  section under `metadata.mira`, one `GET` per call, `User-Agent: Mira/<version>`.
+  section under `metadata.mira`, one `GET` per call, `User-Agent: Mira/<version> (<project>)`.
 - **A job template** ([Scheduled jobs](scheduled-jobs.md)) for a fact as a message of its own.
 - **The briefing's job `morgen`** (`skills/briefing`) for the fact in the briefing (decision 10).
 - Not chosen: [Random pick](random-pick.md). It draws axes for a model that writes the content; here the content
@@ -146,8 +146,8 @@ No thread: every request is one turn; "noch einer" relies on the conversation's 
 3. **Mira's name is enough for Wikipedia**: `User-Agent: Mira/<version>` was answered with 200 (2026-11-29) right
    after the rate limit hit the script. The scan of check 1 with Mira's name, one page a second, still met 429 now
    and then and went on after a wait: Wikipedia limits by address, not only by name. One request a day per house is
-   far below that. Wikimedia's policy asks for a contact in the name; whether Mira's name should carry the project's
-   address is a question of [API tools](api-tools.md) (decision 16), not of this skill; to be asked before a release.
+   far below that. Wikimedia's policy asks for a contact in the name: since 2026-11-29 Mira's name carries the
+   project's address ([API tools](api-tools.md), decision 16).
 4. **The time zone of `time.now()`** (checked in the code 2026-11-29): Mira's own time zone is the process's local
    one (`conversation.Engine` takes `time.Local` without a location, `skills.Set` too, and `cmd/mira` sets none), and
    a Starlark tool's `time.now()` without `Env.Now` is the real time in the local zone. The same day as the rest of
