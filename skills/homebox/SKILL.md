@@ -5,7 +5,7 @@ license: MIT
 metadata:
   mira:
     category: Haus und Geräte
-    chapter: "## Dinge im Haus (HomeBox)"
+    chapter: "## Dinge im Haus finden"
     settings:
       url:
         description: Die Adresse deines HomeBox, so wie du es im Browser öffnest, ohne / am Ende, z. B. http://homebox.local:7745.

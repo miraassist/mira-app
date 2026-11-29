@@ -2579,6 +2579,12 @@ paths:
                                   required:
                                     - name
                                     - set
+                              uses:
+                                type:
+                                  - "null"
+                                  - array
+                                items:
+                                  type: string
                             required:
                               - key
                         jobs:

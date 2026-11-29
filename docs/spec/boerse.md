@@ -56,5 +56,5 @@ No key, nothing stored.
 ## Steps
 
 1. **A web API without a login and Mira's name** ([API tools](api-tools.md), decisions 8 and 16): the `api` section
-   under `metadata.mira`, the sending shared by both ways, `User-Agent: Mira/<version>`. BO-01, BO-02.
+   under `metadata.mira`, the sending shared by both ways, `User-Agent: Mira/<version> (<project>)` ([API tools](api-tools.md), decision 16). BO-01, BO-02.
 2. **The skill `boerse`**: `skills/boerse` with `kurs`. BO-03 to BO-06.

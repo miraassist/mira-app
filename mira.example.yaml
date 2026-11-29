@@ -82,9 +82,22 @@ models:
 # Mira speaks the language spoken to her (docs/spec/language.md); there is
 # no setting for it.
 prompt:
-  # Static text appended to the system prompt. Part of the cached prefix,
-  # so nothing in here may change between requests.
+  # Mira's personality (the character "Mira"): static text appended to the
+  # system prompt. Part of the cached prefix, so nothing in here may change
+  # between requests. Empty, it starts with "Du bist Mira, die
+  # Sprachassistentin dieses Haushalts." (English: "You are Mira, ...").
   persona: ""
+
+# Other characters beside Mira, each a conversation agent of its own in Home
+# Assistant (docs/spec/characters.md). Usually made on Mira's page under
+# Setup -> Characters.
+# characters:
+#   - id: billy              # stable key: letters, digits, "_"; not "mira"
+#     name: Billy            # the agent's name in Home Assistant
+#     persona: |             # replaces Mira's persona for this character
+#       Du bist Billy, ein singender Fisch an der Wand im Wohnzimmer.
+#     model: lite            # optional: one of models; without it, main
+#     device_control: false  # optional: false = only for talking
 
 ha:
   url: "http://homeassistant.local:8123"

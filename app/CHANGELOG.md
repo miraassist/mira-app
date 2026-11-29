@@ -3,6 +3,31 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.43.0
+
+- **Several characters:** besides Mira, other faces of her with their own name, personality, AI model and voice,
+  such as a butler in the hall or a storyteller in the children's room. Made on Mira's page under Setup →
+  Characters (templates: butler, buddy, storyteller for children); each is a conversation agent in Home Assistant
+  that you choose in a voice assistant, and that assistant at the device. They share the house, the people and the
+  memory; announcements at a device are worded by its character. A character can be only for talking, without
+  control of the house. With integration 0.43.0 they can be edited under Configure → Characters too.
+- **Mira's personality** is now under Characters (on the page and in the integration's options, no longer under
+  General). Her name is no longer built into her instructions: an empty personality starts with "Du bist Mira, die
+  Sprachassistentin dieses Haushalts." **If you wrote your own personality**, begin it with who she is, such as that
+  sentence; otherwise she may not call herself Mira.
+- **Curious facts** (skill `kurioses`): "Erzähl mir was Kurioses", "Was ist der Fakt des Tages?" A true fact from
+  German Wikipedia's "Schon gewusst?" archive, a new one every day; with the skill switched on, the morning briefing
+  ends with it.
+- **Deadlines and contracts** (skill `fristen`): Mira works out the last day to cancel, reminds you and asks whether
+  you did.
+- **Going through a list** (skill `liste-durchgehen`): tick off a packing or to-do list by voice, also while walking
+  from room to room.
+- **"Play it here"** means the device you speak to, not the room: the music moves to that satellite's own Music
+  Assistant player. Without one, Mira says so and names the room's players.
+- **Skills by group:** every built-in skill names its group on the tab Skills.
+- **For skill authors:** a job template can name other skills under `uses`, whose tools its run gets; Mira's
+  requests carry `User-Agent: Mira/<version> (https://github.com/miraassist/mira-app)`.
+
 ## 0.42.0
 
 - **Things in the house with HomeBox** (skill `homebox`): ask Mira where something is and what is in a place, tell
