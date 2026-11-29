@@ -22,6 +22,7 @@ is used in a spec; a term that is not here is not a term yet.
 | English | German | Meaning | Code / database | Not |
 |---|---|---|---|---|
 | turn | Gespräch | One conversation as Home Assistant conducts it: a wake word to the end of listening, or the answer after an announcement; its own history | **session** in the code and the database: `Session`, table `sessions` (`key` = channel:conversation); a synonym there, kept on purpose | dialog |
+| character | Figur | One of Mira's faces: a name and a persona of its own, offered to Home Assistant as a conversation agent of its own; a satellite's Assist pipeline chooses it, with the voice and the wake word. Behind every character is the same Mira (house, persons, memory, threads). The house's persona is the character "Mira" ([Characters](spec/characters.md)) | `characters` in `mira.yaml`; the field `character` of a turn | persona (that is the text), assistant (that is Home Assistant's pipeline), agent (that is one of Mira's helpers) |
 | chat message | — | One line of a turn's history (user, assistant, tool) | table `chat_messages`, `llm.Message` | message |
 | thread | Vorgang | A concern across turns, with a target, a place, a state, fields, a log, optionally a plan | `internal/threads`, table `threads`, `store.Thread` | Anliegen, concern (as a term), session |
 | thread's history | Verlauf des Vorgangs | The history every turn of a thread runs in, whoever speaks ([The thread's history](spec/thread-history.md)) | a session with the key `<channel>:thread:<thread id>` (new) | the person's history (for it) |

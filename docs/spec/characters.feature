@@ -1,0 +1,89 @@
+# Scenarios of docs/spec/characters.md. Every scenario has a number (CR-01, …); the Go or Python test that checks it
+# carries the number in its name (TestCR01_…, test_cr01_…). @stepN is the step of the spec that builds it.
+
+Feature: CR Characters
+
+  @step1
+  Scenario: CR-01 Characters are read from mira.yaml
+    Given a config with the characters billy and robo, each with a name and a persona
+    When the config is loaded
+    Then both are there with their id, name and persona
+
+  @step1
+  Scenario: CR-02 A wrong character is refused
+    Given a duplicate id, an id with a space, an empty name, or a persona of 4,001 characters
+    When the config is checked
+    Then it is refused with the field named
+
+  @step1
+  Scenario: CR-03 The page edits the characters in mira.yaml
+    When a character is added, renamed and removed on Mira's page
+    Then mira.yaml has the change and nothing else changed
+
+  @step2
+  Scenario: CR-04 A turn of a character speaks with its persona instead of the house's
+    Given the house's persona and Billy's
+    When a turn comes with character "billy"
+    Then layer 1 of its prefix has Mira's own instructions and Billy's persona, not the house's
+
+  @step2
+  Scenario: CR-05 A turn without a character is Mira
+    When a turn comes without character, from Telegram, or from the conversation API without it
+    Then layer 1 has the house's persona
+
+  @step2
+  Scenario: CR-06 A character the config does not have is answered as Mira, with a trace
+    When a turn comes with character "gone"
+    Then it is answered with the house's persona and the log names "gone" and the device
+
+  @step2
+  Scenario: CR-07 The status lists the characters
+    When the status is read
+    Then it has characters with id and name, and no persona
+
+  @step3
+  Scenario: CR-08 The integration offers an agent per character
+    Given the status lists billy and robo
+    When the integration reads it
+    Then Home Assistant has the agents Mira, Billy and Robo; after robo is removed, only Mira and Billy
+
+  @step3
+  Scenario: CR-09 A character's agent sends its id with each turn
+    When Billy's agent handles a turn
+    Then the request to the service has character "billy"; Mira's agent sends none
+
+  @step3
+  Scenario: CR-10 Older partners keep working
+    Given an older service whose status has no characters, and an older integration that sends no character
+    Then the integration has only Mira's agent, and the service answers every turn as Mira
+
+  @step4
+  Scenario: CR-11 Where a character stands comes from the satellite's pipeline
+    Given the living room's satellite on the pipeline "Billy" whose agent is Billy's, the kitchen's on "preferred"
+    When Mira reads the selects and the pipeline list
+    Then Billy stands in the living room and Mira in the kitchen
+
+  @step4
+  Scenario: CR-12 A changed select is the signal
+    When the living room's select changes to Mira's pipeline
+    Then the pipeline list is read once and the places change, without reading anything else
+
+  @step4
+  Scenario: CR-13 Each character knows the others and where they stand
+    Then Billy's layer 1 names Mira with her areas, and Mira's names Billy with his
+
+  @step4
+  Scenario: CR-14 Speculation takes the satellite's character and is dropped when the turn names another
+    Given the living room's satellite stands for Billy
+    When a speculative run starts there and the turn arrives with character "billy", and again with none
+    Then the first run's rounds are taken, the second's are not, with a log line naming both
+
+  @step5
+  Scenario: CR-15 What is said unasked is worded by the satellite's character
+    Given a reminder spoken at the living room's satellite, which stands for Billy
+    Then notify.compose words it with Billy's persona
+
+  @step5
+  Scenario: CR-16 Reading the places fails: worded as Mira, with a trace
+    Given the pipeline list cannot be read
+    Then an announcement is worded as Mira and the log has the error

@@ -1,0 +1,148 @@
+# Characters – spec
+
+Status 2026-11-29: decided (decisions 1 to 9), not built. Builds on Home Assistant's Assist
+pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
+announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
+[characters.feature](characters.feature).
+
+## Goal
+
+Today a house has one assistant: Mira, with one persona and one voice. A house may want several: an Echo in the
+kitchen that is Mira, a singing fish on the wall that is "Billy" with a fish's humour and a deep voice, a robot in the
+children's room. Each **character** has its own name, its own way of speaking and its own voice, and stands at the
+satellites the user gives it. Behind every character is the same Mira: the same house, the same persons, the same
+memory and threads.
+
+Example dialogues (the kitchen's Echo has Mira, the fish in the living room has Billy):
+
+- Living room, „Hey Billy, wie wird das Wetter?“ Billy answers in his voice and his manner: the weather, with a joke
+  about water.
+- Kitchen, „Okay Mira, setz Milch auf die Einkaufsliste.“ Mira answers as always.
+- Living room, „Hey Billy, wer bist du eigentlich?“ Billy says he is Billy, the fish in the living room, and that
+  Mira is in the kitchen.
+- Living room, „Hey Billy, was hat Mira mir vorhin gesagt?“ Billy knows it: the threads and the turns' history are
+  shared (decision 4).
+- A reminder comes due in the living room: Billy says it, in his words and his voice (decision 3).
+- Billy's satellite is switched to the pipeline of Mira in Home Assistant: from the next turn it is Mira.
+
+## Concepts it hangs on
+
+- **Home Assistant's Assist pipelines** (checked on live and in Home Assistant 2026.11's source, 2026-11-29). A
+  pipeline has its own conversation agent, its own text to speech with its own voice, and its own wake word engine. A
+  satellite chooses its pipeline with a select "Assistant" that Home Assistant itself creates for every satellite of
+  `esphome`, `wyoming` and `voip` (`assist_pipeline`'s `AssistPipelineSelect`; for ESPHome every device with
+  `voice_assistant`, whatever its firmware: a TECHO5 Echo and a Billy Bass on an ESP32 alike). A device with wake words
+  of its own gets a second pair (select "Assistant 2" and "Wake word 2"): the wake word heard picks the pipeline. An
+  announcement (`assist_satellite.announce`) speaks with the text to speech and the voice of the pipeline chosen at the
+  satellite (`assist_satellite/entity.py`, `_resolve_announcement_media_id`).
+- **The persona** (`prompt.persona`, layer 1 of the cached prefix): the text that gives Mira her manner.
+- **A character is one of Mira's conversation agents in Home Assistant.** Nothing in a satellite's firmware, no list
+  of device types: the user builds a pipeline per character (its agent, its voice, its wake word) and chooses it at
+  the device under "Assistant". Mira builds only what Home Assistant lacks: more than one agent, each with its own
+  persona.
+
+## Decided (2026-11-29, the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Where the character comes to a satellite | Through Home Assistant: one conversation agent of Mira per character; the satellite's pipeline chooses it, with its voice and wake word. Not chosen: a setting "character" per satellite in Mira, with the voice as a `[voice:…]` tag in the text |
+| 2 | Where characters are made | On Mira's page, stored in `mira.yaml` (1A); the integration creates an agent per character |
+| 3 | Who speaks what Mira says unasked (reminders, messages, announcements) | The character of the satellite it is spoken at, in its manner; its voice comes with the satellite's pipeline (3A) |
+| 4 | What characters share | Everything: the house, the persons, the memory, the threads, the turns' history (4A) |
+| 5 | Whether characters know of each other | Yes: each knows the others' names and where they stand (5B) |
+| 6 | The character's text and the house's persona | The character's text replaces the persona entirely (2B). Mira's own instructions (layer 1's built-in text: tools, rules) stay for every character |
+| 7 | A device with two wake words (two pipelines) | Where it stands and who speaks unasked there: the character of its first pair ("Assistant"), the simpler variant. Home Assistant itself speaks an announcement with the pipeline of the wake word last heard, which Mira cannot read; the second pair's character answers its own turns all the same |
+| 8 | A pipeline edited in Home Assistant (its agent swapped) without a change of a select | Mira sees it at the next change of a satellite's select or her next start (2A). Home Assistant sends no event for it; reading the list at every turn is not done |
+| 9 | One text to several satellites with different characters (urgent, "everywhere") | Worded once, as Mira (3A) |
+
+## What it does
+
+### 1. Characters in `mira.yaml`
+
+```yaml
+characters:
+  - id: billy              # stable key: the agent's id in Home Assistant; letters, digits, "_"
+    name: Billy            # the agent's name in Home Assistant, and what the character calls itself
+    persona: |             # replaces prompt.persona for this character; at most 4,000 characters
+      Du bist Billy, ein singender Fisch an der Wand im Wohnzimmer. …
+```
+
+The house's persona (`prompt.persona`) is the character "Mira" of the agent the integration has today
+(`conversation.mira`); it is not in the list. Mira's page gets a section "Characters": add, rename, change the text,
+remove. A check of the config refuses a duplicate or malformed `id`, an empty `name`, and a persona over 4,000
+characters, as for `prompt.persona`.
+
+### 2. A turn of a character
+
+The integration creates one conversation entity per character beside today's, named by the character's name, its
+unique id the entry's id and the character's `id`. Each sends its `id` with a turn: a new optional field `character`
+in `POST /v1/conversation` (and the streaming call). The service builds that turn's prefix with the character's
+persona in layer 1 instead of the house's. Without the field, or from Telegram and the conversation API without it,
+it is Mira.
+
+Interface (both ways optional): an older integration sends no `character`, every turn is Mira; an older service
+ignores the field, every agent answers as Mira. The integration learns the characters from `GET /v1/status`, which
+it reads already, as a new optional list `characters` (`id`, `name`); a list it does not get means none. A character
+added or removed on the page appears or goes in Home Assistant at the integration's next read of the status.
+
+### 3. Where each character stands (decision 5)
+
+The service knows which character stands where from Home Assistant: for each satellite the state of its select
+"Assistant" (the pipeline's name or "preferred"), the pipeline list (`assist_pipeline/pipeline/list`: each pipeline's
+`conversation_engine` and the preferred one), and the agents of the integration (entity id → character). A satellite
+whose pipeline's agent is a character's stands for that character; any other agent of Mira is Mira; an agent not
+Mira's is no character.
+
+- **Signal:** one state subscription, filtered to the satellites' pipeline selects (`select` entities with the
+  translation key `pipeline` on a satellite's device, from the house structure). A changed select reads the pipeline
+  list once (one call). At the start: the states and the list once.
+- Layer 1 of each character's prefix gets a short section: the other characters with their areas ("Billy:
+  Wohnzimmer. Mira: Küche, Bad, …"). It changes the prefix only when a character's place changes.
+- A device with two wake words has a second pair ("Assistant 2"): Mira takes the first pair for "where it stands"
+  and for announcements (decision 7).
+
+### 4. What Mira says unasked (decision 3)
+
+A message or announcement spoken at one satellite is worded by `notify.compose` with the persona of that satellite's
+character (from 3.). Its voice comes from Home Assistant: the announcement speaks with the pipeline chosen at the
+satellite. Where one text goes to several satellites at once (an urgent message "everywhere", one per room), it is
+worded once, as Mira (decision 9).
+
+### 5. Speculation
+
+A speculative run (docs/spec/speculative-turns.md) begins before the turn arrives and does not know the agent. It
+takes the character of the satellite from 3. When the turn arrives with another `character`, its rounds are not taken
+(a log line with both), as with a changed text.
+
+### Its costs
+
+- One prefix per character: the first turn of a character after a change of its prefix is not cached (with Gemini
+  about one turn's input at full price), then it is cached as today's.
+- One state subscription filtered to the satellites' pipeline selects; one pipeline list per change of such a select.
+  Nothing is read per turn.
+- A turn waits for nothing new.
+
+### Error paths
+
+| Where | What happens | Who learns of it |
+|---|---|---|
+| The config has a duplicate or malformed `id`, an empty `name`, a persona too long | The config is refused, as any wrong config | The page's error with the field; the check's line |
+| A turn names a character the config does not have (removed meanwhile) | The turn is answered as Mira | A log line with the `id` and the device; the next status read removes the agent |
+| Reading the pipeline list fails, or a select's option names no pipeline | The characters' places stay as they were (empty at the start); announcements there are worded as Mira | A log line with the error or the option; when it fails at the start, the places are read again at the next change of a select |
+| `GET /v1/status` without `characters` (an older service) | The integration keeps only today's agent | Nothing (an older partner is no error) |
+| A pipeline in Home Assistant still points to the agent of a removed character | Home Assistant's own handling of a missing agent | Home Assistant (not Mira's) |
+
+## Steps
+
+1. **The glossary and the config** (`characters`, its check) and the page's section. Scenarios CR-01 to CR-03.
+2. **A turn of a character** in the service: the field `character`, the prefix per character, `characters` in the
+   status. CR-04 to CR-07.
+3. **The integration**: an agent per character from the status, the field with each turn; both directions of the
+   interface. CR-08 to CR-10.
+4. **Where each character stands**: the subscription, the pipeline list, the section in layer 1, speculation.
+   CR-11 to CR-14.
+5. **Announcements in the character of the satellite**. CR-15, CR-16.
+6. **Voices for the pipelines** (ha-voice-rocm, not Mira): the Qwen shim reports every voice of its server to
+   Home Assistant, so a pipeline can choose `aiden` or `uncle_fu`.
+7. **End to end on the test HA** with the fake satellite and a pipeline per character; written as evals.
+8. **The guide** (de/en): "Several characters", with the pipeline and the select at the device.
