@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 4 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); steps 1 to 5 built (step 3 in miraassist/mira, tested there with pytest). Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -120,9 +120,11 @@ Mira's is no character.
 ### 4. What Mira says unasked (decision 3)
 
 A message or announcement spoken at one satellite is worded by `notify.compose` with the persona of that satellite's
-character (from 3.). Its voice comes from Home Assistant: the announcement speaks with the pipeline chosen at the
-satellite. Where one text goes to several satellites at once (an urgent message "everywhere", one per room), it is
-worded once, as Mira (decision 9).
+character (from 3.): its instruction gets a paragraph naming the character and its persona; the agent keeps its own
+model and prefix (decision 10). An afterword added to an answer is worded by the character of the device that
+answers. Its voice comes from Home Assistant: the announcement speaks with the pipeline chosen at the satellite. An
+urgent message "everywhere" (one announcement per room, each worded on its own as before) is worded as Mira in every
+room (decision 9).
 
 ### 5. Speculation
 

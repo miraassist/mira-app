@@ -62,6 +62,9 @@ func (n *Notifier) composeAs(ctx context.Context, messages []store.Message, afte
 	if afterword {
 		instruction += t.composeAfterword
 	}
+	if name, persona := n.speakerOf(ctx); name != "" {
+		instruction += fmt.Sprintf(t.composeCharacter, name, name, persona)
+	}
 	// real time: a bound of the model call that words a message; no test waits for it
 	cctx, cancel := context.WithTimeout(ctx, composeTimeout)
 	defer cancel()
@@ -193,4 +196,30 @@ func spokenClock(l i18n.Lang, at time.Time) string {
 		return at.Format("3:04 PM")
 	}
 	return strings.TrimPrefix(at.Format("15:04"), "0")
+}
+
+type speakingKey struct{}
+
+// speakingAt marks the satellite (entity or device) an announcement is
+// spoken at, for its character (docs/spec/characters.md, decision 3); one
+// marked as Mira stays Mira.
+func speakingAt(ctx context.Context, satellite string) context.Context {
+	if v, ok := ctx.Value(speakingKey{}).(string); ok && v == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, speakingKey{}, satellite)
+}
+
+// asMira marks an announcement Mira words, whoever stands where it is
+// spoken (decision 9).
+func asMira(ctx context.Context) context.Context { return context.WithValue(ctx, speakingKey{}, "") }
+
+// speakerOf is the character that words an announcement: name and persona,
+// "" for Mira.
+func (n *Notifier) speakerOf(ctx context.Context) (name, persona string) {
+	sat, _ := ctx.Value(speakingKey{}).(string)
+	if sat == "" || n.character == nil {
+		return "", ""
+	}
+	return n.character(sat)
 }

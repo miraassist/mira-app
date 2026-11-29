@@ -152,3 +152,26 @@ func (a *app) otherCharacters(l i18n.Lang, self string) string {
 	}
 	return characters.Section(l, self, a.liveConfig().Characters, a.places.All(), snap)
 }
+
+// characterOfSatellite is the character that words what is said unasked at
+// a satellite, by its entity or device id (docs/spec/characters.md,
+// decision 3): its name and persona; "" for Mira, or when its place is not
+// known.
+func (a *app) characterOfSatellite(satellite string) (name, persona string) {
+	device := satellite
+	if a.structure != nil {
+		if e, ok := a.structure.Snapshot().Entities[satellite]; ok {
+			device = e.DeviceID
+		}
+	}
+	id := a.places.At(device)
+	if id == characters.Mira {
+		return "", ""
+	}
+	for _, c := range a.liveConfig().Characters {
+		if c.ID == id {
+			return c.Name, c.Persona
+		}
+	}
+	return "", ""
+}

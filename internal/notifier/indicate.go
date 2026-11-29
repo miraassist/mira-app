@@ -471,7 +471,8 @@ func (n *Notifier) Afterword(ctx context.Context, area, device string) string {
 	for i, nt := range list {
 		ids[i] = nt.ID
 	}
-	text, err := n.composeAs(ctx, list, true)
+	// The afterword goes with the answer of the character at that device.
+	text, err := n.composeAs(speakingAt(ctx, device), list, true)
 	if err != nil {
 		n.log.Warn("could not word the afterword; the messages wait for the next occasion", "area", area, "messages", ids, "error", err)
 		var ce *ComposeError

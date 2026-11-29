@@ -96,9 +96,11 @@ func TestCR20_MirasPersonaAndModelGoIntoTheFileAndHoldAtOnce(t *testing.T) {
 	}
 }
 
-// CR-12 A changed select is the signal: the pipeline list is read once and
-// the places change, without reading anything else.
-func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
+// placesApp is an app with the fake Home Assistant: the living room's
+// satellite on the pipeline "Billy", Mira's and Billy's agents, the
+// pipeline list as given; its places are kept until the test ends.
+func placesApp(t *testing.T, pipelines string) (*app, *fakeha.Server, *logcap.Lines) {
+	t.Helper()
 	logger, lines := logcap.Logger()
 	ha := fakeha.New()
 	t.Cleanup(ha.Close)
@@ -111,9 +113,7 @@ func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
 			{EntityID: "conversation.billy", Platform: "mira", UniqueID: "entry1:character:billy"},
 		})
 	ha.SetStates([]haws.State{{EntityID: "select.wz_assistant", State: "Billy"}})
-	ha.SetRawList("assist_pipeline/pipeline/list", `{"pipelines":[
-		{"id":"p1","name":"Mira","conversation_engine":"conversation.mira"},
-		{"id":"p2","name":"Billy","conversation_engine":"conversation.billy"}],"preferred_pipeline":"p1"}`)
+	ha.SetRawList("assist_pipeline/pipeline/list", pipelines)
 	client, err := haws.New(haws.Options{URL: ha.URL, Token: ha.Token, Logger: logger})
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,9 @@ func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
 	if err := client.WaitReady(ctx); err != nil {
 		t.Fatal(err)
 	}
-	a := &app{places: newCharacterPlaces(), log: logger, ha: client}
+	cfg := config.Default()
+	cfg.Characters = []config.Character{{ID: "billy", Name: "Billy", Persona: "Ein Fisch."}}
+	a := &app{places: newCharacterPlaces(), log: logger, ha: client, cfg: cfg, live: cfg}
 	a.structure = structure.NewCache(structure.Options{Source: client, Logger: logger})
 	if _, err := a.structure.Rebuild(ctx); err != nil {
 		t.Fatal(err)
@@ -131,10 +133,23 @@ func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
 	stopped := make(chan struct{})
 	go func() { a.runCharacterPlaces(ctx, a.structure.Snapshot); close(stopped) }()
 	t.Cleanup(func() { cancel(); <-stopped })
+	return a, ha, lines
+}
 
+const twoPipelines = `{"pipelines":[
+	{"id":"p1","name":"Mira","conversation_engine":"conversation.mira"},
+	{"id":"p2","name":"Billy","conversation_engine":"conversation.billy"}],"preferred_pipeline":"p1"}`
+
+// CR-12 A changed select is the signal: the pipeline list is read once and
+// the places change, without reading anything else.
+func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
+	a, ha, lines := placesApp(t, twoPipelines)
 	<-lines.Await("characters: places read", "satellites=1")
 	if got := a.places.At("sat-wz"); got != "billy" {
 		t.Fatalf("at the living room: %q", got)
+	}
+	if name, _ := a.characterOfSatellite("assist_satellite.wz"); name != "Billy" {
+		t.Errorf("the satellite's character %q", name)
 	}
 	before := ha.Count("assist_pipeline/pipeline/list")
 	next := lines.AwaitN(2, "characters: places read")
@@ -148,5 +163,14 @@ func TestCR12_AChangedSelectIsTheSignal(t *testing.T) {
 	}
 	if n := ha.Count("get_states"); n != 0 {
 		t.Errorf("%d reads of all states", n)
+	}
+}
+
+// CR-16 Reading the places fails: worded as Mira, with a trace
+func TestCR16_ReadingThePlacesFailsWordedAsMiraWithATrace(t *testing.T) {
+	a, _, lines := placesApp(t, `{"pipelines":"kaputt"}`)
+	<-lines.Await("characters: the places stay as they were", "kaputt")
+	if name, persona := a.characterOfSatellite("assist_satellite.wz"); name != "" || persona != "" {
+		t.Errorf("worded as %q", name)
 	}
 }

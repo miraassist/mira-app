@@ -68,6 +68,10 @@ type Options struct {
 	Telemetry *telemetry.Provider
 	// Composer words every announcement (compose.go).
 	Composer Composer
+	// Character is the character a satellite stands for
+	// (docs/spec/characters.md, decision 3), by the satellite's entity or
+	// device: its name and persona; "" for Mira. Nil: always Mira.
+	Character func(satellite string) (name, persona string)
 	// Instruction is a kind's instruction from its skill (compose.go).
 	Instruction Instruction
 	// Screens are on-screen overlay actions per satellite (screen.go); found
@@ -138,6 +142,7 @@ type Notifier struct {
 	log         *slog.Logger
 	tel         *telemetry.Provider
 	composer    Composer
+	character   func(satellite string) (name, persona string)
 	instruction Instruction
 	screens     map[string]string
 	// screenCount is what each screen overlay last showed.
@@ -187,6 +192,7 @@ func New(opts Options) *Notifier {
 		log:           opts.Logger.With("component", "notifier"),
 		tel:           opts.Telemetry,
 		composer:      opts.Composer,
+		character:     opts.Character,
 		instruction:   opts.Instruction,
 		screens:       opts.Screens,
 		screenCount:   map[string]int{},
@@ -390,6 +396,9 @@ func (n *Notifier) deliverUrgent(ctx context.Context) ([]string, error) {
 
 // announceEverywhere speaks one message once in each room, at its primary.
 func (n *Notifier) announceEverywhere(ctx context.Context, nt store.Message) bool {
+	// Worded as Mira in every room, whoever stands there
+	// (docs/spec/characters.md, decision 9).
+	ctx = asMira(ctx)
 	done := map[string]bool{}
 	spoken := false
 	for _, area := range sortedKeys(n.sats) {
@@ -534,6 +543,8 @@ type texts struct {
 	composeTask, composeMorning, importance string
 	// One message, entry, thread and kind instruction in the model's list.
 	composeMessage, composeEntry, composeThread, composeDetails, composeKind, composeKinds, composeAfterword string
+	// composeCharacter: %s the character's name twice, %s its persona.
+	composeCharacter string
 	// The sentences of a failed model (docs/spec/messages.md, decision 31):
 	// its key refused, unreachable, any other failure.
 	keyRefused, unreachable, failedModel          string
@@ -572,6 +583,7 @@ Regeln:
 		composeKind:      "\nArt %s (Skill %s):\n%s\n",
 		composeKinds:     "\n\nAnweisungen für die Arten:",
 		composeAfterword: "\nDie Ansage wird an deine Antwort auf etwas anderes angehängt: Beginne mit „Übrigens“.",
+		composeCharacter: "\n\nAn diesem Satelliten spricht %s, ein Charakter von Mira: dasselbe Haus, dieselben Personen. Formuliere die Ansage so, wie %s spricht, nicht als Mira. Seine Art:\n%s",
 		keyRefused:       "Mein KI-Modell lehnt meinen Schlüssel ab. Das muss auf meiner Seite unter Modelle behoben werden.",
 		unreachable:      "Ich erreiche mein KI-Modell gerade nicht.",
 		failedModel:      "Ich kann gerade nicht antworten. Bitte versuch es gleich noch einmal.",
@@ -604,6 +616,7 @@ Rules:
 		composeKind:      "\nKind %s (skill %s):\n%s\n",
 		composeKinds:     "\n\nInstructions for the kinds:",
 		composeAfterword: "\nThe announcement is added to your answer to something else: start with \"By the way\".",
+		composeCharacter: "\n\nAt this satellite %s speaks, a character of Mira: the same house, the same people. Word the announcement the way %s speaks, not as Mira. Its manner:\n%s",
 		keyRefused:       "My AI model refuses my key. It has to be fixed on my page under Models.",
 		unreachable:      "I can't reach my AI model right now.",
 		failedModel:      "I can't answer right now. Please try again in a moment.",
@@ -629,7 +642,7 @@ func sentence(s string) string {
 // for in that room does without it. sat is the satellite of the room that
 // speaks (docs/spec/satellites-rooms.md, Who speaks).
 func (n *Notifier) announce(ctx context.Context, area, sat string, messages []store.Message, preannounce bool) error {
-	ctx = n.inArea(ctx, area)
+	ctx = speakingAt(n.inArea(ctx, area), sat)
 	method, err := n.method(ctx, sat)
 	if err != nil {
 		return fmt.Errorf("announce in %s on %s: %w", area, sat, err)
