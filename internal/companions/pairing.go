@@ -340,7 +340,7 @@ func (h *Handler) notify(ctx context.Context, r OpenRequest) {
 	if h.Notify == nil {
 		return
 	}
-	title, msg := "Mira Pro möchte sich mit Mira verbinden", "%s unter %s möchte sich mit Mira verbinden. Erlaube es in Mira unter Einstellungen → Verbindungen, wenn dort der Code %s steht wie in %s. [Mira öffnen](/mira)"
+	title, msg := "Mira Pro möchte sich mit Mira verbinden", "%s unter %s möchte sich mit Mira verbinden. Erlaube es in Mira unter Einrichtung → Verbindungen, wenn dort der Code %s steht wie in %s. [Mira öffnen](/mira)"
 	if h.Language != nil && h.Language() == "en" {
 		title, msg = "Mira Pro wants to connect to Mira", "%s at %s wants to connect to Mira. Allow it in Mira under Setup → Connections when the code there is %s, as in %s. [Open Mira](/mira)"
 	}
