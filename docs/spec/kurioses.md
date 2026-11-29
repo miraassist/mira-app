@@ -142,7 +142,7 @@ No thread: every request is one turn; "noch einer" relies on the conversation's 
    two; such a day takes the next year's entries (Which entry, 2).
 2. **The form of the text**: statements, no "… dass …?" (2026-11-29, all 216 pages). 9 of the 12,494 entries
    from 2009 are a question as a teaser ("Care-Arbeit, who cares?", "Ist das Fat House Kunst oder kann das weg?"):
-   the tool passes them on as they are; whether they stay is an open question to the maintainer.
+   the tool passes them on as they are (the maintainer, 2026-11-29: they stay; about one day in two years).
 3. **Mira's name is enough for Wikipedia**: `User-Agent: Mira/<version>` was answered with 200 (2026-11-29) right
    after the rate limit hit the script. The scan of check 1 with Mira's name, one page a second, still met 429 now
    and then and went on after a wait: Wikipedia limits by address, not only by name. One request a day per house is
