@@ -12,7 +12,11 @@ import (
 
 // UISections are the parts of the config the web UI may change. None of them
 // holds a secret; tokens and URLs stay in the YAML file and the environment.
-var UISections = []string{"notifier", "persons", "satellites", "persona", "web_search"}
+var UISections = []string{"notifier", "persons", "satellites", "persona", "web_search", "characters", "voice_model"}
+
+// voiceModel is the section of Mira's model as a character: the model of
+// her voice agent (docs/spec/characters.md, decision 11).
+type voiceModel struct{ c *Config }
 
 // section returns a pointer to the named section inside c.
 func (c *Config) section(name string) (any, error) {
@@ -27,6 +31,10 @@ func (c *Config) section(name string) (any, error) {
 		return &c.Prompt.Persona, nil
 	case "web_search":
 		return &c.WebSearch, nil
+	case "characters":
+		return &c.Characters, nil
+	case "voice_model":
+		return voiceModel{c}, nil
 	}
 	return nil, fmt.Errorf("unknown or read-only config section %q", name)
 }
@@ -34,8 +42,11 @@ func (c *Config) section(name string) (any, error) {
 // SectionPath is where a section stands in mira.yaml: most at the top, the
 // persona under prompt.
 func SectionPath(name string) []string {
-	if name == "persona" {
+	switch name {
+	case "persona":
 		return []string{"prompt", "persona"}
+	case "voice_model":
+		return []string{"agents", VoiceAgent, "model"}
 	}
 	return []string{name}
 }
@@ -46,6 +57,9 @@ func (c Config) SectionJSON(name string) (json.RawMessage, error) {
 	ptr, err := c.section(name)
 	if err != nil {
 		return nil, err
+	}
+	if v, ok := ptr.(voiceModel); ok {
+		return json.Marshal(v.c.Agents.models[VoiceAgent])
 	}
 	raw, err := yaml.Marshal(ptr)
 	if err != nil {
@@ -63,6 +77,18 @@ func (c Config) SectionJSON(name string) (json.RawMessage, error) {
 // its parts; what is left goes into mira.yaml (docs/spec/editing.md,
 // Settings sections). A section all at its defaults is null.
 func WithoutDefaults(name string, raw json.RawMessage) (json.RawMessage, error) {
+	if name == "voice_model" {
+		// Its default is no model; the model named is checked against the
+		// running config's models when it is applied.
+		var v string
+		if err := json.Unmarshal(raw, &v); err != nil {
+			return nil, fmt.Errorf("section %s: %w", name, err)
+		}
+		if strings.TrimSpace(v) == "" {
+			return json.RawMessage("null"), nil
+		}
+		return json.Marshal(strings.TrimSpace(v))
+	}
 	y, err := SectionYAML(name, raw)
 	if err != nil {
 		return nil, err
@@ -167,6 +193,72 @@ func (c *Config) ApplySection(name string, raw []byte) error {
 			return fmt.Errorf("section %s: %w", name, err)
 		}
 		*p = strings.TrimSpace(v)
+	case *[]Character:
+		var v []Character
+		if err := yaml.Unmarshal(raw, &v); err != nil {
+			return fmt.Errorf("section %s: %w", name, err)
+		}
+		for i := range v {
+			v[i].ID, v[i].Name = strings.TrimSpace(v[i].ID), strings.TrimSpace(v[i].Name)
+			v[i].Persona, v[i].Model = strings.TrimSpace(v[i].Persona), strings.TrimSpace(v[i].Model)
+		}
+		*p = v
+	case voiceModel:
+		var v string
+		if err := yaml.Unmarshal(raw, &v); err != nil {
+			return fmt.Errorf("section %s: %w", name, err)
+		}
+		v = strings.TrimSpace(v)
+		if _, ok := p.c.Models[v]; v != "" && !ok {
+			return fmt.Errorf("section %s: %q is not one of the models", name, v)
+		}
+		p.c.Agents.setModel(VoiceAgent, v)
 	}
 	return nil
+}
+
+// setModel sets the model an agent's entry names ("" for none), on copies
+// of the maps: a Config is copied by value, and the running one must not
+// change under a reader. The entry in Defined keeps its other fields.
+func (a *Agents) setModel(agent, model string) {
+	models := make(map[string]string, len(a.models)+1)
+	for k, v := range a.models {
+		models[k] = v
+	}
+	privacy := make(map[string]string, len(a.privacy))
+	for k, v := range a.privacy {
+		privacy[k] = v
+	}
+	defined := make(map[string]yaml.Node, len(a.Defined)+1)
+	for k, v := range a.Defined {
+		defined[k] = v
+	}
+	entry, ok := defined[agent]
+	if ok {
+		entry = *cloneNode(&entry)
+	} else {
+		entry = yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+	}
+	if model == "" {
+		MapDelete(&entry, "model")
+	} else {
+		MapSet(&entry, "model", &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: model})
+	}
+	models[agent] = model
+	if len(entry.Content) == 0 {
+		delete(defined, agent)
+	} else {
+		defined[agent] = entry
+	}
+	a.models, a.privacy, a.Defined = models, privacy, defined
+}
+
+// cloneNode is a deep copy of n.
+func cloneNode(n *yaml.Node) *yaml.Node {
+	c := *n
+	c.Content = make([]*yaml.Node, len(n.Content))
+	for i, k := range n.Content {
+		c.Content[i] = cloneNode(k)
+	}
+	return &c
 }

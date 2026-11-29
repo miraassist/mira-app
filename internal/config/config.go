@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -57,7 +58,10 @@ type Config struct {
 	// satellite still listens (docs/spec/speculative-turns.md).
 	Speculation Speculation `yaml:"speculation"`
 	Agents      Agents      `yaml:"agents"`
-	Telemetry   Telemetry   `yaml:"telemetry"`
+	// Characters are Mira's faces beside herself, each a conversation agent
+	// in Home Assistant (docs/spec/characters.md).
+	Characters []Character `yaml:"characters"`
+	Telemetry  Telemetry   `yaml:"telemetry"`
 
 	// mainMissing: the file has models but not main (LacksMain).
 	mainMissing bool
@@ -411,6 +415,29 @@ func ChannelAgent(ch Channel) string {
 type Store struct {
 	Path string `yaml:"path"`
 }
+
+// Character is one of Mira's faces (docs/spec/characters.md): its own name
+// and persona, and optionally its own model.
+type Character struct {
+	// ID is the stable key: the agent's id in Home Assistant and the field
+	// character of a turn.
+	ID   string `yaml:"id" json:"id"`
+	Name string `yaml:"name" json:"name"`
+	// Persona replaces prompt.persona for this character.
+	Persona string `yaml:"persona,omitempty" json:"persona,omitempty"`
+	// Model is one of models; empty is main.
+	Model string `yaml:"model,omitempty" json:"model,omitempty"`
+}
+
+// MiraCharacter is the id the house's own character would have; no other
+// character may take it.
+const MiraCharacter = "mira"
+
+// VoiceAgent is Mira's agent of voice turns, whose model is Mira's as a
+// character (docs/spec/characters.md, decision 11).
+const VoiceAgent = "conversation.voice"
+
+var characterID = regexp.MustCompile(`^[a-z0-9_]+$`)
 
 // MaxPersonaChars bounds the persona: it is part of every request.
 const MaxPersonaChars = 4000
@@ -1147,6 +1174,9 @@ func (c Config) Validate() error {
 	if n := len([]rune(c.Prompt.Persona)); n > MaxPersonaChars {
 		add("prompt.persona is %d characters long; at most %d fit, since it goes with every request", n, MaxPersonaChars)
 	}
+	for _, msg := range c.characterProblems() {
+		add("%s", msg)
+	}
 	if c.Agents.MaxDepth < 0 {
 		add("agents.max_depth must not be negative")
 	}
@@ -1221,4 +1251,46 @@ func (s MCPServer) IsSetup(tool string) bool {
 		}
 	}
 	return false
+}
+
+// characterProblems are what is wrong with the characters
+// (docs/spec/characters.md, What it does 1).
+func (c Config) characterProblems() []string {
+	var out []string
+	ids := map[string]bool{}
+	names := map[string]string{"mira": "Mira"}
+	for i, ch := range c.Characters {
+		where := fmt.Sprintf("characters[%d]", i)
+		if ch.ID != "" {
+			where = fmt.Sprintf("characters[%s]", ch.ID)
+		}
+		switch {
+		case !characterID.MatchString(ch.ID):
+			out = append(out, fmt.Sprintf("%s.id: %q must be lower-case letters, digits and _", where, ch.ID))
+		case ch.ID == MiraCharacter:
+			out = append(out, fmt.Sprintf("%s.id: %q is Mira herself", where, ch.ID))
+		case ids[ch.ID]:
+			out = append(out, fmt.Sprintf("%s.id: %q is there twice", where, ch.ID))
+		}
+		ids[ch.ID] = true
+		name := strings.TrimSpace(ch.Name)
+		key := strings.ToLower(name)
+		switch {
+		case name == "":
+			out = append(out, fmt.Sprintf("%s.name is empty", where))
+		case names[key] != "":
+			out = append(out, fmt.Sprintf("%s.name: %q is the name of %s already", where, name, names[key]))
+		default:
+			names[key] = name
+		}
+		if n := len([]rune(ch.Persona)); n > MaxPersonaChars {
+			out = append(out, fmt.Sprintf("%s.persona is %d characters long; at most %d fit, since it goes with every request", where, n, MaxPersonaChars))
+		}
+		if ch.Model != "" {
+			if _, ok := c.Models[ch.Model]; !ok {
+				out = append(out, fmt.Sprintf("%s.model: %q is not one of the models", where, ch.Model))
+			}
+		}
+	}
+	return out
 }

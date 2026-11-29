@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 10), not built. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 12); step 1 built. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -54,6 +54,8 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 7 | A device with two wake words (two pipelines) | Where it stands and who speaks unasked there: the character of its first pair ("Assistant"), the simpler variant. Home Assistant itself speaks an announcement with the pipeline of the wake word last heard, which Mira cannot read; the second pair's character answers its own turns all the same |
 | 8 | A pipeline edited in Home Assistant (its agent swapped) without a change of a select | Mira sees it at the next change of a satellite's select or her next start (2A). Home Assistant sends no event for it; reading the list at every turn is not done |
 | 9 | One text to several satellites with different characters (urgent, "everywhere") | Worded once, as Mira (3A) |
+| 11 | Where characters are edited (2026-11-29, the maintainer) | Made and removed only on Mira's page (tab "Characters", group "Setup"). Edited there and in the integration's options alike, once made: a menu "Characters" with a section per character (name, persona, model), as for persons and satellites; both write `mira.yaml`. Mira is the first entry of both: her persona is `prompt.persona` (the same field as the options' "General"), her model is the model of her voice agent (`agents: conversation.voice: model`, the same line the tab "Agents" shows: 1A); her name stays "Mira", the product's name (2B); she cannot be removed |
+| 12 | When a change holds | At once, like the persona (2A): no restart. A turn reads its character and model from the running configuration; agents added or removed appear in Home Assistant at the integration's next read of the status |
 | 10 | A model of its own | Optional: a character names one of the models in `mira.yaml` (`models`); without it, `main`. Its turns and its speculative runs use that model; `notify.compose` keeps its own model and takes only the persona (decision 3). Its prefix is its own anyway (one per character), so a model of its own adds no prefix |
 
 ## What it does
@@ -70,9 +72,14 @@ characters:
 ```
 
 The house's persona (`prompt.persona`) is the character "Mira" of the agent the integration has today
-(`conversation.mira`); it is not in the list. Mira's page gets a section "Characters": add, rename, change the text,
-remove, and the model from the models there are. A check of the config refuses a duplicate or malformed `id`, an
-empty `name`, a persona over 4,000 characters (as for `prompt.persona`), and a `model` that `models` does not have.
+(`conversation.mira`); it is not in the list. Mira's page gets a tab "Characters" (decision 11): Mira first (her
+persona, her model; not her name, not removable), then the others: add, rename, change the text and the model (one
+of `models`, or none for `main`), remove. Saving writes the section `characters` (and for Mira `prompt.persona` and
+`agents: conversation.voice: model`) into `mira.yaml` as the settings sections do (docs/spec/editing.md, Settings
+sections), and it holds at once (decision 12). A check of the config refuses a malformed `id` (lower-case letters,
+digits, `_`; not `mira`), a duplicate `id`, an empty `name`, a name another character or Mira has (case ignored), a
+persona over 4,000 characters (as for `prompt.persona`), and a `model` that `models` does not have; Mira's model
+likewise.
 
 ### 2. A turn of a character
 
@@ -136,12 +143,12 @@ takes the character of the satellite from 3., with its persona and its model. Wh
 
 ## Steps
 
-1. **The glossary and the config** (`characters`, its check) and the page's section. Scenarios CR-01 to CR-03,
-   CR-17.
+1. **The glossary and the config** (`characters`, its check) and the page's tab, Mira first, holding at once.
+   Scenarios CR-01 to CR-03, CR-17, CR-20.
 2. **A turn of a character** in the service: the field `character`, the prefix per character, `characters` in the
    status, the character's model. CR-04 to CR-07, CR-18.
-3. **The integration**: an agent per character from the status, the field with each turn; both directions of the
-   interface. CR-08 to CR-10.
+3. **The integration**: an agent per character from the status, the field with each turn, the options' menu
+   "Characters" (decision 11); both directions of the interface. CR-08 to CR-10, CR-21.
 4. **Where each character stands**: the subscription, the pipeline list, the section in layer 1, speculation.
    CR-11 to CR-14, CR-19.
 5. **Announcements in the character of the satellite**. CR-15, CR-16.

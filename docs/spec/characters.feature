@@ -11,14 +11,15 @@ Feature: CR Characters
 
   @step1
   Scenario: CR-02 A wrong character is refused
-    Given a duplicate id, an id with a space, an empty name, or a persona of 4,001 characters
+    Given a duplicate id, an id with a space or upper-case letters, the id "mira", an empty name, a name Mira or another
+    character has, or a persona of 4,001 characters
     When the config is checked
     Then it is refused with the field named
 
   @step1
-  Scenario: CR-03 The page edits the characters in mira.yaml
+  Scenario: CR-03 The page edits the characters in mira.yaml, and it holds at once
     When a character is added, renamed and removed on Mira's page
-    Then mira.yaml has the change and nothing else changed
+    Then mira.yaml has the change and nothing else changed, and the running configuration has it without a restart
 
   @step2
   Scenario: CR-04 A turn of a character speaks with its persona instead of the house's
@@ -105,3 +106,15 @@ Feature: CR Characters
     Given the living room's satellite stands for billy, whose model is lite
     When a speculative run starts there
     Then its rounds go to lite
+
+  @step1
+  Scenario: CR-20 Mira is a character of her own: her persona and her voice agent's model
+    When Mira's persona and model are saved on the page
+    Then mira.yaml has prompt.persona and agents' conversation.voice model, the running configuration has both at once
+    And a model that models does not have is refused, and saving no model removes the line and empty parents only
+
+  @step3
+  Scenario: CR-21 The integration's options edit every character, Mira first
+    Given Mira and Billy
+    When the options' menu "Characters" is opened and Billy's persona is changed
+    Then it shows a section for Mira (persona, model) and one for Billy (name, persona, model), and the service has the change

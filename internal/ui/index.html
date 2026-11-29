@@ -478,6 +478,12 @@ const I18N = {
   "tab_notifier": "Benachrichtigung",
   "tab_rooms": "Satelliten",
   "tab_persons": "Personen",
+  "tab_characters": "Charaktere",
+  "characters_hint": "Ein Charakter ist Mira mit anderem Namen, eigener Art zu reden und eigenem Modell. Jeder erscheint in Home Assistant als eigener Gesprächsagent; Stimme und Wake Word wählst du in einem eigenen Sprachassistenten (Einstellungen → Sprachassistenten), und am Gerät unter „Assistent“, wer dort spricht.",
+  "char_persona": "Persönlichkeit", "char_model": "Modell", "char_model_main": "main (Standard)", "char_name": "Name",
+  "char_add": "Charakter anlegen", "char_ask_name": "Wie soll der neue Charakter heißen?", "char_remove": "Entfernen",
+  "char_remove_ask": "%s entfernen? Ein Sprachassistent, der ihn nutzt, braucht dann einen anderen Gesprächsagenten.",
+  "char_mira_note": "Mira selbst: der Name bleibt, sie lässt sich nicht entfernen.",
   "tab_me": "Ich",
   "tab_person": "Person",
   "me_title": "Ich",
@@ -1033,6 +1039,12 @@ const I18N = {
   "tab_notifier": "Notifications",
   "tab_rooms": "Satellites",
   "tab_persons": "People",
+  "tab_characters": "Characters",
+  "characters_hint": "A character is Mira with another name, her own way of speaking and her own model. Each appears in Home Assistant as a conversation agent of its own; you choose its voice and wake word in an assistant of its own (Settings → Voice assistants), and at the device under “Assistant” who speaks there.",
+  "char_persona": "Personality", "char_model": "Model", "char_model_main": "main (default)", "char_name": "Name",
+  "char_add": "Add a character", "char_ask_name": "What is the new character called?", "char_remove": "Remove",
+  "char_remove_ask": "Remove %s? An assistant that uses it then needs another conversation agent.",
+  "char_mira_note": "Mira herself: her name stays, she cannot be removed.",
   "tab_me": "Me",
   "tab_person": "Person",
   "me_title": "Me",
@@ -1581,12 +1593,12 @@ const I18N = {
   "when_day": "by day"
  }
 };
-const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide"];
+const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "characters", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide"];
 // The start page shows a card per group; inside a group its tabs are on top
 // (docs/spec/overview.md, Navigation).
 const GROUPS = [
   { id: "daily", tabs: ["messages", "tasks", "plans", "memory"] },
-  { id: "setup", tabs: ["rooms", "persons", "notifier", "connections"] },
+  { id: "setup", tabs: ["rooms", "characters", "persons", "notifier", "connections"] },
   { id: "abilities", tabs: ["skills", "schedules", "agents", "models", "hooks"] },
   { id: "help", tabs: ["guide"] },
 ];
@@ -1795,7 +1807,7 @@ function render() {
   const group = GROUPS.find(g => g.tabs.includes(tab === "person" ? "persons" : tab));
   document.documentElement.dataset.group = group ? group.id : "";
   nav();
-  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, persons, memory, skills, schedules, agents, models, hooks, guide };
+  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, characters, persons, memory, skills, schedules, agents, models, hooks, guide };
   $("#main").innerHTML = `<div id="msg" class="msg" hidden></div><p id="chapter-line" class="chapter-line" hidden></p><div id="view"></div>`;
   if (tab.startsWith("companion-")) companionView(tab.slice("companion-".length)); else views[tab]();
   chapterLine(tab);
@@ -1865,6 +1877,7 @@ const CARD_ICONS = {
   plan: `<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>`,
   satellite: `<rect x="6" y="3" width="12" height="18" rx="3"/><circle cx="12" cy="14" r="3"/><path d="M12 7h.01"/>`,
   person: `<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>`,
+  character: `<circle cx="12" cy="10" r="6"/><path d="M9.5 9h.01M14.5 9h.01M9.5 12.5c1.4 1 3.6 1 5 0M8 20l1-4M16 20l-1-4"/>`,
   fact: `<path d="M5 3h10l4 4v14H5Z"/><path d="M15 3v4h4M8 12h8M8 16h6"/>`,
   profile: `<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16c.5-1.3 1.6-2 3-2s2.5.7 3 2"/>`,
   run: `<rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3M8 12v2m8-2v2M9 17h6"/>`,
@@ -2252,6 +2265,80 @@ function saveRooms() {
 }
 
 // ---- Personen -----------------------------------------------------------
+// ---- Charaktere (docs/spec/characters.md) -----------------------------------
+// Mira first (her persona and her voice agent's model), then the others. A
+// card saves at once; the whole list is one section of mira.yaml.
+let characterModels = null;
+async function characters() {
+  $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
+  if (!characterModels) {
+    try { characterModels = Object.keys((await api("GET", "/v1/ui/edit")).models || {}).sort(); }
+    catch (e) { characterModels = []; }
+  }
+  const list = val("characters") || [];
+  const models = current => `<select data-f="model">${opt("", current, T.char_model_main)}${characterModels.filter(m => m !== "main").map(m => opt(m, current)).join("")}</select>`;
+  const form = (id, c, mira) => `
+    <form class="inline-editor" data-c="${esc(id)}" onsubmit="event.preventDefault(); saveCharacter(this)">
+      <div class="grid">
+        ${mira ? "" : `<label>${T.char_name}</label><input data-f="name" value="${esc(c.name)}" required>`}
+        <label>${T.char_persona}</label><textarea data-f="persona" rows="6" maxlength="4000">${esc(c.persona || "")}</textarea>
+        <label>${T.char_model}</label>${models(c.model || "")}
+      </div>
+      ${mira ? `<p class="hint">${T.char_mira_note}</p>` : ""}
+      ${applyRow(mira ? "" : `<button type="button" class="danger" onclick="removeCharacter('${esc(id)}')">${T.char_remove}</button>`)}
+    </form>`;
+  const tags = c => c.model ? badge(esc(c.model), true) : "";
+  const mira = { persona: val("persona") || "", model: val("voice_model") || "" };
+  $("#view").innerHTML = `
+  <section class="list-section">
+    ${listHead(T.tab_characters, list.length + 1, T.characters_hint, `<button class="secondary" onclick="addCharacter()">${T.char_add}</button>`)}
+    <div class="card-list">
+      ${cardItem({ kind: "character", name: "Mira", short: esc((mira.persona || "").slice(0, 80)), tags: tags(mira), attrs: ` data-id="mira"` }, form("mira", mira, true))}
+      ${list.map(c => cardItem({ kind: "character", name: esc(c.name), short: esc((c.persona || "").slice(0, 80)), tags: tags(c), attrs: ` data-id="${esc(c.id)}"` }, form(c.id, c, false))).join("")}
+    </div>
+  </section>`;
+}
+// saveCharacter stores one card: Mira's as the persona and her voice
+// agent's model, another's within the whole list.
+async function saveCharacter(f) {
+  const v = {};
+  f.querySelectorAll("[data-f]").forEach(el => { v[el.dataset.f] = el.value.trim(); });
+  const id = f.dataset.c;
+  let sections;
+  if (id === "mira") sections = { persona: v.persona, voice_model: v.model };
+  else sections = { characters: (val("characters") || []).map(c => c.id === id ? { id, name: v.name, persona: v.persona, model: v.model } : c) };
+  try { config = await api("PUT", "/v1/ui/config", sections); } catch (e) { message(e.message, false); return; }
+  if (id === "mira") { applied(f); return; }
+  const card = f.closest("details");
+  card.querySelector("h3").textContent = v.name;
+  card.querySelector(".short").textContent = v.persona.slice(0, 80);
+  card.querySelector(".item-tags").innerHTML = v.model ? badge(esc(v.model), true) : "";
+  applied(f);
+}
+// characterID makes a stable key from a name: lower case, umlauts written
+// out, everything else "_".
+const characterID = name => name.toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+  .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+async function addCharacter() {
+  const name = await ask({ text: T.char_ask_name, input: "text" });
+  if (!name) return;
+  const list = val("characters") || [];
+  let id = characterID(name) || "charakter", n = 2;
+  while (id === "mira" || list.some(c => c.id === id)) id = `${characterID(name) || "charakter"}_${n++}`;
+  try { config = await api("PUT", "/v1/ui/config", { characters: [...list, { id, name }] }); }
+  catch (e) { message(e.message, false); return; }
+  await characters();
+  const card = document.querySelector(`details[data-id="${id}"]`);
+  if (card) card.open = true;
+}
+async function removeCharacter(id) {
+  const c = (val("characters") || []).find(x => x.id === id);
+  if (!c || !(await ask({ text: T.char_remove_ask.replace("%s", c.name), ok: T.char_remove, danger: true }))) return;
+  try { config = await api("PUT", "/v1/ui/config", { characters: (val("characters") || []).filter(x => x.id !== id) }); }
+  catch (e) { message(e.message, false); return; }
+  characters();
+}
+
 function persons() {
   const p = val("persons") || {};
   const people = (config.persons || {}).people || [];

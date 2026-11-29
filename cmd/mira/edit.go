@@ -863,8 +863,17 @@ func (e *editor) writeSections(sections map[string][]byte, keep []string) error 
 			// left empty.
 			if node.Kind == yaml.MappingNode && len(node.Content) == 0 {
 				config.MapDelete(parent, key)
-				if parent != top && len(parent.Content) == 0 {
-					config.MapDelete(top, path[0])
+				// Parents left empty go too, from the inside out; a parent
+				// with other entries stays.
+				for depth := len(path) - 1; depth > 0; depth-- {
+					holder := top
+					for _, k := range path[:depth-1] {
+						holder = config.MapGet(holder, k)
+					}
+					if child := config.MapGet(holder, path[depth-1]); child == nil || len(child.Content) > 0 {
+						break
+					}
+					config.MapDelete(holder, path[depth-1])
 				}
 				continue
 			}
