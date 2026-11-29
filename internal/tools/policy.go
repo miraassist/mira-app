@@ -153,6 +153,10 @@ func NewGuard(l i18n.Lang, sec config.Security, st ConfirmationStore, snapshot f
 
 // TurnState is what the guard remembers within one turn.
 type TurnState struct {
+	// NoHouse: the turn's character does not control the house; Home
+	// Assistant's tools are neither offered nor run (docs/spec/
+	// characters.md, decision 16).
+	NoHouse    bool
 	SessionKey string
 	Channel    config.Channel
 	// Person is who speaks, when known; Area is the satellite's area.

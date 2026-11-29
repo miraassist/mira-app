@@ -21,14 +21,25 @@ import (
 // tools, so the start of the prompt is shared; that background jobs only
 // read is enforced by the guard, not by hiding tools.
 func (e *Engine) Prefix(ctx context.Context, ch config.Channel) (prompt.Prefix, error) {
-	return e.prefix(ctx, ch, e.currentPersona(ctx))
+	return e.prefix(ctx, ch, e.currentPersona(ctx), true)
 }
 
 // prefix assembles layers 1 to 5 with this persona: the house's, or a
-// character's instead of it (docs/spec/characters.md, decision 6).
-func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string) (prompt.Prefix, error) {
+// character's instead of it (docs/spec/characters.md, decision 6). Without
+// house (a character without device control, decision 16) it has neither
+// Home Assistant's tools nor its house nor the music section.
+func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string, house bool) (prompt.Prefix, error) {
 	// Skills' texts follow the turn's language (docs/spec/skill-languages.md).
 	defs := e.tools.Defs(e.lang(ctx), false)
+	if !house && e.haServer != "" {
+		kept := defs[:0:0]
+		for _, d := range defs {
+			if d.Server != e.haServer {
+				kept = append(kept, d)
+			}
+		}
+		defs = kept
+	}
 	toolList, err := prompt.BuildTools(defs)
 	if err != nil {
 		return prompt.Prefix{}, err
@@ -37,9 +48,12 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string) 
 	if err != nil {
 		return prompt.Prefix{}, err
 	}
-	structure := e.structureText()
-	if structure == "" {
-		return prompt.Prefix{}, ErrNoHousePrompt
+	structure, music := "", ""
+	if house {
+		if structure = e.structureText(); structure == "" {
+			return prompt.Prefix{}, ErrNoHousePrompt
+		}
+		music = e.musicText(e.lang(ctx))
 	}
 	return prompt.Prefix{
 		Lang:      e.lang(ctx),
@@ -47,7 +61,7 @@ func (e *Engine) prefix(ctx context.Context, ch config.Channel, persona string) 
 		Style:     prompt.StyleFor(e.lang(ctx), ch),
 		Tools:     toolList,
 		Structure: structure,
-		Music:     e.musicText(e.lang(ctx)),
+		Music:     music,
 		Profile:   clipProfile(profile, e.cfg.Memory.MaxProfileChars),
 		Examples:  prompt.Examples(e.lang(ctx), toolList),
 	}, nil

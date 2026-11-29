@@ -9,6 +9,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
+	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/testsupport/fakellm"
 )
 
@@ -212,5 +213,67 @@ func TestCR23_AnEmptyPersonaIsTheStartingText(t *testing.T) {
 	h.say(t, config.ChannelVoice, "c1", "Wer bist du?")
 	if sys := systemText(h.llm.Last()); strings.Contains(sys, "Mira") || !strings.Contains(sys, "Du bist Alexa.") {
 		t.Errorf("layer 1 with Alexa:\n%.300s", sys)
+	}
+}
+
+// CR-27 A character without device control gets nothing of Home Assistant's house
+func TestCR27_ACharacterWithoutDeviceControlGetsNothingOfTheHouse(t *testing.T) {
+	off := false
+	billy := config.Character{ID: "billy", Name: "Billy", Persona: "Du bist Billy.", DeviceControl: &off}
+	harnessOptions = func(o *conversation.Options) {
+		o.HAServer = "ha"
+		o.Character = func(id string) (config.Character, bool) { return billy, id == "billy" }
+	}
+	t.Cleanup(func() { harnessOptions = nil })
+	h := newHarness(t)
+	ask := func(character string) fakellm.Recorded {
+		t.Helper()
+		h.llm.Push(fakellm.Step{Content: "Hallo."})
+		if _, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelVoice,
+			ConversationID: "c-" + character, Text: "Hallo", Language: "de", Character: character}); err != nil {
+			t.Fatal(err)
+		}
+		return h.llm.Last()
+	}
+	haTools := func(r fakellm.Recorded) (ha, own int) {
+		for _, tl := range r.Request.Tools {
+			if strings.HasPrefix(tl.Function.Name, "ha__") {
+				ha++
+			} else {
+				own++
+			}
+		}
+		return ha, own
+	}
+	mira := ask("")
+	if ha, _ := haTools(mira); ha == 0 || !strings.Contains(systemText(mira), h.housePrompt) {
+		t.Fatalf("Mira's turn lacks the house: %d tools of Home Assistant", ha)
+	}
+	r := ask("billy")
+	if ha, own := haTools(r); ha != 0 || own == 0 {
+		t.Errorf("billy's tools: %d of Home Assistant, %d of Mira", ha, own)
+	}
+	if strings.Contains(systemText(r), h.housePrompt) {
+		t.Errorf("billy's layer 1 to 5 has the house:\n%.500s", systemText(r))
+	}
+	// Without Home Assistant's description of the house he still answers.
+	h.housePrompt = ""
+	r = ask("billy")
+	if !strings.Contains(systemText(r), "Du bist Billy.") {
+		t.Errorf("billy was not asked without the house")
+	}
+	// A call of one of Home Assistant's tools anyway is unknown to him.
+	h.housePrompt = harnessHousePrompt
+	h.llm.Push(fakellm.Step{ToolCalls: []llm.ToolCall{{ID: "1", Type: "function",
+		Function: llm.FunctionCall{Name: "ha__GetLiveContext", Arguments: `{}`}}}}, fakellm.Step{Content: "Geht nicht."})
+	if _, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelVoice,
+		ConversationID: "c-billy-2", Text: "Wie warm ist es?", Language: "de", Character: "billy"}); err != nil {
+		t.Fatal(err)
+	}
+	if calls := h.haCalls("GetLiveContext"); len(calls) != 0 {
+		t.Errorf("Home Assistant's tool ran for billy: %v", calls)
+	}
+	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "ha__GetLiveContext") {
+		t.Errorf("the tool's result: %q", res)
 	}
 }

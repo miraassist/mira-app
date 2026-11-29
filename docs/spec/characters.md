@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 15; 5 changed); steps 1 to 6, 8 and 9 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 16; 5 changed); steps 1 to 6 and 8 to 10 built (step 3 in miraassist/mira, tested there with pytest; step 6 in ha-voice-rocm); step 7 run on the test HA (2026-11-29), its evals open. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -59,6 +59,7 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 13 | Who the assistant is (2026-11-29, the maintainer) | As Home Assistant does it: the code keeps only what the assistant needs to act (the rules of tools, confirmations, web content; what it does: controls the house, answers, speaks up), no name and no "you are". Who it is stands in the persona, which starts with a text one may change or delete: "Du bist Mira, die Sprachassistentin dieses Haushalts." A persona left empty is that starting text, and the page and the integration's options show it in the field (A), as Home Assistant fills its agents' instructions with its default. Reason: with the wake word "Alexa" the assistant may well be Alexa. Home Assistant's own split (checked in 2026.11): an editable "instructions" field with a default ("You are a voice assistant for Home Assistant. …") and a fixed part for controlling the house (the tools' rules, the house), without a name |
 | 14 | Templates (3A) | Making a character, one picks a template: "Butler", "Kumpel", "Erzählerin für Kinder", or none; the persona starts with it |
 | 15 | The starting text of a new character | The template (with the character's name), then a paragraph on the others, as plain text: "Außer dir gibt es noch Mira (Küche, Bad) und Martha (an keinem Satelliten). Ihr kümmert euch gemeinsam um dieses Haus und die Leute darin. Was einer von euch gesagt oder sich gemerkt hat, wisst ihr alle, auch Antworten, die ein anderer gegeben hat." Names and rooms as they are when it is made; it does not follow later changes. The last sentence matters: the history holds answers another character gave |
+| 16 | A character only for talking (2026-11-29, the maintainer) | A switch per character, "Haus steuern" (`device_control`, on when absent), as Home Assistant's agents have "Device control". Off: the character gets neither Home Assistant's tools (the MCP server `ha`, the asking device's own tools too) nor its description of the house (layer 4), nor the music section; a call of such a tool anyway is an unknown tool. Mira's own tools stay (memory, timers, web search, skills), and so do the persons and the shared memory. A turn of such a character waits for nothing of Home Assistant's house: no refusal because its description or the list of what Assist may see is missing. Mira herself always controls the house. Checked in Home Assistant 2026.11: "Device control" is the API `assist` (the devices' tools and the house), "Home Assistant" the admin API `homeassistant`; Mira takes only the first, through MCP |
 | 10 | A model of its own | Optional: a character names one of the models in `mira.yaml` (`models`); without it, `main`. Its turns and its speculative runs use that model; `notify.compose` keeps its own model and takes only the persona (decision 3). Its prefix is its own anyway (one per character), so a model of its own adds no prefix |
 
 ## What it does
@@ -181,3 +182,5 @@ takes the character of the satellite from 3., with its persona and its model. Wh
    tasks' judge without a name; the persona's starting text, used when it is empty and shown in the fields; the
    templates and the starting text of a new character (`GET /v1/ui/characters/start`). CR-22 to CR-25. Built
    2026-11-29.
+10. **"Haus steuern"** (decision 16): the field, the turn without Home Assistant's tools and house, the switch on the
+    page and in the integration's options. CR-26 to CR-28.

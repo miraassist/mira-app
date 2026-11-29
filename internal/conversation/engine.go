@@ -192,6 +192,9 @@ type Options struct {
 	// CharacterAt is the character of a satellite device, for a
 	// speculative run, which does not know the turn's agent (step 4).
 	CharacterAt func(device string) string
+	// HAServer is the MCP server of Home Assistant's tools ("ha"), which a
+	// character without device control does not get (decision 16).
+	HAServer string
 	// ModelFor names an agent's model as the running configuration has it
 	// (Mira's own as a character, decision 11); without it the config's.
 	ModelFor  func(agent string) string
@@ -247,6 +250,7 @@ type Engine struct {
 	personName func(person string) string
 	persona    func() string
 	character  func(id string) (config.Character, bool)
+	haServer   string
 	charAt     func(device string) string
 	modelFor_  func(agent string) string
 	languages  Languages
@@ -322,6 +326,7 @@ func New(opts Options) *Engine {
 		personName:        opts.PersonName,
 		persona:           opts.Persona,
 		character:         opts.Character,
+		haServer:          opts.HAServer,
 		charAt:            opts.CharacterAt,
 		modelFor_:         opts.ModelFor,
 		languages:         opts.Languages,
@@ -532,7 +537,12 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 		return turnBuild{}, &Response{ConversationID: req.ConversationID, Text: text(i18n.Pick(catalog, lang))}, nil
 	}
-	if snap.ReadFailed {
+	// A character without device control needs nothing of Home Assistant's
+	// house (decision 16).
+	own := e.characterOf(req)
+	house := own.ControlsHouse()
+	ts.NoHouse = !house
+	if house && snap.ReadFailed {
 		// No structure since the start, and reading the registries failed:
 		// say that, not that Mira waits (docs/spec/context.md, 1.3, decision 6).
 		// The read's error is in the log where it failed.
@@ -541,7 +551,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 		return refuse(func(t texts) string { return t.structureUnreadable }, "structure unreadable")
 	}
-	if !snap.ExposureKnown {
+	if house && !snap.ExposureKnown {
 		// What Assist may see comes from the integration (docs/spec/ha-integration.md).
 		// Until it has sent that, no tool runs: Home Assistant's MCP server would
 		// act on what is exposed there, and the guard cannot know those names.
@@ -550,7 +560,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 		return refuse(func(t texts) string { return t.waitingForHA }, "exposure unknown")
 	}
-	if e.structureText() == "" {
+	if house && e.structureText() == "" {
 		if !peeking {
 			e.log.Warn("turn refused: no house structure from home assistant's prompt", "session", key)
 		}
@@ -559,7 +569,10 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 	// The asking device's own lines and tools, or no turn: without them the
 	// model would not know its room or its timers (docs/spec/fallbacks.md,
 	// rows 5, 6; docs/spec/context.md, 1.1).
-	hints, err := e.deviceReady(ctx, req.DeviceID)
+	hints, err := "", error(nil)
+	if house {
+		hints, err = e.deviceReady(ctx, req.DeviceID)
+	}
 	if err != nil {
 		if !peeking {
 			e.log.Error("turn refused: the asking device's part of home assistant's prompt or tools is missing",
@@ -643,14 +656,14 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 	}
 
 	agentName := config.ChannelAgent(req.Channel)
-	persona, chosen, own := e.currentPersona(ctx), e.liveModelFor(agentName), e.characterOf(req)
+	persona, chosen := e.currentPersona(ctx), e.liveModelFor(agentName)
 	if own.ID != "" {
 		persona = own.Persona
 		if own.Model != "" {
 			chosen = own.Model
 		}
 	}
-	prefix, err := e.prefix(ctx, req.Channel, persona)
+	prefix, err := e.prefix(ctx, req.Channel, persona, house)
 	if err != nil {
 		return turnBuild{}, nil, err
 	}
@@ -1069,6 +1082,11 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 			e.log.Warn("could not read the skills the conversation opened; the skill's tool counts as unknown", "session", ts.SessionKey, "tool", name, "error", err)
 		}
 		ok = spec.Within(open) && !spec.AgentsOnly
+	}
+	// A character without device control is not offered Home Assistant's
+	// tools; one called anyway is unknown to it (decision 16).
+	if ts.NoHouse && e.haServer != "" && server == e.haServer {
+		ok = false
 	}
 	if !ok {
 		record("unknown")

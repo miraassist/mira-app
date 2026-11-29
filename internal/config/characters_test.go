@@ -103,3 +103,14 @@ func TestCR20_MirasModelIsHerVoiceAgents(t *testing.T) {
 }
 
 func writeFile(path, text string) error { return os.WriteFile(path, []byte(text), 0o644) }
+
+// CR-26 The switch is read from mira.yaml, on when absent
+func TestCR26_TheSwitchIsReadOnWhenAbsent(t *testing.T) {
+	cfg, err := charactersConfig(t, "characters:\n  - {id: billy, name: Billy, device_control: false}\n  - {id: robo, name: Robo}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Characters[0].ControlsHouse() || !cfg.Characters[1].ControlsHouse() {
+		t.Errorf("%+v", cfg.Characters)
+	}
+}

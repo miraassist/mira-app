@@ -1000,6 +1000,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return config.Character{}, false
 		},
 		ModelFor:    func(agent string) string { return a.liveConfig().ModelFor(agent) },
+		HAServer:    haServer,
 		CharacterAt: a.places.At,
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,

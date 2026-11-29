@@ -138,3 +138,21 @@ Feature: CR Characters
   Scenario: CR-25 Without others or without a template
     When the starting text is asked for without other characters, and with no template
     Then the paragraph names only Mira, and without a template the text is the paragraph alone
+
+  @step10
+  Scenario: CR-26 The switch is read from mira.yaml, on when absent
+    Given billy with device_control false and robo without it
+    When the config is loaded
+    Then billy does not control the house and robo does
+
+  @step10
+  Scenario: CR-27 A character without device control gets nothing of Home Assistant's house
+    Given billy without device control
+    When a turn of billy is built while Home Assistant's description of the house is there, and again while it is missing
+    Then its request has none of Home Assistant's tools, no house and no music section, Mira's own tools are there, and it is not refused
+    And a call of one of Home Assistant's tools is an unknown tool, while Mira's turn has them all
+
+  @step10
+  Scenario: CR-28 The integration's options switch it
+    When Billy's "Haus steuern" is switched off in the options' menu "Characters"
+    Then the service gets billy with device_control false; switched on again, without the field

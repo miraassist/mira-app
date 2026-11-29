@@ -427,7 +427,16 @@ type Character struct {
 	Persona string `yaml:"persona,omitempty" json:"persona,omitempty"`
 	// Model is one of models; empty is main.
 	Model string `yaml:"model,omitempty" json:"model,omitempty"`
+	// DeviceControl false: the character gets neither Home Assistant's
+	// tools nor its description of the house, as Home Assistant's own
+	// agents without "Device control" (docs/spec/characters.md, decision
+	// 16). Absent is on.
+	DeviceControl *bool `yaml:"device_control,omitempty" json:"device_control,omitempty"`
 }
+
+// ControlsHouse says whether the character gets Home Assistant's tools and
+// house (decision 16).
+func (c Character) ControlsHouse() bool { return c.DeviceControl == nil || *c.DeviceControl }
 
 // MiraCharacter is the id the house's own character would have; no other
 // character may take it.
