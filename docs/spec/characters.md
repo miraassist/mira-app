@@ -1,6 +1,6 @@
 # Characters – spec
 
-Status 2026-11-29: decided (decisions 1 to 9), not built. Builds on Home Assistant's Assist
+Status 2026-11-29: decided (decisions 1 to 10), not built. Builds on Home Assistant's Assist
 pipelines, the persona of [Context](context.md) (layer 1), [Satellites and rooms](satellites-rooms.md) and the
 announcements of the notifier. Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [characters.feature](characters.feature).
@@ -54,6 +54,7 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 | 7 | A device with two wake words (two pipelines) | Where it stands and who speaks unasked there: the character of its first pair ("Assistant"), the simpler variant. Home Assistant itself speaks an announcement with the pipeline of the wake word last heard, which Mira cannot read; the second pair's character answers its own turns all the same |
 | 8 | A pipeline edited in Home Assistant (its agent swapped) without a change of a select | Mira sees it at the next change of a satellite's select or her next start (2A). Home Assistant sends no event for it; reading the list at every turn is not done |
 | 9 | One text to several satellites with different characters (urgent, "everywhere") | Worded once, as Mira (3A) |
+| 10 | A model of its own | Optional: a character names one of the models in `mira.yaml` (`models`); without it, `main`. Its turns and its speculative runs use that model; `notify.compose` keeps its own model and takes only the persona (decision 3). Its prefix is its own anyway (one per character), so a model of its own adds no prefix |
 
 ## What it does
 
@@ -65,19 +66,20 @@ characters:
     name: Billy            # the agent's name in Home Assistant, and what the character calls itself
     persona: |             # replaces prompt.persona for this character; at most 4,000 characters
       Du bist Billy, ein singender Fisch an der Wand im Wohnzimmer. …
+    model: lite            # optional: one of models; without it, main (decision 10)
 ```
 
 The house's persona (`prompt.persona`) is the character "Mira" of the agent the integration has today
 (`conversation.mira`); it is not in the list. Mira's page gets a section "Characters": add, rename, change the text,
-remove. A check of the config refuses a duplicate or malformed `id`, an empty `name`, and a persona over 4,000
-characters, as for `prompt.persona`.
+remove, and the model from the models there are. A check of the config refuses a duplicate or malformed `id`, an
+empty `name`, a persona over 4,000 characters (as for `prompt.persona`), and a `model` that `models` does not have.
 
 ### 2. A turn of a character
 
 The integration creates one conversation entity per character beside today's, named by the character's name, its
 unique id the entry's id and the character's `id`. Each sends its `id` with a turn: a new optional field `character`
 in `POST /v1/conversation` (and the streaming call). The service builds that turn's prefix with the character's
-persona in layer 1 instead of the house's. Without the field, or from Telegram and the conversation API without it,
+persona in layer 1 instead of the house's, and runs its rounds with the character's model. Without the field, or from Telegram and the conversation API without it,
 it is Mira.
 
 Interface (both ways optional): an older integration sends no `character`, every turn is Mira; an older service
@@ -111,7 +113,7 @@ worded once, as Mira (decision 9).
 ### 5. Speculation
 
 A speculative run (docs/spec/speculative-turns.md) begins before the turn arrives and does not know the agent. It
-takes the character of the satellite from 3. When the turn arrives with another `character`, its rounds are not taken
+takes the character of the satellite from 3., with its persona and its model. When the turn arrives with another `character`, its rounds are not taken
 (a log line with both), as with a changed text.
 
 ### Its costs
@@ -126,7 +128,7 @@ takes the character of the satellite from 3. When the turn arrives with another 
 
 | Where | What happens | Who learns of it |
 |---|---|---|
-| The config has a duplicate or malformed `id`, an empty `name`, a persona too long | The config is refused, as any wrong config | The page's error with the field; the check's line |
+| The config has a duplicate or malformed `id`, an empty `name`, a persona too long, a `model` that is not in `models` (also after a model is removed) | The config is refused, as any wrong config | The page's error with the field; the check's line |
 | A turn names a character the config does not have (removed meanwhile) | The turn is answered as Mira | A log line with the `id` and the device; the next status read removes the agent |
 | Reading the pipeline list fails, or a select's option names no pipeline | The characters' places stay as they were (empty at the start); announcements there are worded as Mira | A log line with the error or the option; when it fails at the start, the places are read again at the next change of a select |
 | `GET /v1/status` without `characters` (an older service) | The integration keeps only today's agent | Nothing (an older partner is no error) |
@@ -134,13 +136,14 @@ takes the character of the satellite from 3. When the turn arrives with another 
 
 ## Steps
 
-1. **The glossary and the config** (`characters`, its check) and the page's section. Scenarios CR-01 to CR-03.
+1. **The glossary and the config** (`characters`, its check) and the page's section. Scenarios CR-01 to CR-03,
+   CR-17.
 2. **A turn of a character** in the service: the field `character`, the prefix per character, `characters` in the
-   status. CR-04 to CR-07.
+   status, the character's model. CR-04 to CR-07, CR-18.
 3. **The integration**: an agent per character from the status, the field with each turn; both directions of the
    interface. CR-08 to CR-10.
 4. **Where each character stands**: the subscription, the pipeline list, the section in layer 1, speculation.
-   CR-11 to CR-14.
+   CR-11 to CR-14, CR-19.
 5. **Announcements in the character of the satellite**. CR-15, CR-16.
 6. **Voices for the pipelines** (ha-voice-rocm, not Mira): the Qwen shim reports every voice of its server to
    Home Assistant, so a pipeline can choose `aiden` or `uncle_fu`.

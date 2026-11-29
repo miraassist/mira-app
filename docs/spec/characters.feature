@@ -87,3 +87,21 @@ Feature: CR Characters
   Scenario: CR-16 Reading the places fails: worded as Mira, with a trace
     Given the pipeline list cannot be read
     Then an announcement is worded as Mira and the log has the error
+
+  @step1
+  Scenario: CR-17 A character's model must be one of the models
+    Given billy with model "lite" and robo with model "gone", where models has main and lite
+    When the config is checked
+    Then robo's model is refused with the field named, billy's is taken
+
+  @step2
+  Scenario: CR-18 A turn of a character runs with its model
+    Given billy with model "lite" and robo without a model
+    When a turn of each comes
+    Then billy's rounds go to lite and robo's to main
+
+  @step4
+  Scenario: CR-19 Speculation runs with the model of the satellite's character
+    Given the living room's satellite stands for billy, whose model is lite
+    When a speculative run starts there
+    Then its rounds go to lite
