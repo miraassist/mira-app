@@ -84,9 +84,11 @@ func TestAT01_APartnerTokenIsMadeAndWorks(t *testing.T) {
 	if s.caller.Kind != KindPartner || s.caller.Name != "Elektro Meier" {
 		t.Fatalf("caller %+v", s.caller)
 	}
-	// A token not made here is not taken for a partner's.
-	if _, s := serve(k, http.MethodGet, "/v1/status", "mira_p_madeup", nil); s.auth != "Bearer mira_p_madeup" {
-		t.Fatalf("an unknown token was changed to %q", s.auth)
+	// A token not made here is not taken for a partner's: refused at once,
+	// never passed on (docs/spec/companions.md: a disconnected companion
+	// learns it by its 401).
+	if rec, s := serve(k, http.MethodGet, "/v1/status", "mira_p_madeup", nil); rec.Code != http.StatusUnauthorized || s.called {
+		t.Fatalf("an unknown token: %d, passed on %v", rec.Code, s.called)
 	}
 }
 
@@ -146,9 +148,9 @@ func TestAT04_ADeletedTokenIsRefusedAtOnce(t *testing.T) {
 	if _, err := k.Delete(context.Background(), made.ID); err != nil {
 		t.Fatal(err)
 	}
-	// Passed on unchanged: the handler's own check refuses it.
-	if _, s := serve(k, http.MethodGet, "/v1/status", token, nil); s.auth != "Bearer "+token || s.caller.Kind != "" {
-		t.Fatalf("after: passed on with %q as %+v", s.auth, s.caller)
+	// Refused by the check itself, never passed on.
+	if rec, s := serve(k, http.MethodGet, "/v1/status", token, nil); rec.Code != http.StatusUnauthorized || s.called {
+		t.Fatalf("after: %d, passed on %v", rec.Code, s.called)
 	}
 	if rec, _ := serve(k, http.MethodGet, "/v1/whoami", token, nil); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("whoami after: %d", rec.Code)
@@ -233,7 +235,7 @@ func TestAT07_APartnerCallIsRecordedWithItsPartnerUser(t *testing.T) {
 	if c := got["/v1/backup"]; c.Status != http.StatusForbidden {
 		t.Fatalf("a refused call recorded as %+v", c)
 	}
-	if !strings.Contains(logs.String(), `msg="partner call" token="Elektro Meier" partner_user=anna method=GET path=/v1/whoami status=200`) {
+	if !strings.Contains(logs.String(), `msg="partner call" kind=partner token="Elektro Meier" partner_user=anna method=GET path=/v1/whoami status=200`) {
 		t.Fatalf("log:\n%s", logs)
 	}
 	if strings.Contains(logs.String(), "path=/v1/status") {

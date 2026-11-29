@@ -3,8 +3,10 @@ package store
 import (
 	"context"
 	"database/sql"
-	"errors"
+	"strings"
 	"time"
+
+	"github.com/oklog/ulid/v2"
 )
 
 // Companion is a registered companion service (docs/spec/companions.md).
@@ -23,38 +25,98 @@ type Companion struct {
 	Updated                  time.Time
 }
 
-// PutCompanion keeps a registration; the newest of a name wins, whichever token made it (decision 6). takenFrom is
-// the token id of a registration it replaced that another token had made; empty otherwise.
-func (s *Store) PutCompanion(ctx context.Context, c Companion) (takenFrom string, err error) {
-	err = s.withTx(ctx, func(tx *sql.Tx) error {
-		var owner string
-		err := tx.QueryRowContext(ctx, `SELECT token_id FROM companions WHERE name = ?`, c.Name).Scan(&owner)
-		switch {
-		case err == nil && owner != c.TokenID:
-			takenFrom = owner
-		case err != nil && !errors.Is(err, sql.ErrNoRows):
+// PutCompanion keeps a registration of the companion token c.TokenID. The
+// name is the token's (docs/spec/companions.md, decision 57): ErrNotFound
+// when no registration of that name belongs to it, so nothing is taken over.
+func (s *Store) PutCompanion(ctx context.Context, c Companion) error {
+	res, err := s.db.ExecContext(ctx, `
+UPDATE companions SET title = ?, url = ?, token = ?, skills_page = ?, speaker_url = ?, speaker_token = ?, updated_at = ?
+WHERE name = ? AND token_id = ?`,
+		c.Title, c.URL, c.Token, c.SkillsPage, c.SpeakerURL, c.SpeakerToken, s.now().Format(timeFormat), c.Name, c.TokenID)
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// PairCompanion keeps a new companion token and the registration it belongs
+// to, in one transaction (docs/spec/companions.md, decision 53). A companion
+// paired before under that name loses its registration and its token; they
+// are answered as replaced, so the caller can forget the token.
+func (s *Store) PairCompanion(ctx context.Context, t AccessToken, c Companion) (AccessToken, []AccessToken, error) {
+	t.ID = strings.ToLower(ulid.Make().String())
+	t.Created = s.now()
+	c.TokenID = t.ID
+	var replaced []AccessToken
+	err := s.withTx(ctx, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+SELECT a.id, a.name, a.kind, a.hash, a.prefix, a.created_at FROM access_tokens a
+WHERE a.id IN (SELECT token_id FROM companions WHERE name = ?) OR lower(a.name) = lower(?)`, c.Name, t.Name)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var old AccessToken
+			var created string
+			if err := rows.Scan(&old.ID, &old.Name, &old.Kind, &old.Hash, &old.Prefix, &created); err != nil {
+				rows.Close()
+				return err
+			}
+			old.Created = parseTime(created)
+			replaced = append(replaced, old)
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM companions WHERE name = ?`, c.Name); err != nil {
+			return err
+		}
+		for _, old := range replaced {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM companions WHERE token_id = ?`, old.ID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM access_tokens WHERE id = ?`, old.ID); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `
+INSERT INTO access_tokens(id, name, kind, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			t.ID, t.Name, t.Kind, t.Hash, t.Prefix, formatTime(t.Created)); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `
 INSERT INTO companions(name, title, url, token, token_id, skills_page, speaker_url, speaker_token, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(name) DO UPDATE SET title = excluded.title, url = excluded.url, token = excluded.token,
-    token_id = excluded.token_id, skills_page = excluded.skills_page, speaker_url = excluded.speaker_url,
-    speaker_token = excluded.speaker_token, updated_at = excluded.updated_at`,
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			c.Name, c.Title, c.URL, c.Token, c.TokenID, c.SkillsPage, c.SpeakerURL, c.SpeakerToken, s.now().Format(timeFormat))
 		return err
 	})
-	return takenFrom, err
+	if err != nil {
+		return AccessToken{}, nil, err
+	}
+	return t, replaced, nil
 }
 
-// DeleteCompanion removes a registration of that token; false when there was none of it.
-func (s *Store) DeleteCompanion(ctx context.Context, name, tokenID string) (bool, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM companions WHERE name = ? AND token_id = ?`, name, tokenID)
+// CompanionOfToken is the registration a companion token belongs to;
+// ErrNotFound for none.
+func (s *Store) CompanionOfToken(ctx context.Context, tokenID string) (Companion, error) {
+	all, err := s.Companions(ctx)
 	if err != nil {
-		return false, err
+		return Companion{}, err
 	}
-	n, _ := res.RowsAffected()
-	return n > 0, nil
+	for _, c := range all {
+		if c.TokenID == tokenID {
+			return c, nil
+		}
+	}
+	return Companion{}, ErrNotFound
 }
 
 // Companions are the registered companions, by name.

@@ -7,8 +7,8 @@ companion, its address checked at registration), built the same day (steps 8, 9)
 maintainer 2026-11-24 (a companion's skills on a tab of its own, groups, Home Assistant for the companion), built the
 same day (steps 10 to 12). Decision 37 by the maintainer 2026-11-27 (the integration names a caller's address),
 built the same day (step 13). Decisions 40 to 42 by the maintainer 2026-11-27 (a companion offers speaker
-recognition), built the same day (step 14). Decisions 45 to 60 proposed 2026-11-29 (pairing a companion instead of a
-copied partner token), not built. Scenarios: [companions.feature](companions.feature) (`BS-…`).
+recognition), built the same day (step 14). Decisions 45 to 48 by the maintainer 2026-11-29 (pairing a
+companion instead of a copied partner token; 49 to 60 to be confirmed), being built. Scenarios: [companions.feature](companions.feature) (`BS-…`).
 
 ## Goal
 
@@ -328,10 +328,10 @@ removed afterwards.
 Nothing per turn beyond today's speaker recognition; two columns per companion; one read at the start, the one
 already made for the companions' skills.
 
-## Pairing a companion (proposal, 2026-11-29)
+## Pairing a companion (decided 2026-11-29)
 
-Status: **proposal**, not built. Decisions 45 to 48 open for the maintainer; 49 to 60 taken while writing, to be
-confirmed. Asked for by the maintainer 2026-11-29 after a review ("make it secure and simple"). The companion's side:
+Status: decisions 45 to 48 by the maintainer 2026-11-29 (1A, 2A, 3A, 4A); 49 to 61 taken while writing and building,
+to be confirmed. Steps 15 to 17 built 2026-11-29; step 18 (the run on the test HA) open. Asked for by the maintainer 2026-11-29 after a review ("make it secure and simple"). The companion's side:
 mira-pro's `docs/spec/setup.md`, section E.
 
 ### Why
@@ -371,14 +371,14 @@ Departures, each with its reason:
 - **Mira calls the companion to hand over its token** (decision 53): a push, not a long wait of the companion's request
   and not polling; Mira already calls a companion with its token (the ping, its skills).
 
-### Open for the maintainer
+### Decided (2026-11-29, by the maintainer)
 
-| # | Question | Options |
+| # | Question | Decision |
 |---|---|---|
-| 45 | How the owner learns of a pairing request | **A** a card on Mira's page (Setup → Connections) and a notification in Home Assistant ("Mira Pro möchte sich mit Mira verbinden" with the link to Mira's panel), gone when answered (proposed); **B** the card only |
-| 46 | Partner tokens made by hand on the page | **A** the section "Zugangs-Tokens" makes none any more: mira-pro was their only user, and the state it asks comes with the companion token (proposed); **B** it stays, for a partner's program that only reads who it is and the state |
-| 47 | A companion registered with a partner token today | **A** a clean cut: the partner token may register no longer; the companion's next registration gets 403 and its setup asks to pair once (proposed; only test and own installations run one); **B** both ways for one release |
-| 48 | A companion's skill that starts a program (`mcp` with `transport: stdio`, or `program`) | **A** refused: a companion's skill names an MCP server over HTTP only, at the companion; the skill does not load, with its problem (proposed; mira-pro's skills already do so); **B** allowed after a second click of the owner |
+| 45 | How the owner learns of a pairing request | A card on Mira's page (Setup → Connections) and a notification in Home Assistant ("Mira Pro möchte sich mit Mira verbinden" with the link to Mira's panel), gone when answered (A). Not chosen: the card only |
+| 46 | Partner tokens made by hand on the page | The section "Zugangs-Tokens" makes none any more: mira-pro was their only user, and the state it asks comes with the companion token (A). Tokens made before stay listed and deletable. Not chosen: keeping it for a program that only reads who it is and the state |
+| 47 | A companion registered with a partner token today | A clean cut: the partner token may register no longer; the companion's next registration gets 403 and its setup asks to pair once (A; only test and own installations run one). Not chosen: both ways for one release |
+| 48 | A companion's skill that starts a program (`mcp` with `transport: stdio`, or `program`) | Refused: a companion's skill names an MCP server over HTTP only, at the companion; the skill does not load, with its problem (A; mira-pro's skills already do so). Not chosen: allowed after a second click of the owner |
 
 ### Taken while writing (2026-11-29, to be confirmed)
 
@@ -391,11 +391,12 @@ Departures, each with its reason:
 | 53 | Allowing | The card shows title, address, code, and "ersetzt die bisherige Verbindung" when a companion of that name is paired. "Erlauben" (`POST /v1/ui/companions/requests/{id}/allow`, admins only, as the page's other routes): Mira makes the companion token, keeps the registration (as decision 6, with the request's fields) and calls `POST <url>/v1/paired` with `Authorization: Bearer <the companion's token>` and the body `{"token": "<companion token>"}`, once, at most 5 s. On `2xx` the request is done; a companion paired before under that name loses its token and its registration | The owner's click behind Home Assistant's sign-in is the consent; the companion learns of it by a signal, not by asking |
 | 54 | Declining | "Ablehnen" (`POST /v1/ui/companions/requests/{id}/decline`) drops the request; nothing is called | The companion sees no answer and its page says so after its own bound (mira-pro's setup, decision 18) |
 | 55 | After pairing | The companion registers as today, at every start, with the companion token (`PUT /v1/companions/{name}`, decisions 6, 26, 31); its answer brings Home Assistant as today | One way to register; a new Home Assistant token reaches the companion as before |
-| 56 | Disconnecting | Setup → Connections lists every paired companion (title, address, since) with "Trennen" (`DELETE /v1/ui/companions/{name}`, admins only): its token and its registration are deleted together, its tab goes, and its skills go at Mira's next start (the restart the page's dialog offers, as after saving settings) | Deleting is the withdrawal, of everything it brought |
+| 56 | Disconnecting | The section "Zugangs-Tokens" lists a companion token as its companion (its title, "Begleit-Service, verbunden <date>") with "Trennen" instead of "Löschen"; it deletes the token (`DELETE /v1/ui/tokens/{id}`, admins only), and its registration goes in the same transaction: its tab goes, its skills go at Mira's next start. A companion that removes its own registration (`DELETE /v1/companions/{name}`) loses its token too. Changed while building: no second list and no route of its own (the page's rule: no duplicates) | Deleting is the withdrawal, of everything it brought |
 | 57 | A companion's name | Belongs to the companion token it was paired with. `PUT /v1/companions/{other name}` with it: 403. Another companion takes it over only by a new pairing the owner allows (decision 53) | The newest registration no longer wins by itself (changes decision 6) |
 | 58 | The notification (with 45 A) | A persistent notification in Home Assistant (`persistent_notification.create`, id `mira_pairing_<id>`), dismissed when the request is allowed, declined or expires; the card is the place to answer | The owner's next click, in Home Assistant where they are |
-| 59 | The pairing request's route and the setup mode | Answered only while Mira's full service runs; in setup mode or a limited start `503` with the reason | A companion needs Mira's Home Assistant; there is none to hand yet |
+| 59 | The pairing request's route and the setup mode | There only while Mira's full service runs (a route of its interface); in setup mode or a limited start the route is not there (`404`, as every route of the full service then). Changed while building: not a `503` of its own | A companion needs Mira's Home Assistant; there is none to hand yet |
 | 60 | Its trace | Log lines `companion pairing requested` (name, URL, never a token), `… allowed` / `… declined` (by which Home Assistant user), `… expired`, `companion disconnected`; the partner activity keeps the companion token's calls as a partner token's | The owner sees who allowed what |
+| 61 | A deleted partner or companion token | Refused by the access check itself with `401` `this token is no longer valid`, never passed on: a bearer with the prefix of a partner token (`mira_p_`) or a companion token (`mira_c_`) that Mira does not know. Taken while building | A disconnected companion learns it from its next call (mira-pro's setup opens step 3); before, a deleted token was passed on and refused by each handler as it liked (`403` at a registration) |
 
 ### What it does
 
@@ -416,12 +417,12 @@ Departures, each with its reason:
 | A field of the request is wrong | the companion: `400` per field; Mira's log with the name |
 | Mira cannot reach the companion's address | the companion: `422` with Mira's error (as decision 26); Mira's log `companion not reached` |
 | Too many open requests | the companion: `429` `too many pairing requests; try again in a few minutes`; a log line |
-| Mira is in setup mode or limited | the companion: `503` with the reason |
+| Mira is in setup mode or limited | the companion: `404` (decision 59) |
 | The request expired or Mira restarted before the click | the owner: the card is gone, "Erlauben" on a stale page answers `404` and the page says "Die Anfrage ist abgelaufen; starte sie in Mira Pro neu"; the companion: no answer, its page says so after its bound |
 | The hand-over (`POST <url>/v1/paired`) fails | the owner: the card stays with "Mira Pro antwortet nicht: <error>" and "Erlauben" can be clicked again; the token made is deleted at once (nothing half paired); Mira's log with the URL and the error. Not retried by Mira: the owner's next click is the retry |
 | The notification cannot be made | Mira's log line; the card is there all the same |
 | A companion token calls something else | `403` (decision 49), kept in the partner activity |
-| A disconnected companion registers | `401`, as a deleted token; the companion's setup opens for a new pairing (mira-pro's setup, decision 20) |
+| A disconnected companion registers | `401` `this token is no longer valid` (decision 61); the companion's setup opens for a new pairing (mira-pro's setup, decision 20) |
 
 ### Cost
 
@@ -431,11 +432,13 @@ Departures, each with its reason:
 
 ### Steps of this part
 
-**15.** The companion token and the pairing (decisions 49 to 57, 59, 60; with 47 A the partner token's registration
+**15.** The companion token and the pairing (decisions 49 to 57, 59 to 61; with 47 A the partner token's registration
 removed, with 48 A the companion's programs refused). BS-34 to BS-45. **16.** The notification (decisions 45, 58).
-BS-46. **17.** The page: the card, the list of paired companions with "Trennen" (with 46 A the section without
-"Neues Token anlegen"). BS-47. **18.** The run on the test HA with mira-pro: paired from its setup page, a restart of
-both, disconnected, paired anew.
+BS-46. **17.** The page: the card, the companion tokens with "Trennen" (with 46 A the section without "Neues Token
+anlegen"). BS-47. **18.** The run on the test HA with mira-pro: paired from its setup page, a restart of both,
+disconnected, paired anew.
+
+Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`). Step 18 open.
 
 ## What it does
 

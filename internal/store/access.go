@@ -67,22 +67,32 @@ func (s *Store) AccessTokens(ctx context.Context) ([]AccessToken, error) {
 }
 
 // DeleteAccessToken removes a token; ErrNotFound for an unknown id. Its
-// activity stays until it ages out.
+// activity stays until it ages out. A companion token's registration goes
+// with it, in the same transaction (docs/spec/companions.md, decision 56).
 func (s *Store) DeleteAccessToken(ctx context.Context, id string) (AccessToken, error) {
 	var t AccessToken
-	var created string
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, kind, hash, prefix, created_at FROM access_tokens WHERE id = ?`, id).
-		Scan(&t.ID, &t.Name, &t.Kind, &t.Hash, &t.Prefix, &created)
-	if err == sql.ErrNoRows {
-		return AccessToken{}, ErrNotFound
-	}
+	err := s.withTx(ctx, func(tx *sql.Tx) error {
+		var created string
+		err := tx.QueryRowContext(ctx,
+			`SELECT id, name, kind, hash, prefix, created_at FROM access_tokens WHERE id = ?`, id).
+			Scan(&t.ID, &t.Name, &t.Kind, &t.Hash, &t.Prefix, &created)
+		if err == sql.ErrNoRows {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		t.Created = parseTime(created)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM companions WHERE token_id = ?`, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM access_tokens WHERE id = ?`, id)
+		return err
+	})
 	if err != nil {
 		return AccessToken{}, err
 	}
-	t.Created = parseTime(created)
-	_, err = s.db.ExecContext(ctx, `DELETE FROM access_tokens WHERE id = ?`, id)
-	return t, err
+	return t, nil
 }
 
 // AccessCall is one call of a partner token.

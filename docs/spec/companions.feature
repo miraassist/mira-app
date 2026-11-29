@@ -5,8 +5,8 @@
 Feature: BS Companion services
 
   @step1
-  Scenario: BS-01 A companion registers with its partner token
-    Given a partner token
+  Scenario: BS-01 A companion registers with its companion token
+    Given a companion token of pro (a partner token before decision 47)
     When PUT /v1/companions/pro is called with it, a title, a URL and a token
     Then the answer is 200 and GET /v1/ui/companions lists pro with its title
     And the log line names pro and its URL, not its token
@@ -17,14 +17,16 @@ Feature: BS Companion services
     Then the answer is 400 naming the name and the URL
 
   @step1
-  Scenario: BS-03 Another token takes over a name
-    Given pro is registered with one partner token
-    When another partner token registers pro
-    Then the newest registration holds, and the log says the name was taken over with both tokens
+  Scenario: BS-03 A name is its companion token's
+    Given pro and zeta are paired
+    When zeta's token registers pro
+    Then the answer is 403, pro's registration holds, and the log says so
+    And pro's own token registers pro
+    # Until decision 57 (2026-11-29) the newest registration of a name won, from any partner token.
 
   @step1
-  Scenario: BS-04 A partner token still reaches nothing else
-    When a partner token calls GET /v1/ui/companions or POST /v1/conversation
+  Scenario: BS-04 A companion token still reaches nothing else
+    When a companion token calls GET /v1/ui/companions or POST /v1/conversation
     Then the answer is 403
 
   @step2

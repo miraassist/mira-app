@@ -56,53 +56,27 @@ func callAs(t *testing.T, srv *httptest.Server, method, path, body string, heade
 	return resp.StatusCode, b.String()
 }
 
-func TestAT10_ThePageMakesATokenAndShowsItOnce(t *testing.T) {
-	srv, _, _, logs := tokenServer(t)
-	code, body := call(t, srv, "POST", "/v1/ui/tokens", "secret", `{"name":"Elektro Meier"}`)
-	var made struct {
-		Token string       `json:"token"`
-		Info  access.Token `json:"info"`
-	}
-	if err := json.Unmarshal([]byte(body), &made); err != nil || code != http.StatusCreated ||
-		!strings.HasPrefix(made.Token, "mira_p_") || made.Info.Name != "Elektro Meier" {
+func TestAT10_ThePageMakesNoTokenAnyMore(t *testing.T) {
+	srv, k, _, _ := tokenServer(t)
+	// docs/spec/companions.md, decision 46: a companion gets its token by a pairing.
+	if code, body := call(t, srv, "POST", "/v1/ui/tokens", "secret", `{"name":"Elektro Meier"}`); code != http.StatusMethodNotAllowed {
 		t.Fatalf("make: %d %s", code, body)
 	}
-	code, body = call(t, srv, "GET", "/v1/ui/tokens", "secret", "")
-	if code != http.StatusOK || !strings.Contains(body, "Elektro Meier") || strings.Contains(body, made.Token) {
+	if bytes.Contains(page, []byte("tokenMake")) || bytes.Contains(page, []byte(`"POST", "/v1/ui/tokens"`)) {
+		t.Fatal("the page still offers to make a token")
+	}
+	// A token made before stays listed, never with its value.
+	token, _, _ := k.Make(context.Background(), "Elektro Meier")
+	code, body := call(t, srv, "GET", "/v1/ui/tokens", "secret", "")
+	if code != http.StatusOK || !strings.Contains(body, "Elektro Meier") || strings.Contains(body, token) {
 		t.Fatalf("list: %d %s", code, body)
 	}
-	if !strings.Contains(logs.String(), `msg="access token made on the page"`) || !strings.Contains(logs.String(), `name="Elektro Meier"`) ||
-		strings.Contains(logs.String(), made.Token) {
-		t.Fatalf("log: %s", logs)
-	}
-	// The same name again: 409, nothing stored (AT-06 on the page).
-	if code, body := call(t, srv, "POST", "/v1/ui/tokens", "secret", `{"name":"Elektro Meier"}`); code != http.StatusConflict ||
-		!strings.Contains(body, "name taken") {
-		t.Fatalf("again: %d %s", code, body)
-	}
-	// The page shows it once, in its own dialog, read-only, to copy and close
-	// (decision 20).
-	fn := regexp.MustCompile(`(?s)async function tokenMake\(form\) \{.*?\n\}`).Find(page)
-	for _, want := range []string{"await ask({", "value: r.token", "readonly: true", "ok: T.tok_copy_close",
-		"copyText(r.token)"} {
-		if !bytes.Contains(fn, []byte(want)) {
-			t.Fatalf("tokenMake lacks %s:\n%s", want, fn)
-		}
-	}
-	// A taken name is said under the field, not only at the page's top.
-	if !bytes.Contains(fn, []byte(`fail(e.message === "name taken" ? T.tok_taken : e.message)`)) {
-		t.Fatalf("tokenMake does not say a taken name under the field:\n%s", fn)
-	}
-	// Copying works over http too (decision 21).
+	// Copying works over http too (decision 21; the connections' copy button).
 	cp := regexp.MustCompile(`(?s)async function copyText\(text\) \{.*?\n\}`).Find(page)
 	if !bytes.Contains(cp, []byte("navigator.clipboard")) || !bytes.Contains(cp, []byte(`document.execCommand("copy")`)) {
 		t.Fatalf("copyText:\n%s", cp)
 	}
-	// Home Assistant users who are no admin may not (decision 8).
-	if code, _ := callAs(t, srv, "POST", "/v1/ui/tokens", `{"name":"Other"}`,
-		map[string]string{HeaderHAUser: "u1", HeaderHAAdmin: "0"}); code != http.StatusForbidden {
-		t.Fatalf("a user without admin rights: %d", code)
-	}
+	// Home Assistant users who are no admin may not list (decision 8).
 	if code, _ := callAs(t, srv, "GET", "/v1/ui/tokens", "", map[string]string{HeaderHAUser: "u1", HeaderHAAdmin: "0"}); code != http.StatusForbidden {
 		t.Fatalf("a user without admin rights lists: %d", code)
 	}
@@ -126,8 +100,8 @@ func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
 		t.Fatalf("log: %s", logs)
 	}
 	// The page asks in its own dialog, never the browser's.
-	fn := regexp.MustCompile(`(?s)async function tokenDelete\(id, name\) \{.*?\n\}`).Find(page)
-	if fn == nil || !bytes.Contains(fn, []byte("await ask({ text: T.tok_delete_ask")) ||
+	fn := regexp.MustCompile(`(?s)async function tokenDelete\(id, name, companion\) \{.*?\n\}`).Find(page)
+	if fn == nil || !bytes.Contains(fn, []byte("await ask({ text: (companion ? T.comp_disconnect_ask : T.tok_delete_ask)")) ||
 		bytes.Contains(fn, []byte("confirm(")) {
 		t.Fatalf("tokenDelete:\n%s", fn)
 	}

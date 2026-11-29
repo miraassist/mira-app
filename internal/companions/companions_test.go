@@ -45,7 +45,8 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.h = &Handler{Store: st, Log: log, Restart: func() { f.restarted <- struct{}{} }, Client: &http.Client{Transport: pingOK{}}}
+	f.h = &Handler{Store: st, Log: log, Restart: func() { f.restarted <- struct{}{} }, Client: &http.Client{Transport: pingOK{}},
+		Tokens: f.k}
 	mux := api.NewMux()
 	f.h.Register(mux)
 	// The page's routes as internal/ui mounts them (its admin check is the page's own).
@@ -70,6 +71,34 @@ func (pingOK) RoundTrip(r *http.Request) (*http.Response, error) {
 	return http.DefaultTransport.RoundTrip(r)
 }
 
+// paired pairs the companion name as the owner's "Erlauben" does (decision 53), without the request and the
+// hand-over, and answers its companion token.
+func (f *fixture) paired(name string) string {
+	f.t.Helper()
+	tok, row, err := access.NewCompanion(name)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	kept, replaced, err := f.h.Store.PairCompanion(context.Background(), row,
+		store.Companion{Name: name, Title: name, URL: "http://mira-pro:8792", Token: "companion-secret"})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	f.k.Forget(replaced...)
+	f.k.Remember(kept)
+	return tok
+}
+
+// unchanged fails when a refused registration changed the one the pairing kept.
+func (f *fixture) unchanged() {
+	f.t.Helper()
+	all, _ := f.h.Store.Companions(context.Background())
+	if len(all) != 1 || all[0].URL != "http://mira-pro:8792" || all[0].Title != "pro" || all[0].SkillsPage != "" || all[0].SpeakerURL != "" {
+		f.t.Errorf("a refused registration was kept: %+v", all)
+	}
+}
+
+// partner makes a partner token, as the page made them before decision 46.
 func (f *fixture) partner(name string) string {
 	f.t.Helper()
 	tok, _, err := f.k.Make(context.Background(), name)
@@ -93,9 +122,9 @@ func (f *fixture) call(method, path, bearer string, body any) *httptest.Response
 	return rec
 }
 
-func TestBS01_ACompanionRegistersWithItsPartnerToken(t *testing.T) {
+func TestBS01_ACompanionRegistersWithItsCompanionToken(t *testing.T) {
 	f := newFixture(t)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "companion-secret"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("answer %d %s", rec.Code, rec.Body)
@@ -112,7 +141,7 @@ func TestBS01_ACompanionRegistersWithItsPartnerToken(t *testing.T) {
 
 func TestBS02_AWrongRegistrationIsRefusedPerField(t *testing.T) {
 	f := newFixture(t)
-	rec := f.call("PUT", "/v1/companions/Pro!", f.partner("Pro"), Registration{Title: "Pro", Token: "x"})
+	rec := f.call("PUT", "/v1/companions/Pro!", f.paired("pro"), Registration{Title: "Pro", Token: "x"})
 	var e Errors
 	json.NewDecoder(rec.Body).Decode(&e)
 	if rec.Code != http.StatusBadRequest || e.Errors["name"] == "" || e.Errors["url"] == "" {
@@ -120,28 +149,30 @@ func TestBS02_AWrongRegistrationIsRefusedPerField(t *testing.T) {
 	}
 }
 
-func TestBS03_AnotherTokenTakesOverAName(t *testing.T) {
+func TestBS03_ANameIsItsCompanionTokens(t *testing.T) {
 	f := newFixture(t)
-	reg := Registration{Title: "Pro", URL: "http://a:1", Token: "x"}
-	if rec := f.call("PUT", "/v1/companions/pro", f.partner("One"), reg); rec.Code != http.StatusOK {
-		t.Fatalf("first %d", rec.Code)
-	}
-	reg.URL = "http://b:2"
-	if rec := f.call("PUT", "/v1/companions/pro", f.partner("Two"), reg); rec.Code != http.StatusOK {
-		t.Errorf("second %d %s", rec.Code, rec.Body)
+	pro, zeta := f.paired("pro"), f.paired("zeta")
+	reg := Registration{Title: "Pro", URL: "http://b:2", Token: "x"}
+	if rec := f.call("PUT", "/v1/companions/pro", zeta, reg); rec.Code != http.StatusForbidden {
+		t.Errorf("another companion's token registered pro: %d %s", rec.Code, rec.Body)
 	}
 	all, _ := f.h.Store.Companions(context.Background())
-	if len(all) != 1 || all[0].URL != "http://b:2" {
-		t.Errorf("the newest registration does not hold: %+v", all)
+	for _, c := range all {
+		if c.Name == "pro" && c.URL != "http://mira-pro:8792" {
+			t.Errorf("pro was taken over: %+v", c)
+		}
 	}
-	if !strings.Contains(f.logs.String(), "a companion's name taken over by another token") || !strings.Contains(f.logs.String(), "token=Two") {
+	if rec := f.call("PUT", "/v1/companions/pro", pro, reg); rec.Code != http.StatusOK {
+		t.Errorf("its own token: %d %s", rec.Code, rec.Body)
+	}
+	if !strings.Contains(f.logs.String(), "a companion token registers another companion's name; refused") {
 		t.Errorf("log %s", f.logs)
 	}
 }
 
-func TestBS04_APartnerTokenStillReachesNothingElse(t *testing.T) {
+func TestBS04_ACompanionTokenStillReachesNothingElse(t *testing.T) {
 	f := newFixture(t)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	for _, c := range [][2]string{{"GET", "/v1/ui/companions"}, {"POST", "/v1/conversation"}, {"GET", "/v1/ui/companion/pro/state"}} {
 		if rec := f.call(c[0], c[1], tok, nil); rec.Code != http.StatusForbidden {
 			t.Errorf("%s %s: %d", c[0], c[1], rec.Code)
@@ -168,7 +199,7 @@ func TestBS05_TheCompanionsPageAndDataArePassedOn(t *testing.T) {
 		}
 	}))
 	t.Cleanup(comp.Close)
-	f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: comp.URL, Token: "companion-secret"})
+	f.call("PUT", "/v1/companions/pro", f.paired("pro"), Registration{Title: "Pro", URL: comp.URL, Token: "companion-secret"})
 	if rec := f.call("GET", "/ui/companion/pro/", "", nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Pro</title>") {
 		t.Errorf("page %d %s", rec.Code, rec.Body)
 	}
@@ -188,7 +219,7 @@ func TestBS06_AnUnreachableCompanionIsSaid(t *testing.T) {
 	f := newFixture(t)
 	// Reached when it registers (decision 26), gone when its page is used.
 	gone := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) }))
-	if rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: gone.URL, Token: "x"}); rec.Code != http.StatusOK {
+	if rec := f.call("PUT", "/v1/companions/pro", f.paired("pro"), Registration{Title: "Pro", URL: gone.URL, Token: "x"}); rec.Code != http.StatusOK {
 		t.Fatalf("registration %d %s", rec.Code, rec.Body)
 	}
 	gone.Close()
@@ -206,7 +237,7 @@ func TestBS08_AReloadRestartsMira(t *testing.T) {
 	if rec := f.call("POST", "/v1/skills/reload", "", nil); rec.Code != http.StatusUnauthorized {
 		t.Errorf("without a token: %d", rec.Code)
 	}
-	if rec := f.call("POST", "/v1/skills/reload", f.partner("Pro"), nil); rec.Code != http.StatusAccepted {
+	if rec := f.call("POST", "/v1/skills/reload", f.paired("pro"), nil); rec.Code != http.StatusAccepted {
 		t.Fatalf("answer %d %s", rec.Code, rec.Body)
 	}
 	<-f.restarted
@@ -242,7 +273,7 @@ func TestBS09_ACompanionsPromptRunsOnTheModelItNames(t *testing.T) {
 	f := newFixture(t)
 	main, local := &fakeModel{reply: "sicher"}, &fakeModel{reply: "safe"}
 	f.models(main, local)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	// When a partner token calls POST /v1/complete with a model, a system prompt and a text
 	rec := f.call("POST", "/v1/complete", tok, Completion{Model: "lokal", System: "Prüfe.", Text: "Eine Mail."})
 	var out Completed
@@ -287,7 +318,7 @@ func TestBS11_LocalOnlyRefusesACloudModel(t *testing.T) {
 	f := newFixture(t)
 	main, local := &fakeModel{reply: "x"}, &fakeModel{reply: "y"}
 	f.models(main, local)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	rec := f.call("POST", "/v1/complete", tok, Completion{Text: "x", LocalOnly: true})
 	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "main is a cloud model") || len(main.got) != 0 {
 		t.Errorf("%d %s", rec.Code, rec.Body)
@@ -302,7 +333,7 @@ func TestBS12_WhatDoesNotFitIsRefusedAndNeverLogged(t *testing.T) {
 	f := newFixture(t)
 	main := &fakeModel{err: errors.New("503 overloaded")}
 	f.models(main, &fakeModel{})
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	secret := "Geheimer Text der Mail"
 	if rec := f.call("POST", "/v1/complete", tok, Completion{Text: strings.Repeat("x", maxComplete+1)}); rec.Code != http.StatusBadRequest {
 		t.Errorf("too long: %d", rec.Code)
@@ -329,7 +360,7 @@ func TestBS13_ARegistrationWakesTheCompanionsServers(t *testing.T) {
 	f := newFixture(t)
 	woken := make(chan string, 2)
 	f.h.Wake = func(_ context.Context, url string) { woken <- url }
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	if rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: "http://mira-pro:8792/", Token: "s"}); rec.Code != http.StatusOK {
 		t.Fatalf("answer %d %s", rec.Code, rec.Body)
 	}
@@ -358,7 +389,7 @@ func TestBS18_ARegistrationIsKeptOnlyWhenMiraReachesTheCompanion(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(comp.Close)
-	rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: comp.URL + "/", Token: "companion-secret"})
+	rec := f.call("PUT", "/v1/companions/pro", f.paired("pro"), Registration{Title: "Pro", URL: comp.URL + "/", Token: "companion-secret"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("answer %d %s", rec.Code, rec.Body)
 	}
@@ -381,7 +412,7 @@ func TestBS19_ACompanionMiraCannotReachIsRefusedWithHerError(t *testing.T) {
 	gone.Close()
 	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
 	t.Cleanup(refusing.Close)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	for _, c := range []struct{ url, says string }{{gone.URL, "refused"}, {refusing.URL, "answered 401"}} {
 		rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: c.url, Token: "companion-secret"})
 		var body map[string]string
@@ -391,9 +422,7 @@ func TestBS19_ACompanionMiraCannotReachIsRefusedWithHerError(t *testing.T) {
 			t.Errorf("%s: answer %d %v", c.url, rec.Code, body)
 		}
 	}
-	if list, _ := f.h.List(context.Background()); len(list) != 0 {
-		t.Errorf("kept %+v", list)
-	}
+	f.unchanged()
 	logs := f.logs.String()
 	if !strings.Contains(logs, "companion not reached") || !strings.Contains(logs, "name=pro") || !strings.Contains(logs, gone.URL) ||
 		strings.Contains(logs, "companion-secret") {
@@ -415,7 +444,7 @@ func TestBS22_ARegistrationNamesItsSkillsPage(t *testing.T) {
 		}
 	}))
 	t.Cleanup(comp.Close)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: comp.URL, Token: "x", SkillsPage: "skills/"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("answer %d %s", rec.Code, rec.Body)
@@ -446,7 +475,7 @@ func TestBS22_ARegistrationNamesItsSkillsPage(t *testing.T) {
 
 func TestBS23_AWrongSkillsPageIsRefused(t *testing.T) {
 	f := newFixture(t)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	for _, p := range []string{"../admin/", "skills/../../x", "/skills/", "http://elsewhere/skills/", "javascript:alert(1)",
 		"//elsewhere/", strings.Repeat("s", 65)} {
 		rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x", SkillsPage: p})
@@ -456,9 +485,7 @@ func TestBS23_AWrongSkillsPageIsRefused(t *testing.T) {
 			t.Errorf("%q: answer %d %+v", p, rec.Code, e)
 		}
 	}
-	if list, _ := f.h.List(context.Background()); len(list) != 0 {
-		t.Errorf("kept %+v", list)
-	}
+	f.unchanged()
 	for _, p := range []string{"skills/", "skills/index.html", strings.Repeat("s", 64)} {
 		if rec := f.call("PUT", "/v1/companions/pro", tok, Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x", SkillsPage: p}); rec.Code != http.StatusOK {
 			t.Errorf("%q: answer %d %s", p, rec.Code, rec.Body)
@@ -469,7 +496,7 @@ func TestBS23_AWrongSkillsPageIsRefused(t *testing.T) {
 func TestBS27_TheAnswerToARegistrationHandsMirasHomeAssistant(t *testing.T) {
 	f := newFixture(t)
 	f.h.HomeAssistant = func() (string, string) { return "http://homeassistant:8123", "ha-admin-token" }
-	rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "companion-secret"})
+	rec := f.call("PUT", "/v1/companions/pro", f.paired("pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "companion-secret"})
 	var got map[string]map[string]string
 	if err := json.NewDecoder(rec.Body).Decode(&got); err != nil || rec.Code != http.StatusOK ||
 		rec.Header().Get("Content-Type") != "application/json" {
@@ -497,7 +524,7 @@ func TestBS27_TheAnswerToARegistrationHandsMirasHomeAssistant(t *testing.T) {
 
 func TestBS30_ARegistrationNamesTheCompanionsSpeakerRecognition(t *testing.T) {
 	f := newFixture(t)
-	tok := f.partner("Pro")
+	tok := f.paired("pro")
 	reg := Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x",
 		SpeakerID: &SpeakerID{URL: "http://mira-pro:8792/speaker-id/", Token: "speaker-secret"}}
 	if rec := f.call("PUT", "/v1/companions/pro", tok, reg); rec.Code != http.StatusOK {
@@ -522,14 +549,12 @@ func TestBS30_ARegistrationNamesTheCompanionsSpeakerRecognition(t *testing.T) {
 
 func TestBS31_AWrongSpeakerIDIsRefusedPerField(t *testing.T) {
 	f := newFixture(t)
-	rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x",
+	rec := f.call("PUT", "/v1/companions/pro", f.paired("pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "x",
 		SpeakerID: &SpeakerID{URL: "mira-pro"}})
 	var e Errors
 	json.NewDecoder(rec.Body).Decode(&e)
 	if rec.Code != http.StatusBadRequest || e.Errors["speaker_id.url"] == "" || e.Errors["speaker_id.token"] == "" || len(e.Errors) != 2 {
 		t.Errorf("answer %d %+v", rec.Code, e)
 	}
-	if list, _ := f.h.List(context.Background()); len(list) != 0 {
-		t.Errorf("kept %+v", list)
-	}
+	f.unchanged()
 }

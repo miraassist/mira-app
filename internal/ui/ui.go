@@ -630,7 +630,7 @@ type viewer struct {
 }
 
 func (h *Handler) viewer(r *http.Request) viewer {
-	if c, ok := access.CallerFrom(r.Context()); ok && c.Kind == access.KindPartner {
+	if c, ok := access.CallerFrom(r.Context()); ok && (c.Kind == access.KindPartner || c.Kind == access.KindCompanion) {
 		return viewer{limited: true, admin: true, partner: true}
 	}
 	user := r.Header.Get(HeaderHAUser)

@@ -5,6 +5,7 @@ package companions
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -100,6 +101,25 @@ type Handler struct {
 	// HomeAssistant gives Mira's ha.url and ha.token for the answer to a
 	// registration (decision 31); nil leaves it out.
 	HomeAssistant func() (url, token string)
+	// Tokens keeps the companion tokens (decisions 49, 53, 56).
+	Tokens Tokens
+	// Notify shows and Dismiss removes a notification in Home Assistant for
+	// a pairing request (decisions 45, 58); nil for none.
+	Notify  func(ctx context.Context, id, title, message string) error
+	Dismiss func(ctx context.Context, id string) error
+	// Language is Mira's language for the notification's text ("de", "en").
+	Language func() string
+
+	pairing pairing
+}
+
+// Tokens are the access tokens as the companions need them: a token kept
+// in the database is remembered, a deleted one forgotten; deleting a
+// companion token deletes its registration.
+type Tokens interface {
+	Remember(t store.AccessToken)
+	Forget(ts ...store.AccessToken)
+	Delete(ctx context.Context, id string) (access.Token, error)
 }
 
 func (h *Handler) log() *slog.Logger {
@@ -120,7 +140,7 @@ func (h *Handler) client() *http.Client {
 func (h *Handler) Register(mux *api.Mux) {
 	const tag = api.TagAccess
 	mux.Handle(api.Route{Method: http.MethodPut, Path: "/v1/companions/{name}", Tag: tag,
-		Summary: "A companion service registers itself (with its partner token); the answer has Mira's Home Assistant",
+		Summary: "A companion service registers itself (with its companion token); the answer has Mira's Home Assistant",
 		Request: Registration{}, Response: Registered{}, Status: http.StatusOK, Errors: []int{400, 403, 422, 500}}, h.put)
 	mux.Handle(api.Route{Method: http.MethodDelete, Path: "/v1/companions/{name}", Tag: tag,
 		Summary: "A companion service removes its registration", Status: http.StatusNoContent,
@@ -129,17 +149,40 @@ func (h *Handler) Register(mux *api.Mux) {
 		Summary: "Read the skills again: the service restarts (docs/spec/companions.md)", Response: Accepted{},
 		Status: http.StatusAccepted, Errors: []int{401}}, h.reload)
 	h.registerComplete(mux)
+	h.registerPairing(mux)
 }
 
-func partner(r *http.Request) (access.Caller, bool) {
+// companion is the caller when it is a companion token (docs/spec/companions.md, decision 49).
+func companion(r *http.Request) (access.Caller, bool) {
 	c, ok := access.CallerFrom(r.Context())
-	return c, ok && c.Kind == access.KindPartner
+	return c, ok && c.Kind == access.KindCompanion
+}
+
+// refusedRegistration is the 403 of a registration without a companion token (decision 47).
+const refusedRegistration = "only a companion token registers a companion; pair the companion on Mira's page"
+
+// check finds what is wrong with a registration's or a pairing request's fields, per field.
+func check(name, title, rawURL, token string) map[string]string {
+	errs := map[string]string{}
+	if !nameRE.MatchString(name) {
+		errs["name"] = fmt.Sprintf("%q is not a name like pro (lower case, digits, -, at most 32)", name)
+	}
+	if title == "" || utf8.RuneCountInString(title) > maxTitle {
+		errs["title"] = "a title of 1 to 32 characters"
+	}
+	if u, err := url.Parse(rawURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs["url"] = fmt.Sprintf("%q is not an address like http://host:8792", rawURL)
+	}
+	if token == "" {
+		errs["token"] = "a token is needed"
+	}
+	return errs
 }
 
 func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
-	c, ok := partner(r)
+	c, ok := companion(r)
 	if !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "only a partner token registers a companion"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": refusedRegistration})
 		return
 	}
 	name := r.PathValue("name")
@@ -148,17 +191,8 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&reg); err != nil {
 		errs["body"] = "not a registration: " + err.Error()
 	}
-	if !nameRE.MatchString(name) {
-		errs["name"] = fmt.Sprintf("%q is not a name like pro (lower case, digits, -, at most 32)", name)
-	}
-	if reg.Title == "" || utf8.RuneCountInString(reg.Title) > maxTitle {
-		errs["title"] = "a title of 1 to 32 characters"
-	}
-	if u, err := url.Parse(reg.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		errs["url"] = fmt.Sprintf("%q is not an address like http://host:8792", reg.URL)
-	}
-	if reg.Token == "" {
-		errs["token"] = "a token is needed"
+	for k, v := range check(name, reg.Title, reg.URL, reg.Token) {
+		errs[k] = v
 	}
 	if why := skillsPageProblem(reg.SkillsPage); why != "" {
 		errs["skills_page"] = why
@@ -179,6 +213,22 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, Errors{Errors: errs})
 		return
 	}
+	// The name is the token's (decision 57).
+	own, err := h.Store.CompanionOfToken(r.Context(), c.TokenID)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		h.Log.Warn("a companion token without its registration registers; refused", "name", name, "token", c.Name)
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "this token's companion is no longer registered; pair it anew on Mira's page"})
+		return
+	case err != nil:
+		h.Log.Error("the companions could not be read for a registration", "name", name, "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the registration could not be kept"})
+		return
+	case own.Name != name:
+		h.Log.Warn("a companion token registers another companion's name; refused", "name", name, "own", own.Name)
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "this token belongs to the companion " + own.Name})
+		return
+	}
 	addr := strings.TrimRight(reg.URL, "/")
 	// Kept only when Mira reaches it: the companion can show its owner what
 	// Mira saw (decision 26). Not retried here: the companion registers again.
@@ -187,13 +237,13 @@ func (h *Handler) put(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "Mira cannot reach " + addr + ": " + err.Error()})
 		return
 	}
-	takenFrom, err := h.Store.PutCompanion(r.Context(), store.Companion{Name: name, Title: reg.Title, URL: addr,
+	err = h.Store.PutCompanion(r.Context(), store.Companion{Name: name, Title: reg.Title, URL: addr,
 		Token: reg.Token, TokenID: c.TokenID, SkillsPage: reg.SkillsPage, SpeakerURL: speakerURL, SpeakerToken: speakerToken})
-	if err == nil && takenFrom != "" {
-		// The newest registration wins (decision 6): a new partner token, made because the old one was lost, works.
-		h.Log.Warn("a companion's name taken over by another token", "name", name, "token", c.Name, "before", takenFrom)
-	}
 	switch {
+	case errors.Is(err, store.ErrNotFound):
+		// Disconnected on the page between the read above and now.
+		h.Log.Warn("a companion was disconnected while it registered; refused", "name", name)
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "this token's companion is no longer registered; pair it anew on Mira's page"})
 	case err != nil:
 		h.Log.Error("a companion could not be kept", "name", name, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the registration could not be kept"})
@@ -254,30 +304,37 @@ func (h *Handler) ping(ctx context.Context, addr, token string) error {
 }
 
 func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
-	c, ok := partner(r)
+	c, ok := companion(r)
 	if !ok {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "only a partner token removes its companion"})
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "only a companion token removes its companion"})
 		return
 	}
 	name := r.PathValue("name")
-	gone, err := h.Store.DeleteCompanion(r.Context(), name, c.TokenID)
+	own, err := h.Store.CompanionOfToken(r.Context(), c.TokenID)
 	switch {
+	case errors.Is(err, store.ErrNotFound) || (err == nil && own.Name != name):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no companion " + name + " of this token"})
+		return
 	case err != nil:
+		h.Log.Error("the companions could not be read to remove one", "name", name, "error", err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the registration could not be removed"})
+		return
+	}
+	// The registration and its token go together (decision 56): a companion that removes itself pairs anew.
+	if _, err := h.Tokens.Delete(r.Context(), c.TokenID); err != nil {
 		h.Log.Error("a companion could not be removed", "name", name, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "the registration could not be removed"})
-	case !gone:
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "no companion " + name + " of this token"})
-	default:
-		h.Log.Info("companion removed", "name", name, "token", c.Name)
-		w.WriteHeader(http.StatusNoContent)
+		return
 	}
+	h.Log.Info("companion removed by itself, with its token", "name", name)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
-	// A partner token or the integration's: the access check marks both; anyone else is no caller here.
+	// A companion token or the integration's: the access check marks both; anyone else is no caller here.
 	c, ok := access.CallerFrom(r.Context())
-	if !ok || (c.Kind != access.KindPartner && c.Kind != access.KindIntegration) {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a partner token or the integration's is needed"})
+	if !ok || (c.Kind != access.KindCompanion && c.Kind != access.KindIntegration) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}
 	who := c.Name

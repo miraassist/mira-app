@@ -1818,7 +1818,18 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		HomeAssistant: func() (string, string) {
 			ha := a.liveConfig().HA
 			return ha.URL, ha.Token
-		}}
+		},
+		// Pairing: the companion tokens, and the notification of a request in Home Assistant (decisions 49, 58).
+		Tokens: a.tokens, Language: func() string { return string(a.lang) }}
+	if a.ha != nil {
+		comp.Notify = func(ctx context.Context, id, title, message string) error {
+			return a.ha.CallService(ctx, "persistent_notification", "create",
+				map[string]any{"notification_id": id, "title": title, "message": message}, nil)
+		}
+		comp.Dismiss = func(ctx context.Context, id string) error {
+			return a.ha.CallService(ctx, "persistent_notification", "dismiss", map[string]any{"notification_id": id}, nil)
+		}
+	}
 	uiOpts := ui.Options{
 		StartPersona:   a.startPersona,
 		CharacterStart: a.characterStart,

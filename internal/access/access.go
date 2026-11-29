@@ -28,6 +28,9 @@ import (
 const (
 	KindIntegration = "integration"
 	KindPartner     = "partner"
+	// KindCompanion is the token Mira makes for one companion service when
+	// the owner allows its pairing (docs/spec/companions.md, decision 49).
+	KindCompanion = "companion"
 )
 
 // HeaderPartnerUser names the partner user; Mira trusts it only with a
@@ -41,8 +44,12 @@ const (
 	headerHAAdmin = "X-Mira-HA-Admin"
 )
 
-// tokenPrefix marks a partner token wherever it turns up (a log, a file).
-const tokenPrefix = "mira_p_"
+// tokenPrefix marks a partner token wherever it turns up (a log, a file);
+// companionPrefix a companion token.
+const (
+	tokenPrefix     = "mira_p_"
+	companionPrefix = "mira_c_"
+)
 
 // prefixLen is how much of a token is kept to recognise it on the page.
 const prefixLen = 10
@@ -120,41 +127,83 @@ func (k *Keeper) load(ctx context.Context) error {
 	return nil
 }
 
+// HashOf is what is kept of a token: its SHA-256 (decision 11).
+func HashOf(token string) string { return hashOf(token) }
+
 func hashOf(token string) string {
 	sum := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(sum[:])
 }
 
 // Make makes a partner token and answers it once; only its hash is kept.
+// The page makes none any more (docs/spec/companions.md, decision 46).
 func (k *Keeper) Make(ctx context.Context, name string) (string, Token, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", Token{}, ErrNoName
 	}
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return "", Token{}, fmt.Errorf("random bytes: %w", err)
+	token, err := newToken(tokenPrefix)
+	if err != nil {
+		return "", Token{}, err
 	}
-	token := tokenPrefix + base64.RawURLEncoding.EncodeToString(raw)
 	t, err := k.store.AddAccessToken(ctx, name, KindPartner, hashOf(token), token[:prefixLen])
 	if err != nil {
 		return "", Token{}, err
 	}
-	k.mu.Lock()
-	k.byHash[t.Hash] = t
-	k.mu.Unlock()
+	k.Remember(t)
 	return token, tokenOf(t), nil
 }
 
-// Delete withdraws a token; store.ErrNotFound for an unknown id.
+// NewCompanion makes a companion token for the companion of that name
+// (decision 49) without keeping it: the caller keeps it in the same
+// transaction as the registration (store.PairCompanion) and then hands it
+// to Remember.
+func NewCompanion(name string) (token string, row store.AccessToken, err error) {
+	token, err = newToken(companionPrefix)
+	if err != nil {
+		return "", store.AccessToken{}, err
+	}
+	return token, store.AccessToken{Name: CompanionTokenName(name), Kind: KindCompanion, Hash: hashOf(token),
+		Prefix: token[:prefixLen]}, nil
+}
+
+// CompanionTokenName is the name a companion's token is kept under: no
+// name a person types on the page clashes with it.
+func CompanionTokenName(companion string) string { return "companion:" + companion }
+
+// Remember adds a token kept in the database to the memory.
+func (k *Keeper) Remember(t store.AccessToken) {
+	k.mu.Lock()
+	k.byHash[t.Hash] = t
+	k.mu.Unlock()
+}
+
+// Forget takes tokens deleted in the database out of the memory.
+func (k *Keeper) Forget(ts ...store.AccessToken) {
+	k.mu.Lock()
+	for _, t := range ts {
+		delete(k.byHash, t.Hash)
+	}
+	k.mu.Unlock()
+}
+
+func newToken(prefix string) (string, error) {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return "", fmt.Errorf("random bytes: %w", err)
+	}
+	return prefix + base64.RawURLEncoding.EncodeToString(raw), nil
+}
+
+// Delete withdraws a token; store.ErrNotFound for an unknown id. A
+// companion token goes together with its companion's registration
+// (docs/spec/companions.md, decision 56).
 func (k *Keeper) Delete(ctx context.Context, id string) (Token, error) {
 	t, err := k.store.DeleteAccessToken(ctx, id)
 	if err != nil {
 		return Token{}, err
 	}
-	k.mu.Lock()
-	delete(k.byHash, t.Hash)
-	k.mu.Unlock()
+	k.Forget(t)
 	return tokenOf(t), nil
 }
 
@@ -175,9 +224,10 @@ func tokenOf(t store.AccessToken) Token {
 	return Token{ID: t.ID, Name: t.Name, Kind: t.Kind, Prefix: t.Prefix, Created: t.Created}
 }
 
-// partner finds the partner token a bearer is; ok is false for none.
-func (k *Keeper) partner(bearer string) (store.AccessToken, bool) {
-	if !strings.HasPrefix(bearer, tokenPrefix) {
+// named finds the partner or companion token a bearer is; ok is false for
+// none.
+func (k *Keeper) named(bearer string) (store.AccessToken, bool) {
+	if !strings.HasPrefix(bearer, tokenPrefix) && !strings.HasPrefix(bearer, companionPrefix) {
 		return store.AccessToken{}, false
 	}
 	k.mu.RLock()
@@ -190,19 +240,25 @@ func (k *Keeper) isIntegration(bearer string) bool {
 	return k.integration != "" && subtle.ConstantTimeCompare([]byte(bearer), []byte(k.integration)) == 1
 }
 
-// partnerAllowed is all a partner token may call: who it is (answered by
-// the check itself), the state the Partner service asks at an interval
-// (decision 23), and since docs/spec/companions.md its registration as a
-// companion service, a reload of the skills and a completion on one of
-// Mira's models. Since Mira works with the owner's Home Assistant token, the
-// rest of the interface would be an administrator's access without a sign-in;
-// the partner works in Home Assistant itself instead.
-func partnerAllowed(r *http.Request) bool {
-	switch {
-	case r.Method == http.MethodGet && (r.URL.Path == "/v1/whoami" || r.URL.Path == "/v1/status"):
+// allowed is all a named token may call. A partner token: who it is
+// (answered by the check itself) and the state (decision 23). Since Mira
+// works with the owner's Home Assistant token, the rest of the interface
+// would be an administrator's access without a sign-in; the partner works in
+// Home Assistant itself instead. A companion token besides: its registration
+// (the handler checks that the name is its own), a reload of the skills and
+// a completion on one of Mira's models (docs/spec/companions.md, decision
+// 49).
+func allowed(kind string, r *http.Request) bool {
+	if r.Method == http.MethodGet && (r.URL.Path == "/v1/whoami" || r.URL.Path == "/v1/status") {
 		return true
-	case (r.Method == http.MethodPut || r.Method == http.MethodDelete) && strings.HasPrefix(r.URL.Path, "/v1/companions/"):
-		// Its own registration as a companion service (docs/spec/companions.md, decision 5).
+	}
+	if kind != KindCompanion {
+		return false
+	}
+	switch {
+	case (r.Method == http.MethodPut || r.Method == http.MethodDelete) && strings.HasPrefix(r.URL.Path, "/v1/companions/") &&
+		!strings.HasPrefix(r.URL.Path, "/v1/companions/requests"):
+		// Its own registration (docs/spec/companions.md, decisions 6, 57).
 		return true
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/skills/reload":
 		// Reading the skills again, when the skills it brings changed (companions.md, decision 10).
@@ -214,8 +270,12 @@ func partnerAllowed(r *http.Request) bool {
 	return false
 }
 
-// refusedText is the 403's error for a partner token's call elsewhere.
-const refusedText = "a partner token may only ask who it is and the state"
+// refusedText is the 403's error for a partner token's call elsewhere;
+// refusedCompanion a companion token's.
+const (
+	refusedText      = "a partner token may only ask who it is and the state"
+	refusedCompanion = "a companion token may only ask who it is and the state, register its companion, reload the skills and ask a model"
+)
 
 // Check wraps the HTTP interface: it answers GET /v1/whoami, passes a
 // partner token's call on with the integration's token, and keeps it in
@@ -223,8 +283,14 @@ const refusedText = "a partner token may only ask who it is and the state"
 func (k *Keeper) Check(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		t, isPartner := k.partner(bearer)
-		if !isPartner {
+		t, isNamed := k.named(bearer)
+		if !isNamed && (strings.HasPrefix(bearer, tokenPrefix) || strings.HasPrefix(bearer, companionPrefix)) {
+			// A token that was deleted (a companion disconnected): 401, so its
+			// holder knows (docs/spec/companions.md, "When something fails").
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "this token is no longer valid"})
+			return
+		}
+		if !isNamed {
 			// Only a partner token carries a partner user (decision 5).
 			r.Header.Del(HeaderPartnerUser)
 			if r.Method == http.MethodGet && r.URL.Path == "/v1/whoami" {
@@ -238,7 +304,7 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		c := Caller{TokenID: t.ID, Name: t.Name, Kind: KindPartner, PartnerUser: r.Header.Get(HeaderPartnerUser)}
+		c := Caller{TokenID: t.ID, Name: t.Name, Kind: t.Kind, PartnerUser: r.Header.Get(HeaderPartnerUser)}
 		rec := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		if !unrecorded(r) {
 			defer func() { k.record(r, c, rec.status) }()
@@ -247,8 +313,12 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 			k.whoami(rec, false, c)
 			return
 		}
-		if !partnerAllowed(r) {
-			writeJSON(rec, http.StatusForbidden, map[string]string{"error": refusedText})
+		if !allowed(t.Kind, r) {
+			text := refusedText
+			if t.Kind == KindCompanion {
+				text = refusedCompanion
+			}
+			writeJSON(rec, http.StatusForbidden, map[string]string{"error": text})
 			return
 		}
 		r = r.Clone(context.WithValue(r.Context(), ctxKey{}, c))
@@ -279,8 +349,8 @@ type Who struct {
 
 func (k *Keeper) whoami(w http.ResponseWriter, integration bool, c Caller) {
 	switch {
-	case c.Kind == KindPartner:
-		writeJSON(w, http.StatusOK, Who{Name: c.Name, Kind: KindPartner})
+	case c.Kind == KindPartner || c.Kind == KindCompanion:
+		writeJSON(w, http.StatusOK, Who{Name: c.Name, Kind: c.Kind})
 	case integration:
 		writeJSON(w, http.StatusOK, Who{Name: KindIntegration, Kind: KindIntegration})
 	default:
@@ -291,7 +361,7 @@ func (k *Keeper) whoami(w http.ResponseWriter, integration bool, c Caller) {
 // record keeps one partner call; a failed write does not stop the call
 // (it has run already) and leaves a log line.
 func (k *Keeper) record(r *http.Request, c Caller, status int) {
-	k.log.Info("partner call", "token", c.Name, "partner_user", c.PartnerUser, "method", r.Method,
+	k.log.Info("partner call", "kind", c.Kind, "token", c.Name, "partner_user", c.PartnerUser, "method", r.Method,
 		"path", r.URL.Path, "status", status)
 	// real time: a bound of writing the access log; no test waits for it
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), recordTimeout)

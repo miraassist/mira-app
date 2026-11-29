@@ -194,7 +194,7 @@ func load(ctx context.Context, o Options, log *slog.Logger, addr, key string, c 
 		log.Info("skill loaded from the source", "url", addr, "skill", sk.Name, "version", sk.Version, "files", len(sk.Files))
 	}
 	log.Info(what+" loaded", "url", addr, "skills", loaded)
-	return &skills.Root{Name: addr, FS: mem, Source: true}, problems
+	return &skills.Root{Name: addr, FS: mem, Source: true, Companion: c != nil}, problems
 }
 
 // check is why a skill of the answer is not taken; "" when it is.

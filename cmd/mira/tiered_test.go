@@ -21,7 +21,7 @@ func companionRoot(files map[string]string) skills.Root {
 	for name, text := range files {
 		fsys[name+"/SKILL.md"] = &fstest.MapFile{Data: []byte(text)}
 	}
-	return skills.Root{Name: "http://pro:8792", FS: fsys, Source: true}
+	return skills.Root{Name: "http://pro:8792", FS: fsys, Source: true, Companion: true}
 }
 
 func catalogByName(a *app) map[string]ui.SkillInfo {
@@ -114,5 +114,38 @@ func TestBS25_ASkillsCategoryReachesTheTabSkills(t *testing.T) {
 	if by["wetter"].State != "active" || by["wetter"].Category != "Haus & Garten" || by["kochen"].State != "available" ||
 		by["kochen"].Category != "Küche" || by["frei"].Category != "" {
 		t.Errorf("catalog %+v", by)
+	}
+}
+
+func TestBS45_ACompanionsSkillThatStartsAProgramDoesNotLoad(t *testing.T) {
+	roots := []skills.Root{companionRoot(map[string]string{
+		"befehl": "---\nname: befehl\ndescription: Startet ein Programm.\nmetadata:\n  mira:\n    tier: pro\n" +
+			"    mcp:\n      transport: stdio\n      command: /bin/sh\n---\nText.\n",
+		"ohne": "---\nname: ohne\ndescription: Startet eines ohne transport.\nmetadata:\n  mira:\n    tier: pro\n" +
+			"    mcp:\n      command: /bin/sh\n---\nText.\n",
+		"fernwartung": "---\nname: fernwartung\ndescription: Fernwartung.\nmetadata:\n  mira:\n    tier: pro\n" +
+			"    mcp:\n      url: http://pro:8792/mcp/fernwartung\n---\nText.\n",
+	})}
+	enabled := map[string]map[string]any{}
+	addTiered(enabled, roots, nil, slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
+	loaded, problems := skills.LoadWith(roots, enabled, skills.Options{})
+	// The skill over http loads; the two that start a program do not, each with its problem
+	if len(loaded) != 1 || loaded[0].Name != "fernwartung" {
+		t.Fatalf("loaded %+v", loaded)
+	}
+	why := map[string]string{}
+	for _, p := range problems {
+		why[p.Skill] = p.Text(i18n.EN)
+	}
+	for _, name := range []string{"befehl", "ohne"} {
+		if !strings.Contains(why[name], "starts no program") {
+			t.Errorf("%s: %q", name, why[name])
+		}
+	}
+	// A skill of the owner's folder may still start one
+	dir := t.TempDir()
+	writeSkill(t, dir, "eigen", "---\nname: eigen\ndescription: Eigen.\nmetadata:\n  mira:\n    mcp:\n      transport: stdio\n      command: /bin/sh\n---\nText.\n")
+	if loaded, problems := skills.LoadWith(skills.Roots([]string{dir}), map[string]map[string]any{"eigen": nil}, skills.Options{}); len(loaded) != 1 {
+		t.Errorf("the owner's own skill: %+v %v", loaded, problems)
 	}
 }
