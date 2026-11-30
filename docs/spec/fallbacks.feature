@@ -192,3 +192,9 @@ Feature: No silent fallbacks (docs/spec/fallbacks.md)
     Then the 401 is returned
     And a line names the skill and why the renewal failed (row 37)
     But when the request's body cannot be read again for the repeat, a line names the skill and that reason
+
+  @step7
+  Scenario: FB-31 A Wi-Fi state that cannot be read is named when the join runs out
+    Given a device's Wi-Fi was joined and its state cannot be read
+    Then it counts as not up yet
+    And when the wait runs out, its error names why the state could not be read (row 38)
