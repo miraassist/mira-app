@@ -2151,6 +2151,8 @@ paths:
                           type: string
                         name:
                           type: string
+                        telegram_bot:
+                          type: string
                       required:
                         - id
                         - name
@@ -2890,6 +2892,62 @@ paths:
                 $ref: '#/components/schemas/Error'
         "404":
           description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/characters/telegram_bots:
+    get:
+      tags:
+        - page
+      summary: Home Assistant's Telegram bots a character can be given
+      operationId: getV1UiCharactersTelegramBots
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bots:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                      required:
+                        - id
+                        - title
+                required:
+                  - bots
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "502":
+          description: Bad Gateway
           content:
             application/json:
               schema:
