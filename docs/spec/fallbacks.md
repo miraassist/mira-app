@@ -1,6 +1,6 @@
 # Silent fallbacks – Spec
 
-Status 2026-11-05: steps 1 to 3 built, released; step 4 to decide; step 5 (FB-13 to FB-28) and step 6 (FB-29) built, released. Scenarios: [fallbacks.feature](fallbacks.feature).
+Status 2026-11-05: steps 1 to 3 built, released; step 4 to decide; step 5 (FB-13 to FB-28) and step 6 (FB-29) built, released; step 7 (FB-30, FB-31) built. Scenarios: [fallbacks.feature](fallbacks.feature).
 
 ## Goal
 
@@ -114,6 +114,7 @@ everything; it includes nothing ([Home Assistant integration](ha-integration.md)
 4. Rows 13 to 20, decided with the maintainer. Not built.
 5. **Error handlers that leave no trace** (decision 4): FB-13, and rows 21 to 35 as FB-14 to FB-28. Built.
 6. **Row 36** (the integration), FB-29, tested in pytest. Built.
+7. **Errors that end in nothing, found by a linter** (decision 4): rows 37 and 38 as FB-30 and FB-31. Built.
 
 ## Step 5: error handlers that leave no trace
 
@@ -148,3 +149,14 @@ values) are left out.
 | 34 | `threads/threads.go` (saving a thread) | a conflict is retried without a line |
 | 35 | `websearch/websearch.go` (`excerpt`) | a hit's page cannot be read: the next hit is taken |
 | 36 | integration `api.py` (restore), `__init__.py` (`_adopt`) | Mira answers a restore with a body that is not JSON: success with nothing; Mira not reachable at setup: the adoption waits for the next start |
+
+## Step 7: errors that end in nothing, found by a linter
+
+Found 2026-11-30 by golangci-lint's `nilerr` (an error checked, then `nil` returned); the other places it named turn
+the error into a sentence for the user or the model, or end with the service. Each row gets its trace where it
+happens (row 38: in the error of the join, which its caller logs); what Mira does stays as it is.
+
+| # | Where | What fails → what happens, without a trace |
+|---|---|---|
+| 37 | `oauth/oauth.go` (`transport.RoundTrip`) | a 401 is answered, renewing the token fails for a reason other than a refused refresh token (the service down, the network), or the request's body cannot be read again for the repeat: the 401 is returned, the reason is dropped |
+| 38 | `wifi/radio.go` (`Join`, the active connection's state) | the state cannot be read: it counts as "not up yet", the join waits to its bound and reports only that |

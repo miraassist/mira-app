@@ -2,6 +2,7 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/miraassist/mira-app/internal/store"
@@ -57,5 +58,23 @@ func TestFB27_a_thread_saved_again_after_a_conflict_is_in_the_log(t *testing.T) 
 	}
 	if lines.Line("changed meanwhile", "thread="+id, "try=1") == "" {
 		t.Errorf("no line for the conflict:\n%s", lines)
+	}
+
+	// A thread that changes at every try is given up after maxChangeTries,
+	// with the conflict.
+	tries := 0
+	_, err = e.m.change(ctx, id, func(th *store.Thread) error {
+		tries++
+		if tries > maxChangeTries {
+			return errors.New("tried past the bound") // ends the loop when the bound is broken
+		}
+		other, _ := e.st.GetThread(ctx, id)
+		if err := e.st.PutThread(ctx, &other); err != nil {
+			t.Fatal(err)
+		}
+		return nil
+	})
+	if !errors.Is(err, store.ErrConflict) || tries != maxChangeTries {
+		t.Errorf("tries = %d, err = %v", tries, err)
 	}
 }

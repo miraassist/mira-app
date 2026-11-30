@@ -34,6 +34,7 @@ type Service struct {
 	access   map[string]bool
 	refresh  map[string]bool
 	renewals int
+	down     bool
 	calls    []APICall
 	srv      *httptest.Server
 }
@@ -102,6 +103,14 @@ func (s *Service) Revoke() {
 	s.access = map[string]bool{}
 }
 
+// Down lets the token address answer 503 (true) or answer again (false),
+// as a service that is down for a while.
+func (s *Service) Down(down bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.down = down
+}
+
 // Renewals counts the refresh requests answered.
 func (s *Service) Renewals() int {
 	s.mu.Lock()
@@ -137,6 +146,13 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) token(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	down := s.down
+	s.mu.Unlock()
+	if down {
+		http.Error(w, "down for maintenance", http.StatusServiceUnavailable)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		oauthError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return

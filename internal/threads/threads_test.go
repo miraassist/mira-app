@@ -357,3 +357,36 @@ func TestSR29_TheAnswerOfAThreadComesAtTheSatelliteItBeganAt(t *testing.T) {
 		t.Errorf("message of the thread carries device %q", q.OriginDevice)
 	}
 }
+
+// A change instead of a yes to a proposal: the thread collects again, the
+// proposal is withdrawn at once, and the work runs again with the change.
+func TestAChangeToAProposalWithdrawsIt(t *testing.T) {
+	e := setup(t)
+	e.fin.hold = true
+	ctx := context.Background()
+	inv, _ := e.turn(t, "voice:a")
+	if _, err := e.m.Start(ctx, inv, "aufgabe", "Sag Bescheid, wenn das Licht zu ungewöhnlicher Zeit angeht"); err != nil {
+		t.Fatal(err)
+	}
+	e.m.Fill(ctx, inv, map[string]string{"watch": "licht im schlafzimmer"})
+	e.late(t, inv, map[string]string{"measure": "nachts"})
+	q := e.next(t) // the work asks back
+	e.late(t, inv, map[string]string{"measure": "zwischen 0 und 6 Uhr"})
+	p := e.next(t)
+	if th, _ := e.st.GetThread(ctx, p.ThreadID); th.State != store.ThreadProposed || p.ThreadID != q.ThreadID {
+		t.Fatalf("not proposed: %s, %+v", th.State, p)
+	}
+
+	// The change, while the new work is still held.
+	e.clk.Drive(func() { e.m.Fill(ctx, inv, map[string]string{"measure": "zwischen 1 und 5 Uhr"}) })
+	if old, _ := e.st.GetMessage(ctx, p.ID); old.State != store.MessageExpired {
+		t.Errorf("the proposal stays open after a change: %s", old.State)
+	}
+	e.fin.release()
+	e.next(t) // the new proposal
+	e.fin.mu.Lock()
+	defer e.fin.mu.Unlock()
+	if n := len(e.fin.works); n != 3 || e.fin.works[2].Fields["measure"] != "zwischen 1 und 5 Uhr" {
+		t.Errorf("works %d, last %+v", n, e.fin.works[n-1].Fields)
+	}
+}

@@ -294,24 +294,45 @@ func (n *NetworkManager) Join(ctx context.Context, ssid, password string) (any, 
 	}
 	// The signal: the active connection's state becomes activated
 	// (StateChanged; read once first, it may be up already).
-	state := func() (bool, error) {
-		v, err := n.prop(j.active, nmActive, "State")
-		if err != nil {
-			return false, nil
-		}
-		switch st, _ := v.Value().(uint32); st {
-		case activeUp:
-			return true, nil
-		case activeDown:
-			return false, errors.New("the device's Wi-Fi could not be joined")
-		}
-		return false, nil
-	}
-	if err := n.waitSignal(ctx, j.active, 20*time.Second, state); err != nil {
+	state := &joinState{read: func() (dbus.Variant, error) { return n.prop(j.active, nmActive, "State") }}
+	if err := n.waitSignal(ctx, j.active, 20*time.Second, state.up); err != nil {
 		_ = n.Leave(context.WithoutCancel(ctx), j)
-		return nil, err
+		return nil, state.explain(err)
 	}
 	return j, nil
+}
+
+// joinState says whether a joined Wi-Fi's active connection is up. A state
+// that cannot be read counts as "not up yet"; the last such error is kept
+// for the error of a wait that runs out (docs/spec/fallbacks.md, row 38).
+type joinState struct {
+	read    func() (dbus.Variant, error)
+	lastErr error
+}
+
+func (s *joinState) up() (bool, error) {
+	v, err := s.read()
+	if err != nil {
+		s.lastErr = err
+		return false, nil
+	}
+	s.lastErr = nil
+	switch st, _ := v.Value().(uint32); st {
+	case activeUp:
+		return true, nil
+	case activeDown:
+		return false, errors.New("the device's Wi-Fi could not be joined")
+	}
+	return false, nil
+}
+
+// explain is err of the wait, with why the state could not be read when
+// the last read failed.
+func (s *joinState) explain(err error) error {
+	if s.lastErr == nil {
+		return err
+	}
+	return fmt.Errorf("%w; its state could not be read: %w", err, s.lastErr)
 }
 
 // waitSignal waits until done says so, looking again at each signal of the
