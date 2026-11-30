@@ -172,6 +172,7 @@ Feature: No silent fallbacks (docs/spec/fallbacks.md)
     Given a thread changed meanwhile while it is saved
     Then it is read again and saved
     And a line names the thread and the try (row 34)
+    But a thread that changes at every try is given up after 5 tries with the conflict
 
   @step5
   Scenario: FB-28 A hit's page that cannot be read is in the log
