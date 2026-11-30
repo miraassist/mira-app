@@ -11,6 +11,7 @@ Feature: Retries (docs/spec/retry.md)
     Given a call that always fails with a retryable error
     When it runs under a policy of 3 attempts
     Then it is called 3 times and the last error is returned
+    But under a policy without a bound it is tried until it succeeds
 
   @step1
   Scenario: RY-03 An error nobody classified counts as retryable
