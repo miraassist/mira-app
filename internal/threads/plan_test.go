@@ -379,6 +379,21 @@ func TestMQ10_ADonePlanIsToldOnce(t *testing.T) {
 	if id := e.m.TurnThread(ctx, inv); id != done[0] {
 		t.Errorf("the thread is not open any more after its plan is done: %q", id)
 	}
+
+	// A new round in the same thread, ticked by Mira's own code (TickPlan):
+	// told once more when its last step is ticked.
+	write("# Quiz\n- [ ] Oma (id 0:13)\n- [ ] Ben (id 0:14)")
+	for _, match := range []string{"(id 0:13)", "(id 0:14)", "(id 0:14)"} {
+		if err := e.m.TickPlan(ctx, done[0], match); err != nil {
+			t.Fatal(err)
+		}
+		if match == "(id 0:13)" && len(done) != 1 {
+			t.Fatalf("told before the new round is done: %v", done)
+		}
+	}
+	if len(done) != 2 || done[1] != done[0] {
+		t.Errorf("the new round ticked to done: told %v, want once more", done)
+	}
 }
 
 // MQ-11: check with a note ticks the step and appends its result to that

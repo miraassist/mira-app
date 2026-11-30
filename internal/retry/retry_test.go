@@ -53,6 +53,19 @@ func TestRY02_ARetryableErrorIsTriedUpToTheBound(t *testing.T) {
 	if !strings.Contains(err.Error(), "after 3 attempts") {
 		t.Errorf("error = %q", err)
 	}
+
+	// Without a bound (Attempts 0) it is tried until it succeeds.
+	calls = 0
+	err = driven(context.Background(), Policy{First: time.Millisecond}, func(context.Context) error {
+		calls++
+		if calls < 7 {
+			return classified{true}
+		}
+		return nil
+	}, nil)
+	if err != nil || calls != 7 {
+		t.Fatalf("without a bound: calls = %d, err = %v", calls, err)
+	}
 }
 
 func TestRY03_AnErrorNobodyClassifiedCountsAsRetryable(t *testing.T) {
@@ -95,10 +108,13 @@ func TestRY04_WaitsGrowAsThePolicySays(t *testing.T) {
 func TestRY05_ANamedWaitIsKeptOrTheCallFailsAtOnce(t *testing.T) {
 	clk := clock.NewFake(time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC))
 	p := Policy{Attempts: 3, First: time.Millisecond, Clock: clk}
+	// The caller can wait 10 s: the named wait fits its deadline.
+	ten, cancelTen := clock.WithTimeout(context.Background(), clk, 10*time.Second) // its timer is a waiter too
+	defer cancelTen()
 	var times []time.Time
 	done := make(chan error, 1)
 	go func() {
-		done <- Do(context.Background(), p, func(context.Context) error {
+		done <- Do(ten, p, func(context.Context) error {
 			times = append(times, clk.Now())
 			if len(times) == 1 {
 				return After(errDown, 200*time.Millisecond)
@@ -106,9 +122,13 @@ func TestRY05_ANamedWaitIsKeptOrTheCallFailsAtOnce(t *testing.T) {
 			return nil
 		}, nil)
 	}()
-	<-clk.AwaitWaiters(1)               // Do waits on the clock
+	select {
+	case err := <-done:
+		t.Fatalf("gave up although the wait fits the deadline: %v", err)
+	case <-clk.AwaitWaiters(2): // Do waits on the clock, beside the deadline
+	}
 	clk.Advance(199 * time.Millisecond) // the policy's 1 ms has passed, the named 200 ms not
-	if clk.Waiters() != 1 {
+	if clk.Waiters() != 2 {
 		t.Fatal("the second attempt came before the named wait")
 	}
 	clk.Advance(time.Millisecond)

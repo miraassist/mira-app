@@ -344,3 +344,38 @@ func TestEN02_AWaitStoppedWhileItsVideoStartsStopsTheVideo(t *testing.T) {
 	close(gate)
 	ha.awaitCalls("esphome.show_stop_video", 1)
 }
+
+// A run that ends late (its start failed after the thread stopped and waited
+// again: waiting.go, w.end in startVideo and timer) forgets only itself: the
+// thread's new run goes on and is stopped by the thread's next Stop.
+func TestTheLateEndOfAnOldRunLeavesTheThreadsNewRun(t *testing.T) {
+	ha := newFakeHA()
+	ha.states["sensor.show_video_state"] = "idle"
+	w, _ := newWaiting(ha, "esphome.show_play_video")
+	ctx := context.Background()
+	w.Start(ctx, thread)
+	ha.awaitCalls("esphome.show_play_video", 1)
+	w.mu.Lock()
+	old := w.runs[thread]
+	w.mu.Unlock()
+	w.Stop(ctx, thread)
+	ha.awaitCalls("esphome.show_stop_video", 1)
+
+	w.Start(ctx, thread)
+	ha.awaitCalls("esphome.show_play_video", 2)
+	w.mu.Lock()
+	current := w.runs[thread]
+	w.mu.Unlock()
+	if current == nil || current == old {
+		t.Fatalf("no new run: %v", current)
+	}
+	w.end(old)
+	w.mu.Lock()
+	after := w.runs[thread]
+	w.mu.Unlock()
+	if after != current {
+		t.Fatalf("the old run's end removed the new run: %v", after)
+	}
+	w.Stop(ctx, thread)
+	ha.awaitCalls("esphome.show_stop_video", 2)
+}
