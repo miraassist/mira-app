@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -69,7 +70,7 @@ func TestPairing(t *testing.T) {
 	if s, _ := Load(ctx, st); s.Open || !s.Paired || s.HAToken != "ha-token" {
 		t.Fatalf("paired and set up at once: %+v", s)
 	}
-	if _, err := pair(""); err != ErrBadCode {
+	if _, err := pair(""); !errors.Is(err, ErrBadCode) {
 		t.Fatal("a second pairing without a code worked")
 	}
 
@@ -85,13 +86,13 @@ func TestPairing(t *testing.T) {
 		t.Errorf("pending code %q, want %q", pending, code)
 	}
 	// Someone else in the network gets nothing without a code or the key.
-	if _, err := pair(""); err != ErrBadCode {
+	if _, err := pair(""); !errors.Is(err, ErrBadCode) {
 		t.Error("paired without a code after an unpair")
 	}
-	if _, err := rejoin(RejoinKey("guessed")); err != ErrBadCode {
+	if _, err := rejoin(RejoinKey("guessed")); !errors.Is(err, ErrBadCode) {
 		t.Error("a wrong rejoin key worked")
 	}
-	if _, err := pair("AAAA-AAAA-AAAA"); err != ErrBadCode {
+	if _, err := pair("AAAA-AAAA-AAAA"); !errors.Is(err, ErrBadCode) {
 		t.Error("a wrong code worked")
 	}
 	// The Home Assistant that let go, with the key of its old token, once.
@@ -101,10 +102,10 @@ func TestPairing(t *testing.T) {
 	if s, _ := Load(ctx, st); s.Rejoin || !s.Paired {
 		t.Errorf("the rejoin key is used up: %+v", s)
 	}
-	if _, err := rejoin(RejoinKey(token)); err != ErrBadCode {
+	if _, err := rejoin(RejoinKey(token)); !errors.Is(err, ErrBadCode) {
 		t.Error("a rejoin key works only once")
 	}
-	if _, err := pair(code); err != ErrBadCode {
+	if _, err := pair(code); !errors.Is(err, ErrBadCode) {
 		t.Error("the code outlived the pairing")
 	}
 
@@ -115,14 +116,14 @@ func TestPairing(t *testing.T) {
 	if got, err := pair(strings.ToLower(ShowCode(code))); err != nil || got != after.Token {
 		t.Fatalf("right code: %q %v", got, err)
 	}
-	if _, err := rejoin(RejoinKey(token)); err != ErrBadCode {
+	if _, err := rejoin(RejoinKey(token)); !errors.Is(err, ErrBadCode) {
 		t.Error("the rejoin key outlived the pairing")
 	}
 	code, _ = Unpair(ctx, st)
 	for i := 0; i < codeMaxTries; i++ {
 		pair("bad")
 	}
-	if _, err := pair(code); err != ErrBadCode {
+	if _, err := pair(code); !errors.Is(err, ErrBadCode) {
 		t.Error("five wrong tries must spend the code")
 	}
 	// The integration computes the same in Python (tests/ha/test_config_flow.py).
@@ -253,7 +254,7 @@ func TestMO41_AnOwnServerFromTheIntegrationIsLocal(t *testing.T) {
 func TestSetupEndpoint(t *testing.T) {
 	models := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "" && r.Header.Get("Authorization") != "Bearer good" {
-			w.WriteHeader(401)
+			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
 		var req struct {
@@ -266,7 +267,7 @@ func TestSetupEndpoint(t *testing.T) {
 		case "chatty":
 			w.Write([]byte(`{"choices":[{"message":{"content":"I turned it on."}}]}`))
 		default:
-			w.WriteHeader(404)
+			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte(`{"error":"model not found"}`))
 		}
 	}))
@@ -284,7 +285,7 @@ func TestSetupEndpoint(t *testing.T) {
 	var reason string
 	post := func(path, token string, body any) int {
 		raw, _ := json.Marshal(body)
-		req, _ := http.NewRequest("POST", srv.URL+path, bytes.NewReader(raw))
+		req, _ := http.NewRequest(http.MethodPost, srv.URL+path, bytes.NewReader(raw))
 		req.Header.Set("Authorization", "Bearer "+token)
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -332,7 +333,7 @@ func TestSetupEndpoint(t *testing.T) {
 		t.Errorf("main in mira.yaml: %+v", m)
 	}
 	resp, _ := http.Get(srv.URL + "/")
-	if resp.StatusCode != 200 {
+	if resp.StatusCode != http.StatusOK {
 		t.Errorf("setup page: %d", resp.StatusCode)
 	}
 }
@@ -372,7 +373,7 @@ func TestPairEndpoint(t *testing.T) {
 		return resp.StatusCode, out
 	}
 	llm := LLM{Kind: KindCustom, BaseURL: models.URL, Model: "qwen3"}
-	if resp, err := http.Get(srv.URL + "/v1/setup/providers"); err != nil || resp.StatusCode != 200 {
+	if resp, err := http.Get(srv.URL + "/v1/setup/providers"); err != nil || resp.StatusCode != http.StatusOK {
 		t.Errorf("providers before pairing: %v %v", resp, err)
 	} else {
 		var out struct {
@@ -423,10 +424,10 @@ func TestOpenRoutesAreHarmless(t *testing.T) {
 	srvModels := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/leak/models":
-			w.WriteHeader(500)
+			w.WriteHeader(http.StatusInternalServerError)
 			w.Write([]byte("<html>internal-secret-value</html>"))
 		case "/err/models":
-			w.WriteHeader(404)
+			w.WriteHeader(http.StatusNotFound)
 			w.Write([]byte(`{"error":{"message":"model not loaded"}}`))
 		case "/redirect/models":
 			http.Redirect(w, r, secret.URL, http.StatusFound)

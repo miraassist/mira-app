@@ -33,7 +33,7 @@ func TestFB31_AWifiStateThatCannotBeReadIsNamedWhenTheJoinRunsOut(t *testing.T) 
 	if up, err := s.up(); up || err != nil {
 		t.Fatalf("activating: up %v, err %v", up, err)
 	}
-	if got := s.explain(timeout); got != timeout {
+	if got := s.explain(timeout); !errors.Is(got, timeout) {
 		t.Errorf("after a good read: %v", got)
 	}
 	answer = dbus.MakeVariant(uint32(activeUp))

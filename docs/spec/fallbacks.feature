@@ -199,3 +199,19 @@ Feature: No silent fallbacks (docs/spec/fallbacks.md)
     Given a device's Wi-Fi was joined and its state cannot be read
     Then it counts as not up yet
     And when the wait runs out, its error names why the state could not be read (row 38)
+
+  @step8
+  Scenario: FB-32 A tool that could not do it is an error for the model, with its cause in the log
+    Given a tool returns tools.Said with its text and a cause
+    Then the model gets the text, marked as an error
+    And a line names the tool, the text and the cause
+    And any other error of a tool reaches the model as "Fehler: …", marked as an error
+    And the radio search down, arguments of the history that are no JSON and a rule that does not run are such answers (row 39)
+
+  @step8
+  Scenario: FB-33 A thread that cannot be read again after a fill is in the log
+    Given a proposal's field is filled with thread_confirm
+    When reading the thread again fails
+    Then the fill's answer is said, the yes is not given
+    And a line names the thread and the error (row 40)
+

@@ -44,7 +44,7 @@ func (saveFinisher) Async() bool { return false }
 func (f saveFinisher) Work(_ context.Context, th store.Thread) (threads.Result, error) {
 	var r Rule
 	if err := json.Unmarshal([]byte(th.Fields[RuleField]), &r); err != nil || r.File == "" || r.Code == "" {
-		return threads.Result{Cancel: f.e.texts.noRule}, nil
+		return threads.Result{Cancel: f.e.texts.noRule}, nil //nolint:nilerr // the thread ends saying there is no rule to save
 	}
 	content, _ := json.Marshal(r)
 	return threads.Result{Proposal: fmt.Sprintf(f.e.texts.proposal, strings.TrimSpace(r.Summary)), Content: content}, nil

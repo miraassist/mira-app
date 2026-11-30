@@ -61,7 +61,7 @@ var builtSteps = map[string][]int{
 	"IN": {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13}, // docs/spec/inbox.md, Steps; step 5 (the guide, an end-to-end test) has no scenarios; IN-26's integration side in pytest
 	"WL": {2, 3, 5},                                // docs/spec/wifi-onboarding.md, Steps
 	"HC": {1},                                      // docs/spec/ha-compat.md
-	"FB": {1, 2, 5, 7},                             // docs/spec/fallbacks.md; steps 3 and 6 are tested in pytest
+	"FB": {1, 2, 5, 7, 8},                          // docs/spec/fallbacks.md; steps 3 and 6 are tested in pytest
 	"MQ": {1},                                      // docs/spec/music-quiz.md, Steps
 	"RP": {1, 2},                                   // docs/spec/random-pick.md, Steps
 	"PE": {1},                                      // docs/spec/plan-end.md, Steps; step 2 is tested in pytest

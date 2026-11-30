@@ -44,10 +44,8 @@ func env(stations []Station, players map[string][]Player, searchErr error) (tool
 
 func call(t *testing.T, tool tools.InternalTool, area, args string) string {
 	t.Helper()
-	out, err := tool.Run(context.Background(), tools.Invocation{Area: area, Args: json.RawMessage(args)})
-	if err != nil {
-		t.Fatal(err)
-	}
+	// What the model gets: a tools.Said is the tool's answer too.
+	out, _ := tools.ToModel(tool.Run(context.Background(), tools.Invocation{Area: area, Args: json.RawMessage(args)}))
 	return out
 }
 

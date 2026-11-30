@@ -657,6 +657,20 @@ func (m *Manager) Fill(ctx context.Context, inv tools.Invocation, values map[str
 	return m.fill(ctx, inv, th, values)
 }
 
+// proposedNow says, for the thread read again after a fill, whether it is
+// still proposed, so the yes goes on. A read that failed is logged and goes
+// no further: the fill is done and said; the yes waits for the next turn.
+// No open thread is no failure.
+func (m *Manager) proposedNow(th store.Thread, err error) bool {
+	if err != nil {
+		if !errors.Is(err, store.ErrNotFound) {
+			m.log.Warn("could not read a thread again after filling it; the yes waits", "thread", th.ID, "error", err)
+		}
+		return false
+	}
+	return th.State == store.ThreadProposed
+}
+
 // ConfirmThread takes up a thread by its id, fills the fields given and
 // says yes, in one call (docs/spec/inbox.md, decision 34): one round per
 // thing, and several such calls in one round for "ja, alle". It acts on the
@@ -667,7 +681,7 @@ func (m *Manager) ConfirmWith(ctx context.Context, inv tools.Invocation, id stri
 		if len(values) > 0 {
 			if out, err := m.Fill(ctx, inv, values); err != nil {
 				return "", err
-			} else if th, err := m.current(ctx, inv); err != nil || th.State != store.ThreadProposed {
+			} else if !m.proposedNow(m.current(ctx, inv)) {
 				return out, nil
 			}
 		}
@@ -692,7 +706,7 @@ func (m *Manager) ConfirmWith(ctx context.Context, inv tools.Invocation, id stri
 		if err != nil {
 			return "", err
 		}
-		if th, err = m.opts.Store.GetThread(ctx, id); err != nil || th.State != store.ThreadProposed {
+		if th, err = m.opts.Store.GetThread(ctx, id); !m.proposedNow(th, err) {
 			return out, nil
 		}
 	}
@@ -1310,7 +1324,7 @@ func (m *Manager) ChooseThread(ctx context.Context, id, value string) (string, e
 	if err != nil {
 		return "", err
 	}
-	if th, err = m.opts.Store.GetThread(ctx, id); err != nil || th.State != store.ThreadProposed {
+	if th, err = m.opts.Store.GetThread(ctx, id); !m.proposedNow(th, err) {
 		return out, nil
 	}
 	return m.confirm(ctx, th)

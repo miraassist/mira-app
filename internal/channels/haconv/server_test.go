@@ -265,7 +265,7 @@ func TestDecideAnswersYesOrNo(t *testing.T) {
 // as without it (docs/spec/streaming.md).
 func TestConversationStreamsLines(t *testing.T) {
 	srv, _, _ := setup(t)
-	req, _ := http.NewRequest("POST", srv.URL+"/v1/conversation",
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/conversation",
 		strings.NewReader(`{"text":"Mach das Licht an","conversation_id":"c1","stream":true}`))
 	req.Header.Set("Authorization", "Bearer secret")
 	resp, err := http.DefaultClient.Do(req)
@@ -322,7 +322,7 @@ func TestST18_AnEndedTurnIsNoConversationError(t *testing.T) {
 		Logger: slog.New(slog.NewTextHandler(logs, nil))})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	req := httptest.NewRequest("POST", "/v1/conversation", strings.NewReader(`{"text":"Erzähl was","channel":"voice"}`)).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodPost, "/v1/conversation", strings.NewReader(`{"text":"Erzähl was","channel":"voice"}`)).WithContext(ctx)
 	req.Header.Set("Authorization", "Bearer secret")
 	h.ServeHTTP(httptest.NewRecorder(), req)
 	if strings.Contains(logs.String(), "conversation failed") {

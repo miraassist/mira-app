@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"strings"
@@ -45,7 +46,7 @@ func TestCO07_AnExpiredConnectionIsARepair(t *testing.T) {
 	}
 	svc.Revoke()
 	// When the token is renewed
-	if _, err := a.oauth.Token(context.Background(), "dienst"); err != oauth.ErrExpired {
+	if _, err := a.oauth.Token(context.Background(), "dienst"); !errors.Is(err, oauth.ErrExpired) {
 		t.Fatalf("token: %v", err)
 	}
 	// Then Home Assistant shows a repair, and only that one

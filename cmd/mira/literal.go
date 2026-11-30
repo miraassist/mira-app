@@ -42,7 +42,7 @@ func literal(lang i18n.Lang, fields map[string]string) error {
 func literalJSON(lang i18n.Lang, section string, raw json.RawMessage) error {
 	var v any
 	if err := json.Unmarshal(raw, &v); err != nil {
-		return nil // the section's own check names what does not parse
+		return nil //nolint:nilerr // the section's own check names what does not parse
 	}
 	if path, ok := findRef(v, section); ok {
 		return fmt.Errorf(i18n.Pick(literalTexts, lang), path)

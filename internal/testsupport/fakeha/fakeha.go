@@ -273,7 +273,7 @@ func (s *Server) DropConnections() {
 	s.conns = map[*connState]bool{}
 	s.mu.Unlock()
 	for _, c := range conns {
-		c.conn.CloseNow()
+		_ = c.conn.CloseNow()
 	}
 	s.changed()
 }
@@ -457,26 +457,26 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	ctx := context.Background()
 	cs := &connState{conn: conn, subs: map[int]string{}, entitySubs: map[int]entityFilter{}}
 
-	writeJSON(conn, map[string]any{"type": "auth_required", "ha_version": "2026.10.0"})
+	_ = writeJSON(conn, map[string]any{"type": "auth_required", "ha_version": "2026.10.0"})
 
 	var auth struct {
 		Type        string `json:"type"`
 		AccessToken string `json:"access_token"`
 	}
 	if err := readJSON(ctx, conn, &auth); err != nil {
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return
 	}
 	s.mu.Lock()
 	ok := auth.AccessToken == s.Token
 	s.mu.Unlock()
 	if !ok {
-		writeJSON(conn, map[string]any{"type": "auth_invalid",
+		_ = writeJSON(conn, map[string]any{"type": "auth_invalid",
 			"error": map[string]any{"code": "invalid_auth", "message": "wrong token"}})
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return
 	}
-	writeJSON(conn, map[string]any{"type": "auth_ok", "ha_version": "2026.10.0"})
+	_ = writeJSON(conn, map[string]any{"type": "auth_ok", "ha_version": "2026.10.0"})
 
 	s.mu.Lock()
 	s.conns[cs] = true
@@ -487,7 +487,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		delete(s.conns, cs)
 		s.mu.Unlock()
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		s.changed()
 	}()
 
@@ -506,10 +506,10 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 	cmdType, _ := cmd["type"].(string)
 
 	reply := func(result any) {
-		writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": true, "result": result})
+		_ = writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": true, "result": result})
 	}
 	fail := func(code, msg string) {
-		writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": false,
+		_ = writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": false,
 			"error": map[string]any{"code": code, "message": msg}})
 	}
 
@@ -552,11 +552,11 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 			}
 		}
 		if !found {
-			writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": false,
+			_ = writeJSON(cs.conn, map[string]any{"id": id, "type": "result", "success": false,
 				"error": map[string]any{"code": "not_found", "message": "Entity not found"}})
 		}
 	case haws.CmdPing:
-		writeJSON(cs.conn, map[string]any{"id": id, "type": "pong"})
+		_ = writeJSON(cs.conn, map[string]any{"id": id, "type": "pong"})
 	case haws.CmdCallService:
 		call := ServiceCall{}
 		call.Domain, _ = cmd["domain"].(string)
@@ -630,7 +630,7 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 				add[st.EntityID] = map[string]any{"s": st.State, "a": st.Attributes, "lc": 1.0}
 			}
 		}
-		writeJSON(cs.conn, map[string]any{"id": id, "type": "event", "event": map[string]any{"a": add}})
+		_ = writeJSON(cs.conn, map[string]any{"id": id, "type": "event", "event": map[string]any{"a": add}})
 	case haws.CmdUnsubscribeEvents:
 		sub := intOf(cmd["subscription"])
 		cs.mu.Lock()

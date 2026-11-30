@@ -215,7 +215,7 @@ func (a *app) checkCharacterBots(ctx context.Context) error {
 	bots, err := a.telegramBots(ctx)
 	if err != nil {
 		if ctx.Err() != nil {
-			return nil
+			return ctx.Err() // the service stops
 		}
 		a.log.Warn("characters: the Telegram bots are not checked this time", "error", err)
 		return nil

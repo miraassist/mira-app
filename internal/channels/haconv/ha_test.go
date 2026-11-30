@@ -233,7 +233,7 @@ func TestHE08_APartnersCallIsRefusedAndShown(t *testing.T) {
 	srv := httptest.NewServer(keeper.Check(New(Options{Token: "secret", HA: client, Logger: quiet})))
 	t.Cleanup(srv.Close)
 
-	req, _ := http.NewRequest("POST", srv.URL+"/v1/ha/services/input_select/select_option",
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/ha/services/input_select/select_option",
 		strings.NewReader(`{"entity_id": "input_select.angehoerige_zustand", "option": "pause"}`))
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set(access.HeaderPartnerUser, "anna@partner")

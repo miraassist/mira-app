@@ -207,7 +207,7 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 		life = 2 * time.Hour
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"access_token": a, "refresh_token": rt, "token_type": "bearer",
+	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": a, "refresh_token": rt, "token_type": "bearer",
 		"expires_in": int(life / time.Second), "scope": "read write offline.access"})
 }
 
@@ -224,13 +224,13 @@ func (s *Service) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "body": string(body)})
+	_ = json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "body": string(body)})
 }
 
 func oauthError(w http.ResponseWriter, code int, kind, desc string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(map[string]string{"error": kind, "error_description": desc})
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": kind, "error_description": desc})
 }
 
 func random() string {

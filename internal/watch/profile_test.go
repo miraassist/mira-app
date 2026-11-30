@@ -127,11 +127,11 @@ func TestCW23_TheDeviceProfileFindsACycle(t *testing.T) {
 	// Given a power sensor on at most hours with a mean far below its peak
 	rec := &fakeRecorder{stats: map[string][]haws.StatRow{"sensor.kuehlschrank": cycleStats(StatsDays)}}
 	// And ten days of states with runs of 55 to 80 minutes every two hours
-	runs := []time.Duration{55, 60, 65, 70, 75, 80}
+	runs := []int{55, 60, 65, 70, 75, 80} // minutes
 	var changes []haws.Change
 	i := 0
 	for at := testNow.AddDate(0, 0, -StatesDays).Add(30 * time.Minute); at.Before(testNow); at = at.Add(2 * time.Hour) {
-		changes = append(changes, haws.Change{State: "47.5", At: at}, haws.Change{State: "0.0", At: at.Add(runs[i%len(runs)] * time.Minute)})
+		changes = append(changes, haws.Change{State: "47.5", At: at}, haws.Change{State: "0.0", At: at.Add(time.Duration(runs[i%len(runs)]) * time.Minute)})
 		i++
 	}
 	rec.states = map[string][]haws.Change{"sensor.kuehlschrank": append([]haws.Change{{State: "0.0", At: testNow.AddDate(0, 0, -StatesDays)}}, changes...)}

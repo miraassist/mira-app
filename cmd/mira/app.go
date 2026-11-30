@@ -1238,7 +1238,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// at first use.
 	a.goRun(ctx, "watch-blueprints", func(ctx context.Context) error {
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		_ = a.watch.Ready(ctx)
 		return nil
@@ -1248,7 +1248,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// logged there and kept for the repairs.
 	a.goRun(ctx, "skill-blueprints", func(ctx context.Context) error {
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		a.skillHA.Run(ctx, a.skillsOn)
 		// Each script a skill declares is a tool of that skill, made once
@@ -1271,7 +1271,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 			return nil
 		}
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		a.watchWaiter.Resume(ctx)
 		return a.watchWaiter.Run(ctx)
@@ -1296,7 +1296,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 			// Once Home Assistant's connection is up: the phone book is read
 			// through it.
 			if err := a.ha.WaitReady(ctx); err != nil {
-				return nil
+				return err // the service stops: goRun takes it as the end
 			}
 			if _, err := a.phonebook.Contacts(ctx); err != nil {
 				a.log.Warn("phone book not read", "error", err)

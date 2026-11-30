@@ -82,7 +82,7 @@ type args struct {
 func (h *tool) run(ctx context.Context, inv tools.Invocation) (string, error) {
 	var a args
 	if err := json.Unmarshal(inv.Args, &a); err != nil {
-		return h.t.badTime, nil
+		return "", tools.Say(h.t.badTime, fmt.Errorf("the arguments are no JSON object: %w (%.200q)", err, string(inv.Args)))
 	}
 	// The entity by its name, alias, device name or id, as Home Assistant's
 	// intents find it; one not exposed to Assist is answered like one that

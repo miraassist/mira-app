@@ -382,7 +382,7 @@ func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, is
 	if t, ok := r.internalTool(inv.Name); ok && t.on() {
 		out, err := t.Run(ctx, inv)
 		if err != nil {
-			return "Fehler: " + err.Error(), true, nil
+			return failed(inv, err)
 		}
 		return clip(out, inv), false, nil
 	}
@@ -400,7 +400,7 @@ func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, is
 		return "", true, fmt.Errorf("%w: %s", ErrUnknownTool, inv.Name)
 	}
 	if err != nil {
-		return "Fehler: " + err.Error(), true, nil
+		return failed(inv, err)
 	}
 	r.mu.RLock()
 	extra := r.extra

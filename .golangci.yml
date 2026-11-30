@@ -1,0 +1,45 @@
+# golangci-lint (docs/spec/linting.md): linters that find faults, not style.
+# The version is the one scripts/check.sh and the CI ask for.
+version: "2"
+linters:
+  # The standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    - bodyclose      # an HTTP response body left open
+    - durationcheck  # two durations multiplied
+    - errorlint      # an error compared or asserted without errors.Is/As
+    - nilerr         # nil returned although an error was checked
+    - noctx          # a request or command without the caller's context
+    - nolintlint     # a //nolint without the linter or the reason
+    - rowserrcheck   # sql.Rows.Err not checked
+    - sqlclosecheck  # sql.Rows or Stmt not closed
+    - unconvert      # a conversion to the type it already has
+    - usestdlibvars  # "GET" or 200 where net/http names them
+    - wastedassign   # a value assigned and never read
+  settings:
+    staticcheck:
+      # The default checks without ST1005 (as staticcheck.conf had it: many of
+      # Mira's errors are sentences shown to the user as they are); the quick
+      # fixes are an editor's suggestions, not faults.
+      checks: ["all", "-ST1000", "-ST1003", "-ST1016", "-ST1020", "-ST1021", "-ST1022", "-ST1005", "-QF*"]
+    errcheck:
+      # Closing what was only read: its error says nothing the read did not.
+      exclude-functions:
+        - (*database/sql.Rows).Close
+        - (io.ReadCloser).Close
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    rules:
+      # A test's own errors (closing a recorder, writing a fake's answer)
+      # fail the test where they matter; errcheck there is noise.
+      - path: _test\.go
+        linters: [errcheck]
+      # A test's request without a context, or a body left to an httptest
+      # server, ends with the test and costs nothing there.
+      - path: _test\.go
+        linters: [noctx, bodyclose]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

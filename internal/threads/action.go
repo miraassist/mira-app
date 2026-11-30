@@ -71,7 +71,7 @@ func (f actionFinish) Work(ctx context.Context, th store.Thread) (Result, error)
 	t := f.m.texts()
 	d, err := f.render(ctx, th)
 	if err != nil {
-		return Result{Cancel: err.Error()}, nil
+		return Result{Cancel: err.Error()}, nil //nolint:nilerr // the thread ends with the error as its reason, said to its owner
 	}
 	ok, err := f.m.opts.Actions.Has(ctx, d.Action)
 	if err != nil {

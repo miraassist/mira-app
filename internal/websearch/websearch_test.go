@@ -3,6 +3,7 @@ package websearch
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -107,7 +108,7 @@ func TestFallback(t *testing.T) {
 
 	fb.Close()
 	en := New(Options{Lang: i18n.EN, DuckDuckGoURL: ddg.URL, BingURL: fb.URL, HTTP: ddg.Client()})
-	if _, err := en.Query(context.Background(), "x"); err != ErrBlocked || ddgAsked != 1 {
+	if _, err := en.Query(context.Background(), "x"); !errors.Is(err, ErrBlocked) || ddgAsked != 1 {
 		t.Fatalf("both failed, got %v, DuckDuckGo asked %d times", err, ddgAsked)
 	}
 	for _, tool := range en.Tools() {
@@ -218,7 +219,7 @@ func TestReadRefuses(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	s := New(Options{Lang: i18n.DE})
-	if _, err := s.Read(context.Background(), srv.URL); err != errPrivate {
+	if _, err := s.Read(context.Background(), srv.URL); !errors.Is(err, errPrivate) {
 		t.Errorf("loopback: %v", err)
 	}
 	if out := run(t, s, ToolPage, `{"url":"http://192.168.1.1/"}`); !strings.Contains(out, "eigenen Netz") {

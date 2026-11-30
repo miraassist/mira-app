@@ -314,7 +314,7 @@ func (s *joinState) up() (bool, error) {
 	v, err := s.read()
 	if err != nil {
 		s.lastErr = err
-		return false, nil
+		return false, nil //nolint:nilerr // the wait goes on; the error is kept for the message when it runs out (FB-31)
 	}
 	s.lastErr = nil
 	switch st, _ := v.Value().(uint32); st {

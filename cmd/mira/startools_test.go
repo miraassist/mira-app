@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -83,7 +84,7 @@ func TestSL16_AusprobierenShowsWhatWentOverTheWire(t *testing.T) {
 	if p.Kind != "print" || p.Message != "suche nach voice satellit" {
 		t.Errorf("print %+v", p)
 	}
-	if r.Kind != "request" || r.Method != "GET" || r.URL != svc.APIURL()+"v2/suche?q=voice+satellit" || r.Status != 200 ||
+	if r.Kind != "request" || r.Method != http.MethodGet || r.URL != svc.APIURL()+"v2/suche?q=voice+satellit" || r.Status != 200 ||
 		r.Size == 0 || r.Start == "" {
 		t.Errorf("request %+v", r)
 	}

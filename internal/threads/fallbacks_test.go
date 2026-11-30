@@ -78,3 +78,20 @@ func TestFB27_a_thread_saved_again_after_a_conflict_is_in_the_log(t *testing.T) 
 		t.Errorf("tries = %d, err = %v", tries, err)
 	}
 }
+
+// FB-33 The thread read again after a fill: a read that fails is in the log
+// and the yes waits; no open thread is no failure; a proposed one goes on.
+func TestFB33_a_thread_that_cannot_be_read_again_after_a_fill_is_in_the_log(t *testing.T) {
+	lines := logcap.Default(t)
+	e := setup(t)
+	if e.m.proposedNow(store.Thread{ID: "t1"}, errors.New("database is locked")) {
+		t.Error("a failed read went on to the yes")
+	}
+	<-lines.Await("level=WARN", "could not read a thread again", "thread=t1", "database is locked")
+	if e.m.proposedNow(store.Thread{}, store.ErrNotFound) || lines.Line("could not read", "thread=\"\"") != "" {
+		t.Error("no open thread was taken for a failure")
+	}
+	if !e.m.proposedNow(store.Thread{ID: "t2", State: store.ThreadProposed}, nil) {
+		t.Error("a proposed thread did not go on")
+	}
+}

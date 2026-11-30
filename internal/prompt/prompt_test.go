@@ -310,7 +310,7 @@ func TestGoldenPrefix(t *testing.T) {
 			b.WriteString(p.SystemText())
 			b.WriteString("\n\n=== layer 2 (channel style, after tools and examples) ===\n")
 			for _, m := range p.StyleMessages() {
-				b.WriteString(string(m.Role) + ": " + m.Content + "\n")
+				b.WriteString(m.Role + ": " + m.Content + "\n")
 			}
 			b.WriteString("\n\n=== layer 3 (tools) ===\n")
 			for _, tool := range p.Tools {
@@ -381,7 +381,7 @@ func TestGoldenEnglish(t *testing.T) {
 	var b strings.Builder
 	b.WriteString("=== system ===\n" + p.SystemText() + "\n\n=== examples ===\n")
 	for _, m := range p.Examples {
-		b.WriteString(string(m.Role) + ": " + m.Content)
+		b.WriteString(m.Role + ": " + m.Content)
 		for _, c := range m.ToolCalls {
 			b.WriteString(c.Function.Name + " " + c.Function.Arguments)
 		}
@@ -389,7 +389,7 @@ func TestGoldenEnglish(t *testing.T) {
 	}
 	b.WriteString("\n=== style ===\n")
 	for _, m := range p.StyleMessages() {
-		b.WriteString(string(m.Role) + ": " + m.Content + "\n")
+		b.WriteString(m.Role + ": " + m.Content + "\n")
 	}
 	turn := Turn{Lang: i18n.EN, Now: time.Date(2026, 10, 14, 7, 12, 0, 0, time.UTC),
 		ChannelContext:      "Channel: voice, satellite in area Kitchen. Without a room given, area Kitchen is meant.",
