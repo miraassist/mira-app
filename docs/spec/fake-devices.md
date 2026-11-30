@@ -20,7 +20,7 @@ real Show. A test that runs a flow against fakes catches that early only if the 
 | 1 | End-to-end tests in the repository | Only against fake devices; a script for one real setup stays local (`*.local.py`) |
 | 2 | What the fakes follow | [satellite.md](satellite.md), "How a TECHO5 satellite behaves": that section is the fakes' spec. When the real device turns out different, that section changes first, then the fake |
 | 3 | A fake FRITZ!Box | Not now; the answering machine's flows are tested in Go against `fakeha` |
-| 4 | The wake word | A test action; music is lowered (seen at the speaker's `volume_level`), a turn after it comes through Mira's conversation API |
+| 4 | The wake word | A test action; music is lowered inside the device (seen in the fake's log, `duck`; the speaker's `volume_level` stays as set, as on the real Show, changed 2026-11-30), a turn after it comes through Mira's conversation API |
 | 5 | Commands in `cmd/testha` for the test actions | None; they are Home Assistant actions |
 | 6 | How a playback ends | By the media's length, read by the fake (`ffprobe`); no test action for it |
 | 7 | Speaking with a fake | A voice turn as a test action, through the preferred pipeline's agent with the satellite's states, not Mira's conversation API: the whole timing of a flow counts, not only the answer |
@@ -69,8 +69,10 @@ real Show. A test that runs a flow against fakes catches that early only if the 
   `idle`, and Home Assistant's action fails with "No answer received from the satellite", as at the real Show (which
   listens longer, about 15 s).
 - **The wake word**: a test calls `techo5_fake.wake_word` for the device. The satellite goes `listening`; a background
-  playback is lowered (the speaker's `volume_level` attribute shows it lowered by the device's 15 dB while it lasts),
-  a foreground playback is not. Without a following turn the satellite goes `idle` again and the background
+  playback is lowered inside the device, a foreground playback is not. The speaker's `volume_level` stays as set
+  while it lasts, as on the real Show (seen 2026-11-30: it reported 0.70 while it lowered its music; until then the
+  fake showed the volume 15 dB lower, which made Mira's tool `volume` step from the lowered value); the fake's log
+  says it (`duck` with `on` true, then false). Without a following turn the satellite goes `idle` again and the background
   playback carries on at its volume. A test that wants a turn sends it through Mira's conversation API with the
   fake's device id, as the real device would after the wake word.
 - **A voice turn** (the action `techo5_fake.say`, with `device` and `text`): what the device does when someone speaks

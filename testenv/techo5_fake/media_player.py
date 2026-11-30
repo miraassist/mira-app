@@ -29,8 +29,9 @@ _LOGGER = logging.getLogger(__name__)
 
 # What the real speaker reports (TECHO5).
 FEATURES = MediaPlayerEntityFeature(1201677)
-# The device lowers background sound by 15 dB while it listens.
-DUCK = 10 ** (-15 / 20)
+# The device lowers background sound while it listens, inside the device:
+# its volume_level stays as set (the real Show reported 0.70 while it lowered
+# its music, 2026-11-30). The fake's log shows it ("duck", on/off).
 # How long ffprobe may take to find a length; a stream gives none.
 PROBE_TIMEOUT = 10
 
@@ -90,7 +91,7 @@ class FakeSpeaker(FakeEntity, MediaPlayerEntity):
 
     @property
     def volume_level(self) -> float:
-        return self._volume * DUCK if self.ducked else self._volume
+        return self._volume
 
     async def async_play_media(self, media_type: str, media_id: str, **kwargs: Any) -> None:
         announce = bool(kwargs.get("announce"))
@@ -159,7 +160,13 @@ class FakeSpeaker(FakeEntity, MediaPlayerEntity):
         on = on and self._attr_state is MediaPlayerState.PLAYING and not self.announcing
         if on != self.ducked:
             self.ducked = on
-            self.async_write_ha_state()
+            self.dev.record("duck", on=on)
+
+    def _unduck(self) -> None:
+        """The music ends or pauses: nothing is lowered any more."""
+        if self.ducked:
+            self.ducked = False
+            self.dev.record("duck", on=False)
 
     async def _url(self, media_id: str) -> str:
         """Where the media is, as the device would fetch it."""
@@ -195,7 +202,7 @@ class FakeSpeaker(FakeEntity, MediaPlayerEntity):
         self._attr_media_content_id = None
         self._attr_media_title = None
         self._attr_media_channel = None
-        self.ducked = False
+        self._unduck()
         self._set_announcing(False)
         self.async_write_ha_state()
 
@@ -206,7 +213,7 @@ class FakeSpeaker(FakeEntity, MediaPlayerEntity):
         self._cancel_end()
         if self._attr_state is MediaPlayerState.PLAYING:
             self._attr_state = MediaPlayerState.PAUSED
-        self.ducked = False
+        self._unduck()
         self._set_announcing(False)
         self.async_write_ha_state()
 

@@ -176,14 +176,23 @@ async def test_FG11_starting_a_conversation_has_a_short_idle_before_listening(ha
     assert seen[-1] == (SAT, "idle")
 
 
+def ducked(hass: HomeAssistant) -> bool:
+    """Whether the Fake Show lowers its music now, as its log says: the
+    device lowers it inside, its volume_level stays as set."""
+    duck = [e for e in hass.states.get("sensor.fake_show_fake_log").attributes["log"] if e["kind"] == "duck"]
+    return bool(duck) and duck[-1]["on"]
+
+
 async def test_FG12_the_wake_word_lowers_music(hass, fakes, freezer):
     await hass.services.async_call("media_player", "volume_set", {"entity_id": SPK, "volume_level": 0.6}, blocking=True)
     await play(hass, (REPO / "testenv" / "no-such-stream").as_uri())
     await hass.services.async_call("techo5_fake", "wake_word", {"device": "fake_show"}, blocking=True)
     assert hass.states.get(SAT).state == "listening"
-    assert hass.states.get(SPK).attributes["volume_level"] < 0.6 / 4
+    assert ducked(hass)
+    assert hass.states.get(SPK).attributes["volume_level"] == 0.6
     await later(hass, freezer, 10)
     assert hass.states.get(SAT).state == "idle"
+    assert not ducked(hass)
     assert hass.states.get(SPK).attributes["volume_level"] == 0.6
     assert hass.states.get(SPK).state == "playing"
 
@@ -193,6 +202,7 @@ async def test_FG13_the_wake_word_does_not_lower_an_announced_playback(hass, fak
     await play(hass, TWO_SECONDS, announce=True)
     await hass.services.async_call("techo5_fake", "wake_word", {"device": "fake_show"}, blocking=True)
     assert hass.states.get(SAT).state == "listening"
+    assert not ducked(hass)
     assert hass.states.get(SPK).attributes["volume_level"] == 0.6
 
 
@@ -238,11 +248,11 @@ async def test_FG15_a_voice_turn_reports_the_states_of_a_voice_turn(hass, fakes,
 async def test_FG16_background_music_is_lowered_for_the_whole_voice_turn(hass, fakes, freezer):
     await hass.services.async_call("media_player", "volume_set", {"entity_id": SPK, "volume_level": 0.6}, blocking=True)
     await play(hass, (REPO / "testenv" / "no-such-stream").as_uri())
-    volumes: list[tuple[str, float]] = []
+    volumes: list[tuple[str, bool, float]] = []
 
     @callback
     def changed(event: Event) -> None:
-        volumes.append((hass.states.get(SAT).state, hass.states.get(SPK).attributes["volume_level"]))
+        volumes.append((hass.states.get(SAT).state, ducked(hass), hass.states.get(SPK).attributes["volume_level"]))
 
     async_track_state_change_event(hass, [SAT], changed)
     turn = await say(hass, "Wie spät ist es?")
@@ -251,8 +261,10 @@ async def test_FG16_background_music_is_lowered_for_the_whole_voice_turn(hass, f
         if turn.done() and hass.states.get(SAT).state == "idle":
             break
     await turn
-    assert [s for s, _ in volumes] == ["listening", "processing", "responding", "idle"]
-    assert all(v < 0.6 / 4 for s, v in volumes if s != "idle")
+    assert [s for s, _, _ in volumes] == ["listening", "processing", "responding", "idle"]
+    assert all(d for s, d, _ in volumes if s != "idle")
+    assert all(v == 0.6 for _, _, v in volumes)
+    assert not ducked(hass)
     assert hass.states.get(SPK).attributes["volume_level"] == 0.6
 
 
