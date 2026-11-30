@@ -1,6 +1,6 @@
 # Linting and mutation testing – Spec
 
-Status 2026-11-30: built. golangci-lint runs in `scripts/check.sh` and in the CI instead of staticcheck alone;
+Status 2026-11-30: built, Mira's own rules (decision 7) too. golangci-lint runs in `scripts/check.sh` and in the CI instead of staticcheck alone;
 gremlins runs before a release, within a budget.
 
 ## Goal
@@ -19,6 +19,7 @@ checked, a request without the caller's context. And find tests that would not n
 | 4 | The version | One version (2.15.0), named in `scripts/check.sh` and in the CI's step; the CI takes it with the action `golangci/golangci-lint-action` (pinned by its commit); on a developer's machine it is installed by hand (`GOBIN=$HOME/.local/bin go install …@v2.15.0`), and `check.sh` refuses another version |
 | 5 | gremlins when | Before a release (`check.sh --release`), only on the Go files changed since the last release, package by package, within 3 minutes for the whole step; packages it does not reach are named and skipped (the maintainer: long runs are not acceptable). While building, on the files a change touched |
 | 6 | gremlins how | In a clean worktree (gremlins copies the module per worker; the work dir with the test HA's data filled the disk), without the test cache (`GOFLAGS=-count=1`; else every mutant times out at once), 4 workers, timeout coefficient 20. Its `--diff` is not used: it skipped every mutant here. It does not fail the check: it lists the mutants that lived, and each is looked at (a test, or a reason it is harmless) |
+| 7 | Mira's own rules | ruleguard, run by golangci-lint (gocritic with only its check `ruleguard`), rules in `rules/rules.go` (the maintainer, 2026-11-30; not semgrep, which would be a tool more). A rule checks a house rule of a spec that a pattern can see; each has a case in `rules/example` (built only with the tag `rulesexample`) and the test `rules/rules_test.go` lints it and expects each finding. The first two: `testsWithoutTime` (tests.md, rule 1; it replaces the Go part of the grep in `check.sh`) and `parseErrorNamesItsInput` (fallbacks.md, decision 5: a JSON error returned bare; a tool's arguments go through `tools.ParseArgs`, which names the tool and their start). The checks that need a comment ("real time:", TS-01 and TS-02 in `docs/clocks_test.go`) stay Go tests: ruleguard does not see comments |
 
 ## What it does
 

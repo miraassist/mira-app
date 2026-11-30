@@ -2,7 +2,6 @@ package skills
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math/rand/v2"
@@ -267,7 +266,7 @@ func RandomTools(lang i18n.Lang, list []Skill) []tools.InternalTool {
 				Count *int           `json:"count"`
 			}
 			if len(inv.Args) > 0 {
-				if err := json.Unmarshal(inv.Args, &a); err != nil {
+				if err := tools.ParseArgs(inv, &a); err != nil {
 					return "", err
 				}
 			}

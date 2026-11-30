@@ -111,7 +111,7 @@ func (r Report) into(dir string) (Report, error) {
 	}
 	var last Report
 	if err := json.Unmarshal(raw, &last); err != nil {
-		return r, err
+		return r, fmt.Errorf("the last report does not parse: %w (%.200q)", err, string(raw))
 	}
 	for _, s := range r.Scenarios {
 		i := slices.IndexFunc(last.Scenarios, func(o ScenarioResult) bool { return o.Name == s.Name })

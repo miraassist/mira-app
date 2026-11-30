@@ -8,6 +8,7 @@ linters:
     - bodyclose      # an HTTP response body left open
     - durationcheck  # two durations multiplied
     - errorlint      # an error compared or asserted without errors.Is/As
+    - gocritic       # only its ruleguard: Mira's own rules in rules/rules.go
     - nilerr         # nil returned although an error was checked
     - noctx          # a request or command without the caller's context
     - nolintlint     # a //nolint without the linter or the reason
@@ -17,6 +18,13 @@ linters:
     - usestdlibvars  # "GET" or 200 where net/http names them
     - wastedassign   # a value assigned and never read
   settings:
+    gocritic:
+      disable-all: true
+      enabled-checks: [ruleguard]
+      settings:
+        ruleguard:
+          rules: "${base-path}/rules/rules.go"
+          failOn: all
     staticcheck:
       # The default checks without ST1005 (as staticcheck.conf had it: many of
       # Mira's errors are sentences shown to the user as they are); the quick

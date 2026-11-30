@@ -458,7 +458,7 @@ func (r *evalRun) prepare(ctx context.Context) error {
 	}
 	var settings map[string]any
 	if err := json.Unmarshal(managed, &settings); err != nil {
-		return err
+		return fmt.Errorf("the managed settings do not parse: %w (%.200q)", err, string(managed))
 	}
 	settings["exposed"] = exposed
 	if err := r.agent(ctx, "PUT", "/v1/ui/ha", settings, nil); err != nil {

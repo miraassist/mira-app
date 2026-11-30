@@ -2,7 +2,6 @@ package skills
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -126,7 +125,7 @@ func (s *Set) Tools() []tools.InternalTool {
 			var a struct {
 				Name string `json:"name"`
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil {
+			if err := tools.ParseArgs(inv, &a); err != nil {
 				return "", err
 			}
 			sk, ok := s.Get(strings.TrimSpace(a.Name))

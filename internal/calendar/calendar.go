@@ -273,7 +273,7 @@ func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
 				From, To, Calendar, Query string
 				Details                   bool
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil {
+			if err := tools.ParseArgs(inv, &a); err != nil {
 				return "", err
 			}
 			from, to, err := c.window(a.From, a.To)

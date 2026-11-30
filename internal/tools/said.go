@@ -1,7 +1,9 @@
 package tools
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 )
 
@@ -49,4 +51,14 @@ func ToModel(out string, err error) (string, bool) {
 	}
 	text, isErr, _ := failed(Invocation{}, err)
 	return text, isErr
+}
+
+// ParseArgs reads a call's arguments into v; arguments that are no JSON
+// object as the tool's schema asks are an error naming the tool and their
+// start (docs/spec/fallbacks.md, decision 5), which the model gets.
+func ParseArgs(inv Invocation, v any) error {
+	if err := json.Unmarshal(inv.Args, v); err != nil {
+		return fmt.Errorf("the arguments of %s are not as its schema asks: %w (%.200q)", inv.Name, err, string(inv.Args))
+	}
+	return nil
 }

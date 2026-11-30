@@ -45,7 +45,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 					Target  string `json:"target"`
 					Request string `json:"request"`
 				}
-				if err := json.Unmarshal(inv.Args, &a); err != nil {
+				if err := tools.ParseArgs(inv, &a); err != nil {
 					return "", err
 				}
 				return m.Start(ctx, inv, strings.TrimSpace(a.Target), a.Request)
@@ -58,7 +58,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 				var a struct {
 					Fields map[string]any `json:"fields"`
 				}
-				if err := json.Unmarshal(inv.Args, &a); err != nil {
+				if err := tools.ParseArgs(inv, &a); err != nil {
 					return "", err
 				}
 				values := map[string]string{}
@@ -84,7 +84,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 					Fields map[string]string `json:"fields"`
 				}
 				if len(inv.Args) > 0 {
-					if err := json.Unmarshal(inv.Args, &a); err != nil {
+					if err := tools.ParseArgs(inv, &a); err != nil {
 						return "", err
 					}
 				}
@@ -98,7 +98,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 				var a struct {
 					ID string `json:"id"`
 				}
-				if err := json.Unmarshal(inv.Args, &a); err != nil {
+				if err := tools.ParseArgs(inv, &a); err != nil {
 					return "", err
 				}
 				return m.Take(ctx, inv, strings.TrimSpace(a.ID))
@@ -133,7 +133,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 						Step   int    `json:"step"`
 						Note   string `json:"note"`
 					}
-					if err := json.Unmarshal(inv.Args, &a); err != nil {
+					if err := tools.ParseArgs(inv, &a); err != nil {
 						return "", err
 					}
 					return m.PlanNote(ctx, inv, strings.TrimSpace(a.Action), a.Text, a.Step, a.Note)

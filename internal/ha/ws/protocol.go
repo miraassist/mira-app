@@ -103,7 +103,7 @@ func (t *Text) UnmarshalJSON(b []byte) error {
 	case b[0] == '"':
 		var s string
 		if err := json.Unmarshal(b, &s); err != nil {
-			return err
+			return fmt.Errorf("text that does not parse: %w (%.200q)", err, string(b))
 		}
 		*t = Text(s)
 	case string(b) == "null":

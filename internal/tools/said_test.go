@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/miraassist/mira-app/internal/testsupport/logcap"
@@ -37,5 +38,20 @@ func TestFB32_a_tool_that_could_not_do_it_is_an_error_for_the_model(t *testing.T
 	}
 	if text, isErr := ToModel("gut", nil); text != "gut" || isErr {
 		t.Errorf("ToModel without an error: %q %v", text, isErr)
+	}
+}
+
+// ParseArgs names the tool and the start of arguments that do not parse
+// (docs/spec/fallbacks.md, decision 5).
+func TestParseArgsNamesToolAndArguments(t *testing.T) {
+	var a struct {
+		Step int `json:"step"`
+	}
+	err := ParseArgs(Invocation{Name: "volume", Args: []byte(`{"step":"lauter"}`)}, &a)
+	if err == nil || !strings.Contains(err.Error(), "volume") || !strings.Contains(err.Error(), `lauter`) {
+		t.Errorf("err = %v", err)
+	}
+	if err := ParseArgs(Invocation{Name: "volume", Args: []byte(`{"step":2}`)}, &a); err != nil || a.Step != 2 {
+		t.Errorf("good arguments: %v %+v", err, a)
 	}
 }
