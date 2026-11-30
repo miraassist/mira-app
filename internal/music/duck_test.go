@@ -174,87 +174,30 @@ func TestMU35_TheFollowUpKeepsTheMusicLowIdleSetsItBack(t *testing.T) {
 	}
 }
 
-// MU-40 A volume tool call of the turn keeps the players it reaches; any other volume is set back
-func TestMU40_AVolumeToolCallKeepsThePlayersItReaches(t *testing.T) {
-	lowerBoth := func(t *testing.T) (*duckHA, *bytes.Buffer, *music.Ducker) {
-		t.Helper()
-		ha, logs := newDuckHA(), &bytes.Buffer{}
-		ha.states["media_player.sonos"] = "playing"
-		d := newDucker(ha, logs)
-		ha.states["media_player.wohnzimmer_cast"] = "playing"
-		step(d, map[string]string{"assist_satellite.couch": "listening"})
-		wantCalls(t, ha, "media_player.onkyo 0.23", "media_player.sonos 0.17", "media_player.wohnzimmer_cast 0.30")
-		ha.calls = nil
-		return ha, logs, d
+// MU-40 Setting back sets the volume before, without reading the players
+func TestMU40_SettingBackSetsTheVolumeBeforeWithoutReading(t *testing.T) {
+	ha, _, d := lowerLivingRoom(t)
+	ha.volumes["media_player.onkyo"] = 0.06 // the device's own step, not Mira's 0.23
+	step(d, nil)
+	wantCalls(t, ha, "media_player.onkyo 0.70", "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
+	if len(ha.reads) != 1 {
+		t.Errorf("reads %v, want only the one when lowering", ha.reads)
 	}
-	const wz = "wohnzimmer"
-	t.Run("a rounded volume is set back all the same", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		ha.volumes["media_player.onkyo"] = 0.06 // the device's own step, not Mira's 0.23
-		step(d, nil)
-		wantCalls(t, ha, "media_player.onkyo 0.70", "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
-		if len(ha.reads) != 1 {
-			t.Errorf("reads %v, want only the one when lowering", ha.reads)
-		}
-	})
-	t.Run("no target: the players of the turn's area keep their volume", func(t *testing.T) {
-		ha, logs, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: wz})
-		step(d, nil)
-		wantCalls(t, ha)
-		if !strings.Contains(logs.String(), "music left at the volume set by a volume command of the turn") {
-			t.Errorf("no log line:\n%s", logs)
-		}
-	})
-	t.Run("a name keeps that player only", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: wz, Name: "Onkyo"})
-		step(d, nil)
-		wantCalls(t, ha, "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
-	})
-	t.Run("an area keeps the players of that area; another area keeps nothing here", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: wz, Area: "Küche"})
-		step(d, nil)
-		wantCalls(t, ha, "media_player.onkyo 0.70", "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
-		ha.calls = nil
-		step(d, map[string]string{"assist_satellite.couch": "listening"})
-		ha.calls = nil
-		d.VolumeSet(music.VolumeCall{TurnArea: wz, Area: "Wohnzimmer"})
-		step(d, nil)
-		wantCalls(t, ha)
-	})
-	t.Run("a floor keeps every lowered player", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: wz, Floor: "Erdgeschoss"})
-		step(d, nil)
-		wantCalls(t, ha)
-	})
-	t.Run("a call of a turn from an area that is not lowered counts for nothing", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: "kueche", Name: "Onkyo"})
-		d.VolumeSet(music.VolumeCall{Name: "Onkyo"})
-		step(d, nil)
-		wantCalls(t, ha, "media_player.onkyo 0.70", "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
-	})
-	t.Run("the mark ends with the turn", func(t *testing.T) {
-		ha, _, d := lowerBoth(t)
-		d.VolumeSet(music.VolumeCall{TurnArea: wz})
-		step(d, nil)
-		wantCalls(t, ha)
-		// The user's new volumes, then the next turn: lowered and set back.
-		ha.volumes["media_player.onkyo"], ha.volumes["media_player.sonos"], ha.volumes["media_player.wohnzimmer_cast"] = 0.7, 0.5, 0.9
-		step(d, map[string]string{"assist_satellite.couch": "listening"})
-		step(d, nil)
-		wantCalls(t, ha, "media_player.onkyo 0.23", "media_player.sonos 0.17", "media_player.wohnzimmer_cast 0.30",
-			"media_player.onkyo 0.70", "media_player.sonos 0.50", "media_player.wohnzimmer_cast 0.90")
-	})
-	t.Run("VolumeSet never blocks", func(t *testing.T) {
-		_, _, d := lowerBoth(t)
-		for range 1000 {
-			d.VolumeSet(music.VolumeCall{TurnArea: wz})
-		}
-	})
+}
+
+// lowerLivingRoom: the Onkyo (70 %), the Sonos (50 %) and the Cast group
+// (90 %) play in the living room and go down while the couch's satellite
+// listens; the calls of the lowering are cleared.
+func lowerLivingRoom(t *testing.T) (*duckHA, *bytes.Buffer, *music.Ducker) {
+	t.Helper()
+	ha, logs := newDuckHA(), &bytes.Buffer{}
+	ha.states["media_player.sonos"] = "playing"
+	d := newDucker(ha, logs)
+	ha.states["media_player.wohnzimmer_cast"] = "playing"
+	step(d, map[string]string{"assist_satellite.couch": "listening"})
+	wantCalls(t, ha, "media_player.onkyo 0.23", "media_player.sonos 0.17", "media_player.wohnzimmer_cast 0.30")
+	ha.calls = nil
+	return ha, logs, d
 }
 
 // MU-37 Two satellites in one room: the music comes back when both are idle

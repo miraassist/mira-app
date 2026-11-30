@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-11-29: steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, not on live. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-11-30: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, not on live. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -363,20 +363,20 @@ lowers only for its own `play_announcement`.
 
 No thread, no tool: a watch of Mira's own for as long as she runs, as the persons are watched
 ([Home Assistant integration](ha-integration.md), Watching states), on the house structure of part 1 (the Music
-Assistant players with their areas and their devices' manufacturers, the satellites' areas). It is no tool: nothing changes in what the model is told,
-and no text of Mira's changes. It also hears of the model's calls of Home Assistant's volume tools, which it already
-has (decision 35): through the tool registry, which tells it of every MCP call that succeeded.
+Assistant players with their areas and their devices' manufacturers, the satellites' areas). The lowering itself is
+no tool. A volume the user asks for goes through Mira's tool `volume`, which the ducker's goroutine answers
+(decisions 51 to 55); Home Assistant's volume tools are hidden from the model.
 
 ### Decided (2026-11-20)
 
 | # | Question | Decision |
 |---|---|---|
 | 30 | Who lowers | Mira herself, for the Music Assistant players in the satellite's area: lowered when the satellite starts listening, set back when it is idle again (the maintainer) |
-| 31 | A volume command during the turn ("lauter", "leiser", "auf 30 %") | It counts as the new volume: it is not overwritten when the turn ends (the maintainer). How Mira recognises one: decision 35 |
+| 31 | A volume command during the turn ("lauter", "leiser", "auf 30 %") | It counts as the new volume: it is not overwritten when the turn ends (the maintainer). How: decisions 51 to 55 (since 2026-11-30; before, decision 35) |
 | 32 | How far down | To a third of the player's volume, in whole percent, at least 1 %; no setting (taken in the build, 2026-11-20; for the maintainer to confirm) |
 | 33 | Which players | The Music Assistant players of part 1 (exposed) in the satellite's area that are `playing` when it starts listening; a paused or idle one, and one that starts during the turn, is not touched (taken in the build, 2026-11-20; for the maintainer to confirm) |
 | 34 | A player that plays on the satellite itself | Not lowered: its firmware lowers its own playback (the maintainer). The rule is per player: every other playing player of the area is lowered, the players of a group too. Recognised since 2026-11-20 by its device's manufacturer, in any area: decision 39 |
-| 35 | Setting back | Changed 2026-11-20 after live: devices round the volume to their own steps (Mira set 0.08, the player reported 0.06), so comparing values took Mira's own volume for a command of the user and left the music quiet. Now no value is compared: when the last satellite of the area is idle, every lowered player gets its remembered volume back, unless during the turn the model called one of Home Assistant's volume tools (`HassSetVolume`, `HassSetVolumeRelative`) for it and Home Assistant carried the call out: that call is the signal of decision 31, not the value. Muting and unmuting (`HassMediaPlayerMute`, `HassMediaPlayerUnmute`) do not count: setting the volume back does not touch the mute. Which players a call reaches, kept simple: a `name` → the lowered players of that name (or alias, as the house structure resolves names, in the call's `area` if it names one); else an `area` → the lowered players of that area; else a `floor` → every lowered player (the house structure knows no floors); no target → the lowered players of the turn's area (Home Assistant takes the satellite's area). Only a call of a turn from an area that is lowered counts. A volume changed in another way (an app, a remote) is overwritten. A player stopped during the turn is set back too (the maintainer, 2026-11-20). Fixed 2026-11-30 after a user's report (0.43.1): Home Assistant's MCP server names these tools with their domain before the intent (`ha__media_player__HassSetVolumeRelative`, seen on live), while the build compared the bare intent (`HassSetVolumeRelative`); no call was ever recognised, and every volume command of a turn was overwritten when it ended (live 2026-11-30: the Onkyo set back to 0.39 after each "lauter"). Now the part after the last `__` is compared, with and without the domain |
+| 35 | Setting back | Changed 2026-11-20 after live: devices round the volume to their own steps (Mira set 0.08, the player reported 0.06), so comparing values took Mira's own volume for a command of the user and left the music quiet. Now no value is compared: when the last satellite of the area is idle, every lowered player gets its remembered volume back, unless during the turn the model called one of Home Assistant's volume tools (`HassSetVolume`, `HassSetVolumeRelative`) for it and Home Assistant carried the call out: that call is the signal of decision 31, not the value. Muting and unmuting (`HassMediaPlayerMute`, `HassMediaPlayerUnmute`) do not count: setting the volume back does not touch the mute. Which players a call reaches, kept simple: a `name` → the lowered players of that name (or alias, as the house structure resolves names, in the call's `area` if it names one); else an `area` → the lowered players of that area; else a `floor` → every lowered player (the house structure knows no floors); no target → the lowered players of the turn's area (Home Assistant takes the satellite's area). Only a call of a turn from an area that is lowered counts. A volume changed in another way (an app, a remote) is overwritten. A player stopped during the turn is set back too (the maintainer, 2026-11-20). Fixed 2026-11-30 after a user's report (0.43.1): Home Assistant's MCP server names these tools with their domain before the intent (`ha__media_player__HassSetVolumeRelative`, seen on live), while the build compared the bare intent (`HassSetVolumeRelative`); no call was ever recognised, and every volume command of a turn was overwritten when it ended (live 2026-11-30: the Onkyo set back to 0.39 after each "lauter"). Now the part after the last `__` is compared, with and without the domain. **Replaced 2026-11-30** (decisions 51 to 55): the volume tool calls are no longer watched; Home Assistant's volume tools are hidden, and the tool `volume` sets the volume that setting back uses. What stays: setting back reads no state and sets every lowered player to its remembered volume |
 | 36 | Which satellites | Every `assist_satellite` with an area (its entity's, else its device's, as the house structure finds a satellite's area); one without an area lowers nothing (taken in the build, 2026-11-20; for the maintainer to confirm) |
 | 37 | Reading the players fails when setting back | No longer applies (2026-11-20, with decision 35): setting back reads no state, so there is no read to fail |
 | 38 | A Mira restart during a turn | The remembered volumes are lost: the players stay lowered until the user turns them up. A nuisance only; nothing is stored (taken in the build, 2026-11-20; for the maintainer to confirm) |
@@ -388,7 +388,7 @@ has (decision 35): through the tool registry, which tells it of every MCP call t
 |---|---|---|---|---|
 | D1 | a turn with a follow-up question ("Stell einen Wecker" → "Wann soll der Wecker klingeln?") | the satellite's state `idle` → `listening` (0.0 s) → `processing` (0.0) → `responding` (1.3) → `listening` (3.3, the follow-up) → `idle` (11.3, listening timed out). It does not pass `idle` between the answer and the follow-up: `listening` to `idle` spans the whole conversation | `subscribe_entities` filtered to the domain `assist_satellite` | checked on the test HA (2026-11-20), on the fake satellite, with a state subscription on that entity |
 | D2 | `media_player.volume_set` on a Music Assistant player | the call answers in under 10 ms (HTTP 200); the player's `volume_level` shows the new value about 0.3 s later |
-| D3 | a volume command of the turn | the model's call of `HassSetVolume` or `HassSetVolumeRelative` (named `media_player__HassSetVolume…` by Home Assistant's MCP server) on Home Assistant's MCP server, carried out (no error) | the tool registry tells the ducker of every MCP call that succeeded, with the turn's area and the arguments (in the turn's goroutine, without blocking) | the call itself is Mira's own; no state of Home Assistant is involved | the call's answer; the state is not read afterwards (a device may round the value to its own steps: on live, 0.08 became 0.06) | not checked: the mark of 2026-11-20 was copied from row D2 and saw no call of the model (decision 35, fixed 2026-11-30); to be checked by a run on the test HA |
+| D3 | a volume command of the turn | Mira's tool `volume` (decisions 51 to 55), run in the ducker's goroutine | the tool's request on the ducker's channel; the turn waits for the answer | no state of Home Assistant: the new volume replaces the remembered one (lowered), or `media_player.volume_set` at once (not lowered) | the call's answer | no signal of Home Assistant to check: it is Mira's own call; the run on live is left for the maintainer (2026-11-30) |
 
 A turn is the time from `listening`, `processing` or `responding` to any other state (`idle`, also `unavailable`):
 the follow-up question keeps the music low (row D1). Nothing is waited for: lowering and setting back follow the
@@ -408,29 +408,23 @@ satellite's state changes; no time is computed.
    volume goes to a third (decision 32) with `media_player.volume_set`; its volume before and Mira's are remembered in
    memory. A player whose third is not below its volume (1 % or less) is left. One log line names the satellite, the
    area and the players with both volumes.
-3. **A volume command during the turn** (row D3): when the model's call of `HassSetVolume` or
-   `HassSetVolumeRelative` (with or without the domain before it) on Home Assistant's server succeeded in a turn with an area, the registry hands the call
-   (the turn's area, `name`, `area`, `floor`) to the ducker: it is noted under a lock and the goroutine is signalled
-   (the same channel of one); the turn does not wait. The goroutine takes the noted calls in before the next states:
-   when the turn's area is lowered, the players the call reaches (decision 35) are marked to keep their volume, and
-   one log line names the call's targets and the players marked. A call whose arguments are no JSON object is logged
-   with its arguments and marks nothing.
+3. **A volume command during the turn** (row D3): the tool `volume` (decisions 51 to 55, below).
 4. **The last satellite of the area ends its turn** (to a state outside the turn, or removed): nothing is read; each
-   remembered player not marked is set back to its volume before with `media_player.volume_set`; a marked one stays
-   (decision 35). The marks end with the turn. One log line names the players set back, one those left.
+   remembered player is set back with `media_player.volume_set` to its remembered volume: the one before, or the one
+   the tool `volume` gave it in the turn. One log line names the players set back.
 
 ### Interrupting and cancelling
 
 | What happens | What Mira does |
 |---|---|
 | The wake word again during the turn | The satellite stays in the turn (`listening`): nothing is called, the music stays low |
-| "Stopp", "Abbrechen", silence | The satellite goes to `idle`: the music is set back (a player the user stopped too: decision 35) |
+| "Stopp", "Abbrechen", silence | The satellite goes to `idle`: the music is set back (a player the user stopped too) |
 | The follow-up question, a new turn while lowered (row D1) | The satellite does not pass `idle`: the music stays low until the last `idle` |
 | A second satellite in the same room starts listening | It joins: nothing more is lowered; the music comes back when both are idle |
 | A satellite in another room | Its own area, its own players |
 | The satellite becomes unavailable or is removed during the turn | As `idle`: the music is set back |
 | "Spiel Musik" during the turn | The player that starts is not touched (decision 33) |
-| A volume command during the turn | Decisions 31 and 35: a call of Home Assistant's volume tools keeps the players it reaches; a volume changed in an app or with a remote is set back |
+| A volume command during the turn | The tool `volume` (decisions 51 to 55): its volume is the one set back to; a volume changed in an app or with a remote is set back |
 | Mira restarts during the turn | Decision 38 |
 
 ### Its errors
@@ -440,7 +434,6 @@ satellite's state changes; no time is computed.
 | The subscription cannot start | the log: `background task stopped` with the task `ducking` and the error | no ducking until Mira's next start |
 | Reading the players fails when a turn starts | one log line with the satellite, the area, the players and the error | nothing is lowered for this turn |
 | Home Assistant refuses `volume_set` when lowering | one log line with the player, both volumes and the error | that player stays as it is; the others go down |
-| The arguments of a volume tool call are no JSON object (Home Assistant took them, so not expected) | one log line with the tool, the arguments and the error | nothing is marked: the players are set back after the turn |
 | Home Assistant refuses `volume_set` when setting back | one log line with the player, its volume and the error | that player stays lowered; the user turns it up |
 | A satellite without an area | — (no error) | nothing is lowered |
 
@@ -448,10 +441,77 @@ satellite's state changes; no time is computed.
 
 One subscription for as long as Mira runs, filtered to the satellites; every state change of a satellite is a
 message and a comparison in memory, without a call. Per turn in an area with Music Assistant players: one `GetStates`
-filtered to them and one `volume_set` per playing player when it starts, one `volume_set` per lowered player not
-marked when it ends. A volume tool call costs a note in memory and, in a lowered area, a name lookup in the house
-structure; every other tool call a check of its name. The turn does not wait for any of it. An area without Music Assistant players costs
+filtered to them and one `volume_set` per playing player when it starts, one `volume_set` per lowered player when it
+ends. The turn does not wait for any of it. Hiding Home Assistant's volume tools costs a check of each MCP tool's
+name when the tools are listed or called. An area without Music Assistant players costs
 nothing. It grows with the number of Music Assistant players in the satellite's area.
+
+### The volume (`volume`, added 2026-11-30 after live)
+
+Seen on live (2026-11-30, 0.43.1, the Onkyo in the living room): "Musik lauter" while the Onkyo played at 0.52. Mira
+had lowered it to 0.17. The model called Home Assistant's `HassSetVolumeRelative` four times, by names it guessed:
+"Onkyo" (refused, several entities share it), the area (the Music Assistant player, 0.17 to 0.19), "TX-NR676E" (the
+Onkyo integration's entity of the same receiver, one step) and "wohnzimmer" as a name (refused). The volume tool
+calls were kept (decision 35), so the music ended at 0.21 instead of louder than 0.52; in the next turns the call
+went to "TX-NR676E", which is no lowered player, and Mira set the Music Assistant player back, so "lauter" was lost.
+The receiver has four media players in Home Assistant (Music Assistant, Onkyo, Cast, DLNA), two of them exposed,
+with one volume (the state history shows a change of one in the other half a second later) and no device in common.
+Two faults: Home Assistant's relative tools step from the lowered volume, and the model picks the player by a name.
+
+| # | Question | Decision |
+|---|---|---|
+| 51 | Who picks the player | Mira, never the model: the players she lowered in the turn's area, which play the music the user means ("Den Spielenden im Raum kennt Mira ja schon, sie hat ihn eben abgesenkt", the maintainer). Not lowered (no satellite turn, or a player that lowers itself): the exposed media players that play in the turn's area, of Music Assistant or not (radio without Music Assistant plays on a satellite's speaker). The model names an area only when the user says one ("Musik in der Küche lauter"), and a device only when the user names one that is not the music ("Fernseher leiser") |
+| 52 | From which volume "lauter" steps | From the volume before Mira lowered it, never from the lowered one. Mira keeps the new volume as the one she sets back to when the turn ends; while she speaks the music stays low (the maintainer) |
+| 53 | How big a step is | 10 percentage points; "zwei Stufen lauter" is 20; a level in percent is taken as it is; the result stays within 0 and 100 % (the maintainer: "lauter muss einen größeren Schritt machen"; Home Assistant's step was one step of the device, 1.25 % on the receiver, 2 % on Music Assistant) |
+| 54 | A device the user names | The tool resolves the name as the house structure resolves names and aliases (exposed media players, in the named area if one is said): one → that player, from its volume before when Mira lowered it, else from its volume now, at once; none or several → nothing is set, the tool says so (with the candidates) and the model asks. Floors are no target (the house structure knows none) |
+| 55 | Home Assistant's volume tools | One tool for every volume (the maintainer: "EIN Tool anbieten, was das einfach für alles kann, und die anderen Lautstärke-Tools raus nehmen. Das schließt Modellfehler einfach aus"): `HassSetVolume` and `HassSetVolumeRelative` of Home Assistant's server are hidden, with or without the domain before the intent: not listed, and a call of one is an unknown tool. Muting stays with Home Assistant (it does not touch the volume). A departure from "do not rebuild what Home Assistant offers", for the name of a device only, given by the live case above. Decision 35's watch of the volume tool calls is gone |
+
+**Example dialogues** (the Onkyo plays at 52 % in the living room; the user speaks to the Show there, which lowers
+it to 17 %):
+
+- "Musik lauter" → `volume` with `step` 1 → "Lauter gestellt." → when the Show is idle, the Onkyo plays at 62 %.
+- "Mach die Musik zwei Stufen leiser" → `step` -2 → after the turn 32 %.
+- "Musik auf 20 Prozent" → `level` 20 → after the turn 20 %.
+- "Lauter" while nothing plays in the room → the tool says no music plays there → "Hier läuft gerade keine Musik."
+- "Fernseher leiser" → `step` -1, `name` "Fernseher" → the TV at once 10 points quieter than now.
+- In the Telegram chat, "Mach die Musik in der Küche lauter" → `step` 1, `area` "Küche" → the kitchen's playing player
+  at once 10 points louder than now (nothing is lowered there).
+
+**What it does** (`internal/music`, the ducker's loop):
+
+1. The tool takes `step` (whole steps, positive louder, negative quieter) or `level` (percent), exactly one; `area`
+   and `name` only when the user says them. Wrong arguments: an error naming them.
+2. It hands the request to the ducker's goroutine and waits for its answer (one loop writes the lowered players).
+   The goroutine first takes in the satellites' states, as on any signal, so a lowering that is due is done before.
+3. **A name** (decision 54): resolved to one exposed media player; lowered by Mira → as 4, for that player; else as
+   5, for that player whatever its state (one without a volume: the tool says it is off or not reachable).
+4. **Lowered** (the area of the request, the turn's area without `area`, is lowered): for each lowered player the new
+   volume is its remembered volume plus `step` × 10 points, or `level`, rounded to whole percent and kept within 0 and
+   100 %; it replaces the remembered volume. Nothing is called now: setting back at the turn's end sets it.
+5. **Not lowered**: the area's exposed media players (of Music Assistant or not) are read once (`GetStates` filtered
+   to them); each that plays
+   with a volume gets its new volume, from its volume now, at once with `media_player.volume_set`. A turn without an
+   area and without `area`: the players that play anywhere; more than one area: nothing is set, the tool names them,
+   and the model asks the user which room. Nothing plays there: nothing is set, the tool says so.
+6. One log line names the players and both volumes ("volume after the turn" or "volume set").
+
+**What the model is told**: the tool's description says it sets every volume; without `name` it is the music that
+plays, whose player the tool finds itself; a step is 10 %, for the music from the volume it had before Mira listened;
+`name` only for a device the user names that is not the music, `area` only for a room the user names. Home
+Assistant's volume tools are not offered. The result names the players and their new volume, and says when the music
+comes back with it (after the answer).
+
+**Its errors**: the arguments wrong (both, neither, a level outside 0 to 100): the tool's error with the arguments.
+An `area` Mira does not know: the tool says so with the areas that have media players. A name that reaches
+no media player or several: the tool says so (with the candidates). Reading the players fails: the tool's error with
+the cause, a log line; nothing is set. Home Assistant refuses `volume_set` (not lowered): the tool's error naming the
+player and the cause, a log line. The ducker does not run (Mira stops): the tool's error. Setting back refused at
+the turn's end: as above, the existing log line.
+
+**Its costs**: lowered: no call to Home Assistant; the turn waits for the ducker's goroutine, which may be busy with
+a lowering or setting back of another area (one `volume_set` per player there). Not lowered: one `GetStates` filtered
+to the area's exposed media players (or the named one) and one `volume_set` per player set. It grows with the
+number of players in the area.
 
 ## Part 8: winding within the song (`music_seek`)
 
@@ -568,3 +628,6 @@ prefix.
     MU-52. Built 2026-11-29. Not run end to end and without an eval: the test HA's Music Assistant players are those
     of a real house, so a move plays music there. The run on live ("Spiel die Musik hier weiter" at the Dot 2 in the
     living room) is left for the maintainer.
+12. **One tool for every volume** (`volume`, decisions 51 to 55; `internal/music`, `internal/tools`, `cmd/mira`).
+    Scenarios MU-53 to MU-58; MU-40 narrowed to setting back. Built 2026-11-30 as a fix after live (0.43.2); the run
+    on live ("Musik lauter", "Musik auf 20 Prozent" while the Onkyo plays) is left for the maintainer.

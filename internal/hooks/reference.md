@@ -25,7 +25,7 @@ make Mira stricter. Rules run before Mira's own; the system has the last word.
 
 | Field | Meaning |
 |---|---|
-| `call.tool.name` | the tool without its server: `HassTurnOn`, `HassTurnOff`, `HassLightSet`, `HassSetVolume`, `GetLiveContext`, `memory_save`, `message_send`, `radio_play`, … |
+| `call.tool.name` | the tool without its server: `HassTurnOn`, `HassTurnOff`, `HassLightSet`, `volume`, `GetLiveContext`, `memory_save`, `message_send`, `radio_play`, … |
 | `call.tool.read_only` | the tool only reads |
 | `call.tool.confirm` | a skill (or the server's entry) says the tool needs a yes, e.g. ordering at REWE |
 | `call.tool.own` | one of Mira's own tools (memory, messages, timers) |
@@ -47,7 +47,9 @@ make Mira stricter. Rules run before Mira's own; the system has the last word.
 
 - **Locks**: `HassTurnOn` locks, `HassTurnOff` unlocks (domain `lock`).
 - **Covers**: `HassTurnOn` opens, `HassTurnOff` closes.
-- **Volume**: `HassSetVolume` with `volume_level` in percent (0–100).
+- **Volume**: Mira's tool `volume`, with `level` in percent (0–100) or `step` (whole steps of 10 %, positive louder),
+  `name` or `area` only when the user said them; without them it is the music that plays in the turn's area.
+  Home Assistant's volume tools are not offered.
 - **Labels by id, never by name**: Mira's label "Mira: nachfragen" is `"mira_confirm"` in `e.labels`.
 - **Persons by key** (`call.who.person`), as the house below lists them; areas by id.
 
@@ -73,8 +75,8 @@ def pre_tool(call, verdict):
 DESCRIPTION = "Im Kinderzimmer nach 20 Uhr keine laute Musik."
 
 def pre_tool(call, verdict):
-    if call.tool.name != "HassSetVolume" or call.where.area != "kinderzimmer":
+    if call.tool.name != "volume" or call.where.area != "kinderzimmer" or call.time.hour < 20:
         return None
-    if call.time.hour >= 20 and call.args.get("volume_level", 0) > 30:
-        return deny("Nach 20 Uhr im Kinderzimmer höchstens 30 Prozent.")
+    if call.args.get("level", 0) > 30 or call.args.get("step", 0) > 0:
+        return deny("Nach 20 Uhr im Kinderzimmer höchstens 30 Prozent und nicht lauter.")
 ```

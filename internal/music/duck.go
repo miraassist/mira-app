@@ -9,13 +9,13 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"sync"
 )
 
 // Ducking: while a satellite listens, Mira lowers the Music Assistant players
 // that play in its area, and sets them back when it is idle again
-// (docs/spec/music-players.md, part 7). It is no tool: nothing changes in what
-// the model is told.
+// (docs/spec/music-players.md, part 7). A volume the user asks for in the
+// turn goes through the tool volume, which the ducker's goroutine answers
+// (decisions 51 to 55).
 
 // DuckOptions are what ducking needs from the app.
 type DuckOptions struct {
@@ -25,9 +25,15 @@ type DuckOptions struct {
 	// Satellite is an assist_satellite's area (its entity's, else its
 	// device's; "" for none).
 	Satellite func(entity string) (area string)
-	// Named is the entities a name of a tool call reaches (in the area, when
-	// one is given), as the house structure resolves names and aliases.
+	// Named is the exposed entities a name reaches (in the area, when one
+	// is given), as the house structure resolves names and aliases; Label
+	// the name an entity goes by.
 	Named func(name, area string) []string
+	Label func(entity string) string
+	// Media are every exposed media player, of Music Assistant or not: the
+	// tool volume sets those that play when Mira lowered none (decision
+	// 51); nil is Players.
+	Media func() []Player
 	// Area is the area id of an area's id, name or alias; "" for none.
 	Area func(name string) string
 	// Watch subscribes to the states of the satellites (filtered to the
@@ -51,37 +57,32 @@ type Volume struct {
 	Known bool
 }
 
-// VolumeCall is a call of one of Home Assistant's volume tools
-// (HassSetVolume, HassSetVolumeRelative) that succeeded: the area of the turn
-// it came from, and its arguments name, area and floor ("" for none).
-type VolumeCall struct {
-	TurnArea, Name, Area, Floor string
-}
-
 // lowered is a player Mira lowered: from its volume to hers.
 type lowered struct{ from, to float64 }
 
 // ducked is an area while one of its satellites is in a turn: the satellites
-// in it, the players Mira lowered, and those a volume tool call of the turn
-// set (they keep their volume).
+// in it and the players Mira lowered.
 type ducked struct {
 	satellites map[string]bool
 	players    map[string]lowered
-	kept       map[string]bool
 }
 
 // Ducker lowers and restores. Its state lives in its own goroutine (Run);
-// Update is exported for the tests. VolumeSet is called from the turns.
+// Update and SetVolume are exported for the tests. The tool volume asks
+// through Volume.
 type Ducker struct {
 	o      DuckOptions
 	log    *slog.Logger
 	signal chan struct{}
-	mu     sync.Mutex
-	calls  []VolumeCall // the volume tool calls not yet taken in
 
 	seen  map[string]string  // the satellites' last states
 	in    map[string]string  // an active satellite's area
 	areas map[string]*ducked // the areas while a satellite is in a turn
+
+	// volumes are music_volume's requests, answered in the goroutine
+	// (decision 51); stopped is closed when Run returns.
+	volumes chan volumeReq
+	stopped chan struct{}
 }
 
 // NewDucker makes a Ducker.
@@ -91,7 +92,8 @@ func NewDucker(o DuckOptions) *Ducker {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return &Ducker{o: o, log: log, signal: make(chan struct{}, 1),
-		seen: map[string]string{}, in: map[string]string{}, areas: map[string]*ducked{}}
+		seen: map[string]string{}, in: map[string]string{}, areas: map[string]*ducked{},
+		volumes: make(chan volumeReq), stopped: make(chan struct{})}
 }
 
 // wake signals the goroutine; signals that come while it works fold into one.
@@ -102,19 +104,10 @@ func (d *Ducker) wake() {
 	}
 }
 
-// VolumeSet tells the ducker of a volume tool call of a turn. It never
-// blocks: the call is noted and taken in by the goroutine, before the next
-// states.
-func (d *Ducker) VolumeSet(c VolumeCall) {
-	d.mu.Lock()
-	d.calls = append(d.calls, c)
-	d.mu.Unlock()
-	d.wake()
-}
-
 // Run watches the satellites until ctx ends. The subscription's handler only
 // signals; the states are read and the players called here.
 func (d *Ducker) Run(ctx context.Context) error {
+	defer close(d.stopped)
 	states, stop, err := d.o.Watch(ctx, d.wake)
 	if err != nil {
 		return fmt.Errorf("ducking: cannot watch the satellites: %w", err)
@@ -126,6 +119,12 @@ func (d *Ducker) Run(ctx context.Context) error {
 			return ctx.Err()
 		case <-d.signal:
 			d.Update(ctx, states())
+		case r := <-d.volumes:
+			// What is due first: a lowering of this turn is done before
+			// the request (step 2 of music_volume).
+			d.Update(ctx, states())
+			res, err := d.SetVolume(ctx, r.req)
+			r.reply <- volumeReply{res, err}
 		}
 	}
 }
@@ -136,16 +135,9 @@ func active(state string) bool {
 	return state == "listening" || state == "processing" || state == "responding"
 }
 
-// Update takes the volume tool calls noted so far, then the satellites'
-// states now. A satellite seen for the first time is only recorded.
+// Update takes the satellites' states now. A satellite seen for the first
+// time is only recorded.
 func (d *Ducker) Update(ctx context.Context, states map[string]string) {
-	d.mu.Lock()
-	calls := d.calls
-	d.calls = nil
-	d.mu.Unlock()
-	for _, c := range calls {
-		d.keep(c)
-	}
 	for _, sat := range slices.Sorted(maps.Keys(states)) {
 		prev, known := d.seen[sat]
 		now := states[sat]
@@ -166,51 +158,6 @@ func (d *Ducker) Update(ctx context.Context, states map[string]string) {
 			}
 		}
 	}
-}
-
-// keep marks the lowered players a volume tool call reached: they are not
-// set back when the turn ends (decision 35). Only a call of a turn from a
-// ducked area counts. A name reaches the lowered players it names; a floor
-// every lowered player (the house structure knows no floors); an area the
-// lowered players of that area; no target those of the turn's area, as Home
-// Assistant takes the satellite's area.
-func (d *Ducker) keep(c VolumeCall) {
-	dk := d.areas[c.TurnArea]
-	if c.TurnArea == "" || dk == nil {
-		return
-	}
-	var reached []*ducked
-	var named []string
-	switch {
-	case c.Name != "":
-		named = d.o.Named(c.Name, c.Area)
-		for _, a := range d.areas {
-			reached = append(reached, a)
-		}
-	case c.Floor != "":
-		for _, a := range d.areas {
-			reached = append(reached, a)
-		}
-	case c.Area != "":
-		if a := d.areas[d.o.Area(c.Area)]; a != nil {
-			reached = append(reached, a)
-		}
-	default:
-		reached = append(reached, dk)
-	}
-	var kept []string
-	for _, a := range reached {
-		for id := range a.players {
-			if c.Name != "" && !slices.Contains(named, id) {
-				continue
-			}
-			a.kept[id] = true
-			kept = append(kept, id)
-		}
-	}
-	sort.Strings(kept)
-	d.log.Info("ducking: a volume command of the turn; these players keep their new volume",
-		"area", c.TurnArea, "name", c.Name, "target_area", c.Area, "floor", c.Floor, "players", strings.Join(kept, ","))
 }
 
 // lowerTo is how far a player goes down: to a third, in whole percent, at
@@ -240,7 +187,7 @@ func (d *Ducker) listen(ctx context.Context, sat string) {
 		dk.satellites[sat] = true
 		return
 	}
-	dk := &ducked{satellites: map[string]bool{sat: true}, players: map[string]lowered{}, kept: map[string]bool{}}
+	dk := &ducked{satellites: map[string]bool{sat: true}, players: map[string]lowered{}}
 	d.areas[area] = dk
 	var ids []string
 	for _, p := range d.o.Players() {
@@ -282,8 +229,8 @@ func (d *Ducker) listen(ctx context.Context, sat string) {
 }
 
 // idle sets the lowered players back once no satellite of the area is in a
-// turn, without reading them: all but those a volume tool call of the turn
-// reached (decision 35).
+// turn, without reading them: to their volume before, or to the one the tool
+// volume set in the turn (decisions 35, 52).
 func (d *Ducker) idle(ctx context.Context, sat string) {
 	area, ok := d.in[sat]
 	if !ok {
@@ -299,13 +246,9 @@ func (d *Ducker) idle(ctx context.Context, sat string) {
 		return
 	}
 	delete(d.areas, area)
-	var back, left []string
+	var back []string
 	for _, id := range slices.Sorted(maps.Keys(dk.players)) {
 		l := dk.players[id]
-		if dk.kept[id] {
-			left = append(left, id)
-			continue
-		}
 		if err := d.o.SetVolume(ctx, id, l.from); err != nil {
 			d.log.Warn("ducking: home assistant refused to set a player back; it stays lowered",
 				"player", id, "volume", l.from, "error", err)
@@ -315,8 +258,5 @@ func (d *Ducker) idle(ctx context.Context, sat string) {
 	}
 	if len(back) > 0 {
 		d.log.Info("music set back after the turn", "area", area, "players", strings.Join(back, ", "))
-	}
-	if len(left) > 0 {
-		d.log.Info("music left at the volume set by a volume command of the turn", "area", area, "players", strings.Join(left, ", "))
 	}
 }

@@ -1153,9 +1153,10 @@ Mira nutzt die Kalender und To-do-Listen aus Home Assistant, die für Assist fre
 - **Was danach kommt:** „Spiel danach Bohemian Rhapsody.“ – „Setz das auf die Liste.“ Mira hängt es direkt hinter das laufende Lied oder ans Ende. Läuft ein Radiosender, kommt es erst, wenn du „weiter“ sagst: Ein Sender endet ja nicht von selbst.
 - **Mehr davon:** „Spiel mehr davon.“ – „Spiel was wie Queen.“ Nach dem laufenden Lied kommen ähnliche Lieder, die Music Assistant aussucht. Das geht mit Liedern, nicht mit einem Radiosender.
 - **Springen:** „Spring 30 Sekunden vor.“ – „Geh an den Anfang.“ – „Spring zu Minute drei.“ Bei einem Radiosender geht das nicht.
-- Lauter, leiser, Pause und weiter gehen wie bei jedem Medienspieler.
+- **Lauter und leiser:** „Musik lauter“ – „Mach die Musik zwei Stufen leiser“ – „Musik auf 20 Prozent“. Mira nimmt dafür die Musik, die in deinem Raum läuft; eine Stufe sind 10 %. Andere Geräte nennst du beim Namen: „Fernseher leiser“.
+- Pause und weiter gehen wie bei jedem Medienspieler.
 
-**Leiser, während du sprichst:** Sprichst du mit einem Satelliten, gehen die Music-Assistant-Player, die in seinem Raum spielen, auf ein Drittel ihrer Lautstärke, bis das Gespräch zu Ende ist, Rückfragen eingeschlossen; danach kommen sie zurück. Sagst du dabei „lauter“ oder „leiser“, bleibt es bei der neuen Lautstärke. Echos und Shows mit TECHO5 oder EchoLocal senkt Mira nie: Sie werden von selbst leiser, wenn sie zuhören. Ein Satellit ohne Bereich senkt nichts. Einstellen musst du dafür nichts.
+**Leiser, während du sprichst:** Sprichst du mit einem Satelliten, gehen die Music-Assistant-Player, die in seinem Raum spielen, auf ein Drittel ihrer Lautstärke, bis das Gespräch zu Ende ist, Rückfragen eingeschlossen; danach kommen sie zurück. Sagst du dabei „lauter“ oder „leiser“, zählt das von der Lautstärke vor dem Gespräch aus, und die Musik kommt danach mit der neuen Lautstärke zurück. Echos und Shows mit TECHO5 oder EchoLocal senkt Mira nie: Sie werden von selbst leiser, wenn sie zuhören. Ein Satellit ohne Bereich senkt nichts. Einstellen musst du dafür nichts.
 
 ## Radio hören
 
