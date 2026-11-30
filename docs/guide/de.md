@@ -41,7 +41,7 @@ Und bei einer Frage, die das Haus gar nicht betrifft:
 ## So sprichst du mit Mira
 
 - **Per Sprache**: über einen Sprach-Satelliten (z. B. den Echo im Wohnzimmer). Sag das Aktivierungswort und dann, was du möchtest. Mira weiß, in welchem Raum der Satellit steht: „Mach das Licht an“ meint das Licht in diesem Raum. Ist ihre Antwort eine Frage, hört der Satellit gleich weiter zu. Unterbrichst du eine lange Antwort mit dem Aktivierungswort, weiß Mira, bis wohin du sie gehört hast: „Wie ging es weiter?“ macht dort weiter. „Stopp“ oder „Sei still“ heißt, dass sie gar nichts mehr sagt, nicht einmal „Okay“. Für Echo-Geräte mit TECHO5 gibt es das Aktivierungswort **„Hey Mira“**; wie du es einspielst, steht [bei den beiden Dateien](https://github.com/miraassist/mira-app/tree/main/wakeword/hey_mira).
-- **Per Telegram**: schreib dem Bot, den du in Home Assistant eingerichtet hast (Integration „Telegram bot“). Damit Mira antwortet, muss dein Chat bei deiner Person als Kanal eingetragen sein (siehe unten). Antworten dürfen hier länger sein, mit Listen und Links. `/neu` beginnt ein neues Gespräch.
+- **Per Telegram**: schreib dem Bot, den du in Home Assistant eingerichtet hast (Integration „Telegram bot“). Damit Mira antwortet, muss dein Chat bei deiner Person als Kanal eingetragen sein (siehe unten). Antworten dürfen hier länger sein, mit Listen und Links. Während Mira schreibt, wächst die Antwort im Chat Satz für Satz mit; eine sehr lange kommt in mehreren Nachrichten (mit der Mira-Integration ab 0.44). `/neu` beginnt ein neues Gespräch.
 - **In der Companion App**: Der Assist-Chat der Companion App (der App von Home Assistant auf dem Handy) spricht ebenfalls mit Mira, getippt oder gesprochen.
 
 Mira antwortet in der Sprache, in der du sie ansprichst.

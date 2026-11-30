@@ -98,6 +98,8 @@ prompt:
 #       Du bist Billy, ein singender Fisch an der Wand im Wohnzimmer.
 #     model: lite            # optional: one of models; without it, main
 #     device_control: false  # optional: false = only for talking
+#     telegram_bot: 01K...   # optional: the Telegram bot of its own (its config
+#                            # entry in Home Assistant; chosen on Mira's page)
 
 ha:
   url: "http://homeassistant.local:8123"
