@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/miraassist/mira-app/internal/excerpt"
@@ -73,13 +74,18 @@ func placeInSong(log *slog.Logger, entity string, attrs map[string]any, st *musi
 // volumeTools are Home Assistant's tools that set a player's volume: a call
 // of one during a turn keeps the players it reaches at their new volume
 // (docs/spec/music-players.md, part 7, decision 35). Muting is not among
-// them: setting the volume back does not touch it.
+// them: setting the volume back does not touch it. Home Assistant's MCP
+// server names them with their domain before the intent
+// (media_player__HassSetVolume); the intent is what is compared.
 var volumeTools = []string{"HassSetVolume", "HassSetVolumeRelative"}
 
 // volumeCall tells the ducker of a successful call of one of Home
 // Assistant's volume tools, with the turn's area and the call's targets.
 func volumeCall(log *slog.Logger, d *music.Ducker, inv tools.Invocation) {
 	server, name := prompt.SplitQualifiedName(inv.Name)
+	if i := strings.LastIndex(name, prompt.ServerSeparator); i >= 0 {
+		name = name[i+len(prompt.ServerSeparator):]
+	}
 	if server != haServer || !slices.Contains(volumeTools, name) || inv.Area == "" {
 		return
 	}

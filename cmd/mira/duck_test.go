@@ -29,7 +29,10 @@ func TestMU40_OnlyHomeAssistantsVolumeToolsThatSucceededReachTheDucker(t *testin
 	for _, name := range []string{"ha", "other"} {
 		srv := fakemcp.New(name)
 		t.Cleanup(srv.Close)
-		for _, tool := range []string{"HassSetVolume", "HassSetVolumeRelative", "HassMediaPlayerMute"} {
+		// The names as Home Assistant's MCP server gives them (the domain
+		// before the intent), and without the domain.
+		for _, tool := range []string{"HassSetVolume", "HassSetVolumeRelative", "HassMediaPlayerMute",
+			"media_player__HassSetVolume", "media_player__HassSetVolumeRelative", "media_player__HassMediaPlayerMute"} {
 			srv.AddTool(tool, tool, schema, false, func(args map[string]any) (string, bool) {
 				return "done", args["name"] == "Fehler"
 			})
@@ -53,8 +56,13 @@ func TestMU40_OnlyHomeAssistantsVolumeToolsThatSucceededReachTheDucker(t *testin
 				return []music.Player{{Entity: "media_player.onkyo", Area: "wohnzimmer"}}
 			},
 			Satellite: func(string) string { return "wohnzimmer" },
-			Named:     func(string, string) []string { return nil },
-			Area:      func(string) string { return "" },
+			Named: func(name, _ string) []string {
+				if name == "Onkyo" {
+					return []string{"media_player.onkyo"}
+				}
+				return nil
+			},
+			Area: func(string) string { return "" },
 			Volumes: func(_ context.Context, ids []string) (map[string]music.Volume, error) {
 				return map[string]music.Volume{"media_player.onkyo": {State: "playing", Level: 0.6, Known: true}}, nil
 			},
@@ -71,6 +79,11 @@ func TestMU40_OnlyHomeAssistantsVolumeToolsThatSucceededReachTheDucker(t *testin
 		tool, args, area string
 		kept             bool
 	}{
+		{"ha__media_player__HassSetVolume", `{"volume_level":30}`, "wohnzimmer", true},
+		{"ha__media_player__HassSetVolumeRelative", `{"name":"Onkyo","volume_step":20}`, "wohnzimmer", true},
+		{"ha__media_player__HassSetVolume", `{"name":"Fehler"}`, "wohnzimmer", false},
+		{"ha__media_player__HassMediaPlayerMute", `{}`, "wohnzimmer", false},
+		{"other__media_player__HassSetVolume", `{"volume_level":30}`, "wohnzimmer", false},
 		{"ha__HassSetVolume", `{"volume_level":30}`, "wohnzimmer", true},
 		{"ha__HassSetVolumeRelative", `{}`, "wohnzimmer", true},
 		{"ha__HassSetVolume", `{"name":"Fehler"}`, "wohnzimmer", false},      // Home Assistant's error

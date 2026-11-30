@@ -272,6 +272,7 @@ Feature: MU Music with Music Assistant
     And a call naming "Onkyo" keeps only the Onkyo; one naming the living room keeps all three; one naming the kitchen keeps none of them; one naming a floor keeps all three
     And a call from a turn in an area that is not lowered, or without an area, keeps nothing
     And a call that Home Assistant answered with an error, a mute, or a tool of another server keeps nothing
+    And the tools count by their name as Home Assistant's MCP server gives it, with the domain before the intent (ha__media_player__HassSetVolumeRelative), and without it
     And the marks end with the turn: the next turn sets the players back again
     And noting a call never blocks the turn
 
