@@ -3,6 +3,7 @@ package skills
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"strings"
@@ -299,7 +300,7 @@ func RandomTools(lang i18n.Lang, list []Skill) []tools.InternalTool {
 				fixed[k] = fmt.Sprint(v)
 			}
 			lines, err := Pick(axes, fixed, count)
-			if u, ok := err.(unknownAxis); ok {
+			if u, ok := errors.AsType[unknownAxis](err); ok {
 				names := make([]string, len(u.axes))
 				for i, ax := range u.axes {
 					names[i] = ax.Name

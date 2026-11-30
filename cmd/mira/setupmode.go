@@ -120,7 +120,7 @@ func prepareFrom(ctx context.Context, path string, cfg config.Config, hasLLM, va
 	if err != nil {
 		return prepared{}, err
 	}
-	defer st.Close()
+	defer closeLogged(slog.Default(), "the store", st)
 	s, err := setup.Load(ctx, st)
 	if err != nil {
 		return prepared{}, err
@@ -204,7 +204,7 @@ func runSetupMode(ctx context.Context, p prepared) error {
 	if err != nil {
 		return err
 	}
-	defer st.Close()
+	defer closeLogged(log, "the store", st)
 	id, err := st.InstanceID(ctx)
 	if err != nil {
 		return err
@@ -215,7 +215,7 @@ func runSetupMode(ctx context.Context, p prepared) error {
 	(&setup.Handler{Store: st, Token: p.cfg.Server.Token, ID: id, Version: version, Pairing: p.pairing,
 		SetupMode: true, Model: p.model(), Restart: restart, Log: log,
 		Config: config.File{Path: p.path, Secrets: config.DefaultSecrets()}}).Register(mux)
-	ln, err := net.Listen("tcp", p.cfg.Server.Listen)
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.cfg.Server.Listen)
 	if err != nil {
 		return err
 	}
@@ -223,7 +223,7 @@ func runSetupMode(ctx context.Context, p prepared) error {
 		ReadTimeout: serverRead, WriteTimeout: serverWrite, IdleTimeout: serverIdle}
 	go func() {
 		<-ctx.Done()
-		srv.Close()
+		closeLogged(log, "the HTTP server", srv)
 	}()
 	if p.cfg.Server.Announce && !announce.Loopback(p.cfg.Server.Listen) {
 		go func() {

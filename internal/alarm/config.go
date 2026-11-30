@@ -98,8 +98,9 @@ func build(s spec) map[string]any {
 // the alarm time.
 func lightSeconds(s spec) int {
 	var h1, m1, h2, m2 int
-	fmt.Sscanf(s.LightAt, "%d:%d", &h1, &m1)
-	fmt.Sscanf(s.Time, "%d:%d", &h2, &m2)
+	// Both were made from a time that passed clockOf: HH:MM.
+	_, _ = fmt.Sscanf(s.LightAt, "%d:%d", &h1, &m1)
+	_, _ = fmt.Sscanf(s.Time, "%d:%d", &h2, &m2)
 	return ((h2*60 + m2) - (h1*60 + m1)) * 60
 }
 

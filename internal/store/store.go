@@ -78,13 +78,11 @@ func Open(ctx context.Context, opts Options) (*Store, error) {
 	// retrying SQLITE_BUSY all over the service.
 	db.SetMaxOpenConns(1)
 	if _, err := db.ExecContext(ctx, `PRAGMA foreign_keys = ON`); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("enable foreign keys: %w", err)
+		return nil, errors.Join(fmt.Errorf("enable foreign keys: %w", err), db.Close())
 	}
 	s := &Store{db: db, clock: opts.Clock}
 	if err := s.migrate(ctx); err != nil {
-		db.Close()
-		return nil, err
+		return nil, errors.Join(err, db.Close())
 	}
 	if opts.Path != ":memory:" {
 		ownerOnly(opts.Path)

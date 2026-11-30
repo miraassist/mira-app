@@ -74,7 +74,7 @@ func (s *Store) DeleteAccessToken(ctx context.Context, id string) (AccessToken, 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, name, kind, hash, prefix, created_at FROM access_tokens WHERE id = ?`, id).
 		Scan(&t.ID, &t.Name, &t.Kind, &t.Hash, &t.Prefix, &created)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return AccessToken{}, ErrNotFound
 	}
 	if err != nil {

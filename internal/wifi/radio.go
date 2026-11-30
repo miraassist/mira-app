@@ -61,7 +61,7 @@ func Detect(haURL string) (Radio, string) {
 	}
 	nm := &NetworkManager{conn: conn, haURL: haURL}
 	if _, err := nm.wifiDevice(); err != nil {
-		conn.Close()
+		_ = conn.Close() // the missing Wi-Fi interface is what is said
 		return nil, "no NetworkManager with a Wi-Fi interface: " + err.Error()
 	}
 	return nm, ""
@@ -167,14 +167,14 @@ func RouteTo(ctx context.Context, rawURL string) (string, error) {
 	}
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, u.Hostname())
 	if err != nil || len(ips) == 0 {
-		return "", fmt.Errorf("Home Assistant's host %q is not resolved: %v", u.Hostname(), err)
+		return "", fmt.Errorf("Home Assistant's host %q is not resolved: %w", u.Hostname(), err)
 	}
 	c, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: ips[0].IP, Port: 9})
 	if err != nil {
 		return "", fmt.Errorf("no route to Home Assistant: %w", err)
 	}
 	local := c.LocalAddr().(*net.UDPAddr).IP
-	c.Close()
+	_ = c.Close() // a UDP socket never sent on; only its local address was wanted
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return "", err

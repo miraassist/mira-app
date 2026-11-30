@@ -42,8 +42,11 @@ func dirWritable(dir string) bool {
 	if err != nil {
 		return false
 	}
-	f.Close()
-	os.Remove(f.Name())
+	if err := f.Close(); err != nil {
+		return false
+	}
+	// A probe left behind is an empty hidden file; the folder is writable.
+	_ = os.Remove(f.Name())
 	return true
 }
 
@@ -66,7 +69,7 @@ func (f File) Writable() error {
 	if err != nil {
 		return fmt.Errorf("%s is read-only: change it by hand", f.Path)
 	}
-	fh.Close()
+	_ = fh.Close() // opened only to see that it can be written
 	return nil
 }
 
@@ -187,7 +190,9 @@ func (f File) edit(fn func(top *yaml.Node) error, extra map[string]string, write
 	if err := enc.Encode(doc); err != nil {
 		return err
 	}
-	enc.Close()
+	if err := enc.Close(); err != nil {
+		return err
+	}
 	base := f.Secrets.Lookup(OSLookup)
 	lookup := func(name string) (string, bool) {
 		if v, ok := extra[name]; ok {

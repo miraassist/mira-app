@@ -313,7 +313,7 @@ WHERE id = ?`, e.Text, e.Details, e.Sender, e.Source, e.Importance, formatTime(e
 				}
 				id = msgID
 				return s.refreshMessage(ctx, tx, msgID)
-			case err != sql.ErrNoRows:
+			case !errors.Is(err, sql.ErrNoRows):
 				return err
 			}
 		}
@@ -329,7 +329,7 @@ ORDER BY created_at DESC LIMIT 1`, n.Kind, n.Receiver, MessagePending, formatTim
 					return err
 				}
 				return s.refreshMessage(ctx, tx, msgID)
-			case err != sql.ErrNoRows:
+			case !errors.Is(err, sql.ErrNoRows):
 				return err
 			}
 		}
@@ -377,11 +377,11 @@ func (s *Store) refreshMessage(ctx context.Context, tx *sql.Tx, messageID string
 	if err != nil {
 		return err
 	}
+	defer rows.Close() // closed again after the loop: one connection, more queries follow
 	var entries []Entry
 	for rows.Next() {
 		e, err := scanEntry(rows)
 		if err != nil {
-			rows.Close()
 			return err
 		}
 		entries = append(entries, e)
@@ -532,7 +532,7 @@ func (n Message) Only(keep func(Entry) bool) (Message, bool) {
 func (s *Store) GetMessage(ctx context.Context, id string) (Message, error) {
 	row := s.db.QueryRowContext(ctx, messageSelect+` WHERE id = ?`, id)
 	n, err := scanMessage(row)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return Message{}, ErrNotFound
 	}
 	if err != nil {
@@ -741,7 +741,7 @@ FROM announcements
 WHERE device_id = ? AND created_at >= ?
 ORDER BY created_at DESC LIMIT 1`, deviceID, cutoff).
 		Scan(&a.ID, &a.DeviceID, &a.AreaID, &a.Channel, &ids, &a.ThreadID, &created)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return Announcement{}, ErrNotFound
 	}
 	if err != nil {
@@ -760,7 +760,7 @@ func (s *Store) LastDeliveryToArea(ctx context.Context, areaID string) (time.Tim
 	err := s.db.QueryRowContext(ctx, `
 SELECT created_at FROM announcements WHERE area_id = ? ORDER BY created_at DESC LIMIT 1`, areaID).
 		Scan(&created)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return time.Time{}, nil
 	}
 	if err != nil {
@@ -786,7 +786,7 @@ func (s *Store) OpenMessageByDedupeKey(ctx context.Context, key string) (Message
 	err := s.db.QueryRowContext(ctx, `
 SELECT m.id FROM message_entries e JOIN messages m ON m.id = e.message_id
 WHERE e.dedupe_key = ? AND m.state IN (?, ?)`, key, MessagePending, MessageDelivered).Scan(&id)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return Message{}, ErrNotFound
 	}
 	if err != nil {
@@ -808,14 +808,17 @@ WHERE e.thread_id = ? AND m.state IN (?, ?, ?)`, threadID, MessagePending, Messa
 		if err != nil {
 			return err
 		}
+		defer rows.Close() // closed again after the loop: one connection, more queries follow
 		var ids []string
 		for rows.Next() {
 			var id string
 			if err := rows.Scan(&id); err != nil {
-				rows.Close()
 				return err
 			}
 			ids = append(ids, id)
+		}
+		if err := rows.Err(); err != nil {
+			return err
 		}
 		rows.Close()
 		for _, id := range ids {

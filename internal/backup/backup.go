@@ -67,13 +67,21 @@ type Mira struct {
 	Version string
 }
 
+// removeTemp removes a temporary folder of a backup or restore; one left
+// behind is logged (it holds a copy of the database).
+func removeTemp(dir string) {
+	if err := os.RemoveAll(dir); err != nil {
+		slog.Warn("a temporary folder of a backup could not be removed; remove it by hand", "dir", dir, "error", err)
+	}
+}
+
 // Make writes the snapshot to w.
 func Make(ctx context.Context, m Mira, w io.Writer) error {
 	tmp, err := os.MkdirTemp(m.DataDir, "backup-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer removeTemp(tmp)
 	db := filepath.Join(tmp, dbFile)
 	if err := m.Store.VacuumInto(ctx, db); err != nil {
 		return fmt.Errorf("copy the database: %w", err)
@@ -146,7 +154,7 @@ func addFile(tw *tar.Writer, name, src string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // only read
 	st, err := f.Stat()
 	if err != nil {
 		return err
@@ -199,7 +207,7 @@ func Restore(ctx context.Context, m Mira, r io.Reader) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	defer os.RemoveAll(tmp)
+	defer removeTemp(tmp)
 	if err := unpack(io.LimitReader(r, maxArchive), tmp); err != nil {
 		return Result{}, Refused{"the archive cannot be read: " + err.Error()}
 	}
@@ -280,7 +288,7 @@ func checkDB(ctx context.Context, path string, live *store.Store) error {
 	if err != nil {
 		return Refused{"the database in the archive does not open: " + err.Error()}
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }() // only checked, then closed
 	var ok string
 	if err := db.QueryRowContext(ctx, `PRAGMA quick_check`).Scan(&ok); err != nil || ok != "ok" {
 		return Refused{"the database in the archive is damaged"}
@@ -289,6 +297,7 @@ func checkDB(ctx context.Context, path string, live *store.Store) error {
 	if err != nil {
 		return Refused{"the database in the archive is not Mira's"}
 	}
+	defer rows.Close() // closed again after the loop: one connection, more queries follow
 	known := store.Migrations()
 	var unknown []string
 	for rows.Next() {
@@ -296,6 +305,9 @@ func checkDB(ctx context.Context, path string, live *store.Store) error {
 		if rows.Scan(&name) == nil && !slices.Contains(known, name) {
 			unknown = append(unknown, name)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return Refused{"the database in the archive cannot be read: " + err.Error()}
 	}
 	rows.Close()
 	if len(unknown) > 0 {

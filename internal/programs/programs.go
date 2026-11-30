@@ -143,7 +143,7 @@ func (m *Manager) present(p skills.Program) bool {
 	}
 	h := sha256.New()
 	_, err = io.Copy(h, f)
-	f.Close()
+	_ = f.Close() // only read
 	if err == nil && hex.EncodeToString(h.Sum(nil)) == p.SHA256 {
 		return true
 	}
@@ -186,7 +186,7 @@ func (m *Manager) fetch(ctx context.Context, p skills.Program) error {
 	if err != nil {
 		return fail(skills.KindProgramDownload, p.URL, err)
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }() // gone after the rename; left only after an error
 	h := sha256.New()
 	n, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(resp.Body, maxSize+1))
 	if cerr := tmp.Close(); err == nil {

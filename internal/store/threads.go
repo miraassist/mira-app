@@ -176,7 +176,7 @@ func scanThread(row scannable) (Thread, error) {
 
 func (s *Store) GetThread(ctx context.Context, id string) (Thread, error) {
 	t, err := scanThread(s.db.QueryRowContext(ctx, threadSelect+` WHERE id = ?`, id))
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return Thread{}, ErrNotFound
 	}
 	return t, err
@@ -292,7 +292,7 @@ func (s *Store) ConversationLink(ctx context.Context, channel, conversationID st
 	var id, at string
 	err := s.db.QueryRowContext(ctx, `SELECT thread_id, linked_at FROM thread_conversations WHERE channel = ? AND conversation_id = ?`,
 		channel, conversationID).Scan(&id, &at)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return "", time.Time{}, ErrNotFound
 	}
 	if err != nil {
@@ -307,7 +307,7 @@ func (s *Store) ConversationThread(ctx context.Context, channel, conversationID 
 	var id string
 	err := s.db.QueryRowContext(ctx, `SELECT thread_id FROM thread_conversations WHERE channel = ? AND conversation_id = ?`,
 		channel, conversationID).Scan(&id)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
 	return id, err

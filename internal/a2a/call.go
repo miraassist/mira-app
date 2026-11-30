@@ -1065,7 +1065,7 @@ func firstMessage(callID, skill string, input json.RawMessage) (*sdk.Message, st
 	var in map[string]any
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &in); err != nil {
-			return nil, "", fmt.Errorf("the input of the remote agent is no JSON object (%v): %q", err, bodyStart(input))
+			return nil, "", fmt.Errorf("the input of the remote agent is no JSON object (%w): %q", err, bodyStart(input))
 		}
 	}
 	var parts []*sdk.Part

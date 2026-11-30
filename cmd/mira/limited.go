@@ -52,13 +52,13 @@ func runLimited(ctx context.Context, path string, cause error) error {
 		log.Error("the store cannot be opened for the limited start; Mira ends", "error", err)
 		return cause
 	}
-	defer st.Close()
+	defer closeLogged(log, "the store", st)
 	id, err := st.InstanceID(ctx)
 	if err != nil {
 		return cause
 	}
 	mux := limitedMux(st, p, id, file, cause)
-	ln, err := net.Listen("tcp", p.cfg.Server.Listen)
+	ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", p.cfg.Server.Listen)
 	if err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func runLimited(ctx context.Context, path string, cause error) error {
 		ReadTimeout: serverRead, WriteTimeout: serverWrite, IdleTimeout: serverIdle}
 	go func() {
 		<-ctx.Done()
-		srv.Close()
+		closeLogged(log, "the HTTP server", srv)
 	}()
 	go watchConfig(ctx, clock.Real(), file, log, restart)
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {

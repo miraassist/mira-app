@@ -278,6 +278,7 @@ Feature: MU Music with Music Assistant
     Then the living room's players are read once, without the TECHO5 and EchoLocal players
     And only the Onkyo is set to 23 % with media_player.volume_set, and a log line names it with both volumes
     And a satellite without an area lowers nothing and reads nothing
+    And a player at 1 % or less is left as it is (its third is not below it)
     And the manufacturer is the one the device registry gives the player's device
 
   @step9
@@ -381,6 +382,8 @@ Feature: MU Music with Music Assistant
     And Home Assistant refusing it is the tool's error naming the player, with a log line
     And reading the players failing is the tool's error with the cause; nothing is set
     And a speaker that is no Music Assistant player counts too (radio without Music Assistant)
+    And in a turn whose area Mira lowered nothing in (only a player that lowers itself plays), that player is set at once
+    And a log line names the players set with both volumes
 
   @step12
   Scenario: MU-56 Nothing plays, several rooms, an unknown area, a name

@@ -366,7 +366,7 @@ func (a *app) dispatchForThread(ctx context.Context, th store.Thread, into, name
 func (a *app) remoteAsked(ctx context.Context, q a2a.Question) error {
 	var cc agent.CallContext
 	if err := json.Unmarshal(q.Call, &cc); err != nil {
-		return fmt.Errorf("the call has no readable call context (%v): %q", err, string(q.Call))
+		return fmt.Errorf("the call has no readable call context (%w): %q", err, string(q.Call))
 	}
 	if cc.Mode.Delivery.Route != agent.ToThread || a.threads == nil {
 		return fmt.Errorf("the call %s fills no thread", q.CallID)

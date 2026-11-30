@@ -44,7 +44,7 @@ func build() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }() // a test's temporary folder
 	path := filepath.Join(dir, "mira.db")
 	s, err := store.Open(context.Background(), store.Options{Path: path})
 	if err != nil {

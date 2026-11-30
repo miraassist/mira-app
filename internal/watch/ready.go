@@ -201,7 +201,7 @@ func (w *Blueprints) Substitute(ctx context.Context, b Blueprint, inputs map[str
 		Config map[string]any `json:"substituted_config"`
 	}
 	if err := json.Unmarshal(raw, &res); err != nil || res.Config == nil {
-		return nil, fmt.Errorf("blueprint/substitute of %s answered %q: %v", b.Path(), excerpt.Bytes(raw), err)
+		return nil, fmt.Errorf("blueprint/substitute of %s answered %q: %w", b.Path(), excerpt.Bytes(raw), err)
 	}
 	return res.Config, nil
 }

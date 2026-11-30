@@ -978,7 +978,7 @@ func setYAML(n *yaml.Node, key, text string) error {
 	}
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(text), &doc); err != nil {
-		return fmt.Errorf("%s ist kein gültiges YAML: %v", key, err)
+		return fmt.Errorf("%s ist kein gültiges YAML: %w", key, err)
 	}
 	if len(doc.Content) == 0 {
 		config.MapDelete(n, key)

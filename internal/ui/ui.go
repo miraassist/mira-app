@@ -251,7 +251,8 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	if !versionText.MatchString(integration) {
 		integration = ""
 	}
-	w.Write(bytes.ReplaceAll(bytes.ReplaceAll(page, []byte("%%VERSION%%"), []byte(html.EscapeString(h.opts.Version))),
+	// A client gone: nothing to do.
+	_, _ = w.Write(bytes.ReplaceAll(bytes.ReplaceAll(page, []byte("%%VERSION%%"), []byte(html.EscapeString(h.opts.Version))),
 		[]byte("%%INTEGRATION%%"), []byte(integration)))
 }
 
@@ -267,7 +268,7 @@ func (h *Handler) guide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Write(text)
+	_, _ = w.Write(text) // a client gone: nothing to do
 }
 
 // guideFile serves the guide's pictures and recordings; like the guide it
@@ -318,7 +319,7 @@ func (h *Handler) video(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) icon(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "max-age=86400")
-	w.Write(icon)
+	_, _ = w.Write(icon) // a client gone: nothing to do
 }
 
 func (h *Handler) auth(next http.HandlerFunc) http.HandlerFunc {
@@ -989,7 +990,9 @@ func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Warn("an answer could not be written", "type", fmt.Sprintf("%T", v), "error", err)
+	}
 }
 
 // Acknowledgements: an answer of one key that says what was done.

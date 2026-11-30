@@ -419,7 +419,7 @@ func (h *Host) readCard(ctx context.Context, base string) (*sdk.AgentCard, error
 	}
 	card, err := agentcard.DefaultCardParser(body)
 	if err != nil {
-		return nil, fmt.Errorf("the answer of %s is no agent card (%v); it begins %q", u, err, bodyStart(body))
+		return nil, fmt.Errorf("the answer of %s is no agent card (%w); it begins %q", u, err, bodyStart(body))
 	}
 	return card, nil
 }

@@ -620,10 +620,10 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	if err != nil {
 		return fmt.Errorf("read schema_migrations: %w", err)
 	}
+	defer rows.Close() // closed again after the loop: one connection, more queries follow
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			rows.Close()
 			return err
 		}
 		applied[name] = true

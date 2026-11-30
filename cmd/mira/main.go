@@ -43,7 +43,7 @@ func run() error {
 	session := flag.String("session", "cli", "chat: conversation id; reuse it to continue a conversation")
 	device := flag.String("device", "", "chat: satellite device id, for -channel voice")
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "usage: mira [flags] [run | chat TEXT | check | profile | skill NAME [N] | memory export|import | reset]\n\nflags:\n")
+		_, _ = fmt.Fprintf(flag.CommandLine.Output(), "usage: mira [flags] [run | chat TEXT | check | profile | skill NAME [N] | memory export|import | reset]\n\nflags:\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()

@@ -159,7 +159,7 @@ func (s schedules) Change(ctx context.Context, skill, name string, c ui.Schedule
 			return fmt.Errorf("the skill %s has no schedule %q", skill, name)
 		}
 	}
-	current := ""
+	var current string
 	if sys != nil {
 		current = sys.Cron
 	} else {

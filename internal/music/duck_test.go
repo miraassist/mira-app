@@ -145,6 +145,18 @@ func TestMU41_WhileASatelliteListensThePlayersThatPlayInItsAreaGoDownButNotThose
 	}
 }
 
+// MU-41 … a player at 1 % or less is left: its third is not below it.
+func TestMU41_APlayerAtOnePercentIsLeft(t *testing.T) {
+	ha, logs := newDuckHA(), &bytes.Buffer{}
+	d := newDucker(ha, logs)
+	ha.volumes["media_player.onkyo"] = 0.01
+	step(d, map[string]string{"assist_satellite.wohnzimmer": "listening"})
+	wantCalls(t, ha)
+	if strings.Contains(logs.String(), "music lowered") {
+		t.Errorf("a log line for nothing lowered:\n%s", logs)
+	}
+}
+
 // MU-35 The follow-up question keeps the music low; idle sets it back
 func TestMU35_TheFollowUpKeepsTheMusicLowIdleSetsItBack(t *testing.T) {
 	ha, logs := newDuckHA(), &bytes.Buffer{}

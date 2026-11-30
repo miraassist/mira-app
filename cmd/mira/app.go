@@ -1143,21 +1143,30 @@ func (a *app) startHA(ctx context.Context) error {
 	waitCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	ready := make(chan error, 1)
+	var waitErr error
 	go func() { ready <- a.ha.WaitReady(waitCtx) }()
 	select {
 	case err := <-authFailed:
 		return fmt.Errorf("home assistant: %w", err)
-	case <-ready:
+	case waitErr = <-ready:
 	}
 	if a.ha.Connected() {
 		if _, err := a.structure.Rebuild(ctx); err != nil {
 			a.log.Error("initial structure build failed", "error", err)
 		}
 	} else {
-		a.log.Warn("home assistant not reachable yet; starting without the house structure")
+		a.log.Warn("home assistant not reachable yet; starting without the house structure", "error", waitErr)
 	}
 	a.goRun(ctx, "ha-structure", a.structure.Run)
 	return nil
+}
+
+// closeLogged closes c at an end and leaves a log line when that fails:
+// nothing else can be done then, but it is not quiet.
+func closeLogged(log *slog.Logger, what string, c interface{ Close() error }) {
+	if err := c.Close(); err != nil {
+		log.Warn("could not close "+what, "error", err)
+	}
 }
 
 func (a *app) goRun(ctx context.Context, name string, fn func(context.Context) error) {
@@ -1200,7 +1209,7 @@ func (a *app) close() {
 		stopTurns()
 	}
 	if a.store != nil {
-		a.store.Close()
+		closeLogged(a.log, "the store", a.store)
 	}
 	// real time: a bound of a call or of the service's start or stop; no test waits for it
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1410,7 +1419,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	if cfg.Server.Token == "" {
 		a.log.Warn("server.token is empty: the HTTP API accepts unauthenticated requests")
 	}
-	if ln, err := net.Listen("tcp", cfg.Server.Listen); err != nil {
+	if ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Server.Listen); err != nil {
 		errs <- fmt.Errorf("http: %w", err)
 	} else {
 		go func() {

@@ -96,6 +96,9 @@ func TestMU55_NotLoweredTheAreasPlayingPlayersAtOnce(t *testing.T) {
 		}
 	}
 	wantCalls(t, ha, "media_player.show_five 0.60")
+	if !strings.Contains(logs.String(), `msg="volume set" players="media_player.show_five 0.40->0.50`) {
+		t.Errorf("no log line of the volume set:\n%s", logs)
+	}
 	if out := music.VolumeAnswer(i18n.DE, music.VolumeResult{Players: []music.PlayerVolume{{Player: house()[2], Level: 0.6}}}); !strings.Contains(out, "jetzt") {
 		t.Errorf("answer %q", out)
 	}
@@ -239,4 +242,19 @@ func TestMU55_ASpeakerWithoutMusicAssistantCountsWhenNothingIsLowered(t *testing
 		t.Fatalf("%+v %v", res, err)
 	}
 	wantCalls(t, ha, "media_player.bad_speaker 0.50")
+}
+
+// MU-55 … a turn whose area Mira lowered nothing in: only players that lower
+// themselves play there, and they are set at once.
+func TestMU55_AnAreaWithOnlyPlayersThatLowerThemselves(t *testing.T) {
+	ha, logs := newDuckHA(), &bytes.Buffer{}
+	d := newDucker(ha, logs)
+	ha.states["media_player.onkyo"] = "paused"
+	step(d, map[string]string{"assist_satellite.wohnzimmer": "listening"})
+	wantCalls(t, ha) // the TECHO5 and EchoLocal players lower themselves
+	res, err := d.SetVolume(context.Background(), music.VolumeRequest{Step: steps(1), TurnArea: "wohnzimmer"})
+	if err != nil || res.Lowered || len(res.Players) != 2 {
+		t.Fatalf("%+v %v", res, err)
+	}
+	wantCalls(t, ha, "media_player.wohnzimmer_dot 0.90", "media_player.wohnzimmer_echo 0.90")
 }

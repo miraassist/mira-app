@@ -200,7 +200,7 @@ func (f *File) Call(ctx context.Context, name string, args json.RawMessage, env 
 	res.Text, err = answer(thread, v)
 	switch {
 	case err != nil:
-		res.Err = fmt.Errorf("%s gave an answer that is no JSON: %v", name, err)
+		res.Err = fmt.Errorf("%s gave an answer that is no JSON: %w", name, err)
 		f.log.Warn("starlark tool: answer is no JSON", "skill", f.Skill, "tool", name, "error", err)
 	case len(res.Text) > answerLimit:
 		f.log.Warn("starlark tool: answer too large", "skill", f.Skill, "tool", name, "bytes", len(res.Text))
@@ -295,7 +295,7 @@ func (t *Tool) arguments(raw json.RawMessage) ([]starlark.Tuple, error) {
 		}
 		sv, err := value(v, p.Type)
 		if err != nil {
-			return nil, fmt.Errorf("the parameter %s of %s: %v", p.Name, t.Name, err)
+			return nil, fmt.Errorf("the parameter %s of %s: %w", p.Name, t.Name, err)
 		}
 		out = append(out, starlark.Tuple{starlark.String(p.Name), sv})
 	}
@@ -399,7 +399,7 @@ func miraTool(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 	if params != starlark.None {
 		enc, err := starlark.Call(thread, starjson.Module.Members["encode"], starlark.Tuple{params}, nil)
 		if err != nil {
-			return nil, fmt.Errorf("%s: the args are no JSON: %v", b.Name(), err)
+			return nil, fmt.Errorf("%s: the args are no JSON: %w", b.Name(), err)
 		}
 		payload = []byte(enc.(starlark.String))
 	}
@@ -410,7 +410,7 @@ func miraTool(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		ev.Error = err.Error()
 		c.events = append(c.events, ev)
 		c.f.log.Warn("starlark tool: reading a tool refused", "skill", c.skill, "tool", c.tool, "read", name, "error", err)
-		return nil, &apiError{fmt.Errorf("%s may not call %s: %v", c.tool, name, err)}
+		return nil, &apiError{fmt.Errorf("%s may not call %s: %w", c.tool, name, err)}
 	}
 	failure := ""
 	switch {
@@ -476,13 +476,13 @@ func request(method string) func(*starlark.Thread, *starlark.Builtin, starlark.T
 		}
 		u, err := withQuery(raw, params)
 		if err != nil {
-			return nil, &apiError{fmt.Errorf("%s: %v", b.Name(), err)}
+			return nil, &apiError{fmt.Errorf("%s: %w", b.Name(), err)}
 		}
 		var payload []byte
 		if body != starlark.None {
 			enc, err := starlark.Call(thread, starjson.Module.Members["encode"], starlark.Tuple{body}, nil)
 			if err != nil {
-				return nil, fmt.Errorf("%s: the body is no JSON: %v", b.Name(), err)
+				return nil, fmt.Errorf("%s: the body is no JSON: %w", b.Name(), err)
 			}
 			payload = []byte(enc.(starlark.String))
 		}
@@ -494,7 +494,7 @@ func request(method string) func(*starlark.Thread, *starlark.Builtin, starlark.T
 			c.events = append(c.events, ev)
 			c.f.log.Warn("starlark tool request failed", "skill", c.skill, "tool", c.tool, "method", method, "url", u,
 				"ms", ev.MS, "error", err)
-			return nil, &apiError{fmt.Errorf("%s %s: %v", method, u, err)}
+			return nil, &apiError{fmt.Errorf("%s %s: %w", method, u, err)}
 		}
 		ev.Start = string(data)
 		if len(ev.Start) > startLen {
@@ -566,7 +566,7 @@ func withQuery(raw string, params starlark.Value) (string, error) {
 		for _, v := range vals {
 			s, skip, err := queryValue(v)
 			if err != nil {
-				return "", fmt.Errorf("params[%q]: %v", string(k), err)
+				return "", fmt.Errorf("params[%q]: %w", string(k), err)
 			}
 			if !skip {
 				q.Add(string(k), s)

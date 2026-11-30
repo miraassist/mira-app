@@ -387,7 +387,7 @@ func (c *controller) when(at string, on []string) string {
 func (c *controller) next(at string) time.Time {
 	now := c.o.Clock().In(c.o.Location)
 	h, m := 0, 0
-	fmt.Sscanf(at, "%d:%d", &h, &m)
+	_, _ = fmt.Sscanf(at, "%d:%d", &h, &m) // at passed clockOf: HH:MM
 	next := time.Date(now.Year(), now.Month(), now.Day(), h, m, 0, 0, c.o.Location)
 	if !next.After(now) {
 		next = next.AddDate(0, 0, 1)
@@ -400,7 +400,7 @@ func (c *controller) next(at string) time.Time {
 // condition, a once-alarm's date).
 func lightAt(at string) string {
 	h, m := 0, 0
-	fmt.Sscanf(at, "%d:%d", &h, &m)
+	_, _ = fmt.Sscanf(at, "%d:%d", &h, &m) // at passed clockOf: HH:MM
 	start := max(h*60+m-lightLead, 0)
 	return fmt.Sprintf("%02d:%02d", start/60, start%60)
 }

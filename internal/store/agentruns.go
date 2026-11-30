@@ -117,7 +117,7 @@ func scanAgentRun(row scannable) (AgentRun, error) {
 
 func (s *Store) GetAgentRun(ctx context.Context, callID string) (AgentRun, error) {
 	r, err := scanAgentRun(s.db.QueryRowContext(ctx, agentRunSelect+` WHERE call_id = ?`, callID))
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return AgentRun{}, ErrNotFound
 	}
 	return r, err

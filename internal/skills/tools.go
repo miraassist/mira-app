@@ -41,7 +41,7 @@ func (s *Set) connectionNote(sk Skill, l i18n.Lang) string {
 	if sk.OAuth == nil || s.Connection == nil {
 		return ""
 	}
-	kind := ""
+	var kind string
 	switch s.Connection(sk.Name) {
 	case "none":
 		kind = KindOAuthNone

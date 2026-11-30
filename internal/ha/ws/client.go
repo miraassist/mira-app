@@ -187,6 +187,7 @@ var errAuthFailed = errors.New("home assistant rejected the access token")
 func (c *Client) session(ctx context.Context) (connected bool, err error) {
 	// real time: a bound of a call on the socket to Home Assistant; no test waits for it
 	dialCtx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	//nolint:bodyclose // coder/websocket: "You never need to close resp.Body yourself" (dial.go)
 	conn, _, err := websocket.Dial(dialCtx, c.url, &websocket.DialOptions{HTTPClient: c.httpClient})
 	cancel()
 	if err != nil {
@@ -194,7 +195,7 @@ func (c *Client) session(ctx context.Context) (connected bool, err error) {
 	}
 	// Registry listings are large; the default read limit is too small.
 	conn.SetReadLimit(32 << 20)
-	defer conn.CloseNow()
+	defer func() { _ = conn.CloseNow() }() // a connection given up; its close says nothing more
 
 	if err := c.authenticate(ctx, conn); err != nil {
 		return false, err
