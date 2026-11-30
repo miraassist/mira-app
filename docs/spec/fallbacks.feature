@@ -185,3 +185,17 @@ Feature: No silent fallbacks (docs/spec/fallbacks.md)
     Given Mira answers a restore with a body that is no JSON
     Then the integration logs a warning with the HTTP status
     And when Mira is not reachable at setup, the integration logs that her id and settings are taken over at the next start (row 36)
+
+  @step7
+  Scenario: FB-30 A 401 that stays because the renewal failed is in the log
+    Given a connection whose access token the service refuses
+    When renewing the token fails because the service is down
+    Then the 401 is returned
+    And a line names the skill and why the renewal failed (row 37)
+    But when the request's body cannot be read again for the repeat, a line names the skill and that reason
+
+  @step7
+  Scenario: FB-31 A Wi-Fi state that cannot be read is named when the join runs out
+    Given a device's Wi-Fi was joined and its state cannot be read
+    Then it counts as not up yet
+    And when the wait runs out, its error names why the state could not be read (row 38)

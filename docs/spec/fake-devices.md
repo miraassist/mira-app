@@ -241,7 +241,8 @@ machine by that domain. The real Mira FRITZ!Box and its box are no longer in the
 For the skills' connections ([Connections](oauth.md)), in the Go tests only: a login that answers at once with a
 code, a token address that exchanges it (checking PKCE) and renews with a new refresh token each time, as X does,
 the client secret as HTTP Basic or in the body (refusing the other), and a web API that wants a current access
-token. A test lets the tokens run out (`Expire`), withdraws the app (`Revoke`) and reads the requests. The fake
+token. A test lets the tokens run out (`Expire`), withdraws the app (`Revoke`), lets the token address answer 503
+(`Down`) and reads the requests. The fake
 MCP server takes its tokens (`Authorize`). The test HA does not use it: it would have to trust the fake's
 certificate; there the service is X itself.
 

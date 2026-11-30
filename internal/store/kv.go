@@ -63,21 +63,6 @@ func (s *Store) SetBool(ctx context.Context, key string, value bool) error {
 	return s.SetKV(ctx, key, strconv.FormatBool(value))
 }
 
-func (s *Store) GetInt64(ctx context.Context, key string, def int64) (int64, error) {
-	v, err := s.GetKV(ctx, key)
-	if err == ErrNotFound {
-		return def, nil
-	}
-	if err != nil {
-		return def, err
-	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		return def, nil
-	}
-	return n, nil
-}
-
 func (s *Store) SetInt64(ctx context.Context, key string, value int64) error {
 	return s.SetKV(ctx, key, strconv.FormatInt(value, 10))
 }

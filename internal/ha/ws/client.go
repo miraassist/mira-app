@@ -355,7 +355,7 @@ func (c *Client) Call(ctx context.Context, command map[string]any) (json.RawMess
 // Show's QR scan, which runs for the seconds it was given.
 func (c *Client) CallFor(ctx context.Context, command map[string]any, timeout time.Duration) (json.RawMessage, error) {
 	if err := c.WaitReady(ctx); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrNotConnected, err)
+		return nil, fmt.Errorf("%w: %w", ErrNotConnected, err)
 	}
 	return c.callNow(ctx, command, timeout)
 }
@@ -461,7 +461,7 @@ func (c *Client) subscribeCommand(ctx context.Context, cmd map[string]any, handl
 
 func (c *Client) issueSubscribe(ctx context.Context, sub *subscription) (int, error) {
 	if err := c.WaitReady(ctx); err != nil {
-		return 0, fmt.Errorf("%w: %v", ErrNotConnected, err)
+		return 0, fmt.Errorf("%w: %w", ErrNotConnected, err)
 	}
 	// real time: a bound of a call on the socket to Home Assistant; no test waits for it
 	ctx, cancel := context.WithTimeout(ctx, c.callTimeout)
