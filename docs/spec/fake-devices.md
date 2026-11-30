@@ -274,6 +274,26 @@ process (`a2afake.New`, `httptest.NewServer`); the test environment runs it as t
   the Mira service it pushes to is in the home network. The SDK sends the push token in the header
   `A2A-Notification-Token`.
 
+**Its signals and controls** (rule 8 of [Tests](tests.md), 2026-11-30). What a test may assume once it has a signal
+(`Await`, `Received`):
+
+| Signal (`Received.Kind`) | Given when | A test may assume |
+|---|---|---|
+| `card` | a card was read, before it is written | Mira asked for the card |
+| `SendMessage`, `SendStreamingMessage` | the request arrived and its credential was checked, before the SDK handles it; a slow task's gate is taken before | Mira sent it (text, ids, push configuration as recorded); nothing about the task's work |
+| `GetTask`, `CancelTask`, other methods | the request arrived, before it is handled | Mira asked; not that it was answered |
+| `cancel` | the SDK hands the cancel to the fake's executor, before the task is marked cancelled | the cancel reached the agent |
+| `stored` | the fake's task store holds the task completed | a `GetTask` from now on answers it completed |
+| `push` | a push is over: Mira answered it (any status; the SDK's sender only logs a refusal) or it failed | the push is no longer on its way |
+| `pushed` | a push is over without an error of the sender | as `push` |
+
+| Control | What it does |
+|---|---|
+| `Release()` (`POST /fake/release`) | ends the work of every `slow` task whose request arrived before it, waiting or not yet waiting; a later one waits for the next |
+| `ReleaseTask(id)` | ends the work of one `slow` task; it exists from the task's first event, the first moment its id can be known; false for an id not working |
+| `Close()` | ends the work of every `slow` task; the Go tests call it at their end, so no task outlives its test |
+| `Reset()` (`POST /fake/reset`) | forgets what was received |
+
 ## What it costs
 
 Nothing for Mira: these are fakes in the test HA. Per `play_media` the fake fetches the media once and runs
