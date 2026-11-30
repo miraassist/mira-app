@@ -311,11 +311,14 @@ type conversationRequest struct {
 	// turn (docs/spec/characters.md); absent is Mira herself, and an older
 	// integration sends none.
 	Character string `json:"character"`
-	// Stream asks for a voice answer while it is written: one JSON line per
-	// piece ({"delta": "…"}) and per tool call as it starts ({"tool_call":
-	// {id, name, arguments}}) and ends ({"tool_result": {id, name, result}}),
-	// then a last line with the whole answer as without it
-	// (docs/spec/streaming.md). An older service ignores it.
+	// Stream asks for the answer while it is written. For voice one JSON
+	// line per piece ({"delta": "…"}) and per tool call as it starts
+	// ({"tool_call": {id, name, arguments}}) and ends ({"tool_result": {id,
+	// name, result}}) (docs/spec/streaming.md); for Telegram drafts
+	// ({"draft": html}) at the end of each sentence and complete parts
+	// ({"part": html}) (docs/spec/telegram-streaming.md). Then a last line
+	// with the whole answer as without it. An older service ignores it, and
+	// one before Telegram's stream streams only voice.
 	Stream bool `json:"stream"`
 }
 
@@ -358,6 +361,10 @@ func (s *Server) conversation(w http.ResponseWriter, r *http.Request) {
 		Person: req.Person, Character: strings.TrimSpace(req.Character),
 	}
 	var lines *lineWriter
+	if req.Stream && channel == config.ChannelTelegram {
+		lines = &lineWriter{w: w}
+		creq.Stream = (&telegramStream{lines: lines}).piece
+	}
 	if req.Stream && channel == config.ChannelVoice {
 		lines = &lineWriter{w: w}
 		creq.Stream = func(p conversation.Piece) {

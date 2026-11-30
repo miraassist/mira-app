@@ -33,23 +33,35 @@ type streamer interface {
 	ChatStream(ctx context.Context, req llm.ChatRequest, onText func(string)) (*llm.ChatResponse, error)
 }
 
-// passer hands a voice answer on while it is written: the visible text of
-// every round, thinking cut out, one space between the rounds, and the tool
-// calls, which make Home Assistant speak a short text before them at once.
+// passer hands an answer on while it is written: the visible text of every
+// round, thinking cut out, one space between the rounds, and the tool calls,
+// which make Home Assistant speak a short text before them at once. For
+// voice what it handed on was heard; for Telegram it was only a preview
+// (drafts that the finished message replaces,
+// docs/spec/telegram-streaming.md), so the rules for what was heard do not
+// apply (aloud).
 type passer struct {
 	mu    sync.Mutex
 	sink  func(Piece)
+	voice bool
 	think thinkFilter
 	said  strings.Builder
 	// fresh is set at the start of a round, until its first visible text.
 	fresh bool
 }
 
-func newPasser(sink func(Piece)) *passer {
+func newPasser(sink func(Piece), voice bool) *passer {
 	if sink == nil {
 		return nil
 	}
-	return &passer{sink: sink}
+	return &passer{sink: sink, voice: voice}
+}
+
+// aloud reports whether something was handed on that the user heard: a
+// voice answer, not a preview. Only then does the turn keep what was said
+// (no other model, no repetition of a sentence before the tools).
+func (p *passer) aloud() bool {
+	return p != nil && p.voice && p.passed()
 }
 
 // tool hands on a tool call before it runs, and toolDone after it ran.

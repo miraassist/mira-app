@@ -19,7 +19,7 @@ func (s *Server) routes() {
 		Summary: "The service's state, version and id, and its dependencies' checks", Response: Health{}}, s.health)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Tag: tag,
 		Summary:     "A turn: what the satellite or the chat heard, Mira's answer",
-		Description: "With stream true (voice), the answer is application/x-ndjson: one line per piece and per tool call, then the whole answer (docs/spec/streaming.md).",
+		Description: "With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram's HTML (docs/spec/telegram-streaming.md), then the whole answer.",
 		Request:     conversationRequest{}, Response: conversationResponse{}, Errors: []int{400, 502}}, s.conversation)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation/reset", Tag: tag,
 		Summary: "Forget a conversation's history", Request: ConversationReset{}, Response: ResetDone{}, Errors: []int{400, 500}}, s.resetConversation)

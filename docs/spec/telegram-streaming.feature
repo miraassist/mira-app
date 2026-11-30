@@ -47,3 +47,24 @@ Feature: TG Writing on Telegram while the answer is written
   Scenario: TG-08 The service fails after the first draft
     Given a streamed Telegram turn that ends with an error line after a draft
     Then the error text is sent as a message to the chat
+
+  @step3
+  Scenario: TG-09 Telegram's flood control pauses the drafts for the wait it names
+    Given send_message_draft is refused with Telegram's flood control naming 3 seconds
+    Then no draft is sent until the 3 seconds are over, a log line names the chat and the wait
+    And then the newest draft is sent
+    And the finished answer is sent as today
+
+  @step3
+  Scenario: TG-10 A message refused by the flood control is sent again after the wait
+    Given send_message of the finished answer is refused with the flood control naming 2 seconds
+    Then it is sent again when the 2 seconds are over, with a log line
+    And after three refusals it is given up with a warning
+    And any other error of send_message is not tried again
+
+  @step2
+  Scenario: TG-11 The engine streams a Telegram turn as a preview
+    Given a Telegram turn with stream true whose model writes a sentence before its tools
+    Then the pieces are handed on as for voice
+    But what was handed on counts as not heard: the sentence before the tools is not marked as said, a failed model passes to its fallback, and the answer is the model's
+

@@ -585,7 +585,7 @@ paths:
       tags:
         - integration
       summary: 'A turn: what the satellite or the chat heard, Mira''s answer'
-      description: 'With stream true (voice), the answer is application/x-ndjson: one line per piece and per tool call, then the whole answer (docs/spec/streaming.md).'
+      description: 'With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram''s HTML (docs/spec/telegram-streaming.md), then the whole answer.'
       operationId: postV1Conversation
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
