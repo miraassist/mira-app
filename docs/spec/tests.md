@@ -21,6 +21,7 @@ can pass while the code is wrong (an absence shown by waiting 150 ms, a polling 
 | 5 | **A test waits for a signal**: one the code gives (a channel, a callback, a hook, a log line through a notifying log) or one of a fake the test controls. A polling helper is allowed only when what it reads is fully in the test's hands and needs no goroutine of the code to change. |
 | 6 | **Absence is shown after a positive signal.** "Nothing more happens" is checked without waiting, once the code has said it handled the event (done, skipped, said); where the code says nothing, that is a gap of the code (a missing trace, also in production), not a reason to wait. |
 | 7 | **The time is read from the clock too** (2026-11-23, the maintainer). Rules 1 and 2 covered waiting; reading the time was left out, and a test whose parts read two clocks failed from a time of day on (`TestRM12`: its threads on a fake clock at 10:00, its store on the real one; an expiry at 10:15 by the one was compared with the real time by the other). So: the code reads the time only through a clock it is given (`Now`, `Since`, `Until` of `internal/clock`); a mere measure of a duration for a log line may read the real time, marked `// real time:` on its line or the line above. In a test, every store is opened with its clock named (`store.Options.Clock`), the same as the other parts of the test that share its data. A Go test (`docs`, TS-01, TS-02) checks both, so a new place fails at once |
+| 8 | **A fake's signal comes after its step; a control holds for what came before it** (2026-11-30, the maintainer). A fake's signal is given once the step it names is over, never before (a push is recorded once it has been answered, not when it starts), and its name says which step (received, done, stored). A control of the test (a gate's release) holds for every request the fake received before it, however far its work has come; the fake takes the gate when the request arrives, before it reports the request. A control that names one thing (one task) exists from the moment the test can know its name. Every fake has a table of its signals and controls in its spec, and every test of a flow with several parties a table of its waits: the signal, what the test then assumes, and what in the code guarantees it. Found when the fake A2A agent's single global release, taken late, hung RM-06 on GitHub's runner and RM-14 on two cores |
 
 ## The clock (`internal/clock`)
 
@@ -69,6 +70,9 @@ func NewFake(now time.Time) *Fake // a test's clock
 - A fake that receives (calls, subscriptions, requests) gets `Await(match)`: a channel closed once something matching
   was received, at once when it already was (as `testenv/a2a_fake`'s `Await`).
 - A test that needs a log line awaits it through a notifying log handler, not by polling the log's text.
+- A test that runs many orders (a fake's, a loop's) is run under load before a release when its code changed:
+  `scripts/check.sh --release` runs the tests of the remote agents and their fake 200 times on two cores when
+  `internal/a2a`, `testenv/a2a_fake` or `cmd/mira/remote_call_test.go` changed since the last release (rule 8).
 
 ## Steps
 

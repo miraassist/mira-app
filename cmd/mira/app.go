@@ -793,6 +793,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	if a.ha != nil {
 		ducker = music.NewDucker(a.duckOptions(snapshot))
 		a.goRun(ctx, "ducking", ducker.Run)
+		// Every volume, the music's found by Mira: the player is the one she
+		// lowered (docs/spec/music-players.md, decisions 51 to 55).
+		internal = append(internal, music.VolumeTool(a.lang, ducker))
 	}
 	// Phone calls from the satellite of the turn (docs/spec/phone.md).
 	a.phonebook = &phone.Book{On: a.phoneBookOn, Read: a.readPhonebook}
@@ -991,7 +994,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	registry := tools.NewRegistry(a.mcp, internal...)
 	a.reader.reg.Store(registry)
 	if ducker != nil {
-		registry.Observe(func(inv tools.Invocation) { volumeCall(a.log, ducker, inv) })
+		// The tool volume replaces Home Assistant's volume tools
+		// (docs/spec/music-players.md, decision 55).
+		registry.Hide(hiddenVolumeTool)
 	}
 	// "Welche Timer habe ich?" names the sleep timers too
 	// (docs/spec/scheduled-actions.md).

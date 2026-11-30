@@ -3,6 +3,7 @@ package a2afake
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2a"
 	"github.com/a2aproject/a2a-go/v2/a2aclient"
 	"github.com/a2aproject/a2a-go/v2/a2aclient/agentcard"
+	"github.com/a2aproject/a2a-go/v2/a2asrv"
 )
 
 type withHeader struct {
@@ -272,5 +274,109 @@ func TestFakePushesTwice(t *testing.T) {
 			t.Errorf("push twice sent %d pushes", n)
 		}
 		t.Logf("%s: %d pushes", skill, n)
+	}
+}
+
+// runSlow runs a SkillSlow task's work in the test's goroutine; first is
+// called with the task's first event, before the work goes on. The work
+// must end completed.
+func runSlow(t *testing.T, f *Fake, msg *a2a.Message, first func(a2a.TaskID)) {
+	t.Helper()
+	ec := &a2asrv.ExecutorContext{Message: msg, TaskID: a2a.NewTaskID(), ContextID: "c"}
+	var last a2a.Event
+	n := 0
+	for ev, err := range f.Execute(context.Background(), ec) {
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n == 0 && first != nil {
+			first(ec.TaskID)
+		}
+		n++
+		last = ev
+	}
+	st, ok := last.(*a2a.TaskStatusUpdateEvent)
+	if !ok || st.Status.State != a2a.TaskStateCompleted {
+		t.Fatalf("last event %#v", last)
+	}
+}
+
+// A Release that comes after a slow task's request but before its work
+// reaches the wait frees it (the order that hung RM-06 on GitHub's runner,
+// 2026-11-30): the request is noted, then released, then the work runs.
+func TestReleaseBeforeTheWorkWaits(t *testing.T) {
+	f := New(Options{})
+	msg := message(SkillSlow, "x")
+	f.noteGate(Received{Kind: "SendStreamingMessage", MessageID: msg.ID, Skill: SkillSlow})
+	f.Release()
+	runSlow(t, f, msg, nil)
+}
+
+// ReleaseTask frees one slow task by its id, which exists from the task's
+// first event on; an id the fake has not working is false.
+func TestReleaseTaskFromTheFirstEvent(t *testing.T) {
+	f := New(Options{})
+	if f.ReleaseTask("unknown") {
+		t.Error("an unknown task was released")
+	}
+	var released bool
+	runSlow(t, f, message(SkillSlow, "x"), func(id a2a.TaskID) { released = f.ReleaseTask(string(id)) })
+	if !released {
+		t.Error("the task had no gate at its first event")
+	}
+}
+
+// Close ends every slow task, so none outlives its test.
+func TestCloseEndsTheSlowTasks(t *testing.T) {
+	f := New(Options{})
+	f.Close()
+	f.Close() // twice is no panic
+	runSlow(t, f, message(SkillSlow, "x"), nil)
+}
+
+// "push" is recorded once the push is over, answered with success or
+// refused: while the receiver handles a push, it is not recorded yet.
+func TestPushIsRecordedAfterItIsOver(t *testing.T) {
+	var f *Fake
+	var mu sync.Mutex
+	refuse, handled := false, 0
+	var early []string
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		handled++
+		recorded := 0
+		for _, rec := range f.Received() {
+			if rec.Kind == "push" {
+				recorded++
+			}
+		}
+		if recorded != handled-1 {
+			early = append(early, fmt.Sprintf("push %d: %d recorded", handled, recorded))
+		}
+		if refuse {
+			http.Error(w, "unknown call", http.StatusUnauthorized)
+		}
+	}))
+	defer receiver.Close()
+	f = New(Options{})
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	cl, _ := client(t, srv, CardFull, "Authorization", "Bearer "+DefaultToken)
+	for _, r := range []bool{false, true} {
+		mu.Lock()
+		refuse, handled, early = r, 0, nil
+		mu.Unlock()
+		f.Reset()
+		task := sendTask(t, cl, &a2a.SendMessageRequest{Message: message(SkillComplete, "x"),
+			Config: &a2a.SendMessageConfig{PushConfig: &a2a.PushConfig{URL: receiver.URL + "/push", Token: "t"}}})
+		<-f.Await(func(rec Received) bool {
+			return rec.Kind == "push" && rec.TaskID == string(task.ID) && rec.State == string(a2a.TaskStateCompleted)
+		})
+		mu.Lock()
+		if len(early) != 0 || handled == 0 {
+			t.Errorf("refuse %v: handled %d, recorded before the push was over: %v", r, handled, early)
+		}
+		mu.Unlock()
 	}
 }

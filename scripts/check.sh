@@ -8,7 +8,8 @@
 # neither side's minimum version is above the other's version.
 #
 #   scripts/check.sh              # everything
-#   scripts/check.sh --release    # before a release: Go tests again, none from the cache
+#   scripts/check.sh --release    # before a release: Go tests again, none from the cache, and the
+#                                 # remote agents' tests under load when they changed
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -76,6 +77,38 @@ if command -v taskset >/dev/null; then
 else
 	echo "taskset not found: the tests run on all cores, not on two like CI"
 	go test -race ${count[@]+"${count[@]}"} -timeout 120s ./... | grep -v '^?'
+fi
+
+if [[ ${#count[@]} -gt 0 ]]; then
+	# Before a release: the tests of the remote agents and their fake under
+	# load, when their code changed since the last release (docs/spec/tests.md,
+	# rule 8): 200 runs on two cores, in blocks of 20 with a small deadline
+	# each, stopping at the first failure.
+	prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+	if [[ -n "$prev" && $(git rev-parse "$prev^{commit}") == $(git rev-parse HEAD) ]]; then
+		prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+	fi
+	stress=(internal/a2a testenv/a2a_fake cmd/mira/remote_call_test.go)
+	if [[ -z "$prev" ]] || ! git diff --quiet "$prev" -- "${stress[@]}"; then
+		step "remote agents under load (changed since ${prev:-the start})"
+		bin=$(mktemp -d)
+		trap 'rm -rf "$bin"' EXIT
+		go test -c -o "$bin/mira.test" ./cmd/mira
+		go test -c -o "$bin/a2a.test" ./internal/a2a
+		go test -c -o "$bin/transport.test" ./internal/a2a/transport
+		go test -c -o "$bin/fake.test" ./testenv/a2a_fake
+		cores=()
+		command -v taskset >/dev/null && cores=(taskset -c 0,1)
+		for block in $(seq 1 10); do
+			(cd cmd/mira && ${cores[@]+"${cores[@]}"} "$bin/mira.test" -test.run 'TestRM|TestRemote' -test.count=20 -test.failfast -test.timeout 60s) >"$bin/out" 2>&1 ||
+				{ tail -40 "$bin/out"; echo "remote agents: block $block of 10 failed"; exit 1; }
+			for pkg in internal/a2a:a2a internal/a2a/transport:transport testenv/a2a_fake:fake; do
+				(cd "${pkg%%:*}" && ${cores[@]+"${cores[@]}"} "$bin/${pkg##*:}.test" -test.count=20 -test.failfast -test.timeout 60s) >"$bin/out" 2>&1 ||
+					{ tail -40 "$bin/out"; echo "${pkg%%:*}: block $block of 10 failed"; exit 1; }
+			done
+			echo "block $block of 10: ok"
+		done
+	fi
 fi
 
 step ruff

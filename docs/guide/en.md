@@ -1151,9 +1151,10 @@ Mira uses the calendars and to-do lists from Home Assistant that are exposed to 
 - **What comes next:** "Play Bohemian Rhapsody after this." – "Put that on the list." Mira adds it right after the song playing or at the end. While a radio station plays, it comes only when you say "next": a station does not end by itself.
 - **More of the same:** "Play more like this." – "Play something like Queen." After the song playing come similar songs that Music Assistant picks. This works with songs, not with a radio station.
 - **Jumping:** "Skip ahead 30 seconds." – "Go to the beginning." – "Jump to minute three." Not with a radio station.
-- Louder, quieter, pause and resume work like on any media player.
+- **Louder and quieter:** "Music louder" – "Turn the music down two steps" – "Music to 20 percent". Mira takes the music that plays in your room; a step is 10 %. Other devices you call by name: "TV quieter".
+- Pause and resume work like on any media player.
 
-**Quieter while you talk:** when you talk to a satellite, the Music Assistant players playing in its room go down to a third of their volume until the conversation is over, follow-up questions included; then they come back. If you say "louder" or "quieter" meanwhile, the new volume stays. Mira never lowers Echos and Shows with TECHO5 or EchoLocal: they get quieter by themselves while they listen. A satellite without an area lowers nothing. There is nothing to set up for it.
+**Quieter while you talk:** when you talk to a satellite, the Music Assistant players playing in its room go down to a third of their volume until the conversation is over, follow-up questions included; then they come back. If you say "louder" or "quieter" meanwhile, it counts from the volume before the conversation, and the music comes back at the new volume afterwards. Mira never lowers Echos and Shows with TECHO5 or EchoLocal: they get quieter by themselves while they listen. A satellite without an area lowers nothing. There is nothing to set up for it.
 
 ## Listening to the radio
 

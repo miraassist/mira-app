@@ -164,6 +164,8 @@ func newRemoteEnvWait(t *testing.T, card, skill string, withURL bool, before fun
 	}
 	agentSrv := httptest.NewServer(agent)
 	t.Cleanup(agentSrv.Close)
+	// Runs before the server closes: no slow task outlives the test.
+	t.Cleanup(env.fake.Close)
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST "+a2a.PushPath+"{call}", func(w http.ResponseWriter, r *http.Request) {
 		env.currentHost().ServePush(w, r)
@@ -300,9 +302,10 @@ func TestRM05_AFieldFilledByARemoteAgentByPush(t *testing.T) {
 	if s.Text != "Welche Wärmepumpe passt?" || s.Skill != a2afake.SkillComplete {
 		t.Errorf("message %+v", s)
 	}
-	if len(env.received("push")) == 0 {
-		t.Error("the fake pushed nothing")
-	}
+	// The field may be filled by the answer to the send before a push is
+	// over: the fake records a push once Mira answered it, so it is awaited
+	// (a fake that pushes nothing hangs here, named by the test's timeout).
+	env.got("push", 1)
 	if len(env.received("SendStreamingMessage")) != 0 {
 		t.Error("a push agent was streamed")
 	}

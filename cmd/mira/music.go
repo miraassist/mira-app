@@ -2,17 +2,15 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
-	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/music"
 	"github.com/miraassist/mira-app/internal/prompt"
-	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // musicPlayers are the exposed Music Assistant players of the house
@@ -25,6 +23,24 @@ func musicPlayers(snap structure.Snapshot) []music.Player {
 			Area: area, AreaName: snap.AreaNames[area], Device: snap.EntityDevice[id],
 			Manufacturer: snap.Devices[snap.EntityDevice[id]].Manufacturer,
 			DeviceName:   string(snap.Devices[snap.EntityDevice[id]].Name), Model: snap.Devices[snap.EntityDevice[id]].Model})
+	}
+	return out
+}
+
+// mediaPlayers are every exposed media player of the house structure, of
+// Music Assistant or not: the players the tool volume sets when Mira
+// lowered none (docs/spec/music-players.md, decision 51; radio without
+// Music Assistant plays on a satellite's speaker).
+func mediaPlayers(snap structure.Snapshot) []music.Player {
+	var out []music.Player
+	for id := range snap.ExposedEntities {
+		if !strings.HasPrefix(id, "media_player.") {
+			continue
+		}
+		area := snap.EntityArea[id]
+		out = append(out, music.Player{Entity: id, Name: snap.EntityLabel[id], Names: snap.EntityNames[id],
+			Area: area, AreaName: snap.AreaNames[area], Device: snap.EntityDevice[id],
+			Manufacturer: snap.Devices[snap.EntityDevice[id]].Manufacturer})
 	}
 	return out
 }
@@ -70,29 +86,17 @@ func placeInSong(log *slog.Logger, entity string, attrs map[string]any, st *musi
 	st.PositionAt = t
 }
 
-// volumeTools are Home Assistant's tools that set a player's volume: a call
-// of one during a turn keeps the players it reaches at their new volume
-// (docs/spec/music-players.md, part 7, decision 35). Muting is not among
-// them: setting the volume back does not touch it.
-var volumeTools = []string{"HassSetVolume", "HassSetVolumeRelative"}
-
-// volumeCall tells the ducker of a successful call of one of Home
-// Assistant's volume tools, with the turn's area and the call's targets.
-func volumeCall(log *slog.Logger, d *music.Ducker, inv tools.Invocation) {
-	server, name := prompt.SplitQualifiedName(inv.Name)
-	if server != haServer || !slices.Contains(volumeTools, name) || inv.Area == "" {
-		return
+// hiddenVolumeTool says whether a qualified tool name is one of Home
+// Assistant's volume tools, which the tool volume replaces
+// (docs/spec/music-players.md, decision 55). Home Assistant's MCP server
+// names them with the domain before the intent
+// (ha__media_player__HassSetVolume); the intent after the last "__" counts.
+func hiddenVolumeTool(qualified string) bool {
+	server, name := prompt.SplitQualifiedName(qualified)
+	if i := strings.LastIndex(name, prompt.ServerSeparator); i >= 0 {
+		name = name[i+len(prompt.ServerSeparator):]
 	}
-	var args map[string]any
-	if len(inv.Args) > 0 {
-		if err := json.Unmarshal(inv.Args, &args); err != nil {
-			log.Warn("ducking: the arguments of a volume tool call are no JSON object; the players are set back after the turn",
-				"tool", inv.Name, "args", excerpt.Bytes(inv.Args), "error", err)
-			return
-		}
-	}
-	str := func(k string) string { s, _ := args[k].(string); return s }
-	d.VolumeSet(music.VolumeCall{TurnArea: inv.Area, Name: str("name"), Area: str("area"), Floor: str("floor")})
+	return server == haServer && slices.Contains(music.HiddenHATools, name)
 }
 
 // duckOptions connect ducking (docs/spec/music-players.md, part 7) to Home
@@ -111,6 +115,8 @@ func (a *app) duckOptions(snapshot func() structure.Snapshot) music.DuckOptions 
 			return snap.DeviceArea[e.DeviceID]
 		},
 		Named: func(name, area string) []string { return snapshot().ResolveName(name, area) },
+		Label: func(entity string) string { return snapshot().EntityLabel[entity] },
+		Media: func() []music.Player { return mediaPlayers(snapshot()) },
 		Area:  func(name string) string { return snapshot().ResolveArea(name) },
 		Watch: func(ctx context.Context, changed func()) (func() map[string]string, func(), error) {
 			w, err := a.ha.WatchStates(ctx, haws.StateFilter{Domains: []string{"assist_satellite"}}, changed)

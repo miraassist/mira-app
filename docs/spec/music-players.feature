@@ -264,16 +264,11 @@ Feature: MU Music with Music Assistant
     Then the handler never blocks, and the goroutine lowers and sets back from the satellite's states
 
   @step8
-  Scenario: MU-40 A volume tool call of the turn keeps the players it reaches; any other volume is set back
+  Scenario: MU-40 Setting back sets the volume before, without reading the players
     Given in the living room the Onkyo (70 %), the Sonos (50 %) and a Cast group (90 %) were lowered while a satellite there listens
-    When the satellite is idle and the Onkyo reports 6 % (the device rounded Mira's 23 %), with no volume tool call
+    When the satellite is idle and the Onkyo reports 6 % (the device rounded Mira's 23 %)
     Then all three are set back to their volumes before, without reading their states
-    And when during the turn Home Assistant carried out HassSetVolume or HassSetVolumeRelative without a target, none is set back, with a log line
-    And a call naming "Onkyo" keeps only the Onkyo; one naming the living room keeps all three; one naming the kitchen keeps none of them; one naming a floor keeps all three
-    And a call from a turn in an area that is not lowered, or without an area, keeps nothing
-    And a call that Home Assistant answered with an error, a mute, or a tool of another server keeps nothing
-    And the marks end with the turn: the next turn sets the players back again
-    And noting a call never blocks the turn
+    # Until 2026-11-30 also: a volume tool call of Home Assistant kept the players it reached (decision 35); replaced by MU-53 to MU-58.
 
   @step8
   Scenario: MU-41 While a satellite listens, the players that play in its area go down to a third, but not those that lower themselves
@@ -362,3 +357,46 @@ Feature: MU Music with Music Assistant
     When Mira offers music_move
     Then its description says that "hier" and "auf diesem Gerät" leave to out, and a room is said by its name
     And to is not required
+
+  @step12
+  Scenario: MU-53 "Musik lauter" while Mira lowered the music: from the volume before, set when the turn ends
+    Given in the living room the Onkyo played at 70 % and Mira lowered it while the Show listens
+    When the model calls volume with step 1 in a turn of the living room
+    Then nothing is called now, the music stays low while the turn lasts
+    And when the Show is idle the Onkyo is set to 80 %, and a log line names it with both volumes
+    And the tool's result names the Onkyo at 80 % and that the music comes back with it after the answer
+    And the request runs in the ducker's goroutine: a lowering that is due is done before; a ducker that stopped is the tool's error
+
+  @step12
+  Scenario: MU-54 Steps and a level, within 0 and 100 %
+    Given the Onkyo was lowered from 70 %
+    Then step -2 sets it back to 50 %, level 20 to 20 %, step 6 to 100 %, step -9 to 0 %
+    And both step and level, neither, a level outside 0 to 100, or a step that is no whole number is the tool's error naming the arguments
+
+  @step12
+  Scenario: MU-55 Not lowered: the area's playing players at once, from their volume now
+    Given in the kitchen a Music Assistant player plays at 40 % and nothing is lowered there
+    When the model calls volume with step 1 and area "Küche" (or in a turn of the kitchen without area)
+    Then the kitchen's players are read once and the playing one is set to 50 % at once with media_player.volume_set
+    And Home Assistant refusing it is the tool's error naming the player, with a log line
+    And reading the players failing is the tool's error with the cause; nothing is set
+    And a speaker that is no Music Assistant player counts too (radio without Music Assistant)
+
+  @step12
+  Scenario: MU-56 Nothing plays, several rooms, an unknown area, a name
+    When no Music Assistant player plays in the area, the tool sets nothing and says no music plays there
+    And in a turn without an area, with music in two areas, it sets nothing and names them
+    And an area Mira does not know is said, with the areas that have media players
+    And a name of one media player sets it at once from its volume now; a name of none is said
+
+  @step12
+  Scenario: MU-57 A name of a lowered player steps from its volume before
+    Given the Onkyo was lowered from 70 %
+    When the model calls volume with step 1 and name "Onkyo"
+    Then nothing is called now, and when the turn ends the Onkyo is set to 80 %, the other lowered players to their volume before
+
+  @step12
+  Scenario: MU-58 One tool for every volume: Home Assistant's volume tools are hidden
+    Then HassSetVolume and HassSetVolumeRelative of Home Assistant's server, with or without the domain before the intent, are not listed and a call of one is an unknown tool
+    And muting and the tools of other servers stay
+    And the description of volume says the tool finds the music's player itself and steps 10 % from the volume before Mira listened; its arguments are step, level, name and area
