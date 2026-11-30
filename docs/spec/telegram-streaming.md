@@ -1,7 +1,7 @@
 # Writing on Telegram while the answer is written – Spec
 
-Status 2026-11-29: decisions 1 to 8 taken (2026-11-29); state table rows 1 and 2 checked, rows 3 to 6 not yet; nothing
-built. Builds on [Speaking while the answer is written](streaming.md) (the stream from the model to the integration),
+Status 2026-11-30: decisions 1 to 8 taken (2026-11-29); state table rows 1 to 6 checked; row 4 found Telegram's flood
+control, so decision 3 (how often a draft goes) is open again; nothing built. Builds on [Speaking while the answer is written](streaming.md) (the stream from the model to the integration),
 [The chat's history](telegram-history.md) and [Channels](channels.md) (Telegram through Home Assistant's
 `telegram_bot`). Changes [Speaking while the answer is written](streaming.md), decision 6 ("Only voice; Telegram and
 background runs stay whole"). Terms: [Glossary](../glossary.md), Conversation. Scenarios:
@@ -97,10 +97,10 @@ Example dialogues (Julie's chat; the same in Mira's):
 |---|---|---|---|---|---|
 | 1 | the draft grows | `send_message_draft` three times with the same `draft_id` and growing text, 1.5 s apart | the text grows in the chat, typing dots at its end | the maintainer sees it; the call returns (0.04 to 0.18 s), no event | 2026-11-29 (Julie's bot, plain text) |
 | 2 | the finished message replaces the draft | `send_message` 2 s after the last draft | the draft is gone, the message stands; `telegram_sent` | the event | 2026-11-29 (the maintainer: "das Ersetzen sieht man nicht, der Text ist einfach irgendwann fertig") |
-| 3 | the error text replaces the draft | `send_message` with another text than the draft | as row 2 | the event | not yet |
-| 4 | drafts at the pace of sentences | about 20 drafts with growing text, each sent when the last call returned | no refusal of Home Assistant or Telegram; the text grows | the call's result | not yet |
-| 5 | a draft in Telegram's HTML | `send_message_draft` with `parse_mode: html`, bold and a list | shown formatted | the maintainer sees it | not yet |
-| 6 | a message above a draft | `send_message` of a part, then drafts with a new `draft_id` | the part stands, the draft grows below it | the maintainer sees it | not yet |
+| 3 | the error text replaces the draft | `send_message` with another text than the draft | as row 2 | the event | 2026-11-30 (Julie's bot: three drafts, then "Da ist etwas schiefgegangen."; the calls 0.04 to 0.12 s, `telegram_sent` came; the maintainer: the display is good) |
+| 4 | drafts at the pace of sentences | about 20 drafts with growing text, each sent when the last call returned | no refusal of Home Assistant or Telegram; the text grows | the call's result | 2026-11-30, **with a refusal**: the 20 drafts (0.04 to 0.06 s each, about 1 s in all) and the message after them were taken; the next draft, about 8 s later, was refused: `Flood control exceeded. Retry in 3 seconds` (Telegram's limit, passed on by Home Assistant as `home_assistant_error`); a draft 2 s later and the message were taken. Decision 3 is open again |
+| 5 | a draft in Telegram's HTML | `send_message_draft` with `parse_mode: html`, bold and a list | shown formatted | the maintainer sees it | 2026-11-30 (the output of `telegram.ToHTML`: bold, italic, code, a list with •; the maintainer: the display is good) |
+| 6 | a message above a draft | `send_message` of a part, then drafts with a new `draft_id` | the part stands, the draft grows below it | the maintainer sees it | 2026-11-30 ("Teil 1" as a message, three drafts of "Teil 2", then its message; all taken; the maintainer: the display is good) |
 
 ## Steps
 
