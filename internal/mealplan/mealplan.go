@@ -133,7 +133,8 @@ func (p *Plan) Tools() []tools.InternalTool {
 	tx := textsFor(p.opts.Lang)
 	return []tools.InternalTool{
 		{
-			Name: ToolRead, Description: tx.readDesc, Skill: Skill, ReadOnly: true,
+			// Background: the job template vorbereitung reads with it too.
+			Name: ToolRead, Description: tx.readDesc, Skill: Skill, ReadOnly: true, Background: true,
 			Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"known":{"type":"boolean","description":%q}}}`,
 				tx.pFrom, tx.pTo, tx.pKnown),
 			Run: p.read,

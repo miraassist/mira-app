@@ -1,6 +1,6 @@
 ---
 name: essensplan
-description: "Das Essen für die Woche planen („Lass uns das Essen für die Woche planen“, „Was gibt's am Donnerstag?“, „Schieb die Pfannkuchen auf Freitag“, „Lösch das Essen am Freitag“, „Setz die Zutaten auf die Einkaufsliste“). Mira schlägt je Tag ein Gericht vor, zuerst Gerichte, die es schon gab, trägt den Plan in den Kalender „Essensplan“ in Home Assistant ein, sucht für neue Gerichte ein Rezept auf chefkoch.de und setzt die Zutaten auf die Einkaufsliste."
+description: "Das Essen für die Woche planen („Lass uns das Essen für die Woche planen“, „Was gibt's am Donnerstag?“, „Lass uns das Essen von heute kochen“, „Schieb die Pfannkuchen auf Freitag“, „Lösch das Essen am Freitag“, „Setz die Zutaten auf die Einkaufsliste“). Mira schlägt je Tag ein Gericht vor, zuerst Gerichte, die es schon gab, trägt den Plan in den Kalender „Essensplan“ in Home Assistant ein, sucht für neue Gerichte ein Rezept auf chefkoch.de und setzt die Zutaten auf die Einkaufsliste."
 license: MIT
 metadata:
   mira:
@@ -9,6 +9,20 @@ metadata:
     api:
       - url: https://api.chefkoch.de/
         methods: [GET]
+    jobs:
+      vorbereitung:
+        description: Erinnerung am Vorabend, wenn das Essen von morgen etwas vorher braucht
+        task: >-
+          Lies mit essensplan den Tag von morgen (from und to beide morgen). Steht dort
+          nichts oder ein Gericht ohne Rezept: importance 0 und spoken leer. Sonst lies
+          das Rezept mit web_page (die Adresse aus essensplan). Braucht es heute schon
+          etwas (Tiefgekühltes auftauen, Hülsenfrüchte einweichen, über Nacht marinieren,
+          ein Teig, der über Nacht ruht): importance 1, spoken in einem Satz mit dem Namen
+          des Gerichts, z. B. "Morgen gibt's Chili con Carne: Denk dran, heute Abend die
+          Bohnen einzuweichen." Braucht es nichts vorher, oder lässt sich das Rezept nicht
+          lesen: importance 0 und spoken leer.
+        first:
+          - { name: vorabend, cron: "0 18 * * *" }
     agents:
       essensplan.zutaten:
         description: Liest die Zutaten eines Rezepts einer anderen Seite als chefkoch.de für eine Zahl von Portionen (chefkoch liest Mira selbst).
@@ -88,6 +102,15 @@ Sachen dazukamen, und nenn, was als Grundzutat wegblieb („Salz und Öl habt ih
 und was schon auf der Liste stand. Lies nicht alles vor; auf Nachfrage schon. Fehlt ein
 Rezept oder ließ es sich nicht lesen, nenn das Gericht. Sagt die Person, was fehlt
 („Mehl ist alle“), setz es selbst auf die Liste.
+
+## Kochen
+
+Will die Person kochen, was im Plan steht („Lass uns das Essen von heute kochen“, „Was
+gibt's heute? Dann los“): `essensplan` für den Tag. Hat das Gericht ein Rezept, starte
+kochen ohne Auswahl mit `thread_start` (target kochen): das Rezept steht fest. In `request` stehen
+der Name, die Adresse und die Portionen aus dem Plan („Spaghetti Bolognese,
+https://www.chefkoch.de/rezepte/…, für 4 Portionen“). Ohne Rezept such mit kochen wie
+sonst zwei Rezepte zur Auswahl.
 
 ## Während der Woche
 

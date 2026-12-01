@@ -1,7 +1,7 @@
 # Meal plan for the week – spec
 
-Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 3 built (reading, entering, searching
-recipes, the shopping list); steps 4 to 6 not yet.
+Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 4 built (reading, entering, searching
+recipes, the shopping list, the job the day before, the hand-over to `kochen`); steps 5 and 6 not yet.
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -252,7 +252,9 @@ recipe not yet read 1 GET (chefkoch) or 1 page read and 1 model call (another si
 Its task: read tomorrow's entry with `essensplan`; without one or without a recipe: nothing to report. Else read the
 recipe with `web_page`; when it needs something done today (frozen to thaw, soaking or marinating overnight, a dough
 resting overnight), say it in one sentence with the dish's name; else nothing to report. The first job: daily 18:00,
-to the house (spoken in the kitchen's area when there is one, as a job's message with `spoken`).
+to the house (a job's message has no room of its own; the kitchen's area named first in the spec is not built:
+the message goes where house messages go). `essensplan` is a tool its run gets (`Background`), the other tools of the
+skill are not.
 
 **What it costs:** a day without a dish planned for tomorrow: 1 model call (the run) and 1 call to Home Assistant. A
 day with one: also 1 page read; one message when there is something to do.
@@ -288,7 +290,7 @@ why by `essensplan_einkauf`'s answer.
 2. **Searching recipes** (built 2026-12-01): the skill `essensplan` with `rezepte_suchen` in Starlark. EP-09, EP-10.
 3. **The shopping list** (built 2026-12-01): the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.
    EP-11 to EP-17.
-4. **The skill's prose and the job template `vorbereitung`.** EP-18, EP-19.
+4. **The skill's prose and the job template `vorbereitung`** (built 2026-12-01). EP-18, EP-19.
 5. **The run on the test HA**: the example dialogues through Mira's conversation API with the fake Show's device;
    what it finds is fixed before the step is called built.
 6. **Evals and the guide**: the dialogues 1, 2, 3, 5 and 6 as eval scenarios; the guide (de/en) "Essen für die

@@ -205,6 +205,12 @@ func TestEP01_TheMealPlanCalendarIsFoundByItsName(t *testing.T) {
 	if len(h.reads) != 1 || !strings.HasPrefix(h.reads[0], plan+" ") {
 		t.Fatalf("reads %v, want the meal plan calendar only", h.reads)
 	}
+	// The job template vorbereitung reads with it (Background).
+	for _, tl := range p.Tools() {
+		if tl.Background != (tl.Name == ToolRead) {
+			t.Errorf("%s: background %v", tl.Name, tl.Background)
+		}
+	}
 }
 
 func TestEP02_WithoutAMealPlanCalendarTheToolSaysHowToMakeOne(t *testing.T) {

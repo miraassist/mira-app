@@ -89,3 +89,45 @@ func TestEP10_AFailedSearchNamesItsDishAndTheOthersGoOn(t *testing.T) {
 		t.Errorf("Curry: %v", out[1])
 	}
 }
+
+func essensplanSkill(t *testing.T) skills.Skill {
+	t.Helper()
+	loaded, problems := skills.Load([]string{"../../skills"}, map[string]map[string]any{"essensplan": {}})
+	if len(problems) > 0 || len(loaded) != 1 {
+		t.Fatalf("essensplan did not load: %v", problems)
+	}
+	return loaded[0]
+}
+
+// EP-18: the template's task ends in nothing to report without something
+// to do; the run itself is the eval's (docs/spec/meal-plan.md, step 6).
+func TestEP18_TheJobTheDayBeforeSaysNothingWithoutSomethingToDo(t *testing.T) {
+	sk := essensplanSkill(t)
+	var job *skills.JobTemplate
+	for i := range sk.Templates {
+		if sk.Templates[i].Key == "vorbereitung" {
+			job = &sk.Templates[i]
+		}
+	}
+	if job == nil {
+		t.Fatalf("no job template vorbereitung: %v", sk.Templates)
+	}
+	if len(job.First) != 1 || job.First[0].Cron != "0 18 * * *" || job.To != "" || job.PerPerson {
+		t.Errorf("first jobs %v, to %q, per person %v", job.First, job.To, job.PerPerson)
+	}
+	for _, w := range []string{"essensplan", "morgen", "ohne Rezept: importance 0 und spoken leer",
+		"Braucht es nichts vorher, oder lässt sich das Rezept nicht\nlesen: importance 0 und spoken leer"} {
+		if !strings.Contains(job.Task, strings.ReplaceAll(w, "\n", " ")) {
+			t.Errorf("task lacks %q:\n%s", w, job.Task)
+		}
+	}
+}
+
+func TestEP19_TheSkillTellsTheModelToStartKochenWithTheEntrysRecipe(t *testing.T) {
+	body := essensplanSkill(t).Body
+	for _, w := range []string{"starte\nkochen ohne Auswahl mit `thread_start` (target kochen)", "der Name, die Adresse und die Portionen aus dem Plan"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("prose lacks %q", w)
+		}
+	}
+}
