@@ -62,6 +62,8 @@ type SetupEvent struct {
 	Day      string `yaml:"day"`   // "+3"
 	Start    string `yaml:"start"` // "15:00"; empty is all day
 	End      string `yaml:"end"`
+	// Description is the event's text, e.g. a meal plan entry's recipe line.
+	Description string `yaml:"description"`
 }
 
 type SetupTodo struct {

@@ -1,7 +1,7 @@
 # Meal plan for the week – spec
 
-Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 4 built (reading, entering, searching
-recipes, the shopping list, the job the day before, the hand-over to `kochen`); steps 5 and 6 not yet.
+Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 5 built (reading, entering, searching
+recipes, the shopping list, the job the day before, the hand-over to `kochen`, the evals); step 6 (the guide) not yet.
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -294,10 +294,12 @@ why by `essensplan_einkauf`'s answer.
 3. **The shopping list** (built 2026-12-01): the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.
    EP-11 to EP-17.
 4. **The skill's prose and the job template `vorbereitung`** (built 2026-12-01). EP-18, EP-19.
-5. **The run on the test HA**: the example dialogues through Mira's conversation API with the fake Show's device;
-   what it finds is fixed before the step is called built.
-6. **Evals and the guide**: the dialogues 1, 2, 3, 5 and 6 as eval scenarios; the guide (de/en) "Essen für die
-   Woche planen" under "Essen und Einkaufen".
+5. **Evals** (written 2026-12-01): what the model decides, as eval scenarios: planning (dialogue 1,
+   `essensplan-planen`), moving a dish (dialogue 2, `essensplan-verschieben`), the shopping list (dialogue 3,
+   `essensplan-einkaufen`), cooking today's dish (dialogue 5, `essensplan-kochen`). The rest is the unit tests' (EP-01 to
+   EP-22). Not an eval yet: the job `vorbereitung` (the eval runner cannot start a job) and the house without the meal
+   plan calendar (the tool's answer is EP-02).
+6. **The guide**: (de/en) "Essen für die Woche planen" under "Essen und Einkaufen".
 
 ## Later
 

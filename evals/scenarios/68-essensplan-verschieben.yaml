@@ -1,0 +1,16 @@
+name: essensplan-verschieben
+description: "Essensplan, Beispieldialog 2: ein Gericht verschieben ändert nur die zwei Tage"
+skills: [essensplan]
+setup:
+  events:
+    - { calendar: calendar.essensplan, summary: Pfannkuchen, day: "+1", description: "Portionen: 4" }
+    - { calendar: calendar.essensplan, summary: Lachs mit Spinat, day: "+3", description: "Portionen: 4" }
+steps:
+  - say: Schieb die Pfannkuchen auf übermorgen.
+    expect:
+      behaviour:
+        must: ["tool:essensplan_eintragen"]
+      result:
+        - event_exists: { calendar: calendar.essensplan, day: "+2", title: Pfannkuchen }
+        - calendar_empty: { calendar: calendar.essensplan, day: "+1", title: Pfannkuchen }
+        - event_exists: { calendar: calendar.essensplan, day: "+3", title: Lachs }

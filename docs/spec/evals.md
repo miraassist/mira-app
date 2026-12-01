@@ -48,6 +48,7 @@ core: true                      # core scenario: 3 of 3
 setup:
   events:                       # relative to today
     - { calendar: calendar.familie, summary: Zahnarzt, day: +3, start: "15:00", end: "16:00" }
+    - { calendar: calendar.essensplan, summary: Pfannkuchen, day: +1, description: "Rezept: https://…\nPortionen: 4" }
 steps:
   - say: "Sag meinen Zahnarzttermin ab"
     at: satellite.wohnzimmer      # or: person: anna, channel: telegram

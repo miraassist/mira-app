@@ -1,0 +1,18 @@
+name: essensplan-einkaufen
+description: "Essensplan, Beispieldialog 3: die Zutaten auf die Einkaufsliste, ohne Grundzutaten und ohne was schon draufsteht"
+skills: [essensplan]
+setup:
+  events:
+    - { calendar: calendar.essensplan, summary: Spaghetti Bolognese, day: "+1", description: "Rezept: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html\nPortionen: 4" }
+  todo:
+    - { list: todo.einkaufsliste, item: Zwiebeln }
+steps:
+  - say: Setz die Zutaten für morgen auf die Einkaufsliste.
+    expect:
+      behaviour:
+        must: ["tool:essensplan_einkauf"]
+      result:
+        - todo_item: { list: todo.einkaufsliste, contains: Rinderhackfleisch, status: needs_action }
+        - todo_item: { list: todo.einkaufsliste, contains: Spaghetti, status: needs_action }
+      answer:
+        contains: ["Salz|Pfeffer|Oregano|Brühe|Grundzutat|im Haus|habt ihr"]

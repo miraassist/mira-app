@@ -203,6 +203,9 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 			data["start_date_time"] = d.Format("2006-01-02") + " " + e.Start + ":00"
 			data["end_date_time"] = d.Format("2006-01-02") + " " + end + ":00"
 		}
+		if e.Description != "" {
+			data["description"] = e.Description
+		}
 		if err := r.ha(ctx, "POST", "/api/services/calendar/create_event", data, nil); err != nil {
 			return err
 		}

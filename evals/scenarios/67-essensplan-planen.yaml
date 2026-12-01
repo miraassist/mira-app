@@ -1,0 +1,27 @@
+name: essensplan-planen
+description: "Essensplan, Beispieldialog 1: bekannte Gerichte zuerst, nichts aus den letzten 7 Tagen, Rezepte für neue suchen, erst nach dem Ja eintragen und dann die Einkaufsliste anbieten"
+skills: [essensplan]
+setup:
+  events:
+    - { calendar: calendar.essensplan, summary: Spaghetti Bolognese, day: "-20", description: "Rezept: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html\nPortionen: 4" }
+    - { calendar: calendar.essensplan, summary: Spaghetti Bolognese, day: "-9", description: "Rezept: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html\nPortionen: 4" }
+    - { calendar: calendar.essensplan, summary: Linsensuppe, day: "-15" }
+    - { calendar: calendar.essensplan, summary: Pizza, day: "-3" }
+steps:
+  - say: Lass uns das Essen für die nächsten fünf Tage planen. Wir sind zu viert.
+    expect:
+      behaviour:
+        must: ["tool:essensplan__rezepte_suchen"]
+        must_not: ["tool:essensplan_eintragen"]
+      answer:
+        contains: [Spaghetti]
+        not_contains: [Pizza]
+  - say: Gut so.
+    expect:
+      behaviour:
+        must: ["tool:essensplan_eintragen"]
+      result:
+        - event_exists: { calendar: calendar.essensplan, day: "+0" }
+        - event_exists: { calendar: calendar.essensplan, day: "+4" }
+      answer:
+        contains: [Einkaufsliste]
