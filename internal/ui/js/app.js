@@ -232,12 +232,14 @@ class MiraHome extends Light {
   }
   // chapters are three of the guide's chapters by a short name, each a link
   // into the guide, where the other cards name their pages.
+  // The tab Diagnose follows them, for admins: inside the guide its tab is
+  // out of sight once the page is scrolled (docs/spec/diagnostics.md).
   chapters() {
     const topics = this.facts.topics || [];
     return html`<p class="home-pages">${T.home_chapters.map(([name, begins]) => {
       const n = topics.findIndex(t => t.startsWith(begins));
       return n < 0 ? nothing : this.link(name, () => openChapter(n));
-    })}</p>`;
+    })}${TABS.includes("diagnose") ? this.link(T.tab_diagnose, () => go("diagnose")) : nothing}</p>`;
   }
 }
 customElements.define("mira-home", MiraHome);

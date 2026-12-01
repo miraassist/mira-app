@@ -27,6 +27,11 @@ func TestDG07_TheTabDiagnoseShowsThePartsAndDownloadsTheFile(t *testing.T) {
 			t.Errorf("the page has no %s", want)
 		}
 	}
+	// And the card Help on the start page leads to it, for admins
+	_, app := call(t, srv, "GET", "/ui/js/app.js", "", "")
+	if !strings.Contains(app, `TABS.includes("diagnose") ? this.link(T.tab_diagnose, () => go("diagnose"))`) {
+		t.Error("the card Help has no link to the tab Diagnose")
+	}
 	if strings.Contains(page, `if (!isAdmin) TABS = ["home", "me", "messages", "plans", "memory", "guide", "diagnose"]`) {
 		t.Error("the tab is shown to users who are no admins")
 	}

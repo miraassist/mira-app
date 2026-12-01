@@ -48,7 +48,9 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 
 ### The tab "Diagnose"
 
-Under Help, beside the guide; for admins only, like the run view. Each part is a card; the tab reads them once when
+Under Help, beside the guide; for admins only, like the run view. The card Help on the start page links to it
+after the guide's chapters (2026-12-01, the maintainer: inside the guide the tab is out of sight once the page is
+scrolled). Each part is a card; the tab reads them once when
 opened and on "Aktualisieren".
 
 1. **Mira**: version, started at, the integration's version as last seen, Home Assistant's version; the open
