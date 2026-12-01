@@ -473,6 +473,9 @@ type Root struct {
 	FS   fs.FS
 	// Source says the skills come from a skill source.
 	Source bool
+	// Companion says the source is a companion service: its skills start no
+	// program (docs/spec/companions.md, decision 48).
+	Companion bool
 }
 
 // Roots are the skill directories as roots, in order.
@@ -657,6 +660,9 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 		}
 	}
 	stdio := m.MCP != nil && (m.MCP.Transport == config.TransportStdio || (m.MCP.Transport == "" && (m.MCP.Command != "" || m.Program != nil)))
+	if root.Companion && (stdio || m.Program != nil) {
+		return Skill{}, problem("companionprogram")
+	}
 	if stdio && opts.DataRoot != "" {
 		s.DataDir = filepath.Join(opts.DataRoot, meta.Name)
 		if err := os.MkdirAll(s.DataDir, 0o700); err != nil {

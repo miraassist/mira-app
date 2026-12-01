@@ -251,8 +251,13 @@ type app struct {
 	// restartMu holds a whole start or restart of the notifier (stop, wait,
 	// start), so two never interleave; proactiveOn says the first start ran
 	// (never in an eval), guarded by it.
-	restartMu   sync.Mutex
-	proactiveOn bool
+	restartMu sync.Mutex
+	// restartAsked is closed once a restart is asked for while run serves:
+	// run stops as at a stop and main starts anew (docs/spec/companions.md,
+	// decision 62).
+	restartAsked chan struct{}
+	restartOnce  sync.Once
+	proactiveOn  bool
 
 	// background holds goroutines started by build, stopped through ctx.
 	background sync.WaitGroup
@@ -289,7 +294,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	ring := diag.NewRing()
 	tel.Logger = slog.New(ring.Handler(tel.Logger.Handler()))
 	slog.SetDefault(tel.Logger)
-	a := &app{ring: ring, startedAt: clock.Or(nil).Now(), places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
+	a := &app{restartAsked: make(chan struct{}), ring: ring, startedAt: clock.Or(nil).Now(), places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
 		mainMoveErr: opts.mainMoveErr, speaker: speakerid.New(cfg.SpeakerID.URL, cfg.SpeakerID.Token)}
 
 	a.store, err = store.Open(ctx, store.Options{Path: cfg.Store.Path})
@@ -1454,21 +1459,38 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	select {
 	case <-ctx.Done():
 		a.log.Info("shutting down")
+	case <-a.restartAsked:
+		a.log.Info("restarting: the calls on their way finish first")
+		runErr = errRestart
 	case runErr = <-errs:
 		if errors.Is(runErr, context.Canceled) {
 			runErr = nil
 		}
 	}
-	cancel()
-	// A running turn gets a few seconds to finish; after that, and for
-	// clients that hold a connection without sending anything, close hard.
+	// The HTTP server first, while the loops still run: a call on its way
+	// (a turn, an owner's click that waits for a companion) finishes with
+	// what it needs; after the bound, and for clients that hold a
+	// connection without sending anything, close hard. Then the loops.
 	// real time: a bound of a call or of the service's start or stop; no test waits for it
 	shutdownCtx, done := context.WithTimeout(context.Background(), 3*time.Second)
 	defer done()
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
+		a.log.Warn("calls still on their way at the stop; their connections are closed", "after", "3s", "error", err)
 		_ = httpServer.Close()
 	}
+	cancel()
 	return runErr
+}
+
+// errRestart ends run when a restart was asked for: main starts the service
+// anew once everything is closed (decision 62).
+var errRestart = errors.New("a restart was asked for")
+
+// restart asks run to stop as at a stop and to start anew then; the calls
+// on their way finish first (docs/spec/companions.md, decision 62). Asked
+// twice, it is one restart.
+func (a *app) restart() {
+	a.restartOnce.Do(func() { close(a.restartAsked) })
 }
 
 // instanceID is the service's stable id, or "" if the store cannot give one.
@@ -1839,7 +1861,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 			// once the answer is written (Restored).
 			return res, nil
 		},
-		Restored: restart,
+		Restored: a.restart,
 	}
 	if a.ha != nil { // a nil *Client would be a non-nil HA
 		opts.HA = a.ha
@@ -1859,7 +1881,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		compact = a.profileCompactor().Compact
 	}
 	// Companion services (docs/spec/companions.md).
-	comp := &companions.Handler{Store: a.store, Log: a.log.With("component", "companions"), Restart: restart,
+	comp := &companions.Handler{Store: a.store, Log: a.log.With("component", "companions"), Restart: a.restart,
 		Models: a.companionModels, Clock: a.clock,
 		// A registered companion is up again: its skills' MCP servers connect now (decision 21).
 		Wake: func(ctx context.Context, url string) {
@@ -1871,7 +1893,18 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		HomeAssistant: func() (string, string) {
 			ha := a.liveConfig().HA
 			return ha.URL, ha.Token
-		}}
+		},
+		// Pairing: the companion tokens, and the notification of a request in Home Assistant (decisions 49, 58).
+		Tokens: a.tokens, Language: func() string { return string(a.lang) }}
+	if a.ha != nil {
+		comp.Notify = func(ctx context.Context, id, title, message string) error {
+			return a.ha.CallService(ctx, "persistent_notification", "create",
+				map[string]any{"notification_id": id, "title": title, "message": message}, nil)
+		}
+		comp.Dismiss = func(ctx context.Context, id string) error {
+			return a.ha.CallService(ctx, "persistent_notification", "dismiss", map[string]any{"notification_id": id}, nil)
+		}
+	}
 	uiOpts := ui.Options{
 		StartPersona:   a.startPersona,
 		CharacterStart: a.characterStart,
@@ -1930,7 +1963,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	// token of their call, not the service's (docs/spec/remote-agents.md, E).
 	mux := routes.Mux(routes.Parts{Integration: api, Page: page,
 		Setup: &setup.Handler{Store: a.store, Token: cfg.Server.Token, ID: a.instanceID(), Version: version,
-			Pairing: a.pairing, Model: cfg.Main().Model, Restart: restart, Log: a.log,
+			Pairing: a.pairing, Model: cfg.Main().Model, Restart: a.restart, Log: a.log,
 			Config: config.File{Path: a.configPath, Secrets: config.DefaultSecrets()}},
 		Companions: comp,
 		Push:       func(w http.ResponseWriter, r *http.Request) { a.remote.ServePush(w, r) },

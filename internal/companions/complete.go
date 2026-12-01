@@ -65,12 +65,12 @@ func (h *Handler) registerComplete(mux *api.Mux) {
 }
 
 func (h *Handler) complete(w http.ResponseWriter, r *http.Request) {
-	// Always a token, also from the home network (decision 15): a partner
+	// Always a token, also from the home network (decision 15): a companion
 	// token or the integration's, which the access check marks; anyone else
 	// is no caller here.
 	caller, ok := access.CallerFrom(r.Context())
-	if !ok || (caller.Kind != access.KindPartner && caller.Kind != access.KindIntegration) {
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a partner token or the integration's is needed"})
+	if !ok || (caller.Kind != access.KindCompanion && caller.Kind != access.KindIntegration) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}
 	var in Completion

@@ -67,10 +67,11 @@ Feature: Access tokens
     Then those rows are gone and newer ones stay
 
   @step3
-  Scenario: AT-10 The page makes a token and shows it once in its dialog
+  Scenario: AT-10 The page makes no token any more
     Given an admin on Mira's page
-    When they make a new token
-    Then the page shows the token once in its own dialog, read-only, with "Kopieren und schließen"
+    Then the page offers no new token, and POST /v1/ui/tokens is not there
+    And a token made before is listed without its value
+    # Until docs/spec/companions.md decision 46 (2026-11-29) the page made a token and showed it once in its dialog.
 
   @step3
   Scenario: AT-11 Deleting asks in the page's dialog
