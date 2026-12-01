@@ -15,8 +15,9 @@
 # Check a config and all dependencies with:  mira -config mira.yaml check
 
 server:
-  # Bind to the internal network only; the HA integration and programs with an
-  # access token (Setup → Connections) are its clients.
+  # Bind to the internal network only; the HA integration, programs with an
+  # access token and paired companion services (Setup → Connections) are its
+  # clients.
   listen: "0.0.0.0:8787"
   token: ${MIRA_API_TOKEN}
   # Announce by mDNS (_mira._tcp) so Home Assistant finds Mira. Only the
