@@ -113,8 +113,8 @@ without an entry.
   Entering uses the building block `calendar.create`; taking an entry off uses `calendar.delete` (by title and start,
   as the correction of an appointment).
 - **The shopping list** is a Home Assistant to-do list; adding an item is `todo.add_item`.
-- **A background agent of a skill** (`kochen.rezept`): `essensplan.zutaten` reads a recipe page and writes its
-  ingredients.
+- **A background agent of a skill** (`kochen.rezept`): `essensplan.zutaten` reads a recipe page of another site than
+  chefkoch.de and writes its ingredients. A chefkoch recipe is read by the code from chefkoch's JSON (decision 11).
 - **A job template of a skill** ([Scheduled jobs](scheduled-jobs.md)): `vorbereitung`, the reminder the day before;
   its run may end with "nothing to report" ([Schedules](schedules.md)).
 - **The memory**: likes and dislikes, how many live in the house; as in every turn.
@@ -148,9 +148,9 @@ Departures, with the reason:
 | 8 | The draft | In the conversation, not stored; the model calls `essensplan_eintragen` with the whole plan when the person agrees | See Departures. The cost: a draft is lost when the conversation ends before "gut so"; the person plans again. The run on the test HA (2026-12-01): the model may take a change ("statt Pizza lieber Fisch") as the yes and enter at once; accepted by the maintainer, a change afterwards is one call |
 | 9 | A recipe for a new dish | `rezepte_suchen` with the names of the dishes; per dish one search on chefkoch.de (as `kochen`), the hit with the best rating among the first five that have at least 20 votes (none has: among all five), with its address, rating and time | One tool call instead of one model round per dish |
 | 10 | How many | Portions per day, given by the model; the skill tells it to ask once when the memory does not know how many live in the house. At most 14 days per call | A larger plan is a mishearing more often than a wish |
-| 11 | When the ingredients are read | `essensplan_eintragen` starts reading the recipes of the entered days in the background (one agent per recipe and portions, at most 4 at once); the results are kept in the service for an hour (key: address and portions). `essensplan_einkauf` waits for the reads still running and starts the missing ones | The person rarely waits: the reading starts while Mira asks about the shopping list |
-| 12 | Adding up | The agent writes per ingredient its name, amount, unit and whether it is a staple. The code adds amounts of the same name and unit; the same name with another unit stays a second item ("Zwiebeln" 2 and "Zwiebeln" 100 g). An item reads "500 g Hackfleisch" | Arithmetic is code; the agent only reads |
-| 13 | What is left out | Staples (salt, pepper, oil, flour, sugar, spices, water: the agent marks them; one marked in one recipe is a staple in all, since the agent judges each recipe alone) and ingredients already open on the list (the open items' names, without a leading amount and unit, compared ignoring letter case). The answer names what was left out | The playbook's "das habt ihr meistens"; a doubled item helps nobody. The person says what is missing ("Mehl ist alle") |
+| 11 | When the ingredients are read | `essensplan_eintragen` starts reading the recipes of the entered days in the background (one read per recipe and portions, at most 4 at once: a recipe on chefkoch.de from its JSON, `api.chefkoch.de/v2/recipes/<id>`, by the code, scaled from its `servings` to the portions; any other address by the agent `essensplan.zutaten`; changed 2026-12-01 by the maintainer after the run on the test HA, where the agent reading the page wrote wrong names and amounts); the results are kept in the service for an hour (key: address and portions). `essensplan_einkauf` waits for the reads still running and starts the missing ones | The person rarely waits: the reading starts while Mira asks about the shopping list |
+| 12 | Adding up | chefkoch's JSON, or the agent, gives per ingredient its name, amount, unit and whether it is a staple; chefkoch's "Zwiebel(n)" and "Zehe/n" become the plural, and the singular for an amount of 1; an amount of a counted thing (no unit, Zehen, Bund, Pck. …) is rounded up to whole. The code adds amounts of the same name and unit; the same name with another unit stays a second item ("Zwiebeln" 2 and "Zwiebeln" 100 g). An item reads "500 g Hackfleisch" | Arithmetic is code; the agent only reads |
+| 13 | What is left out | Staples (salt, pepper, oil, flour, sugar, spices, water: for chefkoch the code by chefkoch's product group "Gewürze" or "Salz und Zucker", a name ending in -öl or -essig, flour, water, pepper, baking powder, and a herb by the teaspoon; else the agent marks them; one marked in one recipe is a staple in all, since the agent judges each recipe alone) and ingredients already open on the list (the open items' names, without a leading amount and unit, compared ignoring letter case). The answer names what was left out | The playbook's "das habt ihr meistens"; a doubled item helps nobody. The person says what is missing ("Mehl ist alle") |
 | 14 | The day before | The job template `vorbereitung`, one first job daily at 18:00 for the house: it reads tomorrow's entry; with a recipe, it reads the recipe and says in one sentence what must be done today (thaw, soak, marinate, a dough overnight), else nothing to report | Reads the calendar as it is at 18:00, so a dish moved by voice or in Home Assistant counts; no messages to move. 18:00: the evening before, before dinner |
 | 15 | Which shopping list | The list of the skill `rewe`'s setting `liste`, else the list named "Einkaufsliste" (in English "Shopping list") | One place for the setting; the list `rewe` orders is the list the plan fills |
 | 16 | Always on or switched on | Switched on on the page, as `fristen` | Not every household plans its meals |
@@ -210,7 +210,8 @@ Step by step:
 4. Answer: per day what is entered now.
 
 **What it costs:** 1 call to read, per day 1 call to enter and 1 per entry taken off; the turn waits for these. The
-background reading: per recipe 1 page read and 1 model call of the agent `essensplan.zutaten` (as `kochen.rezept`, on
+background reading: per chefkoch recipe 1 GET of its JSON (20 s bound, not retried: the shopping list reads it again);
+per recipe of another site 1 page read and 1 model call of the agent `essensplan.zutaten` (as `kochen.rezept`, on
 `main` unless `mira.yaml` names a model for it under `agents`).
 
 **Errors:**
@@ -235,7 +236,7 @@ Step by step:
    be read its dish.
 
 **What it costs:** 1 call to read the calendar, 1 to read the list, 1 per item added (a week: about 15 to 25); per
-recipe not yet read 1 page read and 1 model call. The turn waits for all of it.
+recipe not yet read 1 GET (chefkoch) or 1 page read and 1 model call (another site). The turn waits for all of it.
 
 **Errors:**
 

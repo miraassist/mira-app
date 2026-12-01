@@ -35,6 +35,9 @@ type Ingredient struct {
 	Amount *float64 `json:"menge"`
 	Unit   string   `json:"einheit"`
 	Staple bool     `json:"grundzutat"`
+	// one and unitOne are the singulars chefkoch names, for an amount of
+	// 1 ("1 Zwiebel", "1 Zehe"); empty: as Name and Unit.
+	one, unitOne string
 }
 
 // agentAnswer is the agent's JSON (its output schema in the skill).
@@ -115,7 +118,7 @@ func (rs *reads) get(recipe string, portions int) *read {
 	}
 	r := &read{recipe: recipe, portions: portions, done: make(chan struct{})}
 	rs.byID[key] = r
-	if rs.p.opts.ReadRecipe == nil {
+	if rs.p.opts.ReadRecipe == nil && chefkochID(recipe) == "" {
 		r.err = errors.New("no agent reads recipes")
 		close(r.done)
 		return r
@@ -136,10 +139,17 @@ func (rs *reads) run(r *read) {
 		return
 	}
 	defer func() { <-rs.sem }()
-	text, err := p.opts.ReadRecipe(p.opts.Base, r.recipe, r.portions)
 	var items []Ingredient
-	if err == nil {
-		items, err = parseIngredients(text)
+	var err error
+	if id := chefkochID(r.recipe); id != "" {
+		// chefkoch's JSON: no model (decision 11).
+		items, err = p.readChefkoch(p.opts.Base, id, r.portions)
+	} else {
+		var text string
+		text, err = p.opts.ReadRecipe(p.opts.Base, r.recipe, r.portions)
+		if err == nil {
+			items, err = parseIngredients(text)
+		}
 	}
 	if err != nil {
 		p.log.Warn("a recipe was not read; the shopping list reads it again", "recipe", r.recipe, "portions", r.portions, "error", err)
@@ -164,9 +174,10 @@ func (p *Plan) shopTool(tx texts) tools.InternalTool {
 
 // item is one line for the list: the same name and unit added up.
 type item struct {
-	name, unit string
-	amount     float64
-	hasAmount  bool
+	name, unit   string
+	one, unitOne string
+	amount       float64
+	hasAmount    bool
 }
 
 // shop is essensplan_einkauf (docs/spec/meal-plan.md, The shopping list).
@@ -269,7 +280,7 @@ func (p *Plan) shop(ctx context.Context, inv tools.Invocation) (string, error) {
 			key := name + "|" + strings.ToLower(ing.Unit)
 			it, ok := sums[key]
 			if !ok {
-				it = &item{name: ing.Name, unit: ing.Unit}
+				it = &item{name: ing.Name, unit: ing.Unit, one: ing.one, unitOne: ing.unitOne}
 				sums[key] = it
 				order = append(order, key)
 			}
@@ -398,8 +409,18 @@ func itemText(l i18n.Lang, it *item) string {
 		}
 		parts = append(parts, n)
 	}
-	if it.unit != "" {
-		parts = append(parts, it.unit)
+	name, unit := it.name, it.unit
+	if it.hasAmount && it.amount == 1 {
+		// One: the singular, when chefkoch names one ("1 Zwiebel").
+		if unit == "" && it.one != "" {
+			name = it.one
+		}
+		if it.unitOne != "" {
+			unit = it.unitOne
+		}
 	}
-	return strings.Join(append(parts, it.name), " ")
+	if unit != "" {
+		parts = append(parts, unit)
+	}
+	return strings.Join(append(parts, name), " ")
 }

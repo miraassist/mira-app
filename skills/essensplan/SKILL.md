@@ -11,7 +11,7 @@ metadata:
         methods: [GET]
     agents:
       essensplan.zutaten:
-        description: Liest die Zutaten eines Rezepts für eine Zahl von Portionen.
+        description: Liest die Zutaten eines Rezepts einer anderen Seite als chefkoch.de für eine Zahl von Portionen (chefkoch liest Mira selbst).
         context: background
         tools: [web_page]
         rights: [web]
@@ -24,9 +24,8 @@ metadata:
           required: [adresse]
         instructions: |-
           Du bekommst die Adresse eines Rezepts und manchmal eine Zahl von Portionen.
-          Lies die Seite mit web_page. Ist eine Zahl genannt und die Seite auf
-          chefkoch.de, hänge ?portionen=N an die Adresse, dann rechnet die Seite die
-          Mengen um; sonst rechne die Mengen selbst auf N Portionen um.
+          Lies die Seite mit web_page. Ist eine Zahl genannt, rechne die Mengen auf N
+          Portionen um.
           Schreib jede Zutat einzeln: name (wie auf einem Einkaufszettel, in der
           Mehrzahl, wenn man mehrere kauft: „Zwiebeln“, „Möhren“, „Kartoffeln“; ohne
           Zubereitung wie „gehackt“), menge als Zahl (leer, wenn keine genannt ist,

@@ -2,7 +2,10 @@ package mealplan
 
 import (
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -217,6 +220,79 @@ func TestBareName(t *testing.T) {
 		"1,5 kg Kartoffeln": "Kartoffeln", "3 x Joghurt": "Joghurt", "g": "g"} {
 		if got := bareName(in); got != want {
 			t.Errorf("bareName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// chefkochFixture is a recipe for 4 as chefkoch's JSON has it (cut down).
+const chefkochFixture = `{"servings":4,"ingredientGroups":[{"header":"","ingredients":[
+ {"name":"Zwiebel(n)","amount":1.0,"unit":"","productGroup":"Obst,  Gemüse und Kräuter","isBasic":false},
+ {"name":"Knoblauch","amount":1.0,"unit":"Zehe/n","productGroup":"Obst,  Gemüse und Kräuter"},
+ {"name":"Rinderhackfleisch","amount":500.0,"unit":"g","productGroup":"Fleisch und Wurstwaren"},
+ {"name":"Salz und Pfeffer","amount":0.0,"unit":"","productGroup":"Gewürze"},
+ {"name":"Gemüsebrühe","amount":200.0,"unit":"ml","productGroup":"Gewürze"},
+ {"name":"Oregano","amount":1.0,"unit":"TL","productGroup":"Obst,  Gemüse und Kräuter"},
+ {"name":"Sonnenblumenöl","amount":2.0,"unit":"EL","productGroup":"Essig,  Öl und Soßen"},
+ {"name":"Ei(er)","amount":3.0,"unit":"","productGroup":"Milchprodukte,  Käse,  Eier & Co."},
+ {"name":"Spaghetti","amount":500.0,"unit":"g","productGroup":"Nudeln,  Reis & Co."}]}]}`
+
+func chefkochServer(t *testing.T) (*httptest.Server, *[]string) {
+	t.Helper()
+	var asked []string
+	var mu sync.Mutex
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.URL.Path)
+		mu.Unlock()
+		if r.URL.Path != "/v2/recipes/393031127655461" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Write([]byte(chefkochFixture))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &asked
+}
+
+func TestEP20_AChefkochRecipeIsReadFromItsJSONWithoutAModel(t *testing.T) {
+	srv, asked := chefkochServer(t)
+	h := &fakeHA{}
+	h.add(plan, at(0), "Spaghetti Bolognese", "Rezept: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html\nPortionen: 2")
+	ag := &fakeAgent{}
+	l := &fakeList{name: "Einkaufsliste"}
+	p := newPlanWith(t, h, ag, l, "", clock.NewFake(at(0).Add(9*time.Hour)))
+	p.opts.ChefkochAPI = srv.URL
+	out := shop(t, p)
+	// Halved for 2 of 4; a counted thing is never a part (1 Zwiebel, not 0,5).
+	want := "1 Zwiebel|1 Zehe Knoblauch|250 g Rinderhackfleisch|2 Eier|250 g Spaghetti"
+	if got := strings.Join(l.added, "|"); got != want {
+		t.Errorf("added %q, want %q", got, want)
+	}
+	if !strings.Contains(out, "Weggelassen als Grundzutat: Gemüsebrühe; Oregano; Salz und Pfeffer; Sonnenblumenöl") {
+		t.Errorf("answer:\n%s", out)
+	}
+	if len(ag.callList()) != 0 || len(*asked) != 1 {
+		t.Errorf("agent calls %v, chefkoch asked %v", ag.callList(), *asked)
+	}
+}
+
+func TestEP21_ARecipeOfAnotherSiteIsReadByTheAgent(t *testing.T) {
+	h := &fakeHA{}
+	h.add(plan, at(0), "Omas Gulasch", "Rezept: https://example.org/gulasch\nPortionen: 4")
+	ag := &fakeAgent{answers: map[string]string{"https://example.org/gulasch": `{"zutaten":[{"name":"Rindergulasch","menge":800,"einheit":"g"}]}`}}
+	l := &fakeList{name: "Einkaufsliste"}
+	p := newPlanWith(t, h, ag, l, "", clock.NewFake(at(0).Add(9*time.Hour)))
+	shop(t, p)
+	if strings.Join(l.added, "|") != "800 g Rindergulasch" || strings.Join(ag.callList(), "|") != "https://example.org/gulasch 4" {
+		t.Errorf("added %v, agent %v", l.added, ag.callList())
+	}
+}
+
+func TestForms(t *testing.T) {
+	for in, want := range map[string][2]string{"Zwiebel(n), rote": {"Zwiebeln, rote", "Zwiebel, rote"}, "Zehe/n": {"Zehen", "Zehe"},
+		"Ei(er)": {"Eier", "Ei"}, "Pck.": {"Pck.", "Pck."}, "Tomaten, stückige": {"Tomaten, stückige", "Tomaten, stückige"}} {
+		if p, s := forms(in); p != want[0] || s != want[1] {
+			t.Errorf("forms(%q) = %q, %q; want %q", in, p, s, want)
 		}
 	}
 }

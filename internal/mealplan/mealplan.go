@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"sort"
 	"strconv"
@@ -73,6 +74,10 @@ type Options struct {
 	// for the portions (0: as the recipe is) and answers its JSON; nil
 	// reads nothing.
 	ReadRecipe func(ctx context.Context, recipe string, portions int) (string, error)
+	// HTTP and ChefkochAPI read a chefkoch recipe's JSON; nil and "" are a
+	// client with a 20 s bound and api.chefkoch.de.
+	HTTP        *http.Client
+	ChefkochAPI string
 	// Base is the context of the reads in the background: they outlive the
 	// turn that starts them and end with the service.
 	Base context.Context
@@ -99,6 +104,12 @@ func New(opts Options) *Plan {
 	opts.Clock = clock.Or(opts.Clock)
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
+	}
+	if opts.HTTP == nil {
+		opts.HTTP = &http.Client{Timeout: 20 * time.Second}
+	}
+	if opts.ChefkochAPI == "" {
+		opts.ChefkochAPI = chefkochAPI
 	}
 	if opts.Base == nil {
 		opts.Base = context.Background()

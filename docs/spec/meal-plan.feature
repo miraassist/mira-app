@@ -117,6 +117,20 @@ Feature: EP Meal plan for the week
     When essensplan_einkauf runs with Monday for 2 portions
     Then the recipe is read again for 2
 
+  @step3
+  Scenario: EP-20 A chefkoch recipe is read from its JSON without a model
+    Given Monday's recipe is on chefkoch.de, for 4, with "1 Zwiebel(n)", "1 Zehe/n Knoblauch", "500 g Rinderhackfleisch" and "Gemüsebrühe" of the group "Gewürze"
+    When essensplan_einkauf runs with Monday for 2 portions
+    Then the list gets "1 Zwiebel", "1 Zehe Knoblauch" and "250 g Rinderhackfleisch"
+    And Gemüsebrühe is left out as a staple
+    And the agent is not called
+
+  @step3
+  Scenario: EP-21 A recipe of another site is read by the agent
+    Given Monday's recipe is on another site than chefkoch.de
+    When essensplan_einkauf runs
+    Then the agent essensplan.zutaten reads it
+
   @step4
   Scenario: EP-18 The job the day before says nothing without something to do
     Given tomorrow has "Pfannkuchen" whose recipe needs nothing the day before
