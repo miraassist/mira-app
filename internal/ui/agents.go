@@ -13,11 +13,11 @@ import (
 )
 
 // The run view (docs/spec/agents.md, Run view): what the agent runtime
-// stores, read-only, for admins. Only asynchronous runs (and those running
-// on after their timeout) are stored, each until 60 minutes after its end.
+// stores, read-only, for admins: the runs through the runtime, asynchronous
+// and synchronous, each until 3 days after its end (Decided 49).
 
 // keepRuns is how long an ended run is shown, as long as the runtime keeps it.
-const keepRuns = 60 * time.Minute
+const keepRuns = 3 * 24 * time.Hour
 
 // Run is a stored run in the list.
 type Run struct {
@@ -116,7 +116,7 @@ func (h *Handler) run(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	rec, err := h.opts.Store.GetAgentRun(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusNotFound, "no such run (a run is kept 60 minutes after its end)")
+		writeError(w, http.StatusNotFound, "no such run (a run is kept 3 days after its end)")
 		return
 	}
 	if err != nil {

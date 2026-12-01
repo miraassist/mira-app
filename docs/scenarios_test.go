@@ -17,12 +17,12 @@ import (
 // switch-over that are built: every scenario tagged with one of them must
 // have its Go test.
 var builtSteps = map[string][]int{
-	"AB": {1, 2, 3, 4},                                // docs/spec/voicemail.md
-	"AE": {2, 3},                                      // docs/spec/tasks-editing.md; step 1 is tested in pytest
-	"AG": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13}, // docs/spec/agents.md, Switching over in steps
-	"AT": {1, 2, 3, 5},                                // docs/spec/access-tokens.md, Steps; step 4 is the guide
-	"BS": {1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14},       // docs/spec/companions.md, Steps; step 3 on the test HA (step 5); step 13 in pytest
-	"BE": {2, 4},                                      // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
+	"AB": {1, 2, 3, 4},                                    // docs/spec/voicemail.md
+	"AE": {2, 3},                                          // docs/spec/tasks-editing.md; step 1 is tested in pytest
+	"AG": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}, // docs/spec/agents.md, Switching over in steps
+	"AT": {1, 2, 3, 5},                                    // docs/spec/access-tokens.md, Steps; step 4 is the guide
+	"BS": {1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14},           // docs/spec/companions.md, Steps; step 3 on the test HA (step 5); step 13 in pytest
+	"BE": {2, 4},                                          // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
 	"HK": {1, 2},
 	"HW": {1, 2, 3},                                // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                // docs/spec/kurioses.md; step 5 is the eval
@@ -86,7 +86,7 @@ var builtSteps = map[string][]int{
 	"SV": {1, 4},                                   // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
 	"SL": {1, 2, 3, 4, 7, 8},                       // docs/spec/api-tools.md, Steps
 	"YT": {2},                                      // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
-	"SJ": {1, 2, 3},                                // docs/spec/scheduled-jobs.md, Steps
+	"SJ": {1, 2, 3, 4},                                // docs/spec/scheduled-jobs.md, Steps
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12},     // docs/spec/music-players.md, Steps; step 3 is the run on live
 	"IR": {1},                                      // docs/spec/intent-results.md, Steps
 	"FS": {1, 3},                                   // docs/spec/flight-status.md, Steps; step 2 is the run on the test HA

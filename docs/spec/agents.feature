@@ -162,11 +162,8 @@ Feature: AG Agents
     When the caller asks with the call ID
     Then it gets the run record with the status and, if done, the output
 
-  @step6
-  Scenario: AG-36 60 minutes after its end a run record is gone
-    Given a run that was done 61 minutes ago
-    When someone asks with its call ID
-    Then the run no longer exists
+  # AG-36 (60 minutes after its end a run record is gone) retired 2026-12-01 with step 14: a record stays 3 days,
+  # AG-122.
 
   # --- Delivery (agents.md: Delivery) ---------------------------------------------------------------
 
@@ -663,3 +660,23 @@ Feature: AG Agents
   Scenario: AG-120 The agent delegate stays callable from Home Assistant
     Given an automation calls mira.agent with the agent delegate
     Then it answers as before
+
+  @step14
+  Scenario: AG-121 A synchronous run is stored with its steps
+    Given a skill's job calls skill.task synchronously and the model calls a tool
+    When the run is over
+    Then its record shows the input, the model's answer with the tool call, the tool's result and the output
+    And a turn of the conversation is not stored
+
+  @step14
+  Scenario: AG-122 A run record stays three days
+    Given runs that ended 2 days and 4 days ago
+    When a run starts
+    Then the one of 2 days ago is still there and the one of 4 days ago is gone
+
+  @step14
+  Scenario: AG-123 A synchronous run found running at the start is ended, not continued
+    Given a stored synchronous run still running when Mira stopped
+    When Mira starts again
+    Then the run is cancelled with the error that Mira stopped while it ran, and no model is called for it
+

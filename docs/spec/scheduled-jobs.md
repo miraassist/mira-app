@@ -29,6 +29,7 @@ on. The user makes and manages them on the skill; the skill only offers what can
 | 10 | The window of a job that runs more often | The task is told when this job last ran (4A), `{{since}}`, so that a second time does not bring the same items again |
 | 11 | Mira's own schedule | Stays as it is (5A): rebuilding the profiles at night is no skill's job |
 | 12 | What exists today | Stays working (6A, below, Compatibility): `schedules` in a `SKILL.md` is read as before, `schedules` in `mira.yaml` is moved to `jobs` the next time the page writes the skill's entry. Deprecated later, with its own decision; not now |
+| 14 | A time for an API in UTC (2026-12-01, the maintainer, 3A) | `{{since_utc}}`: the same time as `{{since}}`, in UTC as RFC 3339 (`2026-11-30T17:00:00Z`), for a tool that takes such a time (X's `start_time`). The model does not convert times: converting is the code's (seen 2026-12-01: a job of X searched "the last 14 hours", worked out by the model, and found nothing although there were posts) |
 | 13 | The skill's entry showed the jobs twice (added 2026-11-20, before the release) | The row "Zeitpläne" on the skill's entry, which listed the same schedules with a link "Ändern" to "Zeitplan", is gone: the jobs show only in the section **Geplante Aufträge**, where **Ändern** opens the job's form (the maintainer) |
 
 ## The concept it hangs on
@@ -68,7 +69,8 @@ metadata:
 - **`{{since}}`** in a task: when this scheduled job last ran, as a time (`2026-11-20 07:00`, in Mira's time zone);
   at its first run, or after its last run was lost, the template's `window` before now (`window: 24h`, default
   `24h`). The template's prose says what it means ("alles seit {{since}}"); a tool that takes a time (`youtube__suche`
-  with `seit`) gets it from there (decision 10).
+  with `seit`) gets it from there (decision 10). **`{{since_utc}}`** is the same time in UTC, `2026-11-30T17:00:00Z`,
+  for a tool that wants that form (decision 14); both work in `schedules` of a `SKILL.md` too.
 - The shipped skills are changed to `jobs` in the same step (decision 4). `schedules` in a `SKILL.md` keeps working
   (decision 12, Compatibility).
 
@@ -166,3 +168,4 @@ As today per run. Loading reads the jobs from `mira.yaml`; nothing grows but wit
 3. **The shipped skills on `jobs`**: `abfall`, `briefing` (its settings stay settings), `warnungen`, `youtube` (its
    topics and recipient become the job's parameters, its search takes `seit`); the guide (de, en). Scenarios SJ-20
    and SJ-21.
+4. **`{{since_utc}}`** (decision 14) in the runner, the guide's list of placeholders. Scenario SJ-22.

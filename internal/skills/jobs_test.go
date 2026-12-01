@@ -196,6 +196,25 @@ func TestSJ06_SinceIsTheJobsLastRun(t *testing.T) {
 	}
 }
 
+// SJ-22 {{since_utc}} is the job's last run in UTC
+func TestSJ22_SinceUTCIsTheJobsLastRunInUTC(t *testing.T) {
+	sk, _ := loadJobs(t, strings.Replace(jobSkill, "Such seit {{since}}", "Such seit {{since}} ({{since_utc}})", 1), nil)
+	tasker := &countingTasker{answer: `{"importance":0}`}
+	r, st := receiverRunner(t, sk, tasker)
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	at := time.Date(2026, 10, 21, 7, 0, 0, 0, berlin)
+	if err := st.SetLastRun(context.Background(), store.RunKey{Skill: "liste", Schedule: "morgens"},
+		store.LastRun{Started: at, Ended: at, Status: store.RunNothing}); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := r.task(context.Background(), sk, 0, Person{}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(tasker.seen[0], "Such seit 2026-10-21 07:00 (2026-10-21T05:00:00Z) zu A") {
+		t.Errorf("task: %s", tasker.seen[0])
+	}
+}
+
 const legacySkill = `---
 name: liste
 description: Ein Skill von vorher.

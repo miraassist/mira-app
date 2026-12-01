@@ -21,8 +21,9 @@ const (
 	// maxAsync runs at the same time (Decided 20); conversations do not
 	// count.
 	maxAsync = 10
-	// keepRecords is how long a run record stays after its end (Decided 11).
-	keepRecords = 60 * time.Minute
+	// keepRecords is how long a run record stays after its end (Decided 11
+	// and 49).
+	keepRecords = 3 * 24 * time.Hour
 )
 
 // maxRunTime is an asynchronous run's time limit from its start (Decided
@@ -262,6 +263,44 @@ func (r *Runtime) readOnly(name string) bool {
 	return ok && spec.ReadOnly
 }
 
+// storeSync stores a synchronous run's record from its start, so it can be
+// looked at afterwards (docs/spec/agents.md, Decided 49); false when there is
+// no store or storing failed, which only the log says (Decided 51).
+func (r *Runtime) storeSync(ctx context.Context, spec Spec, input string, cc CallContext, now time.Time) bool {
+	if r.o.Runs == nil {
+		return false
+	}
+	r.cleanup(ctx)
+	raw, err := json.Marshal(cc)
+	if err == nil {
+		err = r.o.Runs.PutAgentRun(context.WithoutCancel(ctx), store.AgentRun{CallID: cc.CallID, ParentID: cc.ParentID,
+			Agent: spec.Name, Status: string(Running), Call: raw, Input: input, StartedAt: now, Deadline: now.Add(maxRunTime)})
+	}
+	if err != nil {
+		r.log.Warn("could not store a synchronous run's record; it runs without one", "agent", spec.Name, "call_id", cc.CallID, "error", err)
+		return false
+	}
+	return true
+}
+
+// endSync writes a stored synchronous run's end; nothing is delivered, its
+// caller has the result.
+func (r *Runtime) endSync(callID string, res Result, err error) {
+	errText := ""
+	if err != nil {
+		errText = err.Error()
+	}
+	if e := r.o.Runs.EndAgentRun(context.Background(), callID, string(res.Status), res.Text, errText, res.Foreign,
+		store.AgentUsage{Model: res.Model, ModelCalls: res.ModelCalls, PromptTokens: res.PromptTokens,
+			CompletionTokens: res.Completion}); e != nil {
+		r.log.Warn("could not store a synchronous run's end; its record stays running until the next start", "call_id", callID, "error", e)
+	}
+}
+
+// errStopped ends a synchronous run that was running when Mira stopped
+// (Decided 50).
+var errStopped = errors.New("Mira stopped while it ran")
+
 // end writes a run's final status, logs it and delivers it.
 func (r *Runtime) end(rec store.AgentRun, spec Spec, cc CallContext, res Result, err error, took time.Duration) {
 	ctx := context.Background()
@@ -311,6 +350,10 @@ func (r *Runtime) Resume(ctx context.Context) error {
 		}
 		spec, ok := r.lookup(rec.Agent)
 		switch {
+		case !cc.Mode.Async && cc.Mode.OnTimeout != RunOn:
+			// A synchronous run: its caller is gone (Decided 50).
+			r.log.Info("a synchronous run was running when mira stopped; ended, not continued", "agent", rec.Agent, "call_id", rec.CallID)
+			r.endSync(rec.CallID, Result{CallID: rec.CallID, Status: Cancelled}, errStopped)
 		case !ok:
 			r.end(rec, Spec{Name: rec.Agent}, cc, Result{CallID: rec.CallID, Status: Failed},
 				fmt.Errorf("%w: %s no longer exists", ErrUnknownAgent, rec.Agent), 0)

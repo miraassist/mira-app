@@ -489,10 +489,11 @@ func (r *Runner) RunJob(ctx context.Context, sk Skill, index int) (bool, error) 
 	return queued, errors.Join(errs...)
 }
 
-// since is when the scheduled job last ran (for the person), in Mira's time
-// zone; at its first run, the template's window before now
-// (docs/spec/scheduled-jobs.md, decision 10).
-func (r *Runner) since(ctx context.Context, sk Skill, index int, person string) string {
+// since is when the scheduled job last ran (for the person); at its first
+// run, the template's window before now (docs/spec/scheduled-jobs.md,
+// decisions 10 and 14: {{since}} shows it in Mira's time zone, {{since_utc}}
+// in UTC).
+func (r *Runner) since(ctx context.Context, sk Skill, index int, person string) time.Time {
 	sc := sk.Schedules[index]
 	now := r.Set.clock()
 	at := now.Add(-sc.Window)
@@ -510,7 +511,7 @@ func (r *Runner) since(ctx context.Context, sk Skill, index int, person string) 
 			at = runs[person].Started
 		}
 	}
-	return at.In(r.Set.loc()).Format("2006-01-02 15:04")
+	return at
 }
 
 // uses are the skills of a job's uses that are switched on: a skill switched
@@ -549,8 +550,10 @@ func (r *Runner) runFor(ctx context.Context, sk Skill, index int, p Person) (boo
 func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool, string, error) {
 	t := i18n.Pick(catalog, r.Set.Lang)
 	task := strings.TrimSpace(sk.Schedules[index].Task)
-	if strings.Contains(task, "{{since}}") {
-		task = strings.ReplaceAll(task, "{{since}}", r.since(ctx, sk, index, p.Key))
+	if strings.Contains(task, "{{since}}") || strings.Contains(task, "{{since_utc}}") {
+		at := r.since(ctx, sk, index, p.Key)
+		task = strings.NewReplacer("{{since}}", at.In(r.Set.loc()).Format("2006-01-02 15:04"),
+			"{{since_utc}}", at.UTC().Format(time.RFC3339)).Replace(task)
 	}
 	// A schedule for one person: found before the job runs, so a wrong name
 	// costs no model call and sends nothing to the house instead.

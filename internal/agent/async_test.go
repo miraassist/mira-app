@@ -213,21 +213,6 @@ func TestAG35_ARunCanBeQueriedByItsCallID(t *testing.T) {
 	}
 }
 
-// AG-36 60 minutes after its end a run record is gone
-func TestAG36_SixtyMinutesAfterItsEndARunRecordIsGone(t *testing.T) {
-	e := setup(t)
-	// Given a run that was done 61 minutes ago
-	res, _ := e.rt.Call(context.Background(), worker(), "x", async)
-	e.waitDelivered(t)
-	e.clk.Advance(61 * time.Minute)
-	// When someone asks with its call ID
-	_, err := e.rt.Record(context.Background(), res.CallID)
-	// Then the run no longer exists
-	if !errors.Is(err, store.ErrNotFound) {
-		t.Errorf("err = %v", err)
-	}
-}
-
 // AG-82 An asynchronous run runs in the runtime
 func TestAG82_AnAsynchronousRunRunsInTheRuntime(t *testing.T) {
 	e := setup(t)
@@ -351,9 +336,9 @@ func TestAG89_SynchronousCallsAreNotContinued(t *testing.T) {
 	e.restart(t)
 	e.rt.Register(worker())
 	e.rt.Resume(context.Background())
-	// Then the run is not continued
-	if _, err := e.st.GetAgentRun(context.Background(), res.CallID); !errors.Is(err, store.ErrNotFound) {
-		t.Errorf("a synchronous run was stored: %v", err)
+	// Then the run is not continued: its record ended when its caller went
+	if rec, err := e.st.GetAgentRun(context.Background(), res.CallID); err != nil || rec.Status != string(Cancelled) {
+		t.Errorf("record %+v, %v", rec, err)
 	}
 	if running, _ := e.st.RunningAgentRuns(context.Background()); len(running) != 0 {
 		t.Errorf("runs to continue: %+v", running)
@@ -613,5 +598,79 @@ func TestJobRunsLikeARun(t *testing.T) {
 	})
 	if !errors.Is(err, ErrCancelled) || len(e.rt.async) != 0 {
 		t.Errorf("cancel: %v, %d places taken", err, len(e.rt.async))
+	}
+}
+
+// AG-121 A synchronous run is stored with its steps
+func TestAG121_ASynchronousRunIsStoredWithItsSteps(t *testing.T) {
+	e := setup(t)
+	// Given a synchronous call and the model calls a tool
+	e.main.steps = []step{{calls: []llm.ToolCall{call("look", "{}")}}, {text: "Ergebnis"}}
+	res, err := e.rt.Call(context.Background(), worker(), "Finde X", CallContext{Rights: AllRights, Origin: FromSchedule})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// When the run is over, Then its record has the input, the steps and the output
+	rec, err := e.st.GetAgentRun(context.Background(), res.CallID)
+	if err != nil || rec.Status != string(Done) || rec.Input != "Finde X" || rec.Output != "Ergebnis" || rec.EndedAt.IsZero() ||
+		rec.Usage.ModelCalls != 2 {
+		t.Fatalf("record %+v, %v", rec, err)
+	}
+	steps, err := e.st.AgentSteps(context.Background(), res.CallID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, st := range steps {
+		kinds = append(kinds, st.Kind)
+	}
+	if got := strings.Join(kinds, ","); got != "answer,started,result" ||
+		!strings.Contains(string(steps[0].Body), `"look"`) || !strings.Contains(string(steps[2].Body), "look ok") {
+		t.Errorf("steps %s: %v", got, steps)
+	}
+}
+
+// AG-122 A run record stays three days
+func TestAG122_ARunRecordStaysThreeDays(t *testing.T) {
+	e := setup(t)
+	// Given runs that ended 4 days and 2 days ago
+	e.main.steps = []step{{text: "alt"}, {text: "neuer"}, {text: "jetzt"}}
+	old, _ := e.rt.Call(context.Background(), worker(), "x", CallContext{Rights: AllRights})
+	e.clk.Advance(48 * time.Hour)
+	newer, _ := e.rt.Call(context.Background(), worker(), "x", CallContext{Rights: AllRights})
+	e.clk.Advance(48 * time.Hour)
+	// When a run starts
+	e.rt.Call(context.Background(), worker(), "x", CallContext{Rights: AllRights})
+	// Then the one of 2 days ago is there, the one of 4 days ago gone
+	if _, err := e.st.GetAgentRun(context.Background(), newer.CallID); err != nil {
+		t.Errorf("the run of 2 days ago: %v", err)
+	}
+	if _, err := e.st.GetAgentRun(context.Background(), old.CallID); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("the run of 4 days ago: %v", err)
+	}
+}
+
+// AG-123 A synchronous run found running at the start is ended, not continued
+func TestAG123_ASynchronousRunFoundRunningAtTheStartIsEndedNotContinued(t *testing.T) {
+	e := setup(t)
+	// Given a stored synchronous run still running when Mira stopped
+	raw, _ := json.Marshal(CallContext{Rights: AllRights})
+	if err := e.st.PutAgentRun(context.Background(), store.AgentRun{CallID: "s1", Agent: "worker", Status: string(Running),
+		Call: raw, Input: "x", StartedAt: e.clock(), Deadline: e.clock().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	// When Mira starts again
+	e.restart(t)
+	e.rt.Register(worker())
+	if err := e.rt.Resume(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	// Then it is cancelled with the reason, and no model is called for it
+	rec, err := e.st.GetAgentRun(context.Background(), "s1")
+	if err != nil || rec.Status != string(Cancelled) || rec.Error != "Mira stopped while it ran" {
+		t.Errorf("record %+v, %v", rec, err)
+	}
+	if n := len(e.main.reqs); n != 0 {
+		t.Errorf("%d model calls", n)
 	}
 }

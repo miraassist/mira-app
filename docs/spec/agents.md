@@ -157,14 +157,19 @@ The **caller** decides, in the mode of the call context.
 
 ### The run record
 
-Every asynchronous run (and every synchronous one that runs on after the timeout) gets a record:
+Every asynchronous run (and every synchronous one that runs on after the timeout) gets a record, and since
+2026-12-01 every synchronous run through the runtime too (`Call`: the skills' jobs, `notify.compose`, the mail's
+agents, YAML agents; Decided 49), so a run that went wrong can be looked at afterwards. The conversation's turns
+are not stored (they run through `Enter`, with their own history):
 - call ID, agent, ID of the calling call;
 - status: running, done, failed, expired (beyond its time limit of 60 minutes from the start), cancelled;
 - the output following the agent's schema, or the error;
 - start and end.
 
-It is deleted 60 minutes after its end. Until then it can be queried by its call ID, also from Home Assistant
-(`mira.agent_result`).
+It is deleted 3 days after its end (until 2026-12-01: 60 minutes; Decided 11). Until then it can be queried by its
+call ID, also from Home Assistant (`mira.agent_result`). A synchronous run whose record is still `running` when Mira
+starts (she stopped while it ran) is not continued: nobody waits for it any more; it ends as `cancelled` with the
+error "Mira stopped while it ran" (Decided 50).
 
 ### Delivery
 
@@ -236,8 +241,8 @@ also ones the skill does not name.
 ## Run view
 
 For debugging, Mira's page gets a tab **"Agenten"** (admins only), read-only. It shows what the runtime stores, nothing
-more: the asynchronous runs (and those running on after their timeout) of the last 60 minutes; synchronous runs
-(conversations, mails, most calls) are not stored and appear only in the log.
+more: the runs of the last 3 days, asynchronous and synchronous (Decided 49); the conversation's turns are not stored
+and appear only in the log.
 
 - **The list**, newest first: agent, status, start, duration, model, model calls, tokens, the calling call's ID, and
   the delivery route. Running ones at the top; the list updates by itself.
@@ -349,12 +354,12 @@ Asynchronous runs survive a restart of the agent and are continued.
 - **Synchronous calls are not continued:** their caller (Home Assistant or a conversation) has no connection any
   more after the restart and got an error. Only what runs asynchronously, or ran on after its timeout, is continued;
   its result goes out on its delivery route.
-- Only asynchronous runs store anything; synchronous runs write nothing extra. A synchronous call with run-on is
-  stored from its start, as it may become asynchronous at its timeout.
+- Every run through `Call` is stored from its start, with its steps (Decided 49); only an asynchronous run, or one
+  with run-on, is continued after a restart (Decided 50).
 - **The agent changed in the meantime** (an update, an edited YAML description): the run goes on with the new
   description. If the agent no longer exists, the run fails, with that reason.
-- **Stored content** can hold private data (mails, web pages). It goes with the run record, 60 minutes after the
-  run's end.
+- **Stored content** can hold private data (mails, web pages). It goes with the run record, 3 days after the run's
+  end.
 
 ## The building block in the code
 
@@ -397,6 +402,9 @@ per agent come in addition.
     `delegate`; Mira's own skill `nachdenken`, always on, brings the agent `nachdenken` with `conversation: true` and
     `model: delegate`. The agent `delegate` stays, callable from Home Assistant. AG-72 retired; AG-118 to AG-120
     (built 2026-11-15).
+14. **Synchronous runs stored, kept 3 days** (Decided 49 to 51): the record and the steps of every run through
+    `Call`; the cleanup after 3 days; a synchronous run found running at the start ended as cancelled; the run view
+    and its texts. AG-121 to AG-123.
 
 ## Model choice
 
@@ -500,7 +508,8 @@ From that:
 9. **Asynchronous results** lie in a run record with call ID and output following the schema; the caller is
    notified. A message is one of the routes, not the only one.
 10. **Names:** `mira.agent`, `mira.agent_result`, `mira.agent_cancel`, `mira_agent_done`, `agents.max_depth`.
-11. **Defaults:** depth at most 3; a run record stays 60 minutes after its end.
+11. **Defaults:** depth at most 3; a run record stays 3 days after its end (amended 2026-12-01, Decided 49; until
+    then 60 minutes).
 12. **Callable from Home Assistant** are all agents with a fixed description: `delegate`, `skill.task`,
     `notify.compose` and the YAML agents. The agents whose instructions the code builds at each call (`mail.*`,
     `tasks.*`, `profile.compact`) are left out.
@@ -640,6 +649,19 @@ Taken while building (2026-11-15), to be confirmed by the maintainer:
 48. **An eval run leaves out the skill `recherche`**: its agent would research for real (minutes, its own model);
     the eval skill `hermes` stands for it, so a run offers one research skill ([Evals](evals.md), Remote agents and
     delegate, decision 5).
+
+Decided 2026-12-01 (the maintainer), after a skill's job sent nothing and nothing showed why (the job's run was
+synchronous, so not stored):
+
+49. **Synchronous runs are stored too**, every run through `Call`, not the conversation's turns (choice 1B), and every
+    record stays **3 days** after its end (choice: three days). Cost: one row per run and one per step (the model's
+    answers, the tools' calls and results, also web pages and mails read), a few dozen runs a day in a household;
+    the cleanup deletes what ended more than 3 days ago, at each start of a run. Not chosen: only the skills' jobs;
+    7 days; each job's last run only.
+50. **A stored synchronous run is not continued after a restart**: its caller is gone. Mira ends it at her start as
+    `cancelled`, with the error "Mira stopped while it ran", and delivers nothing.
+51. **A failure to store** a synchronous run's record or a step does not stop the run: a log line says what was not
+    stored ([Silent fallbacks](fallbacks.md), decision 4); the run goes on and answers its caller.
 
 ## Open questions
 
