@@ -77,7 +77,11 @@ func setup(t *testing.T) (*httptest.Server, *fakeConfig, *store.Store) {
 			return nil
 		},
 		Diagnose:    func(context.Context) any { return map[string]any{"mira": map[string]string{"version": "0.45.0"}} },
-		Diagnostics: func(context.Context) any { return map[string]any{"cleaned": []string{"person names"}} }})
+		Diagnostics: func(context.Context) any { return map[string]any{"cleaned": []string{"person names"}} },
+		UrgentCalls: func(context.Context) any {
+			return UrgentCalls{Line: true, Persons: []UrgentPhone{{Key: "ben", Name: "Ben", Problem: "no_contact"},
+				{Key: "stefan", Name: "Stefan", Contact: "Stefan Rinke", Mobile: true}}}
+		}})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return srv, cfg, st

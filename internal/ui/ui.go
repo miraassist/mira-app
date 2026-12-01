@@ -74,6 +74,9 @@ type Options struct {
 	// shows (docs/spec/diagnostics.md); nil: 404.
 	Diagnostics func(ctx context.Context) any
 	Diagnose    func(ctx context.Context) any
+	// UrgentCalls are the persons' numbers for an urgent call
+	// (docs/spec/urgent-calls.md); nil: 404.
+	UrgentCalls func(ctx context.Context) any
 	// StartPersona is the persona's starting text in a language ("" for
 	// Mira's), shown while the persona is empty (docs/spec/characters.md,
 	// decision 13).
@@ -226,6 +229,7 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/schedules/{skill}/{name}/run", Summary: "Run a job now", Response: Started{}, Status: http.StatusAccepted, Errors: []int{400, 403, 409, 503}}), h.auth(h.runSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnostics", Summary: "The diagnostics file, without personal data", Response: diag.File{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnostics })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents/{id}", Summary: "One agent run", Response: RunDetail{}, Errors: []int{403, 404, 500}}), h.auth(h.run))
@@ -992,6 +996,25 @@ func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, Compacted{Changed: changed})
+}
+
+// UrgentCalls says, with Mira FRITZ!Box's line, each person's contact for an
+// urgent call or why there is none; never a number.
+type UrgentCalls struct {
+	Line    bool          `json:"line"`
+	Error   string        `json:"error,omitempty"`
+	Persons []UrgentPhone `json:"persons"`
+}
+
+// UrgentPhone is one person's contact for an urgent call.
+type UrgentPhone struct {
+	Key     string `json:"key"`
+	Name    string `json:"name"`
+	Contact string `json:"contact,omitempty"`
+	// Mobile: the number is the contact's mobile.
+	Mobile  bool     `json:"mobile"`
+	Problem string   `json:"problem,omitempty"`
+	Names   []string `json:"names,omitempty"`
 }
 
 // serve answers with what fn gives, 404 without it.

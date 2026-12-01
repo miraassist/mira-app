@@ -1,6 +1,7 @@
 # Calls for urgent messages – spec
 
-Status 2026-12-01: specified, not built. Scenarios: [urgent-calls.feature](urgent-calls.feature).
+Status 2026-12-01: built, steps 1 to 3, run on the test HA against the fake line (Mira FRITZ!Box 0.6.0's interface);
+a real call not yet (it rings a real phone). Scenarios: [urgent-calls.feature](urgent-calls.feature).
 
 ## Goal
 
@@ -31,8 +32,8 @@ fixed time.
 
 Departures, with the reason:
 
-- `docs/spec/messages.md` says of `urgent`: "escalated until heard"; the code delivers it once. This spec makes the
-  call that escalation; the line of messages.md is changed to name it.
+- `docs/spec/messages.md` said of `urgent`: "escalated until heard"; the code delivered it once. This spec makes the
+  call that escalation; the line of messages.md names it (2026-12-01).
 - None besides: the call's end is a signal of the line (`call_ended`); a time only as a safety net (decision 7).
 
 ## Decided (2026-12-01, the maintainer)
@@ -92,12 +93,12 @@ when the persons change.
 
 | # | Transition | Trigger | Signal | How Mira learns it | Checked |
 |---|---|---|---|---|---|
-| 1 | Dialed | `mira_fritz.call` | `result: dialing` with `call_id` and `conversation_id` | its response | not checked |
-| 2 | The line has a call | the action | `result: line_busy` | its response | not checked |
-| 3 | The callee speaks | the line | a turn with the call's `conversation_id` | the turn at Mira's conversation API | not checked |
-| 4 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | not checked |
-| 5 | The call is over (hung up, silence, failed, stopped) | the callee, the line | `call_ended` with the `call_id` | a subscription to the state of the line's event entity, filtered to it | not checked; line.md: "hung up by the callee" and "ends in silence" not checked on a real box yet |
-| 6 | Not reached (30 s, busy, refused) | the box | `call_ended` with `not_reached` | as row 5 | not checked; line.md's "Not reached" not checked on a real box |
+| 1 | Dialed | `mira_fritz.call` | `result: dialing` with `call_id` and `conversation_id` | its response | 2026-12-01, the fake line: Ben (the receiver) dialed on his mobile, the words worded by the model |
+| 2 | The line has a call | the action | `result: line_busy` | its response | the fake line answers it (2026-12-01); the path in Go (UC-05) |
+| 3 | The callee speaks | the line | a turn with the call's `conversation_id` | the turn at Mira's conversation API | 2026-12-01, the fake line: "Was ist denn genau passiert?" with the call's conversation answered from the message, not acknowledged |
+| 4 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | 2026-12-01, the fake line: "Okay, ich kümmere mich darum." → `message_ack`, the message `acked`, nobody else called |
+| 5 | The call is over (hung up, silence, failed, stopped) | the callee, the line | `call_ended` with the `call_id` | a subscription to the state of the line's event entity, filtered to it | 2026-12-01, the fake line (`hung_up`, `silence`): the next person called, or the end; line.md: "hung up by the callee" and "ends in silence" not checked on a real box yet |
+| 6 | Not reached (30 s, busy, refused) | the box | `call_ended` with `not_reached` | as row 5 | 2026-12-01, the fake line: Anna not reached, Ben called at once; line.md's "Not reached" not checked on a real box |
 | 7 | Acknowledged elsewhere | the page, a satellite | the message's state `acked` | read before each call | not checked |
 
 Interrupting: acknowledging the message anywhere ends the calls (row 7); a person who answers and hangs up without a
@@ -107,13 +108,13 @@ word makes the line hang up (line.md, decision 29: `call_ended` with `silence`),
 
 | Where | What fails | What happens | Who learns of it |
 |---|---|---|---|
-| Due | the message cannot be read | no call now; tried again after 1 minute, 10 times (a retryable error of the database, [Retries](retry.md)) | the log |
-| Due | the phone book cannot be read | no call; the same retry | the log; the message was delivered as before |
+| Due | the message's state cannot be read | taken as open: an urgent message is rather called once more than not at all (built 2026-12-01) | the log |
+| Due | the phone book cannot be read | read again a minute later, 3 times; then nobody is called | the log (an error at the last); the message was delivered as before |
 | Due | wording fails | the message's own text is said, with "Hier ist Mira mit einer dringenden Nachricht:" before it | the log |
 | A person | no contact or several | skipped | the repair (above), the log at the call |
 | A call | the action fails (Home Assistant's error, the line not registered) | the next person | the log with the error |
 | The end | nobody took care of it | nothing more (decision 9) | the log: "nobody was reached for the urgent message" |
-| Turn | the line's device unknown | the note is not added; the model hears only the line's own prompt | — (the call goes on as a normal call) |
+| Turn | a turn without the call's `conversation_id` | no note; the model hears only the line's own prompt | — (the call goes on as a normal call) |
 
 ## Steps
 

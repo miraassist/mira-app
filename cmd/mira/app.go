@@ -72,6 +72,7 @@ import (
 	"github.com/miraassist/mira-app/internal/todo"
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/ui"
+	"github.com/miraassist/mira-app/internal/urgentcall"
 	"github.com/miraassist/mira-app/internal/voicemail"
 	"github.com/miraassist/mira-app/internal/waiting"
 	"github.com/miraassist/mira-app/internal/watch"
@@ -82,6 +83,9 @@ import (
 
 // app is the wired service. Fields are nil for disabled parts.
 type app struct {
+	// urgentCalls phone the persons for an urgent message nobody
+	// acknowledged (docs/spec/urgent-calls.md).
+	urgentCalls *urgentcall.Calls
 	// ring keeps the warnings and errors since the start, startedAt is when
 	// (docs/spec/diagnostics.md).
 	ring      *diag.Ring
@@ -1274,6 +1278,10 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 		return nil
 	})
+	// Urgent messages nobody acknowledged are phoned through Mira
+	// FRITZ!Box's line (docs/spec/urgent-calls.md).
+	a.urgentCalls = a.newUrgentCalls()
+	a.goRun(ctx, "urgent-calls", a.urgentCalls.Run)
 	// The watch offers that wait for a device's next run are followed again
 	// (docs/spec/device-watch.md, step 8).
 	a.goRun(ctx, "watch-offers", func(ctx context.Context) error {
@@ -1513,6 +1521,11 @@ func (a *app) startProactive(parent context.Context) {
 		Shared: a.notifyShared, Config: cfg, Store: a.store, HA: a.ha, Logger: a.log, Telemetry: a.tel, Structure: a.structure.Snapshot,
 		Composer: a.notifyCompose, Character: a.characterOfSatellite, Instruction: a.kindInstruction, Screens: a.screens(ctx, cfg), Languages: a.langs,
 		Phone: a.phoneNews(), Record: a.record, Asks: a.threadAsks, Labels: a.threadLabels,
+		Urgent: func(m store.Message) {
+			if a.urgentCalls != nil {
+				a.urgentCalls.Urgent(parent, urgentMessage(m))
+			}
+		},
 	})
 	a.notifier = n
 	a.startChoices(ctx)
@@ -1710,6 +1723,11 @@ func (a *app) setSections(runCtx context.Context, sections map[string][]byte, wr
 	if _, ok := sections["characters"]; ok && a.ha != nil {
 		a.goRun(runCtx, "characters' Telegram bots", a.checkCharacterBots)
 	}
+	// A person added or renamed may have no number for an urgent call
+	// (docs/spec/urgent-calls.md, The repair).
+	if _, ok := sections["persons"]; ok && a.urgentCalls != nil {
+		a.goRun(runCtx, "urgent-call numbers", func(ctx context.Context) error { a.urgentCalls.LookAtNumbers(ctx); return nil })
+	}
 	// The alarm volume goes into the alarms already set (docs/spec/alarm.md,
 	// decision 21), by the alarms' loop, after the page has its answer.
 	if _, ok := sections["alarm"]; ok {
@@ -1808,7 +1826,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -1867,7 +1885,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
-		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView,
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView,
 		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,
@@ -2262,6 +2280,7 @@ var promptProblem = map[i18n.Lang]string{
 
 func (a *app) allProblems() []haconv.Problem {
 	out := append([]haconv.Problem(nil), a.problems...)
+	out = append(out, a.urgentProblems()...)
 	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
 	// goes away when a picture is drawn.
 	if a.pictures != nil {

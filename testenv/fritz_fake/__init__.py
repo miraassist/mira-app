@@ -51,6 +51,12 @@ CONTACTS = [
 ]
 
 
+def _dialed(number: str) -> str:
+    """A number as dialed: its digits, a leading + kept."""
+    number = number.strip()
+    return ("+" if number.startswith("+") else "") + "".join(ch for ch in number if ch.isdigit())
+
+
 @dataclass
 class Box:
     """The answering machine's recordings and the missed calls; the sensors listen."""
@@ -115,7 +121,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def call_out(call: ServiceCall) -> ServiceResponse:
         number = call.data["number"]
-        outcome = box.answers.get(number, "answered")
+        # Numbers compare as dialed: digits and a leading +, as the box does.
+        outcome = {_dialed(k): v for k, v in box.answers.items()}.get(_dialed(number), "answered")
         record = {
             "number": number,
             "message": call.data["message"],

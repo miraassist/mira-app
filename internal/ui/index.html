@@ -699,6 +699,14 @@ const I18N = {
   "mode_indicate": "nur anzeigen",
   "tab_guide": "Anleitung",
   "tab_diagnose": "Diagnose",
+  "urgent_title": "Notruf bei dringenden Nachrichten",
+  "urgent_hint": "Quittiert niemand eine dringende Nachricht (Wasser, Rauch) binnen 5 Minuten, ruft Mira über die FRITZ!Box an: zuerst den Empfänger, dann alle anderen, bis einer sagt, dass er sich kümmert. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person.",
+  "urgent_mobile": "Handy",
+  "urgent_other": "Hauptnummer",
+  "urgent_no_contact": "kein Kontakt im Telefonbuch: wird nicht angerufen",
+  "urgent_several": names => `mehrere Kontakte (${names}): wird nicht angerufen`,
+  "urgent_no_number": "keine Nummer zum Anrufen: wird nicht angerufen",
+  "urgent_failed": "Das Telefonbuch der FRITZ!Box lässt sich gerade nicht lesen:",
   "diag_hint": "Zum Fehlersuchen: was Mira zuletzt getan hat und was schiefging. Für ein Problem lädst du die Diagnosedatei herunter und hängst sie an dein Issue oder deine Mail; sie enthält keine Namen, Adressen oder Texte.",
   "diag_download": "Diagnose herunterladen",
   "diag_refresh": "Aktualisieren",
@@ -1290,6 +1298,14 @@ const I18N = {
   "mode_indicate": "indicate only",
   "tab_guide": "Guide",
   "tab_diagnose": "Diagnostics",
+  "urgent_title": "Calls for urgent messages",
+  "urgent_hint": "When nobody acknowledges an urgent message (water, smoke) within 5 minutes, Mira phones through the FRITZ!Box: first its receiver, then everyone else, until one says they take care of it. She finds the number in the FRITZ!Box's phone book by the person's name.",
+  "urgent_mobile": "mobile",
+  "urgent_other": "main number",
+  "urgent_no_contact": "no contact in the phone book: not called",
+  "urgent_several": names => `several contacts (${names}): not called`,
+  "urgent_no_number": "no number to call: not called",
+  "urgent_failed": "The FRITZ!Box's phone book cannot be read right now:",
   "diag_hint": "For debugging: what Mira did lately and what went wrong. For a problem, download the diagnostics file and attach it to your issue or mail; it holds no names, addresses or texts.",
   "diag_download": "Download diagnostics",
   "diag_refresh": "Refresh",
@@ -2442,7 +2458,23 @@ async function removeCharacter(id) {
   characters();
 }
 
+// persons shows the persons, and below them whom Mira phones for an urgent
+// message (docs/spec/urgent-calls.md), in each of their views.
 function persons() {
+  Promise.resolve(personsView()).then(urgentCard);
+}
+async function urgentCard() {
+  let u;
+  try { u = await api("GET", "/v1/ui/urgent_calls"); } catch (e) { return; }
+  if (!u.line || tab !== "persons" || !$("#view")) return;
+  const why = p => p.problem === "no_contact" ? T.urgent_no_contact : p.problem === "several" ? T.urgent_several(esc((p.names || []).join(", ")))
+    : T.urgent_no_number;
+  const rows = (u.persons || []).map(p => factRow(esc(p.name), p.problem ? `<span class="hint">${why(p)}</span>`
+    : `${esc(p.contact)}, ${p.mobile ? T.urgent_mobile : T.urgent_other}`)).join("");
+  $("#view").insertAdjacentHTML("beforeend", `<section class="card"><h3>${T.urgent_title}</h3><p class="hint">${T.urgent_hint}</p>
+    ${u.error ? `<p class="msg">${T.urgent_failed} ${esc(u.error)}</p>` : `<table class="facts">${rows}</table>`}</section>`);
+}
+function personsView() {
   const p = val("persons") || {};
   const people = (config.persons || {}).people || [];
   if (managed("persons") && embedded && isAdmin) return personList();

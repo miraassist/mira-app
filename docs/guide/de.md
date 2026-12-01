@@ -219,7 +219,9 @@ Mehrere Nachrichten fasst Mira zu einer Ansage zusammen, das Wichtigste zuerst u
 |---|---|---|
 | 1 | nebenbei | wartet auf die nächste Gelegenheit |
 | 2 | heute wichtig | geht morgens nach 9 Uhr privat raus, wenn bis dahin niemand sie gehört hat |
-| 3 | dringend | sofort, auch nachts: angesagt auf allen Satelliten und privat an alle |
+| 3 | dringend | sofort, auch nachts: angesagt auf allen Satelliten und privat an alle; quittiert sie niemand, ruft Mira an |
+
+**Anruf bei Dringendem:** Mit [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) ab 0.6.0 und ihrer Telefonleitung ruft Mira an, wenn eine dringende Nachricht (ein Wassermelder, ein Rauchmelder) nach 5 Minuten noch niemand quittiert hat: zuerst den Empfänger, dann alle anderen nach Namen, bis einer am Telefon sagt, dass er sich kümmert. Im Gespräch kannst du nachfragen („Was ist passiert?“). Wer nur abnimmt und auflegt, zählt nicht: Dann ruft Mira den Nächsten an. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person, das Handy zuerst; wen sie unter welchem Kontakt anruft, steht auf Miras Seite unter Einrichtung → **Personen**. Fehlt jemand im Telefonbuch oder passen mehrere Kontakte, meldet Home Assistant das unter **Reparaturen**. Einstellen musst du nichts.
 
 Wenn Mira von sich aus spricht, leuchtet der LED-Ring des Raums ruhig, solange sie spricht.
 

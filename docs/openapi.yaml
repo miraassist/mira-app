@@ -8170,6 +8170,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/urgent_calls:
+    get:
+      tags:
+        - page
+      summary: Whom Mira phones for an urgent message, by which contact
+      operationId: getV1UiUrgentCalls
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  line:
+                    type: boolean
+                  error:
+                    type: string
+                  persons:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        name:
+                          type: string
+                        contact:
+                          type: string
+                        mobile:
+                          type: boolean
+                        problem:
+                          type: string
+                        names:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                      required:
+                        - key
+                        - name
+                        - mobile
+                required:
+                  - line
+                  - persons
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/voice:
     get:
       tags:

@@ -217,7 +217,9 @@ Several messages become one announcement, the most important first and with time
 |---|---|---|
 | 1 | in passing | waits for the next opportunity |
 | 2 | important today | goes out privately after 9 am if nobody has heard it by then |
-| 3 | urgent | at once, even at night: announced on all satellites and privately to everyone |
+| 3 | urgent | at once, even at night: announced on all satellites and privately to everyone; if nobody acknowledges it, Mira phones |
+
+**A call for something urgent:** With [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) 0.6.0 or newer and its phone line, Mira phones when nobody has acknowledged an urgent message (a water leak sensor, a smoke alarm) after 5 minutes: first its receiver, then everyone else by name, until one says on the phone that they take care of it. On the call you can ask ("What happened?"). Just answering and hanging up does not count: then Mira calls the next person. She finds the number in the FRITZ!Box's phone book by the person's name, the mobile first; whom she calls by which contact is shown on Mira's page under Setup → **Persons**. If someone is missing from the phone book or several contacts fit, Home Assistant says so under **Repairs**. There is nothing to set up.
 
 When Mira speaks up on her own, the room's LED ring glows steadily while she speaks.
 

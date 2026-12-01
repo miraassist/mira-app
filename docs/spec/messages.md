@@ -193,7 +193,7 @@ set by whoever starts it (the code or a model), instead of only its type's timeo
 |---|---|---|---|
 | `simple` | texts: a task's text, "Sag Anna …" (the sender named), a device's fault | none | worded by the model and read out |
 | `reminder` | due at a time ("Erinnere mich in 10 Minuten") | none | announced when due, in the room it was asked in, or sent privately |
-| `urgent` | importance 3 | none | announced at once, also in quiet hours, escalated until heard |
+| `urgent` | importance 3 | none | announced at once, also in quiet hours; with Mira FRITZ!Box's line, phoned when nobody acknowledged it after 5 minutes ([Calls for urgent messages](urgent-calls.md)) |
 | `private` | only for the person's channels | none | sent over the person's channels, never spoken or shown |
 | `confidential` | for one person, spoken only under the conditions of `notifier.confidential_voice` | none | spoken when those hold, else over the person's channels |
 | `reply` | what comes back to a request: a thread's question or proposal, the result of a helper that ran on after the turn | the thread it comes from, if any | said at once where it was asked, else sent privately; an answer to it goes on in that thread |

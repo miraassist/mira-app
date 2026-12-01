@@ -75,6 +75,10 @@ type Options struct {
 	// Problems are what did not start and why, in plain words; the
 	// integration shows them as repairs.
 	Problems func() []Problem
+	// CallNote is what a turn of an urgent call's conversation gets in its
+	// extra context (docs/spec/urgent-calls.md, decision 10); "" for any
+	// other. Nil: nothing.
+	CallNote func(conversationID string) string
 	// Diagnostics is the diagnostics file (docs/spec/diagnostics.md); nil:
 	// the route answers 404, as a service before it.
 	Diagnostics func(ctx context.Context) any
@@ -362,6 +366,11 @@ func (s *Server) conversation(w http.ResponseWriter, r *http.Request) {
 		Channel: channel, ConversationID: req.ConversationID, DeviceID: req.DeviceID,
 		Language: req.Language, Text: req.Text, Extra: req.ExtraSystemPrompt, HAUser: req.UserID,
 		Person: req.Person, Character: strings.TrimSpace(req.Character),
+	}
+	if s.opts.CallNote != nil {
+		if note := s.opts.CallNote(req.ConversationID); note != "" {
+			creq.Extra = strings.TrimSpace(creq.Extra + "\n\n" + note)
+		}
 	}
 	var lines *lineWriter
 	if req.Stream && channel == config.ChannelTelegram {
