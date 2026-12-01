@@ -439,7 +439,19 @@ BS-46. **17.** The page: the card, the companion tokens with "Trennen" (with 46 
 anlegen"). BS-47. **18.** The run on the test HA with mira-pro: paired from its setup page, a restart of both,
 disconnected, paired anew. **19.** A restart lets the calls on their way finish (decision 62). BS-48.
 
-Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`), step 19 (2026-12-01). Step 18 open.
+Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`), step 19 (2026-12-01). Step 18 run 2026-12-01.
+
+**The run on the test HA (2026-11-29 and 2026-12-01)** with mira-pro from its branch in Test-Pro's place: the request
+from mira-pro's setup page showed the code there and on the card, its notification in Home Assistant came; a form post
+and a foreign `Origin` were refused by mira-pro. The first run (2026-11-29) found the order: mira-pro asked for the
+reload right after `POST /v1/paired`, Mira's restart cut the owner's "Erlauben" (no answer) and left the notification;
+the registration after it was not tried again; mira-pro asked to reload before it was paired (`401`). Fixed by decision
+62 here and mira-pro's setup decisions 23 and 24. The second run (2026-12-01): "Erlauben" answered at once, mira-pro
+registered, then asked for the reload, Mira let the calls on their way finish and restarted, loaded mira-pro's two
+skills, and the notification was gone; a restart of mira-pro registered it again without a reload, a restart of Mira
+loaded its skills from the kept registration; "Trennen" deleted token and registration, mira-pro learnt it at its next
+round of the watch (`401`, within its minute) and opened step 3; a new pairing held. What it showed besides: the log line
+`companion disconnected` (decision 60) was missing; added.
 
 ## What it does
 

@@ -83,7 +83,7 @@ func TestAT10_ThePageMakesNoTokenAnyMore(t *testing.T) {
 }
 
 func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
-	srv, k, _, logs := tokenServer(t)
+	srv, k, st, logs := tokenServer(t)
 	token, made, _ := k.Make(context.Background(), "Elektro Meier")
 	if code, body := call(t, srv, "DELETE", "/v1/ui/tokens/"+made.ID, "secret", ""); code != http.StatusOK ||
 		!strings.Contains(body, `"deleted":true`) {
@@ -98,6 +98,25 @@ func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), `msg="access token deleted on the page"`) {
 		t.Fatalf("log: %s", logs)
+	}
+	// A companion's token: "Trennen", and its own log line (docs/spec/companions.md, decision 60).
+	_, row, err := access.NewCompanion("pro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := st.PairCompanion(context.Background(), row, store.Companion{Name: "pro", Title: "Pro", URL: "http://pro:8792", Token: "own"}); err != nil {
+		t.Fatal(err)
+	}
+	tokens, _ := k.List(context.Background())
+	for _, tk := range tokens {
+		if tk.Kind == access.KindCompanion {
+			if code, body := callAs(t, srv, "DELETE", "/v1/ui/tokens/"+tk.ID, "", map[string]string{HeaderHAUser: "u-admin", HeaderHAAdmin: "1"}); code != http.StatusOK {
+				t.Fatalf("disconnect: %d %s", code, body)
+			}
+		}
+	}
+	if !strings.Contains(logs.String(), `msg="companion disconnected" component=ui name=companion:pro by=u-admin`) {
+		t.Fatalf("no line for the disconnected companion: %s", logs)
 	}
 	// The page asks in its own dialog, never the browser's.
 	fn := regexp.MustCompile(`(?s)async function tokenDelete\(id, name, companion\) \{.*?\n\}`).Find(page)

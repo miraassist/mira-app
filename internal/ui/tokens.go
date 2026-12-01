@@ -73,7 +73,12 @@ func (h *Handler) deleteToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	h.log.Info("access token deleted on the page", "name", t.Name, "kind", t.Kind)
+	if t.Kind == access.KindCompanion {
+		// Its registration went with it (docs/spec/companions.md, decisions 56 and 60).
+		h.log.Info("companion disconnected", "name", t.Name, "by", r.Header.Get(HeaderHAUser))
+	} else {
+		h.log.Info("access token deleted on the page", "name", t.Name, "kind", t.Kind)
+	}
 	writeJSON(w, http.StatusOK, Deleted{Deleted: true})
 }
 
