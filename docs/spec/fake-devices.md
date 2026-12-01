@@ -237,14 +237,18 @@ machine by that domain. The real Mira FRITZ!Box and its box are no longer in the
 - **Test actions:** `mira_fritz.fake_add` (`recordings`, a list of names; `minutes`, default 1) adds new recordings
   dated now, all at once, so the count rises once; `mira_fritz.fake_reset` empties it. Everything lives in memory: a
   restart of the test HA empties it.
-- **The phone line** (since 2026-12-01, for [Calls for urgent messages](urgent-calls.md)): an entry made from the
-  configuration at the first start holds the device "Telefonleitung" with `assist_satellite.telefonleitung` (no
-  features, as the real line's). `mira_fritz.call` (`number`, `message`, `conversation`) dials nothing: it answers
-  `{"result": …}` as `mira_fritz.fake_line` set for the number (`answers`: number → `answered`, `not_reached` or
-  `line_busy`; `answered` when nothing is set; `contacts` replaces the phone book), and records the call;
+- **The phone line** (since 2026-12-01, for [Calls for urgent messages](urgent-calls.md); as Mira FRITZ!Box 0.6.0):
+  an entry made from the configuration at the first start holds the device "Phone for Assist" with
+  `assist_satellite.phone_for_assist` (no features, as the real line's) and the event entity "Calls"
+  (`event.phone_for_assist_calls`, unique id `<entry_id>_line-calls`). `mira_fritz.call` (`number`, `message`,
+  `conversation`) dials nothing: it answers `{"result": "dialing", "call_id", "conversation_id"}`, or
+  `{"result": "line_busy"}` while a call is on the line or when `mira_fritz.fake_line` set it for the number
+  (`answers`: number → `answered`, `not_reached` or `line_busy`; `contacts` replaces the phone book). `not_reached`
+  ends the call at once with `call_ended` (`seconds` 0); an answered call stays on the line until
+  `mira_fritz.fake_end_call` (`reason`, default `hung_up`; `seconds`) ends it with `call_ended`.
   `mira_fritz.fake_calls` gives the calls made. `get_phonebook` answers the contacts "Anna Fake" (a mobile), "Ben
   Fake" (home and mobile) and "Oma"; Admin and Martin have none. The callee's words: Mira's conversation API with
-  the line's device id.
+  the call's `conversation_id` and the line's device id.
 
 ### The fake OAuth service (`internal/testsupport/fakeoauth`)
 

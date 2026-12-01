@@ -8,15 +8,19 @@ Mira service calls (`get_messages`, `get_calls`, `mark_heard`, `mark_calls_seen`
 `mira_fritz.fake_add` adds new recordings dated now, all at once (`recordings`: their callers'
 names; `minutes`); `mira_fritz.fake_reset` empties the box. Everything lives in memory.
 
-The phone line (docs/spec/urgent-calls.md): an entry made from configuration.yaml holds the line's
-device "Telefonleitung" with its assist satellite (assist_satellite.py). `call` dials nothing: it
-answers what `mira_fritz.fake_line` set for the number (`answered` when nothing is set) and records
-the call; `mira_fritz.fake_calls` gives the calls made. The phone book is `CONTACTS` unless
-`fake_line` sets `contacts`.
+The phone line as Mira FRITZ!Box 0.6.0's (docs/spec/urgent-calls.md): an entry made from
+configuration.yaml holds the device "Phone for Assist" with the line's assist satellite and the event
+entity "Calls". `call` dials nothing: it answers `dialing` with a `call_id` and a `conversation_id`,
+or `line_busy` while a call is on the line or when `mira_fritz.fake_line` set it for the number;
+`not_reached` set for a number ends the call at once with `call_ended`; an answered call ends when a
+test calls `mira_fritz.fake_end_call` (`reason`, `seconds`). `mira_fritz.fake_calls` gives the calls
+made. The phone book is `CONTACTS` unless `fake_line` sets `contacts`.
 """
 
 from __future__ import annotations
 
+import secrets
+import uuid
 from dataclasses import dataclass, field
 
 import voluptuous as vol
@@ -59,6 +63,9 @@ class Box:
     answers: dict[str, str] = field(default_factory=dict)
     out_calls: list[dict] = field(default_factory=list)
     contacts: list[dict] = field(default_factory=lambda: [dict(c) for c in CONTACTS])
+    # The call on the line (its call_id), and the event entity that tells a call's end.
+    on_line: str | None = None
+    calls_entity: object | None = None
 
     @callback
     def changed(self) -> None:
@@ -108,23 +115,36 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def call_out(call: ServiceCall) -> ServiceResponse:
         number = call.data["number"]
-        result = box.answers.get(number, "answered")
-        box.out_calls.append(
-            {
-                "number": number,
-                "message": call.data["message"],
-                "conversation": call.data.get("conversation", False),
-                "result": result,
-                "at": dt_util.now().isoformat(),
-            }
-        )
-        return {"result": result}
+        outcome = box.answers.get(number, "answered")
+        record = {
+            "number": number,
+            "message": call.data["message"],
+            "conversation": call.data.get("conversation", False),
+            "at": dt_util.now().isoformat(),
+        }
+        if box.on_line is not None or outcome == "line_busy":
+            box.out_calls.append({**record, "result": "line_busy"})
+            return {"result": "line_busy"}
+        call_id, conversation_id = secrets.token_hex(16), uuid.uuid4().hex
+        box.out_calls.append({**record, "result": "dialing", "call_id": call_id, "conversation_id": conversation_id})
+        if outcome == "not_reached":
+            # Its end comes after the response, as the real line's.
+            hass.loop.call_soon(box.calls_entity.ended, call_id, "out", "not_reached", 0)
+        else:
+            box.on_line = call_id
+        return {"result": "dialing", "call_id": call_id, "conversation_id": conversation_id}
+
+    async def fake_end_call(call: ServiceCall) -> None:
+        if box.on_line is None:
+            return
+        call_id, box.on_line = box.on_line, None
+        box.calls_entity.ended(call_id, "out", call.data["reason"], call.data["seconds"])
 
     async def fake_line(call: ServiceCall) -> None:
         box.answers = dict(call.data.get("answers", {}))
         if "contacts" in call.data:
             box.contacts = list(call.data["contacts"])
-        box.out_calls = []
+        box.out_calls, box.on_line = [], None
 
     async def fake_calls(call: ServiceCall) -> ServiceResponse:
         return {"calls": list(box.out_calls)}
@@ -148,7 +168,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def fake_reset(call: ServiceCall) -> None:
         box.messages, box.calls = [], []
-        box.answers, box.out_calls, box.contacts = {}, [], [dict(c) for c in CONTACTS]
+        box.answers, box.out_calls, box.contacts, box.on_line = {}, [], [dict(c) for c in CONTACTS], None
         box.changed()
 
     ids = vol.Schema({vol.Required("message_ids"): vol.All(cv.ensure_list, [cv.string])})
@@ -211,6 +231,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.services.async_register(
         DOMAIN, "fake_calls", fake_calls, vol.Schema({}), supports_response=SupportsResponse.ONLY
     )
+    hass.services.async_register(
+        DOMAIN,
+        "fake_end_call",
+        fake_end_call,
+        vol.Schema(
+            {
+                vol.Optional("reason", default="hung_up"): vol.In(["hung_up", "silence", "done", "failed", "stopped"]),
+                vol.Optional("seconds", default=30): vol.Coerce(int),
+            }
+        ),
+    )
     hass.services.async_register(DOMAIN, "fake_reset", fake_reset, vol.Schema({}))
     hass.async_create_task(async_load_platform(hass, "sensor", DOMAIN, {}, config))
     return True
@@ -218,9 +249,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """The entry holds the phone line's device."""
-    await hass.config_entries.async_forward_entry_setups(entry, [Platform.ASSIST_SATELLITE])
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.ASSIST_SATELLITE, Platform.EVENT])
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, [Platform.ASSIST_SATELLITE])
+    return await hass.config_entries.async_unload_platforms(entry, [Platform.ASSIST_SATELLITE, Platform.EVENT])

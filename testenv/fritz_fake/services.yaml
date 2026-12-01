@@ -62,3 +62,13 @@ fake_line:
       selector:
         object:
 fake_calls:
+fake_end_call:
+  fields:
+    reason:
+      selector:
+        text:
+    seconds:
+      selector:
+        number:
+          min: 0
+          max: 3600
