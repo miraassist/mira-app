@@ -76,7 +76,11 @@ func run() error {
 		if !p.ready {
 			return runSetupMode(ctx, p)
 		}
-		return runAgent(ctx, cfg, p)
+		err := runAgent(ctx, cfg, p)
+		if errors.Is(err, errRestart) {
+			restart() // all closed: the same program starts anew
+		}
+		return err
 	case "reset":
 		return runReset(p)
 	}

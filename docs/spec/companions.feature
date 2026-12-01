@@ -312,3 +312,10 @@ Feature: BS Companion services
     When an admin opens Setup, Connections
     Then the request shows with title, address and code, and "Erlauben" and "Ablehnen"
     And the companion shows with title, address and since when, and "Trennen"
+
+  @step19
+  Scenario: BS-48 A restart lets a call on its way finish
+    Given a conversation turn is on its way
+    When a companion asks Mira to read the skills again
+    Then the turn's answer comes complete
+    And Mira starts anew only then

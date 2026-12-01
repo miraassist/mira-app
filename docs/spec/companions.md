@@ -397,6 +397,7 @@ Departures, each with its reason:
 | 59 | The pairing request's route and the setup mode | There only while Mira's full service runs (a route of its interface); in setup mode or a limited start the route is not there (`404`, as every route of the full service then). Changed while building: not a `503` of its own | A companion needs Mira's Home Assistant; there is none to hand yet |
 | 60 | Its trace | Log lines `companion pairing requested` (name, URL, never a token), `… allowed` / `… declined` (by which Home Assistant user), `… expired`, `companion disconnected`; the partner activity keeps the companion token's calls as a partner token's | The owner sees who allowed what |
 | 61 | A deleted partner or companion token | Refused by the access check itself with `401` `this token is no longer valid`, never passed on: a bearer with the prefix of a partner token (`mira_p_`) or a companion token (`mira_c_`) that Mira does not know. Taken while building | A disconnected companion learns it from its next call (mira-pro's setup opens step 3); before, a deleted token was passed on and refused by each handler as it liked (`403` at a registration) |
+| 62 | A restart while a call is on its way (2026-12-01, found in the run on the test HA) | A restart that Mira's interface asks for while the full service runs (reloading the skills, the page's "Neu starten", a restore, a pairing of Home Assistant) goes as a stop: the HTTP server takes no new connection and lets the requests on their way finish, then the turns and the store close, then Mira starts anew. The bound is the stop's (3 s for the requests, 10 s for the turns), a safety net only. Before, the restart replaced the process at once (`exec`): mira-pro asked for the reload right after the hand-over, and the owner's "Erlauben" lost its answer and its notification stayed | The caller of a restart is one of several; the others finish (Endings) |
 
 ### What it does
 
@@ -436,9 +437,9 @@ Departures, each with its reason:
 removed, with 48 A the companion's programs refused). BS-34 to BS-45. **16.** The notification (decisions 45, 58).
 BS-46. **17.** The page: the card, the companion tokens with "Trennen" (with 46 A the section without "Neues Token
 anlegen"). BS-47. **18.** The run on the test HA with mira-pro: paired from its setup page, a restart of both,
-disconnected, paired anew.
+disconnected, paired anew. **19.** A restart lets the calls on their way finish (decision 62). BS-48.
 
-Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`). Step 18 open.
+Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`), step 19 (2026-12-01). Step 18 open.
 
 ## What it does
 
@@ -449,7 +450,8 @@ Built: steps 15 to 17 (2026-11-29, branch `companion-pairing`). Step 18 open.
 3. **Passing on** (decision 7): Mira serves the companion's page files and passes its data calls on with the
    companion's token, the caller's dropped.
 4. **Reloading** (decision 10): `POST /v1/skills/reload` answers 202 and restarts Mira. The answer goes out with its
-   length and flushed before the restart: a chunked answer lost its end to the restart (seen on the test HA).
+   length and flushed before the restart: a chunked answer lost its end to the restart (seen on the test HA). The
+   restart goes as a stop, the other calls on their way finish first (decision 62).
 
 ## When something fails
 

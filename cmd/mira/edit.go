@@ -802,7 +802,7 @@ func (e *editor) ModelList(ctx context.Context, c ui.ModelRequest) ui.ModelListR
 // Restart starts Mira anew in her own process; the page calls it once its
 // answer is written and flushed.
 func (e *editor) Restart() {
-	restart()
+	e.a.restart()
 }
 
 // change writes secrets (when given) and then edits mira.yaml; when the edit
