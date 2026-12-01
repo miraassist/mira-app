@@ -251,13 +251,13 @@ type app struct {
 	// restartMu holds a whole start or restart of the notifier (stop, wait,
 	// start), so two never interleave; proactiveOn says the first start ran
 	// (never in an eval), guarded by it.
-	restartMu   sync.Mutex
+	restartMu sync.Mutex
 	// restartAsked is closed once a restart is asked for while run serves:
 	// run stops as at a stop and main starts anew (docs/spec/companions.md,
 	// decision 62).
 	restartAsked chan struct{}
 	restartOnce  sync.Once
-	proactiveOn bool
+	proactiveOn  bool
 
 	// background holds goroutines started by build, stopped through ctx.
 	background sync.WaitGroup
