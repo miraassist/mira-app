@@ -30,8 +30,10 @@ func chefkochID(recipe string) string {
 }
 
 type chefkochRecipe struct {
-	Servings int `json:"servings"`
-	Groups   []struct {
+	Servings     int    `json:"servings"`
+	Instructions string `json:"instructions"`
+	RestingTime  int    `json:"restingTime"`
+	Groups       []struct {
 		Ingredients []struct {
 			Name    string  `json:"name"`
 			Amount  float64 `json:"amount"`
@@ -44,26 +46,9 @@ type chefkochRecipe struct {
 // readChefkoch reads a chefkoch recipe's ingredients for the portions (0:
 // as the recipe is).
 func (p *Plan) readChefkoch(ctx context.Context, id string, portions int) ([]Ingredient, error) {
-	u := strings.TrimRight(p.opts.ChefkochAPI, "/") + "/v2/recipes/" + id
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	r, u, err := p.fetchChefkoch(ctx, id)
 	if err != nil {
 		return nil, err
-	}
-	resp, err := p.opts.HTTP.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("GET %s: %w", u, err)
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
-	if err != nil {
-		return nil, fmt.Errorf("GET %s: %w", u, err)
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: HTTP %d %s", u, resp.StatusCode, cut(string(body), 80))
-	}
-	var r chefkochRecipe
-	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, fmt.Errorf("GET %s: no recipe JSON (%v), it starts %q", u, err, cut(string(body), 80))
 	}
 	factor := 1.0
 	if portions > 0 && r.Servings > 0 {
@@ -92,6 +77,54 @@ func (p *Plan) readChefkoch(ctx context.Context, id string, portions int) ([]Ing
 		return nil, fmt.Errorf("GET %s: the recipe has no ingredients", u)
 	}
 	return out, nil
+}
+
+// fetchChefkoch is a chefkoch recipe's JSON, and its address for errors.
+func (p *Plan) fetchChefkoch(ctx context.Context, id string) (chefkochRecipe, string, error) {
+	var r chefkochRecipe
+	u := strings.TrimRight(p.opts.ChefkochAPI, "/") + "/v2/recipes/" + id
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return r, u, err
+	}
+	resp, err := p.opts.HTTP.Do(req)
+	if err != nil {
+		return r, u, fmt.Errorf("GET %s: %w", u, err)
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		return r, u, fmt.Errorf("GET %s: %w", u, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return r, u, fmt.Errorf("GET %s: HTTP %d %s", u, resp.StatusCode, cut(string(body), 80))
+	}
+	if err := json.Unmarshal(body, &r); err != nil {
+		return r, u, fmt.Errorf("GET %s: no recipe JSON (%v), it starts %q", u, err, cut(string(body), 80))
+	}
+	return r, u, nil
+}
+
+// maxSteps bounds a recipe's steps in essensplan's answer.
+const maxSteps = 3000
+
+// steps are a chefkoch recipe's steps and resting time for essensplan with
+// schritte (the job vorbereitung); another site's recipe has none here.
+func (p *Plan) steps(ctx context.Context, tx texts, recipe string) string {
+	id := chefkochID(recipe)
+	if id == "" {
+		return tx.stepsOther
+	}
+	r, u, err := p.fetchChefkoch(ctx, id)
+	if err != nil {
+		p.log.Warn("could not read a recipe's steps; essensplan says so", "recipe", u, "error", err)
+		return fmt.Sprintf(tx.stepsFailed, err)
+	}
+	out := ""
+	if r.RestingTime > 0 {
+		out = fmt.Sprintf(tx.resting, r.RestingTime)
+	}
+	return out + fmt.Sprintf(tx.stepsLine, cut(strings.Join(strings.Fields(r.Instructions), " "), maxSteps))
 }
 
 var pluralMark = regexp.MustCompile(`(\pL)(?:\((\pL+)\)|/(\pL+))`)

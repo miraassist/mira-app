@@ -9,6 +9,7 @@ import (
 
 type texts struct {
 	// The tools' descriptions and parameters.
+	stepsOther, stepsFailed, resting, stepsLine, pSteps                                   string
 	readDesc, pFrom, pTo, pKnown                                                          string
 	enterDesc, pDate, pDish, pRecipe, pPortions                                           string
 	recipeLabel, portionsLabel                                                            string
@@ -35,9 +36,14 @@ var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		readDesc: "Den Essensplan lesen (Skill essensplan): je Tag mit Eintrag das Gericht, die Portionen und das Rezept (Adresse) oder „ohne Rezept“. " +
 			"Ein Tag ohne Eintrag fehlt. Mit known auch die bekannten Gerichte der letzten 12 Wochen davor: wie oft, wann zuletzt, mit welchem Rezept; die häufigsten zuerst.",
-		pFrom:  "Erster Tag, YYYY-MM-DD; leer ist heute",
-		pTo:    "Letzter Tag, YYYY-MM-DD; leer sind sechs Tage nach dem ersten (höchstens 14 Tage)",
-		pKnown: "true: auch die bekannten Gerichte, zum Planen",
+		pFrom:       "Erster Tag, YYYY-MM-DD; leer ist heute",
+		pTo:         "Letzter Tag, YYYY-MM-DD; leer sind sechs Tage nach dem ersten (höchstens 14 Tage)",
+		pKnown:      "true: auch die bekannten Gerichte, zum Planen",
+		pSteps:      "true: bei Rezepten von chefkoch.de auch die Ruhezeit und die Schritte, um zu sehen, was vorher zu tun ist",
+		stepsOther:  "  Schritte: das Rezept ist nicht auf chefkoch.de; lies es mit web_page.",
+		stepsFailed: "  Schritte: nicht zu lesen (%v)",
+		resting:     "  Ruhezeit: %d Minuten\n",
+		stepsLine:   "  Schritte: %s",
 		enterDesc: "Den Essensplan eintragen oder ändern (Skill essensplan): je Tag ein Gericht. Ein genannter Tag wird ersetzt: was an ihm stand, geht weg. " +
 			"Ein Tag ohne gericht wird geleert. Nur die Tage nennen, die sich ändern. Höchstens 14 Tage.",
 		pDate:         "Der Tag, YYYY-MM-DD; nicht in der Vergangenheit",
@@ -102,9 +108,14 @@ var catalog = map[i18n.Lang]texts{
 	i18n.EN: {
 		readDesc: "Read the meal plan (skill essensplan): per day with an entry the dish, its portions and its recipe (address) or \"without recipe\". " +
 			"A day without an entry is missing. With known also the known dishes of the 12 weeks before: how often, when last, with which recipe; the most frequent first.",
-		pFrom:  "First day, YYYY-MM-DD; empty is today",
-		pTo:    "Last day, YYYY-MM-DD; empty is six days after the first (at most 14 days)",
-		pKnown: "true: also the known dishes, for planning",
+		pFrom:       "First day, YYYY-MM-DD; empty is today",
+		pTo:         "Last day, YYYY-MM-DD; empty is six days after the first (at most 14 days)",
+		pKnown:      "true: also the known dishes, for planning",
+		pSteps:      "true: for recipes on chefkoch.de also the resting time and the steps, to see what is to be done ahead",
+		stepsOther:  "  Steps: the recipe is not on chefkoch.de; read it with web_page.",
+		stepsFailed: "  Steps: not readable (%v)",
+		resting:     "  Resting time: %d minutes\n",
+		stepsLine:   "  Steps: %s",
 		enterDesc: "Enter or change the meal plan (skill essensplan): one dish per day. A day given is replaced: what it had goes. " +
 			"A day without gericht is cleared. Give only the days that change. At most 14 days.",
 		pDate:         "The day, YYYY-MM-DD; not in the past",

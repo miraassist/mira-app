@@ -135,8 +135,8 @@ func (p *Plan) Tools() []tools.InternalTool {
 		{
 			// Background: the job template vorbereitung reads with it too.
 			Name: ToolRead, Description: tx.readDesc, Skill: Skill, ReadOnly: true, Background: true,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"known":{"type":"boolean","description":%q}}}`,
-				tx.pFrom, tx.pTo, tx.pKnown),
+			Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"known":{"type":"boolean","description":%q},"schritte":{"type":"boolean","description":%q}}}`,
+				tx.pFrom, tx.pTo, tx.pKnown, tx.pSteps),
 			Run: p.read,
 		},
 		{
@@ -268,6 +268,7 @@ type readInput struct {
 	From  string `json:"from"`
 	To    string `json:"to"`
 	Known bool   `json:"known"`
+	Steps bool   `json:"schritte"`
 }
 
 // read is essensplan (docs/spec/meal-plan.md, Reading).
@@ -298,6 +299,9 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 	}
 	for _, e := range plan {
 		b.WriteString("\n" + entryLine(tx, e))
+		if in.Steps && e.Recipe != "" {
+			b.WriteString("\n" + p.steps(ctx, tx, e.Recipe))
+		}
 	}
 	if in.Known {
 		before := from.AddDate(0, 0, -7*knownWeeks)

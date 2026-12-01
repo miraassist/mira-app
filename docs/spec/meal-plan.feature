@@ -140,3 +140,10 @@ Feature: EP Meal plan for the week
   @step4
   Scenario: EP-19 The skill tells the model to start kochen with the entry's recipe
     Then the skill's prose says to start kochen with the entry's recipe and portions without a choice
+
+  @step4
+  Scenario: EP-22 The job reads a chefkoch recipe's steps from its JSON
+    Given tomorrow's recipe is on chefkoch.de with a resting time of 720 minutes and "über Nacht einweichen" in its steps
+    When essensplan reads tomorrow with schritte
+    Then the answer has the resting time and the steps from chefkoch's JSON
+    And a recipe of another site says to read it with web_page

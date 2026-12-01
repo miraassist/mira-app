@@ -13,9 +13,10 @@ metadata:
       vorbereitung:
         description: Erinnerung am Vorabend, wenn das Essen von morgen etwas vorher braucht
         task: >-
-          Lies mit essensplan den Tag von morgen (from und to beide morgen). Steht dort
-          nichts oder ein Gericht ohne Rezept: importance 0 und spoken leer. Sonst lies
-          das Rezept mit web_page (die Adresse aus essensplan). Braucht es heute schon
+          Lies mit essensplan den Tag von morgen (from und to beide morgen, schritte true).
+          Steht dort nichts oder ein Gericht ohne Rezept: importance 0 und spoken leer.
+          Sonst sieh dir die Ruhezeit und die Schritte an; stehen keine da, lies das Rezept
+          mit web_page (die Adresse aus essensplan). Braucht es heute schon
           etwas (Tiefgekühltes auftauen, Hülsenfrüchte einweichen, über Nacht marinieren,
           ein Teig, der über Nacht ruht): importance 1, spoken in einem Satz mit dem Namen
           des Gerichts, z. B. "Morgen gibt's Chili con Carne: Denk dran, heute Abend die

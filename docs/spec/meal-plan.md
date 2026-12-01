@@ -159,7 +159,9 @@ Departures, with the reason:
 
 ### Reading: `essensplan`
 
-Parameters: `from`, `to` (`YYYY-MM-DD`; default today to 6 days later), `known` (also the known dishes; default no).
+Parameters: `from`, `to` (`YYYY-MM-DD`; default today to 6 days later), `known` (also the known dishes; default no),
+`schritte` (for a chefkoch recipe also its resting time and steps, from its JSON: 1 GET per recipe, the steps cut at
+3000 characters; a GET that fails is named in the entry's line and logged; for the job `vorbereitung`).
 
 Step by step:
 1. Find the meal plan calendar (decision 4): Mira's list of exposed calendars, already in memory; no call.
@@ -249,8 +251,9 @@ recipe not yet read 1 GET (chefkoch) or 1 page read and 1 model call (another si
 
 ### The day before: job template `vorbereitung`
 
-Its task: read tomorrow's entry with `essensplan`; without one or without a recipe: nothing to report. Else read the
-recipe with `web_page`; when it needs something done today (frozen to thaw, soaking or marinating overnight, a dough
+Its task: read tomorrow's entry with `essensplan` and `schritte`; without one or without a recipe: nothing to report.
+A recipe on chefkoch.de comes with its resting time and steps from chefkoch's JSON, read by the code (added 2026-12-01
+by the maintainer, as the ingredients); another site's recipe is read with `web_page`; when it needs something done today (frozen to thaw, soaking or marinating overnight, a dough
 resting overnight), say it in one sentence with the dish's name; else nothing to report. The first job: daily 18:00,
 to the house (a job's message has no room of its own; the kitchen's area named first in the spec is not built:
 the message goes where house messages go). `essensplan` is a tool its run gets (`Background`), the other tools of the

@@ -225,7 +225,7 @@ func TestBareName(t *testing.T) {
 }
 
 // chefkochFixture is a recipe for 4 as chefkoch's JSON has it (cut down).
-const chefkochFixture = `{"servings":4,"ingredientGroups":[{"header":"","ingredients":[
+const chefkochFixture = `{"servings":4,"restingTime":720,"instructions":"Die Kichererbsen über Nacht einweichen.\n\nAm nächsten Tag kochen.","ingredientGroups":[{"header":"","ingredients":[
  {"name":"Zwiebel(n)","amount":1.0,"unit":"","productGroup":"Obst,  Gemüse und Kräuter","isBasic":false},
  {"name":"Knoblauch","amount":1.0,"unit":"Zehe/n","productGroup":"Obst,  Gemüse und Kräuter"},
  {"name":"Rinderhackfleisch","amount":500.0,"unit":"g","productGroup":"Fleisch und Wurstwaren"},
@@ -294,5 +294,32 @@ func TestForms(t *testing.T) {
 		if p, s := forms(in); p != want[0] || s != want[1] {
 			t.Errorf("forms(%q) = %q, %q; want %q", in, p, s, want)
 		}
+	}
+}
+
+func TestEP22_TheJobReadsAChefkochRecipesStepsFromItsJSON(t *testing.T) {
+	srv, asked := chefkochServer(t)
+	h := &fakeHA{}
+	h.add(plan, at(1), "Kichererbseneintopf", "Rezept: https://www.chefkoch.de/rezepte/393031127655461/x.html\nPortionen: 4")
+	h.add(plan, at(2), "Omas Gulasch", "Rezept: https://example.org/gulasch\nPortionen: 4")
+	h.add(plan, at(3), "Pizza", "")
+	p := newPlan(t, h, nil)
+	p.opts.ChefkochAPI = srv.URL
+	out, err := run(t, p, ToolRead, map[string]any{"from": "2026-12-08", "to": "2026-12-10", "schritte": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"Ruhezeit: 720 Minuten", "Schritte: Die Kichererbsen über Nacht einweichen. Am nächsten Tag kochen.",
+		"Schritte: das Rezept ist nicht auf chefkoch.de; lies es mit web_page."} {
+		if !strings.Contains(out, w) {
+			t.Errorf("answer lacks %q:\n%s", w, out)
+		}
+	}
+	if len(*asked) != 1 {
+		t.Errorf("chefkoch asked %v", *asked)
+	}
+	// Without schritte nothing is fetched.
+	if _, err := run(t, p, ToolRead, map[string]any{"from": "2026-12-08", "to": "2026-12-10"}); err != nil || len(*asked) != 1 {
+		t.Errorf("without schritte: %v, asked %v", err, *asked)
 	}
 }
