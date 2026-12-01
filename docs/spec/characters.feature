@@ -156,3 +156,40 @@ Feature: CR Characters
   Scenario: CR-28 The integration's options switch it
     When Billy's "Haus steuern" is switched off in the options' menu "Characters"
     Then the service gets billy with device_control false; switched on again, without the field
+
+  @step11
+  Scenario: CR-29 A character names its Telegram bot
+    Given the character lisa with telegram_bot the config entry of the bot "Lisa"
+    Then the config is accepted and the status lists lisa with that telegram_bot
+    And a second character with the same telegram_bot is refused with the field named
+
+  @step11
+  Scenario: CR-30 The page offers Home Assistant's Telegram bots
+    Given Home Assistant has the Telegram bots "Mira" and "Lisa" (config entries of telegram_bot)
+    When the tab "Characters" opens
+    Then a character's Telegram bot is chosen from "Mira" and "Lisa" by title, or none, and the entry's id is written
+
+  @step11
+  Scenario: CR-31 A bot Home Assistant does not have is logged
+    Given the character lisa with a telegram_bot that is no config entry of telegram_bot in Home Assistant
+    When the service starts, or the config changes
+    Then a log line names lisa and the bot
+
+  @step12
+  Scenario: CR-32 A message to a character's bot is that character's turn
+    Given the person anna has her chat with Mira's bot among her channels
+    And Lisa's bot (set at lisa) allows the same chat id
+    When anna writes to Lisa's bot
+    Then the turn goes with character lisa, person anna and the conversation Lisa's bot's notify entity for the chat
+    And the reply goes through that notify entity
+
+  @step12
+  Scenario: CR-33 Two bots with the same chat id do not overwrite each other
+    Given anna's chat id is allowed in Mira's bot and Lisa's bot
+    When anna writes to Mira's bot and then to Lisa's bot
+    Then the first turn has no character and Mira's bot's notify entity, the second lisa and Lisa's bot's
+
+  @step12
+  Scenario: CR-34 A chat not allowed in the event's bot runs no turn
+    Given a telegram_text event from Lisa's bot for a chat id it has no subentry for
+    Then no turn is sent and a log line names the bot and the chat

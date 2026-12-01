@@ -19,12 +19,12 @@ WHERE key GLOB 'schedule:*' OR key GLOB 'language.*' OR key IN ('found.said', 'i
 	if err != nil {
 		return err
 	}
+	defer rows.Close() // closed again after the loop: one connection, more queries follow
 	type kvRow struct{ key, value, updated string }
 	var all []kvRow
 	for rows.Next() {
 		var r kvRow
 		if err := rows.Scan(&r.key, &r.value, &r.updated); err != nil {
-			rows.Close()
 			return err
 		}
 		all = append(all, r)

@@ -134,6 +134,33 @@ from one place. Nothing grows with anything but the number of open calls.
 | The row cannot be written | the call goes on in memory | log (call, error) |
 | A loop's queue after the call ended | inputs other than a send's outcome are left | debug line |
 
+## Waits of the Go tests
+
+Every wait of the tests of the remote agents (`cmd/mira/remote_call_test.go`) and what the test assumes after it
+(rule 8 of [Tests](tests.md), 2026-11-30). The signals of the fake are in [Fake devices](fake-devices.md), the fake
+A2A agent. The loop's own tests (`internal/a2a`) wait on a fake wire whose every call is a channel send, on the
+fake clock's `AwaitWaiters`, and on the end of a call's loop (`call.done`, closed when the loop returned, 2026-12-01:
+the loop ends with the last operation of its transport, decision 13). A step that must not follow is checked in the
+loop itself (a `runIn` that hands its result out), so a mistake fails the test instead of hanging it.
+
+| Wait | Tests | Then assumed | Guaranteed by |
+|---|---|---|---|
+| `start`: the thread started, the turn's wait run out on the fake clock (`Drive`) | all | the thread exists and its session names it | the thread is saved before its agents start (`threads.start` after the save) |
+| fake: `SendMessage` / `SendStreamingMessage` received (`got`) | RM-06, RM-08 | the push URL and token of the send; a `Release` that follows frees the task | the fake records the request with its configuration; it takes the slow task's gate before recording |
+| log `remote agent called` | RM-06 | the thread names the call (`Calls`) | the thread is saved before `Send` is called |
+| `taskKnown`: the call's saved state holds the task id | RM-10, task not found after the restart | a cancel finds the task id; the row has it for the restart | only the loop saves, from the state it holds itself |
+| state `TASK_STATE_WORKING` saved | RM-14 | the call is under way at the fake when the service stops | the loop saves each state it takes, in order |
+| fake: `cancel` received | RM-10 | no call runs any more | the loop ends the call before it sends `CancelTask` (`doCancel`) |
+| log `remote agent's task cancelled` | RM-10, RM-29 | the cancel's answer was handled; nothing is on its way at the test's end | the loop logs it when the transport reports the cancel done |
+| fake: `stored` | RM-14 | `GetTask` after the restart answers the task completed | the fake's store holds it before it records |
+| fake: `push` of the end (push-only) | RM-14 | the push is over, refused while no service ran, before the new service starts | the fake records a push once it has been answered (since 2026-11-30; before, it recorded it when it began, and the push could reach the new service: the hang of RM-14 on two cores) |
+| fake: `push` (any) | RM-05 | the fake pushed | as above; awaited, since the field may be filled by the answer to the send before a push is over |
+| fake: `pushed` ×6 | RM-09 | Mira answered every push | as `push` |
+| `toldAt(n)`: n messages delivered | RM-07, RM-11, RM-12, RM-13, task not found | the failure's log line; the question is open (`Asking`) | a failed call logs before it delivers (`end`); an asking call publishes its question before it asks |
+| `filled`: the finish worked | most | the field and the fact; the fake received every send | the finisher runs after the field is saved; every send was recorded when it arrived |
+| `runs.ended` (inside the fake's hold) | RM-26 | the push ended the call before the answer to the send is back | the loop ends the call, then the store tells it |
+| `AgentAnswer` returned | RM-12, RM-13, RM-22, the question in the waiting turn | the agent request is acknowledged; a refusal is logged | `AgentAnswer` acknowledges before it returns; the loop logs a failed answer before it replies |
+
 ## Steps
 
 1. **The transport** (`internal/a2a/transport`): stream and push, send, follow, get, cancel, close, the push route's

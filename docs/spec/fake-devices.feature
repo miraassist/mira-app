@@ -77,15 +77,15 @@ Feature: FG Fake satellites that behave like the real ones
     Given the Fake Show's speaker plays music
     When a test calls techo5_fake.wake_word for the Fake Show
     Then the satellite is "listening"
-    And the speaker's volume is lowered
-    And when the satellite is "idle" again, the volume is as before and the music still plays
+    And the speaker lowers the music inside (its log has duck on), its volume_level stays as set, as on the real Show
+    And when the satellite is "idle" again, nothing is lowered (duck off) and the music still plays
 
   @step2
   Scenario: FG-13 The wake word does not lower an announced playback
     Given the Fake Show's speaker plays with announce
     When a test calls techo5_fake.wake_word for the Fake Show
     Then the satellite is "listening"
-    And the speaker's volume is unchanged
+    And nothing is lowered (no duck) and the speaker's volume is unchanged
 
   @step2
   Scenario: FG-14 A device without a screen shows nothing
@@ -102,7 +102,7 @@ Feature: FG Fake satellites that behave like the real ones
   Scenario: FG-16 Background music is lowered for the whole voice turn
     Given the Fake Show's speaker plays music
     When a test calls techo5_fake.say for the Fake Show
-    Then the speaker's volume is lowered until the satellite is "idle" again
+    Then the speaker lowers the music (duck on) until the satellite is "idle" again, its volume_level unchanged throughout
 
   @step4
   Scenario: FG-17 A longer text takes longer to speak
@@ -240,3 +240,11 @@ Feature: FG Fake satellites that behave like the real ones
     When the fake Show's select "Assistent" is set to "Billy" and a turn is said, then set to "preferred" and a turn is said
     Then the select has the translation key "pipeline" and the pipelines as options, the first turn goes to
       conversation.billy and the second to the preferred pipeline's agent
+
+  @step15
+  Scenario: FG-44 The fake line dials and tells each call's end
+    Given the fake Mira FRITZ!Box with a number set to not reached
+    When it calls that number, then another that answers, then a third
+    Then the first answers dialing and ends at once with not_reached
+    And the second keeps the line, the third gets line_busy, and fake_end_call ends the second with its reason
+

@@ -194,3 +194,163 @@ func TestRM31_TheStopOfTheServiceEndsTheLoopsNotTheCalls(t *testing.T) {
 		t.Errorf("row %+v %v", rec, err)
 	}
 }
+
+// ended reports whether the loop returned by the time it would have handled
+// everything put before: without waiting, also when it already returned.
+func ended(c *call) bool {
+	handled := make(chan struct{})
+	c.in.put(runIn{func() { close(handled) }})
+	select {
+	case <-handled:
+		return false
+	case <-c.done:
+		return true
+	}
+}
+
+// The loop runs until the call ended and every operation of its transport is
+// over, whichever comes last (docs/spec/remote-agent-calls.md, decision 13):
+// a call cancelled while its send, its stream or its CancelTask is on its
+// way keeps its loop until the last of them is reported.
+func TestTheLoopEndsWithItsLastOperation(t *testing.T) {
+	sendFirst := func(t *testing.T, c *call, w *fakeWire) {
+		m := sdk.NewMessage(sdk.MessageRoleUser, sdk.NewTextPart("Finde X"))
+		m.ID = c.id
+		c.in.put(runIn{func() { c.send(m) }})
+		if s := <-w.asked; s != "send "+c.id {
+			t.Fatalf("asked %q", s)
+		}
+	}
+	following := func(t *testing.T, c *call, w *fakeWire) {
+		c.in.put(transport.Received{Event: &sdk.Task{ID: "t1", Status: sdk.TaskStatus{State: sdk.TaskStateWorking}}})
+		c.in.put(runIn{c.follow})
+		if s := <-w.asked; s != "follow t1" {
+			t.Fatalf("asked %q", s)
+		}
+	}
+	for _, tc := range []struct {
+		name   string
+		open   func(t *testing.T, c *call, w *fakeWire)
+		cancel string // what the cancel asks of the transport, "" for nothing
+		last   []any  // the reports after the cancel, the loop ends with the last
+	}{
+		{"the send answered", sendFirst, "", []any{transport.Answered{MessageID: "c1"}}},
+		{"the send failed", sendFirst, "", []any{transport.SendFailed{MessageID: "c1", Err: errors.New("connection refused")}}},
+		{"the stream ends, then the cancel", following, "cancel t1",
+			[]any{transport.StreamEnded{Events: 1}, transport.CancelDone{TaskID: "t1"}}},
+		{"the cancel ends, then the stream", following, "cancel t1",
+			[]any{transport.CancelDone{TaskID: "t1"}, transport.StreamEnded{Events: 1}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, _, _, _ := loopHost(t)
+			c, w := openCall(t, h, "c1")
+			tc.open(t, c, w)
+			if !h.Cancel("c1") {
+				t.Fatal("no call to cancel")
+			}
+			if tc.cancel != "" {
+				if s := <-w.asked; s != tc.cancel {
+					t.Fatalf("asked %q", s)
+				}
+			}
+			for _, r := range tc.last {
+				if ended(c) {
+					t.Fatalf("the loop ended before %T", r)
+				}
+				c.in.put(r)
+			}
+			<-c.done
+		})
+	}
+}
+
+// An answer counts as passed on by the answer to its own send only
+// (decision 11): the answer to an earlier send that comes late changes
+// nothing, and the answer's send that fails after it is told to the owner.
+func TestAnAnswerIsNotPassedOnByTheAnswerToAnotherSend(t *testing.T) {
+	h, _, _, _ := loopHost(t)
+	c, w := openCall(t, h, "c1")
+	m := sdk.NewMessage(sdk.MessageRoleUser, sdk.NewTextPart("Finde X"))
+	m.ID = "c1"
+	c.in.put(runIn{func() { c.send(m) }})
+	if s := <-w.asked; s != "send c1" {
+		t.Fatalf("asked %q", s)
+	}
+	c.in.put(transport.Received{Event: question("Wie groß ist die Wohnfläche?")})
+	settle(c)
+	answered := make(chan error, 1)
+	go func() { answered <- h.Answer(context.Background(), "c1", "140 Quadratmeter") }()
+	if s := <-w.asked; s != "send c1-2" {
+		t.Fatalf("asked %q", s)
+	}
+	// When the answer to the first send comes after the answer went out
+	c.in.put(transport.Answered{MessageID: "c1"})
+	settle(c)
+	select {
+	case err := <-answered:
+		t.Fatalf("the answer counted as passed on by another send's answer: %v", err)
+	default:
+	}
+	// Then the answer's own send failing is told to the owner
+	c.in.put(transport.SendFailed{MessageID: "c1-2", Err: errors.New("connection refused")})
+	if err := <-answered; err == nil || !strings.Contains(err.Error(), "connection refused") {
+		t.Errorf("answer: %v", err)
+	}
+}
+
+// Mira subscribes to a task again when its stream ends early, up to three
+// times without anything coming through; then the call fails (decision 35).
+// A stream that brought something starts the count anew.
+func TestFollowingGivesUpAfterThreeEmptyStreams(t *testing.T) {
+	h, _, got, _ := loopHost(t)
+	c, w := openCall(t, h, "c1")
+	c.in.put(transport.Received{Event: &sdk.Task{ID: "t1", Status: sdk.TaskStatus{State: sdk.TaskStateWorking}}})
+	// followed: the loop asked to follow the task again, by the time it
+	// handled everything put before (it asks while it handles a report).
+	followed := func() bool {
+		t.Helper()
+		settle(c)
+		select {
+		case s := <-w.asked:
+			if s != "follow t1" {
+				t.Fatalf("asked %q", s)
+			}
+			return true
+		default:
+			return false
+		}
+	}
+	c.in.put(runIn{c.follow})
+	for i, events := range []int{0, 0, 4, 0, 0} { // after 4 events the count starts anew
+		if !followed() {
+			t.Fatalf("not followed again before stream %d", i+1)
+		}
+		c.in.put(transport.StreamEnded{Events: events})
+	}
+	if !followed() {
+		t.Fatal("not followed again after a stream with events")
+	}
+	// When the third stream without anything ends, Then the call failed:
+	// seen in the loop, which returns once the call ended
+	result := make(chan string, 1)
+	c.in.put(runIn{func() {
+		c.step(transport.StreamEnded{})
+		select {
+		case s := <-w.asked:
+			result <- "asked " + s + " a fourth time"
+		default:
+			if !c.ended {
+				result <- "the call did not end"
+				return
+			}
+			result <- ""
+		}
+	}})
+	if r := <-result; r != "" {
+		t.Fatal(r)
+	}
+	rec := <-got
+	if rec.Status != statusFailed || !strings.Contains(rec.Error, "could not be followed") {
+		t.Errorf("delivered %+v", rec)
+	}
+}

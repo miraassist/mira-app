@@ -99,3 +99,9 @@ Feature: SJ Scheduled jobs
     Given the job template liste of youtube
     When its task is read
     Then it tells to search since {{since}}, and youtube__suche takes seit
+
+  @step4
+  Scenario: SJ-22 {{since_utc}} is the job's last run in UTC
+    Given a job whose task says {{since_utc}}, with a last run at 07:00 Berlin summer time
+    When it runs
+    Then its task says 2026-10-21T05:00:00Z, the same time as {{since}} in UTC

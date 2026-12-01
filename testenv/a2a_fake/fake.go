@@ -35,8 +35,8 @@ import (
 const (
 	// SkillComplete completes at once with the artifact Result.
 	SkillComplete = "complete"
-	// SkillSlow works until Release (or the fake's Wait), then completes
-	// with Result.
+	// SkillSlow works until Release, ReleaseTask or Close (or the fake's
+	// Wait), then completes with Result.
 	SkillSlow = "slow"
 	// SkillAsk asks back (input-required, Question); the answer, a message
 	// with the same task id, completes it with AnswerResult and the answer.
@@ -159,7 +159,19 @@ type Fake struct {
 	mu       sync.Mutex
 	received []Received
 	skillOf  map[a2a.TaskID]string
-	gate     chan struct{}
+	// gate is closed by the next Release; gateOf is the gate a message's
+	// request found when it came, by the message's id, so Release frees
+	// every SkillSlow task whose request came before it, even when its work
+	// has not reached the wait yet (docs/spec/fake-devices.md, the fake A2A
+	// agent's signals and controls).
+	gate   chan struct{}
+	gateOf map[string]chan struct{}
+	// taskGate is a SkillSlow task's own gate (ReleaseTask), made before
+	// the task's first event, so before anyone can know its id.
+	taskGate map[a2a.TaskID]chan struct{}
+	// closed ends every SkillSlow task that still works (Close).
+	closed    chan struct{}
+	closeOnce sync.Once
 	// waiters wait for a record (Await).
 	waiters []waiter
 }
@@ -172,7 +184,8 @@ type waiter struct {
 // New makes the fake.
 func New(o Options) *Fake {
 	f := &Fake{token: o.Token, wait: o.Wait, log: o.Logger, mux: http.NewServeMux(),
-		skillOf: map[a2a.TaskID]string{}, gate: make(chan struct{})}
+		skillOf: map[a2a.TaskID]string{}, gate: make(chan struct{}), gateOf: map[string]chan struct{}{},
+		taskGate: map[a2a.TaskID]chan struct{}{}, closed: make(chan struct{})}
 	if f.token == "" {
 		f.token = DefaultToken
 	}
@@ -284,6 +297,7 @@ func (f *Fake) guard(card string, next http.Handler) http.Handler {
 			http.Error(w, "the credential is missing or wrong", http.StatusUnauthorized)
 			return
 		}
+		f.noteGate(rec)
 		f.record(rec)
 		next.ServeHTTP(w, r)
 	})
@@ -386,12 +400,58 @@ func (f *Fake) Reset() {
 	f.received = nil
 }
 
-// Release ends the work of every SkillSlow task that waits now.
+// noteGate keeps the gate a message's request finds, before the request is
+// recorded (and Await sees it).
+func (f *Fake) noteGate(r Received) {
+	if (r.Kind != "SendMessage" && r.Kind != "SendStreamingMessage") || r.MessageID == "" {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.gateOf[r.MessageID] = f.gate
+}
+
+// gateFor is the gate of a message's request, else the gate now.
+func (f *Fake) gateFor(msg *a2a.Message) chan struct{} {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if msg != nil {
+		if g, ok := f.gateOf[msg.ID]; ok {
+			delete(f.gateOf, msg.ID)
+			return g
+		}
+	}
+	return f.gate
+}
+
+// Release ends the work of every SkillSlow task whose request came before
+// it, waiting now or not yet; a task whose request comes later waits for
+// the next Release.
 func (f *Fake) Release() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	close(f.gate)
 	f.gate = make(chan struct{})
+}
+
+// ReleaseTask ends the work of one SkillSlow task; false when the fake has
+// no such task working. Its id is known only from the task's first event,
+// and its gate exists before that event.
+func (f *Fake) ReleaseTask(id string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	g, ok := f.taskGate[a2a.TaskID(id)]
+	if !ok {
+		return false
+	}
+	delete(f.taskGate, a2a.TaskID(id))
+	close(g)
+	return true
+}
+
+// Close ends the work of every SkillSlow task, so none outlives its test.
+func (f *Fake) Close() {
+	f.closeOnce.Do(func() { close(f.closed) })
 }
 
 func (f *Fake) skillFor(id a2a.TaskID, msg *a2a.Message) string {
@@ -443,6 +503,19 @@ func (f *Fake) Execute(ctx context.Context, ec *a2asrv.ExecutorContext) iter.Seq
 			yield(a2a.NewStatusUpdateEvent(ec, a2a.TaskStateRejected, say(RejectText)), nil)
 			return
 		}
+		var gate, own chan struct{}
+		if skill == SkillSlow {
+			gate = f.gateFor(ec.Message)
+			own = make(chan struct{})
+			f.mu.Lock()
+			f.taskGate[ec.TaskID] = own
+			f.mu.Unlock()
+			defer func() {
+				f.mu.Lock()
+				delete(f.taskGate, ec.TaskID)
+				f.mu.Unlock()
+			}()
+		}
 		if !yield(a2a.NewSubmittedTask(ec, ec.Message), nil) {
 			return
 		}
@@ -453,9 +526,6 @@ func (f *Fake) Execute(ctx context.Context, ec *a2asrv.ExecutorContext) iter.Seq
 			if !yield(a2a.NewStatusUpdateEvent(ec, a2a.TaskStateWorking, nil), nil) {
 				return
 			}
-			f.mu.Lock()
-			gate := f.gate
-			f.mu.Unlock()
 			var timeout <-chan time.Time
 			if f.wait > 0 {
 				timeout = time.After(f.wait)
@@ -464,6 +534,8 @@ func (f *Fake) Execute(ctx context.Context, ec *a2asrv.ExecutorContext) iter.Seq
 			case <-ctx.Done():
 				return
 			case <-gate:
+			case <-own:
+			case <-f.closed:
 			case <-timeout:
 			}
 			complete(Result)
@@ -528,8 +600,12 @@ func (s *recordingSender) SendPush(ctx context.Context, config *a2a.PushConfig, 
 		state = string(e.Status.State)
 	}
 	for range times {
+		// "push" is recorded once the push is over: Mira answered it (with
+		// any status; the SDK's sender only logs a refusal) or it failed. A
+		// test that awaits it knows the push is no longer on its way.
+		err := s.next.SendPush(ctx, config, event)
 		s.f.record(Received{Kind: "push", TaskID: string(config.TaskID), PushURL: config.URL, PushToken: config.Token, State: state})
-		if err := s.next.SendPush(ctx, config, event); err != nil {
+		if err != nil {
 			s.f.log.Warn("a2a fake: a push failed", "url", config.URL, "error", err)
 			return err
 		}

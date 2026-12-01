@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http/httptest"
@@ -55,5 +56,32 @@ func TestCR24_ThePageAsksForTheStartingTextOfANewCharacter(t *testing.T) {
 	}
 	if code, _ := call(t, srv, "GET", "/v1/ui/characters/start?template=kumpel", "secret", ""); code != 400 {
 		t.Errorf("without a name: %d", code)
+	}
+}
+
+// CR-30 The page offers Home Assistant's Telegram bots
+func TestCR30_ThePageOffersHomeAssistantsTelegramBots(t *testing.T) {
+	_, _, st := setup(t)
+	cfg := &fakeConfig{sections: map[string]json.RawMessage{}, written: map[string]bool{}, fromHA: map[string]bool{}}
+	var fail error
+	h := New(Options{Token: "secret", Config: cfg, Store: st,
+		TelegramBots: func(context.Context) ([]TelegramBot, error) {
+			return []TelegramBot{{ID: "01ENTRYMIRA", Title: "Mira"}, {ID: "01ENTRYLISA", Title: "Lisa"}}, fail
+		}})
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	if code, body := call(t, srv, "GET", "/v1/ui/characters/telegram_bots", "secret", ""); code != 200 ||
+		body != `{"bots":[{"id":"01ENTRYMIRA","title":"Mira"},{"id":"01ENTRYLISA","title":"Lisa"}]}`+"\n" {
+		t.Errorf("%d %s", code, body)
+	}
+	fail = errors.New("reading Home Assistant's Telegram bots: no connection")
+	if code, body := call(t, srv, "GET", "/v1/ui/characters/telegram_bots", "secret", ""); code != 502 || !strings.Contains(body, "no connection") {
+		t.Errorf("a failed read: %d %s", code, body)
+	}
+	// The tab asks for them and writes the entry's id at the character.
+	for _, want := range []string{`/v1/ui/characters/telegram_bots`, `data-f="telegram_bot"`, `telegram_bot: v.telegram_bot`} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("the page lacks %s", want)
+		}
 	}
 }

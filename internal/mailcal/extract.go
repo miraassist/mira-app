@@ -157,7 +157,7 @@ func at(day time.Time, hhmm string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	var h, min int
-	fmt.Sscanf(m[1]+" "+m[2], "%d %d", &h, &min)
+	_, _ = fmt.Sscanf(m[1]+" "+m[2], "%d %d", &h, &min) // reTime matched digits
 	return time.Date(day.Year(), day.Month(), day.Day(), h, min, 0, 0, day.Location()), true
 }
 

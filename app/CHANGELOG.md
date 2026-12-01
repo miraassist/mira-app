@@ -3,6 +3,28 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.44.0
+
+- **A picture to the bedtime story** (skill `geschichte`): Mira draws one with Home Assistant's AI task and shows it
+  on the Show's screen or sends it into the Telegram chat. It needs an image generator in Home Assistant (Settings →
+  System → AI → Image generation tasks); without one, Home Assistant shows a repair that says so.
+- **A character on Telegram:** each character can have a Telegram bot of its own; you write to it in its own chat,
+  beside Mira's. Choose the bot on Mira's page under Setup → Characters. Needs the integration 0.44.0.
+- **Telegram answers grow while Mira writes:** the answer appears sentence by sentence, a very long one in several
+  messages. Needs the integration 0.44.0.
+
+## 0.43.2
+
+- **Volume by voice, the second part:** "Musik lauter" now turns the music that plays in the room louder by a
+  noticeable step (10 %), counted from its volume before Mira listened, and the music comes back at the new volume
+  when she has answered. Mira finds the player herself; "Musik auf 20 Prozent" and "Fernseher leiser" work as well.
+
+## 0.43.1
+
+- **Volume by voice while music plays:** "Musik lauter", "Musik auf 20 %" no longer jumps back to the old volume
+  when Mira has answered. While Mira listens, she turns the music in the room down and back up afterwards; she
+  now notices that you changed the volume in that conversation and leaves the new volume.
+
 ## 0.43.0
 
 - **Several characters:** besides Mira, other faces of her with their own name, personality, AI model and voice,

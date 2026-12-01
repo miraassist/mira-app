@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -130,7 +131,7 @@ func TestSessionRoundTripAndExpiry(t *testing.T) {
 	if n != 1 {
 		t.Fatalf("purged %d sessions, want 1", n)
 	}
-	if _, err := s.GetSession(ctx, "voice:abc"); err != ErrNotFound {
+	if _, err := s.GetSession(ctx, "voice:abc"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("session survived purge: %v", err)
 	}
 	if msgs, _ := s.ChatMessages(ctx, "voice:abc"); len(msgs) != 0 {
@@ -242,7 +243,7 @@ func TestMessageDeliveryAndExpiry(t *testing.T) {
 	if err := s.MarkDelivered(ctx, "n1", "voice"); err != nil {
 		t.Fatalf("MarkDelivered: %v", err)
 	}
-	if err := s.MarkDelivered(ctx, "n1", "voice"); err != ErrNotFound {
+	if err := s.MarkDelivered(ctx, "n1", "voice"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("delivering twice should not succeed, got %v", err)
 	}
 	if n, _ := s.CountPendingMessages(ctx); n != 0 {
@@ -315,7 +316,7 @@ func TestAnnouncementFollowUpWindow(t *testing.T) {
 	}
 
 	clk.Add(2 * time.Minute)
-	if _, err := s.RecentAnnouncement(ctx, "sat-bad", 2*time.Minute); err != ErrNotFound {
+	if _, err := s.RecentAnnouncement(ctx, "sat-bad", 2*time.Minute); !errors.Is(err, ErrNotFound) {
 		t.Errorf("outside window should be ErrNotFound, got %v", err)
 	}
 }
@@ -336,7 +337,7 @@ func TestConfirmationIsSingleUse(t *testing.T) {
 	if got.ToolName != "ha__lock" {
 		t.Errorf("tool = %q", got.ToolName)
 	}
-	if _, err := s.TakeConfirmation(ctx, "voice:x"); err != ErrNotFound {
+	if _, err := s.TakeConfirmation(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("a confirmation must authorise exactly one call, got %v", err)
 	}
 
@@ -345,7 +346,7 @@ func TestConfirmationIsSingleUse(t *testing.T) {
 		t.Fatalf("PutConfirmation: %v", err)
 	}
 	clk.Add(2 * time.Minute)
-	if _, err := s.TakeConfirmation(ctx, "voice:x"); err != ErrNotFound {
+	if _, err := s.TakeConfirmation(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("expired confirmation was accepted: %v", err)
 	}
 }

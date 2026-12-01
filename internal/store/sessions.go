@@ -105,7 +105,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err
 		}
-		defer stmt.Close()
+		defer func() { _ = stmt.Close() }() // the transaction's commit or rollback says what counts
 		for i, m := range msgs {
 			if _, err := stmt.ExecContext(ctx, key, next+i, m.Role, m.Content,
 				string(m.ToolCalls), m.ToolCallID, m.Name, formatTime(now)); err != nil {
@@ -228,11 +228,11 @@ func (s *Store) MoveChatMessages(ctx context.Context, from, to string, afterSeq 
 		if err != nil {
 			return err
 		}
+		defer rows.Close() // closed again after the loop: one connection, more queries follow
 		var ids []int64
 		for rows.Next() {
 			var id int64
 			if err := rows.Scan(&id); err != nil {
-				rows.Close()
 				return err
 			}
 			ids = append(ids, id)

@@ -116,7 +116,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	}
 
 	body := `{"text":"Mach das Licht an","device_id":"sat-kueche","language":"de"}`
-	req, _ := http.NewRequest("POST", base+"/v1/conversation", strings.NewReader(body))
+	req, _ := http.NewRequest(http.MethodPost, base+"/v1/conversation", strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer api-token")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -126,7 +126,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	resp.Body.Close()
 	var out map[string]any
 	json.Unmarshal(raw, &out)
-	if resp.StatusCode != 200 || out["text"] != "Das Licht in der Küche ist an." || out["conversation_id"] == "" {
+	if resp.StatusCode != http.StatusOK || out["text"] != "Das Licht in der Küche ist an." || out["conversation_id"] == "" {
 		t.Fatalf("conversation = %d %s", resp.StatusCode, raw)
 	}
 
@@ -178,7 +178,7 @@ func TestBrokenSkillDoesNotStopTheAgent(t *testing.T) {
 	var status struct {
 		Problems []struct{ Source, Name, Text string } `json:"problems"`
 	}
-	req, _ := http.NewRequest("GET", "http://"+cfg.Server.Listen+"/v1/status", nil)
+	req, _ := http.NewRequest(http.MethodGet, "http://"+cfg.Server.Listen+"/v1/status", nil)
 	req.Header.Set("Authorization", "Bearer api-token")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -186,7 +186,7 @@ func TestBrokenSkillDoesNotStopTheAgent(t *testing.T) {
 	}
 	raw, _ := io.ReadAll(resp.Body)
 	resp.Body.Close()
-	if resp.StatusCode != 200 || json.Unmarshal(raw, &status) != nil {
+	if resp.StatusCode != http.StatusOK || json.Unmarshal(raw, &status) != nil {
 		t.Fatalf("status: %d %s", resp.StatusCode, raw)
 	}
 	if len(status.Problems) != 2 {

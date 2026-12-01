@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -150,7 +151,7 @@ func TestAckEntryTakesOneOut(t *testing.T) {
 	if m, _ = s.GetMessage(ctx, "a"); m.State != MessageAcked {
 		t.Fatalf("after a: %s", m.State)
 	}
-	if err := s.AckEntry(ctx, "gibtsnicht"); err != ErrNotFound {
+	if err := s.AckEntry(ctx, "gibtsnicht"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown: %v", err)
 	}
 }

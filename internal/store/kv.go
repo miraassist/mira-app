@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -20,7 +21,7 @@ const (
 // Assistant recognises the service by it, whatever its address.
 func (s *Store) InstanceID(ctx context.Context) (string, error) {
 	id, err := s.GetKV(ctx, KeyInstanceID)
-	if err != ErrNotFound {
+	if !errors.Is(err, ErrNotFound) {
 		return id, err
 	}
 	id = strings.ToLower(ulid.Make().String())
@@ -50,7 +51,7 @@ ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.upd
 // GetBool reads a flag, falling back to def when it was never written.
 func (s *Store) GetBool(ctx context.Context, key string, def bool) (bool, error) {
 	v, err := s.GetKV(ctx, key)
-	if err == ErrNotFound {
+	if errors.Is(err, ErrNotFound) {
 		return def, nil
 	}
 	if err != nil {
@@ -61,21 +62,6 @@ func (s *Store) GetBool(ctx context.Context, key string, def bool) (bool, error)
 
 func (s *Store) SetBool(ctx context.Context, key string, value bool) error {
 	return s.SetKV(ctx, key, strconv.FormatBool(value))
-}
-
-func (s *Store) GetInt64(ctx context.Context, key string, def int64) (int64, error) {
-	v, err := s.GetKV(ctx, key)
-	if err == ErrNotFound {
-		return def, nil
-	}
-	if err != nil {
-		return def, err
-	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil {
-		return def, nil
-	}
-	return n, nil
 }
 
 func (s *Store) SetInt64(ctx context.Context, key string, value int64) error {
@@ -169,14 +155,17 @@ func (s *Store) ResetForEval(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	defer rows.Close() // closed again after the loop: one connection, more queries follow
 	var tables []string
 	for rows.Next() {
 		var n string
 		if err := rows.Scan(&n); err != nil {
-			rows.Close()
 			return err
 		}
 		tables = append(tables, n)
+	}
+	if err := rows.Err(); err != nil {
+		return err
 	}
 	rows.Close()
 	for _, t := range tables {

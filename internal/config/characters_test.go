@@ -114,3 +114,25 @@ func TestCR26_TheSwitchIsReadOnWhenAbsent(t *testing.T) {
 		t.Errorf("%+v", cfg.Characters)
 	}
 }
+
+// CR-29 A character names its Telegram bot
+func TestCR29_ACharacterNamesItsTelegramBot(t *testing.T) {
+	cfg, err := charactersConfig(t, `characters:
+  - id: lisa
+    name: Lisa
+    telegram_bot: 01ENTRYLISA
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Characters[0].TelegramBot != "01ENTRYLISA" {
+		t.Errorf("telegram_bot %q", cfg.Characters[0].TelegramBot)
+	}
+	_, err = charactersConfig(t, `characters:
+  - {id: lisa, name: Lisa, telegram_bot: 01ENTRYLISA}
+  - {id: billy, name: Billy, telegram_bot: 01ENTRYLISA}
+`)
+	if err == nil || !strings.Contains(err.Error(), `characters[billy].telegram_bot: "01ENTRYLISA" is the bot of Lisa already`) {
+		t.Errorf("the same bot twice: %v", err)
+	}
+}

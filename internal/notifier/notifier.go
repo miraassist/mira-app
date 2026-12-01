@@ -92,6 +92,10 @@ type Options struct {
 	// (no proposals; the buttons "Ja" and "Nein") or for a choice among its
 	// proposals (docs/spec/private-choices.md, decision 2). Nil: no buttons.
 	Asks func(ctx context.Context, thread string) (proposals []string, ok bool)
+	// Urgent is told of every urgent message delivered, so it is phoned
+	// when nobody acknowledges it (docs/spec/urgent-calls.md); it must not
+	// block. Nil: nothing.
+	Urgent func(m store.Message)
 	// Labels are a thread's button titles in lang (its target's, over
 	// Mira's own; docs/spec/private-choices.md, decision 16).
 	Labels func(ctx context.Context, thread string, lang i18n.Lang) choices.Labels
@@ -117,6 +121,7 @@ type Notifier struct {
 	phone       func(ctx context.Context) (PhoneNews, error)
 	record      func(ctx context.Context, key, record, ack string) error
 	asks        func(ctx context.Context, thread string) (proposals []string, ok bool)
+	urgent      func(m store.Message)
 	labels      func(ctx context.Context, thread string, lang i18n.Lang) choices.Labels
 	// phoneShown is what each screen's phone hint last showed.
 	phoneShown map[string]PhoneNews
@@ -201,6 +206,7 @@ func New(opts Options) *Notifier {
 		phone:         opts.Phone,
 		record:        opts.Record,
 		asks:          opts.Asks,
+		urgent:        opts.Urgent,
 		labels:        opts.Labels,
 		phoneShown:    map[string]PhoneNews{},
 		phoneHeld:     map[string]bool{},
@@ -387,6 +393,9 @@ func (n *Notifier) deliverUrgent(ctx context.Context) ([]string, error) {
 			}
 			n.log.Warn("urgent message delivered", "message", nt.ID, "spoken", spoken, "private", privErr == nil)
 			sent = append(sent, nt.ID)
+			if n.urgent != nil {
+				n.urgent(nt)
+			}
 		case due:
 			n.privateFailed(ctx, nt, now, privErr)
 		}

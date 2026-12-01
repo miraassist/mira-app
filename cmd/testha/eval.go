@@ -388,6 +388,7 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
+	//nolint:noctx // the eval's Mira lives until its stop, which interrupts it
 	cmd := exec.Command(bin, "-config", cfgPath, "run")
 	cmd.Dir, cmd.Stdout, cmd.Stderr = r.root, logFile, logFile
 	cmd.Env, err = r.agentEnv(string(out))
@@ -403,18 +404,20 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 		}
 		_ = cmd.Process.Signal(os.Interrupt)
 		done := make(chan struct{})
-		go func() { cmd.Wait(); close(done) }()
+		go func() { _ = cmd.Wait(); close(done) }() // interrupted on purpose: its exit says nothing
 		select {
 		case <-done:
 		case <-time.After(10 * time.Second):
-			cmd.Process.Kill()
+			_ = cmd.Process.Kill() // the last resort after the interrupt
 		}
-		logFile.Close()
+		_ = logFile.Close()
 		if r.keep {
 			fmt.Printf("eval agent kept: %s (eval.db, agent.log)\n", tmp)
 			return
 		}
-		os.RemoveAll(tmp)
+		if err := os.RemoveAll(tmp); err != nil {
+			fmt.Printf("eval: the temporary folder %s stays: %v\n", tmp, err)
+		}
 	}
 	r.agentURL = "http://127.0.0.1:8790"
 	r.token = r.env["MIRA_API_TOKEN"]
@@ -455,7 +458,7 @@ func (r *evalRun) prepare(ctx context.Context) error {
 	}
 	var settings map[string]any
 	if err := json.Unmarshal(managed, &settings); err != nil {
-		return err
+		return fmt.Errorf("the managed settings do not parse: %w (%.200q)", err, string(managed))
 	}
 	settings["exposed"] = exposed
 	if err := r.agent(ctx, "PUT", "/v1/ui/ha", settings, nil); err != nil {

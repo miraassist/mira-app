@@ -39,7 +39,7 @@ func Pipelines(raw json.RawMessage) ([]Pipeline, string, error) {
 		Preferred string `json:"preferred_pipeline"`
 	}
 	if err := json.Unmarshal(raw, &list); err != nil {
-		return nil, "", fmt.Errorf("the pipeline list does not parse (%v): %.200q", err, string(raw))
+		return nil, "", fmt.Errorf("the pipeline list does not parse (%w): %.200q", err, string(raw))
 	}
 	out := make([]Pipeline, 0, len(list.Pipelines))
 	for _, p := range list.Pipelines {

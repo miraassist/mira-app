@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -84,7 +85,7 @@ func TestBE03_SecretsStayOutOfTheFileAndAreEncryptedWithAKey(t *testing.T) {
 			t.Errorf("key %q: lookup %q", key, v)
 		}
 		if key != "" {
-			if _, err := (Secrets{Path: s.Path, Key: "wrong"}).Load(); err != ErrSecretKey {
+			if _, err := (Secrets{Path: s.Path, Key: "wrong"}).Load(); !errors.Is(err, ErrSecretKey) {
 				t.Errorf("wrong key: %v", err)
 			}
 		}

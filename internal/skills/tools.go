@@ -2,7 +2,6 @@ package skills
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -41,7 +40,7 @@ func (s *Set) connectionNote(sk Skill, l i18n.Lang) string {
 	if sk.OAuth == nil || s.Connection == nil {
 		return ""
 	}
-	kind := ""
+	var kind string
 	switch s.Connection(sk.Name) {
 	case "none":
 		kind = KindOAuthNone
@@ -126,7 +125,7 @@ func (s *Set) Tools() []tools.InternalTool {
 			var a struct {
 				Name string `json:"name"`
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil {
+			if err := tools.ParseArgs(inv, &a); err != nil {
 				return "", err
 			}
 			sk, ok := s.Get(strings.TrimSpace(a.Name))

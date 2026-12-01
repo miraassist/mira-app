@@ -26,7 +26,7 @@ func setup(t *testing.T) (*Calendar, *[]string) {
 	berlin, _ := time.LoadLocation("Europe/Berlin")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer tok" {
-			w.WriteHeader(401)
+			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
 		switch r.URL.Path {
@@ -37,7 +37,7 @@ func setup(t *testing.T) (*Calendar, *[]string) {
 		case "/api/calendars/calendar.feiertage":
 			w.Write([]byte(`[{"start":{"date":"2026-10-31"},"end":{"date":"2026-11-01"},"summary":"Reformationstag","uid":"f1"}]`))
 		default:
-			w.WriteHeader(404)
+			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
 	t.Cleanup(srv.Close)

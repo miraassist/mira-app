@@ -2,6 +2,7 @@ package conversation_test
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -80,7 +81,7 @@ def post(text):
 	)
 	h = h2
 	h2.say(t, config.ChannelTelegram, "42", "Poste Guten Morgen.")
-	if calls := svc.Calls(); len(calls) != 1 || calls[0].Method != "POST" {
+	if calls := svc.Calls(); len(calls) != 1 || calls[0].Method != http.MethodPost {
 		t.Errorf("calls %+v", calls)
 	}
 }

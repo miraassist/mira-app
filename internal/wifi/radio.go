@@ -61,7 +61,7 @@ func Detect(haURL string) (Radio, string) {
 	}
 	nm := &NetworkManager{conn: conn, haURL: haURL}
 	if _, err := nm.wifiDevice(); err != nil {
-		conn.Close()
+		_ = conn.Close() // the missing Wi-Fi interface is what is said
 		return nil, "no NetworkManager with a Wi-Fi interface: " + err.Error()
 	}
 	return nm, ""
@@ -167,14 +167,14 @@ func RouteTo(ctx context.Context, rawURL string) (string, error) {
 	}
 	ips, err := net.DefaultResolver.LookupIPAddr(ctx, u.Hostname())
 	if err != nil || len(ips) == 0 {
-		return "", fmt.Errorf("Home Assistant's host %q is not resolved: %v", u.Hostname(), err)
+		return "", fmt.Errorf("Home Assistant's host %q is not resolved: %w", u.Hostname(), err)
 	}
 	c, err := net.DialUDP("udp", nil, &net.UDPAddr{IP: ips[0].IP, Port: 9})
 	if err != nil {
 		return "", fmt.Errorf("no route to Home Assistant: %w", err)
 	}
 	local := c.LocalAddr().(*net.UDPAddr).IP
-	c.Close()
+	_ = c.Close() // a UDP socket never sent on; only its local address was wanted
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return "", err
@@ -294,24 +294,45 @@ func (n *NetworkManager) Join(ctx context.Context, ssid, password string) (any, 
 	}
 	// The signal: the active connection's state becomes activated
 	// (StateChanged; read once first, it may be up already).
-	state := func() (bool, error) {
-		v, err := n.prop(j.active, nmActive, "State")
-		if err != nil {
-			return false, nil
-		}
-		switch st, _ := v.Value().(uint32); st {
-		case activeUp:
-			return true, nil
-		case activeDown:
-			return false, errors.New("the device's Wi-Fi could not be joined")
-		}
-		return false, nil
-	}
-	if err := n.waitSignal(ctx, j.active, 20*time.Second, state); err != nil {
+	state := &joinState{read: func() (dbus.Variant, error) { return n.prop(j.active, nmActive, "State") }}
+	if err := n.waitSignal(ctx, j.active, 20*time.Second, state.up); err != nil {
 		_ = n.Leave(context.WithoutCancel(ctx), j)
-		return nil, err
+		return nil, state.explain(err)
 	}
 	return j, nil
+}
+
+// joinState says whether a joined Wi-Fi's active connection is up. A state
+// that cannot be read counts as "not up yet"; the last such error is kept
+// for the error of a wait that runs out (docs/spec/fallbacks.md, row 38).
+type joinState struct {
+	read    func() (dbus.Variant, error)
+	lastErr error
+}
+
+func (s *joinState) up() (bool, error) {
+	v, err := s.read()
+	if err != nil {
+		s.lastErr = err
+		return false, nil //nolint:nilerr // the wait goes on; the error is kept for the message when it runs out (FB-31)
+	}
+	s.lastErr = nil
+	switch st, _ := v.Value().(uint32); st {
+	case activeUp:
+		return true, nil
+	case activeDown:
+		return false, errors.New("the device's Wi-Fi could not be joined")
+	}
+	return false, nil
+}
+
+// explain is err of the wait, with why the state could not be read when
+// the last read failed.
+func (s *joinState) explain(err error) error {
+	if s.lastErr == nil {
+		return err
+	}
+	return fmt.Errorf("%w; its state could not be read: %w", err, s.lastErr)
 }
 
 // waitSignal waits until done says so, looking again at each signal of the

@@ -34,6 +34,7 @@ type Service struct {
 	access   map[string]bool
 	refresh  map[string]bool
 	renewals int
+	down     bool
 	calls    []APICall
 	srv      *httptest.Server
 }
@@ -102,6 +103,14 @@ func (s *Service) Revoke() {
 	s.access = map[string]bool{}
 }
 
+// Down lets the token address answer 503 (true) or answer again (false),
+// as a service that is down for a while.
+func (s *Service) Down(down bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.down = down
+}
+
 // Renewals counts the refresh requests answered.
 func (s *Service) Renewals() int {
 	s.mu.Lock()
@@ -137,6 +146,13 @@ func (s *Service) authorize(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) token(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	down := s.down
+	s.mu.Unlock()
+	if down {
+		http.Error(w, "down for maintenance", http.StatusServiceUnavailable)
+		return
+	}
 	if err := r.ParseForm(); err != nil {
 		oauthError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
@@ -191,7 +207,7 @@ func (s *Service) token(w http.ResponseWriter, r *http.Request) {
 		life = 2 * time.Hour
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"access_token": a, "refresh_token": rt, "token_type": "bearer",
+	_ = json.NewEncoder(w).Encode(map[string]any{"access_token": a, "refresh_token": rt, "token_type": "bearer",
 		"expires_in": int(life / time.Second), "scope": "read write offline.access"})
 }
 
@@ -208,13 +224,13 @@ func (s *Service) api(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "body": string(body)})
+	_ = json.NewEncoder(w).Encode(map[string]string{"method": r.Method, "path": r.URL.Path, "body": string(body)})
 }
 
 func oauthError(w http.ResponseWriter, code int, kind, desc string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(map[string]string{"error": kind, "error_description": desc})
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": kind, "error_description": desc})
 }
 
 func random() string {

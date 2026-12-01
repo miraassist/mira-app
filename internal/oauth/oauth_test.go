@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -157,7 +158,7 @@ func TestCO03_TheLoginDataGoesToTheIntegrationOnly(t *testing.T) {
 	// When the integration asks GET /v1/oauth/<skill> with the bearer token
 	resp, l := get("mira-token")
 	// Then it gets addresses, scopes, PKCE, extra parameters, client id and secret
-	if resp.StatusCode != 200 || l.AuthorizeURL != e.svc.AuthorizeURL() || l.TokenURL != e.svc.TokenURL() || !l.PKCE ||
+	if resp.StatusCode != http.StatusOK || l.AuthorizeURL != e.svc.AuthorizeURL() || l.TokenURL != e.svc.TokenURL() || !l.PKCE ||
 		l.TokenAuth != "basic" || l.ClientID != "id-1" || l.ClientSecret != "geheim-secret" || l.Name != "Dienst" {
 		t.Errorf("%d %+v", resp.StatusCode, l)
 	}
@@ -263,7 +264,7 @@ func TestCO07_ARefusedRefreshTokenMakesTheConnectionExpired(t *testing.T) {
 	e.svc.Revoke()
 	e.advance(time.Hour)
 	// When the token is renewed
-	if _, err := e.m.Token(context.Background(), "dienst"); err != oauth.ErrExpired {
+	if _, err := e.m.Token(context.Background(), "dienst"); !errors.Is(err, oauth.ErrExpired) {
 		t.Fatalf("token: %v", err)
 	}
 	if got := <-e.changes; got != "dienst" {
@@ -410,7 +411,7 @@ func TestCO18_AMethodTheSkillNamesRunsAsTheSkillSays(t *testing.T) {
 	status, _, err := e.request("POST", e.svc.APIURL()+"v2/posts", `{"text":"Guten Morgen"}`)
 	// Then the request is made without a question of Mira's own
 	calls := e.svc.Calls()
-	if err != nil || status != 200 || len(calls) != 1 || calls[0].Method != "POST" || calls[0].Body != `{"text":"Guten Morgen"}` {
+	if err != nil || status != 200 || len(calls) != 1 || calls[0].Method != http.MethodPost || calls[0].Body != `{"text":"Guten Morgen"}` {
 		t.Fatalf("%d %v %+v", status, err, calls)
 	}
 }

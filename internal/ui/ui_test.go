@@ -75,6 +75,12 @@ func setup(t *testing.T) (*httptest.Server, *fakeConfig, *store.Store) {
 		SetLogins: func(_ context.Context, l map[string]string) error {
 			cfg.logins = l
 			return nil
+		},
+		Diagnose:    func(context.Context) any { return map[string]any{"mira": map[string]string{"version": "0.45.0"}} },
+		Diagnostics: func(context.Context) any { return map[string]any{"cleaned": []string{"person names"}} },
+		UrgentCalls: func(context.Context) any {
+			return UrgentCalls{Line: true, Persons: []UrgentPhone{{Key: "ben", Name: "Ben", Problem: "no_contact"},
+				{Key: "stefan", Name: "Stefan", Contact: "Stefan Rinke", Mobile: true}}}
 		}})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
@@ -293,7 +299,7 @@ func TestMemoryInsideHomeAssistant(t *testing.T) {
 // Guide files come in ranges, as Safari wants for videos.
 func TestGuideFilesInRanges(t *testing.T) {
 	srv, _, _ := setup(t)
-	req, _ := http.NewRequest("GET", srv.URL+"/ui/guide/img/aufgaben-liste-de.png", nil)
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/ui/guide/img/aufgaben-liste-de.png", nil)
 	req.Header.Set("Range", "bytes=0-7")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -320,7 +326,7 @@ func TestGuideFilesInFolders(t *testing.T) {
 		}
 		resp.Body.Close()
 		got := strconv.Itoa(resp.StatusCode)
-		if resp.StatusCode == 200 {
+		if resp.StatusCode == http.StatusOK {
 			got += " " + resp.Header.Get("Content-Type")
 		}
 		if got != want {
@@ -358,7 +364,7 @@ func TestWK01_TheWakeSoundIsServedLikeMirasOtherSounds(t *testing.T) {
 			t.Fatal(err)
 		}
 		resp.Body.Close()
-		if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "audio/mpeg" {
+		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "audio/mpeg" {
 			t.Errorf("%s: %d %q", path, resp.StatusCode, resp.Header.Get("Content-Type"))
 		}
 	}
@@ -563,7 +569,7 @@ func TestMessagesByViewer(t *testing.T) {
 func TestPageShowsTheIntegrationsVersion(t *testing.T) {
 	srv, _, _ := setup(t)
 	page := func(integration string) string {
-		req, _ := http.NewRequest("GET", srv.URL+"/ui", nil)
+		req, _ := http.NewRequest(http.MethodGet, srv.URL+"/ui", nil)
 		if integration != "" {
 			req.Header.Set(HeaderIntegration, integration)
 		}

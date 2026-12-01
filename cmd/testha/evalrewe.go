@@ -127,11 +127,11 @@ func newReweEnv(tmp string) *reweEnv {
 // freeAddr is a port of 127.0.0.1 no one listens on now; korb-fake takes
 // it a moment later (taken meanwhile, its start fails with the address).
 func freeAddr() (string, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", err
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }() // the fake ends with the run
 	return ln.Addr().String(), nil
 }
 
@@ -185,6 +185,7 @@ func (e *reweEnv) start(ctx context.Context, s *SetupRewe) error {
 			return err
 		}
 	}
+	//nolint:noctx // the fake lives until the eval's stop, which ends it
 	cmd := exec.Command(e.fake, "-addr", e.addr)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -309,7 +310,7 @@ func (e *reweEnv) run(ctx context.Context, args ...string) ([]byte, error) {
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("korb %s: %v %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("korb %s: %w %s", strings.Join(args, " "), err, strings.TrimSpace(stderr.String()))
 	}
 	return out, nil
 }

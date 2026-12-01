@@ -89,7 +89,7 @@ func WriteMain(ctx context.Context, st *store.Store, f config.File, l LLM) error
 		return err
 	}
 	if err := st.DeleteKV(ctx, keyLLM); err != nil && !errors.Is(err, store.ErrNotFound) {
-		return fmt.Errorf("%w: %v", ErrNotDeleted, err)
+		return fmt.Errorf("%w: %w", ErrNotDeleted, err)
 	}
 	return nil
 }

@@ -249,6 +249,7 @@ func (r *Runtime) Call(ctx context.Context, spec Spec, input string, cc CallCont
 		return r.start(ctx, parent, spec, input, cc)
 	}
 	began := r.clock().Now()
+	stored := r.storeSync(ctx, spec, input, cc, began)
 	finish := func(res Result, status Status, err error) (Result, error) {
 		res.Status = status
 		// Third-party text read by this run counts for its caller.
@@ -257,6 +258,9 @@ func (r *Runtime) Call(ctx context.Context, spec Spec, input string, cc CallCont
 		}
 		if parent != nil {
 			parent.usage.add(res)
+		}
+		if stored {
+			r.endSync(cc.CallID, res, err)
 		}
 		r.logRun(spec, cc, res, r.clock().Since(began), err)
 		return res, err
@@ -269,6 +273,9 @@ func (r *Runtime) Call(ctx context.Context, spec Spec, input string, cc CallCont
 	ex, ctx, err := r.prepare(ctx, spec, input, cc)
 	if err != nil {
 		return finish(ex.res, Failed, err)
+	}
+	if stored {
+		ex.saved = &saver{r: r, callID: cc.CallID}
 	}
 	status, err := r.loop(ctx, ex)
 	if status == Cancelled && errors.Is(ctx.Err(), context.DeadlineExceeded) {
@@ -447,7 +454,7 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 				text = extractJSON(text)
 				if err := checkSchema(spec.Output, json.RawMessage(text)); err != nil {
 					ex.res.Text = text
-					return Failed, fmt.Errorf("%w: %v", ErrOutput, err)
+					return Failed, fmt.Errorf("%w: %w", ErrOutput, err)
 				}
 			}
 			ex.res.Text = text

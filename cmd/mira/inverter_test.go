@@ -90,7 +90,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	// 1. The fault, flapping a few times: each time the automation calls
 	// mira.assess with the same dedupe key.
 	for i := 0; i < 3; i++ {
-		req, _ := http.NewRequest("POST", "http://"+cfg.Server.Listen+"/v1/assess", strings.NewReader(
+		req, _ := http.NewRequest(http.MethodPost, "http://"+cfg.Server.Listen+"/v1/assess", strings.NewReader(
 			`{"goal":"Sag Bescheid, wenn der Wechselrichter einen Fehler meldet.","observation":"sensor.inverter_status ist fault.","dedupe_key":"inverter:fault","task":"mira_inverter"}`))
 		req.Header.Set("Authorization", "Bearer api-token")
 		resp, err := http.DefaultClient.Do(req)
@@ -138,7 +138,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	}
 
 	// 3. "Was genau?" from that satellite.
-	req, _ := http.NewRequest("POST", "http://"+cfg.Server.Listen+"/v1/conversation",
+	req, _ := http.NewRequest(http.MethodPost, "http://"+cfg.Server.Listen+"/v1/conversation",
 		strings.NewReader(`{"text":"Was genau?","device_id":"dev-sat-bad","language":"de"}`))
 	req.Header.Set("Authorization", "Bearer api-token")
 	resp, err := http.DefaultClient.Do(req)

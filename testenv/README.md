@@ -163,7 +163,8 @@ announcement is `responding` then `idle`, a started conversation `responding`,
 a moment `idle`, then `listening`. Media of known length for tests:
 `/local/fake/two-seconds.wav`. Instead of the wake word a test calls
 `techo5_fake.wake_word` (`device: fake_show`): the satellite listens and music
-is lowered (the speaker's `volume_level`). Instead of speaking a test calls
+is lowered inside the device (the fake's log says `duck`; `volume_level` stays as set,
+as on the real Show). Instead of speaking a test calls
 `techo5_fake.say` (`device`, `text`): a whole voice turn at the fake, with the
 satellite's states (`listening`, `processing`, `responding`, then `idle` or
 listening on) and the text to the preferred pipeline's agent; it answers with

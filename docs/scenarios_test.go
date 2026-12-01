@@ -19,7 +19,7 @@ import (
 var builtSteps = map[string][]int{
 	"AB": {1, 2, 3, 4},                                      // docs/spec/voicemail.md
 	"AE": {2, 3},                                            // docs/spec/tasks-editing.md; step 1 is tested in pytest
-	"AG": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13},       // docs/spec/agents.md, Switching over in steps
+	"AG": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14},   // docs/spec/agents.md, Switching over in steps
 	"AT": {1, 2, 3, 5},                                      // docs/spec/access-tokens.md, Steps; step 4 is the guide
 	"BS": {1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17}, // docs/spec/companions.md, Steps; step 3 on the test HA (step 5); step 13 in pytest
 	"BE": {2, 4},                                            // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
@@ -43,7 +43,8 @@ var builtSteps = map[string][]int{
 	"RA": {2, 3, 4},                                // docs/spec/radio.md, Steps
 	"CK": {1},                                      // docs/spec/tests.md, Steps
 	"TS": {7},                                      // docs/spec/tests.md, rule 7
-	"WK": {2, 3, 4},                                // docs/spec/alarm.md, Steps; step 1 was the trial on the test HA
+	"UC": {2, 3},                                   // docs/spec/urgent-calls.md, Steps
+	"WK": {2, 3, 4, 6},                             // docs/spec/alarm.md, Steps; step 1 was the trial on the test HA
 	"SR": {2, 4},                                   // docs/spec/satellites-rooms.md; steps 1 and 3 are tested in pytest
 	"ST": {2, 3, 4, 6, 8, 9, 10, 11},               // docs/spec/streaming.md; step 5 is tested in Go (ST-09) and pytest (ST-08, ST-10); step 12 in pytest (ST-26) and on the test HA
 	"WS": {2, 4},                                   // docs/spec/warm-slot.md, Steps
@@ -52,7 +53,7 @@ var builtSteps = map[string][]int{
 	"PG": {3, 4},                                   // docs/spec/skill-programs.md; step 1 is tested in rewe-cli (korb's setup tools)
 	"RW": {2, 3},                                   // docs/spec/rewe.md; step 1 is tested in rewe-cli (korb mcp) against korb-fake
 	"CO": {2, 4},                                   // docs/spec/oauth.md; step 3 is tested in pytest
-	"CR": {1, 2, 4, 5, 9},                          // docs/spec/characters.md, Steps; step 3 in pytest; step 10 in Go (CR-26, 27) and pytest (CR-28)
+	"CR": {1, 2, 4, 5, 9, 11},                      // docs/spec/characters.md, Steps; step 3 in pytest; step 10 in Go (CR-26, 27) and pytest (CR-28); step 12 in pytest
 	"HP": {1, 3},                                   // docs/spec/context.md, 1.2; step 2 is tested in pytest
 	"AD": {1},                                      // docs/spec/context.md, 1.1 (every asking device is compared)
 	"HU": {1, 3},                                   // docs/spec/context.md, 1.3; step 2 is tested in pytest
@@ -61,7 +62,7 @@ var builtSteps = map[string][]int{
 	"IN": {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13}, // docs/spec/inbox.md, Steps; step 5 (the guide, an end-to-end test) has no scenarios; IN-26's integration side in pytest
 	"WL": {2, 3, 5},                                // docs/spec/wifi-onboarding.md, Steps
 	"HC": {1},                                      // docs/spec/ha-compat.md
-	"FB": {1, 2, 5},                                // docs/spec/fallbacks.md; steps 3 and 6 are tested in pytest
+	"FB": {1, 2, 5, 7, 8},                          // docs/spec/fallbacks.md; steps 3 and 6 are tested in pytest
 	"MQ": {1},                                      // docs/spec/music-quiz.md, Steps
 	"RP": {1, 2},                                   // docs/spec/random-pick.md, Steps
 	"PE": {1},                                      // docs/spec/plan-end.md, Steps; step 2 is tested in pytest
@@ -86,13 +87,15 @@ var builtSteps = map[string][]int{
 	"SV": {1, 4},                                   // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
 	"SL": {1, 2, 3, 4, 7, 8},                       // docs/spec/api-tools.md, Steps
 	"YT": {2},                                      // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
-	"SJ": {1, 2, 3},                                // docs/spec/scheduled-jobs.md, Steps
-	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11},         // docs/spec/music-players.md, Steps; step 3 is the run on live
+	"SJ": {1, 2, 3, 4},                             // docs/spec/scheduled-jobs.md, Steps
+	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12},     // docs/spec/music-players.md, Steps; step 3 is the run on live
 	"IR": {1},                                      // docs/spec/intent-results.md, Steps
 	"FS": {1, 3},                                   // docs/spec/flight-status.md, Steps; step 2 is the run on the test HA
 	"DP": {1, 2, 3, 4},                             // docs/spec/pictures.md
 	"TC": {2, 3, 5},                                // docs/spec/telegram-history.md, Steps; step 1 is tested in pytest (TC-01, TC-02)
+	"TG": {2},                                      // docs/spec/telegram-streaming.md, Steps; step 3 is tested in pytest in miraassist/mira (TG-04 to TG-10)
 	"DL": {1, 2, 3},                                // docs/spec/deadlines.md, Steps; step 4 is the run on the test HA, step 5 the guide
+	"DG": {1, 2},                                   // docs/spec/diagnostics.md, Steps; step 3 is tested in pytest in miraassist/mira (DG-08, DG-09)
 }
 
 var (

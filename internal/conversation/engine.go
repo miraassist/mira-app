@@ -718,9 +718,14 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	resp := Response{ConversationID: req.ConversationID, PrefixHash: built.PrefixHash}
 	resp.Model = modelName
 	maxRounds := model.MaxToolRounds
+	// Voice streams what is said; Telegram streams a preview, its drafts
+	// (docs/spec/telegram-streaming.md).
 	var pass *passer
-	if req.Channel == config.ChannelVoice {
-		pass = newPasser(req.Stream)
+	switch req.Channel {
+	case config.ChannelVoice:
+		pass = newPasser(req.Stream, true)
+	case config.ChannelTelegram:
+		pass = newPasser(req.Stream, false)
 	}
 	adopt := adoption{differed: -1}
 	defer e.doneWith(&adopt)
@@ -760,7 +765,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		}
 		// A model that failed passes to its fallback (docs/spec/models.md),
 		// which serves the rest of the turn; not once something was said.
-		for err != nil && ctx.Err() == nil && !pass.passed() {
+		for err != nil && ctx.Err() == nil && !pass.aloud() {
 			next, ok := e.cfg.Fallback(modelName, mustBeLocal)
 			if !ok {
 				break
@@ -783,7 +788,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		if err == nil {
 			e.modelAnswered(modelName)
 		}
-		if err != nil && pass.passed() {
+		if err != nil && pass.aloud() {
 			// Part of the answer was said: no other model goes on with it,
 			// a fixed sentence ends it (docs/spec/streaming.md, decision 5).
 			// When Home Assistant ended the turn (the wake word, "Stopp"),
@@ -869,7 +874,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		// The round's text was spoken while the model wrote it: the last
 		// tool result says so, or the model says it again (a try, not in a
 		// spec yet).
-		if said := strings.TrimSpace(msg.Content); pass != nil && said != "" {
+		if said := strings.TrimSpace(msg.Content); pass != nil && pass.voice && said != "" {
 			last := &msgs[len(msgs)-1]
 			last.Content += fmt.Sprintf(e.texts(ctx).alreadySaid, said)
 			added[len(added)-1].Content = last.Content

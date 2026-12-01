@@ -17,8 +17,11 @@ jobs:
       - name: gofmt
         run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
-      # staticcheck 2026.2.2; the same version as in scripts/check.sh.
-      - run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+      # golangci-lint with the linters of .golangci.yml, staticcheck among them
+      # (docs/spec/linting.md); the same version as in scripts/check.sh.
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
       # Coverage over all tests (a package is also covered by the tests of
       # the packages that use it); shown in the run's summary, no threshold.
       # -timeout: a hanging test fails in two minutes, not in Go's ten.

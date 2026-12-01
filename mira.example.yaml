@@ -98,6 +98,8 @@ prompt:
 #       Du bist Billy, ein singender Fisch an der Wand im Wohnzimmer.
 #     model: lite            # optional: one of models; without it, main
 #     device_control: false  # optional: false = only for talking
+#     telegram_bot: 01K...   # optional: the Telegram bot of its own (its config
+#                            # entry in Home Assistant; chosen on Mira's page)
 
 ha:
   url: "http://homeassistant.local:8123"
@@ -144,6 +146,12 @@ mcp_servers:
 # integration's options ("General" → "Web search") win over this.
 web_search:
   enabled: true
+
+# How loud Mira's alarms ring, with the wake sound and with music, in percent
+# (docs/spec/alarm.md); afterwards the volume goes back. Mira's page:
+# Setup → Satellites → Alarm. Alarms already set take a change.
+alarm:
+  volume: 60
 
 # Who speaks at a satellite, by the voice (docs/spec/speaker-id.md): the
 # speaker-id service (services/speaker-id) in front of the STT. Without a

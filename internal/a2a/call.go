@@ -136,6 +136,8 @@ type call struct {
 	answer *pendingAnswer
 	// follows counts the subscriptions after a stream that ended early.
 	follows int
+	// done is closed when the loop returned.
+	done chan struct{}
 
 	// view is what others may read (decision 14), published by the loop.
 	viewMu sync.Mutex
@@ -304,7 +306,8 @@ func (h *Host) track(rec store.AgentRun, a *Agent, label string, st state, clien
 
 // newCall makes a call without its transport and without starting it.
 func (h *Host) newCall(rec store.AgentRun, a *Agent, label string, st state) *call {
-	return &call{h: h, id: rec.CallID, agent: a, label: label, rec: rec, st: st, in: inbox{ready: make(chan struct{}, 1)}}
+	return &call{h: h, id: rec.CallID, agent: a, label: label, rec: rec, st: st, in: inbox{ready: make(chan struct{}, 1)},
+		done: make(chan struct{})}
 }
 
 // start lists a call and starts its loop.
@@ -320,6 +323,7 @@ func (h *Host) start(c *call) {
 // nothing of its transport is under way, or the service stops (the call
 // then stays running in its row, G).
 func (c *call) run() {
+	defer close(c.done)
 	for {
 		select {
 		case <-c.in.ready:
@@ -1065,7 +1069,7 @@ func firstMessage(callID, skill string, input json.RawMessage) (*sdk.Message, st
 	var in map[string]any
 	if len(input) > 0 {
 		if err := json.Unmarshal(input, &in); err != nil {
-			return nil, "", fmt.Errorf("the input of the remote agent is no JSON object (%v): %q", err, bodyStart(input))
+			return nil, "", fmt.Errorf("the input of the remote agent is no JSON object (%w): %q", err, bodyStart(input))
 		}
 	}
 	var parts []*sdk.Part

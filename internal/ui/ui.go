@@ -32,6 +32,7 @@ import (
 	"github.com/miraassist/mira-app/internal/access"
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/memfile"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/store"
@@ -69,6 +70,13 @@ type Config interface {
 }
 
 type Options struct {
+	// Diagnostics is the diagnostics file, Diagnose what the tab "Diagnose"
+	// shows (docs/spec/diagnostics.md); nil: 404.
+	Diagnostics func(ctx context.Context) any
+	Diagnose    func(ctx context.Context) any
+	// UrgentCalls are the persons' numbers for an urgent call
+	// (docs/spec/urgent-calls.md); nil: 404.
+	UrgentCalls func(ctx context.Context) any
 	// StartPersona is the persona's starting text in a language ("" for
 	// Mira's), shown while the persona is empty (docs/spec/characters.md,
 	// decision 13).
@@ -77,6 +85,9 @@ type Options struct {
 	// template ("" for none) and the others where they stand now (decision
 	// 15); an unknown template is an error.
 	CharacterStart func(lang, name, template string) (string, error)
+	// TelegramBots are Home Assistant's Telegram bots a character can be
+	// given (docs/spec/characters.md, decision 18); nil: none offered.
+	TelegramBots func(ctx context.Context) ([]TelegramBot, error)
 	// Companions are the companion services registered with Mira (docs/spec/companions.md); nil: none.
 	Companions Companions
 	// SetExposed keeps what Home Assistant exposes to Assist, as the
@@ -181,6 +192,7 @@ func New(opts Options) *Handler {
 	h.mux.Hidden("GET /ui/", "the page's files, not part of the interface", http.HandlerFunc(h.page))
 	h.companionRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/config", Summary: "The settings' sections as the page edits them", Description: "Each section's value is free-form: it is the section as mira.yaml holds it.", Response: ConfigSections{}, Errors: []int{403, 500}}), h.auth(h.getConfig))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/characters/telegram_bots", Summary: "Home Assistant's Telegram bots a character can be given", Response: TelegramBots{}, Errors: []int{403, 404, 502}}), h.auth(h.telegramBots))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/characters/start", Summary: "The persona a new character starts with", Description: "Query: name, template (butler, kumpel, erzaehlerin or none), lang.", Response: CharacterStart{}, Errors: []int{400, 403, 404}}), h.auth(h.characterStart))
 	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/config", Summary: "Save settings' sections", Description: "The body maps a section's name to its new value; a value is free-form, the section as mira.yaml holds it.", Request: ConfigSectionsEdit{}, Response: ConfigSections{}, Errors: []int{400, 403, 409, 422, 500}}), h.auth(h.putSections))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/entities", Summary: "Home Assistant's entities, for completion", Response: []Entity{}, Errors: []int{403}}), h.auth(h.entities))
@@ -217,6 +229,9 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/schedules/{skill}/{name}/run", Summary: "Run a job now", Response: Started{}, Status: http.StatusAccepted, Errors: []int{400, 403, 409, 503}}), h.auth(h.runSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnostics", Summary: "The diagnostics file, without personal data", Response: diag.File{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnostics })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents/{id}", Summary: "One agent run", Response: RunDetail{}, Errors: []int{403, 404, 500}}), h.auth(h.run))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tasks", Summary: "The tasks and the ones being planned", Response: TaskList{}, Errors: []int{403, 503}}), h.auth(h.tasks))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/tasks/{id}/activate", Summary: "Turn a task on", Response: TaskOn{}, Errors: []int{403, 404, 502, 503}}), h.auth(h.enableTask(true)))
@@ -247,7 +262,8 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 	if !versionText.MatchString(integration) {
 		integration = ""
 	}
-	w.Write(bytes.ReplaceAll(bytes.ReplaceAll(page, []byte("%%VERSION%%"), []byte(html.EscapeString(h.opts.Version))),
+	// A client gone: nothing to do.
+	_, _ = w.Write(bytes.ReplaceAll(bytes.ReplaceAll(page, []byte("%%VERSION%%"), []byte(html.EscapeString(h.opts.Version))),
 		[]byte("%%INTEGRATION%%"), []byte(integration)))
 }
 
@@ -263,7 +279,7 @@ func (h *Handler) guide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Write(text)
+	_, _ = w.Write(text) // a client gone: nothing to do
 }
 
 // guideFile serves the guide's pictures and recordings; like the guide it
@@ -314,7 +330,7 @@ func (h *Handler) video(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) icon(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("Cache-Control", "max-age=86400")
-	w.Write(icon)
+	_, _ = w.Write(icon) // a client gone: nothing to do
 }
 
 func (h *Handler) auth(next http.HandlerFunc) http.HandlerFunc {
@@ -982,10 +998,43 @@ func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, Compacted{Changed: changed})
 }
 
+// UrgentCalls says, with Mira FRITZ!Box's line, each person's contact for an
+// urgent call or why there is none; never a number.
+type UrgentCalls struct {
+	Line    bool          `json:"line"`
+	Error   string        `json:"error,omitempty"`
+	Persons []UrgentPhone `json:"persons"`
+}
+
+// UrgentPhone is one person's contact for an urgent call.
+type UrgentPhone struct {
+	Key     string `json:"key"`
+	Name    string `json:"name"`
+	Contact string `json:"contact,omitempty"`
+	// Mobile: the number is the contact's mobile.
+	Mobile  bool     `json:"mobile"`
+	Problem string   `json:"problem,omitempty"`
+	Names   []string `json:"names,omitempty"`
+}
+
+// serve answers with what fn gives, 404 without it.
+func (h *Handler) serve(of func() func(context.Context) any) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		fn := of()
+		if fn == nil {
+			writeError(w, http.StatusNotFound, "not available")
+			return
+		}
+		writeJSON(w, http.StatusOK, fn(r.Context()))
+	}
+}
+
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Warn("an answer could not be written", "type", fmt.Sprintf("%T", v), "error", err)
+	}
 }
 
 // Acknowledgements: an answer of one key that says what was done.
@@ -1048,6 +1097,38 @@ func (h *Handler) now() time.Time {
 		return h.opts.Store.Now()
 	}
 	return clock.Real().Now()
+}
+
+// TelegramBot is one of Home Assistant's Telegram bots: its config entry's
+// id and title.
+type TelegramBot struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// TelegramBots are the bots the tab "Characters" offers.
+type TelegramBots struct {
+	Bots []TelegramBot `json:"bots"`
+}
+
+// telegramBots answers Home Assistant's Telegram bots
+// (docs/spec/characters.md, decision 18). A read that fails is the page's
+// error; the tab then offers only the bot set and none.
+func (h *Handler) telegramBots(w http.ResponseWriter, r *http.Request) {
+	if h.opts.TelegramBots == nil {
+		writeError(w, http.StatusNotFound, "Telegram bots are not available")
+		return
+	}
+	bots, err := h.opts.TelegramBots(r.Context())
+	if err != nil {
+		h.opts.Logger.Warn("ui: cannot read Home Assistant's Telegram bots", "error", err)
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	if bots == nil {
+		bots = []TelegramBot{}
+	}
+	writeJSON(w, http.StatusOK, TelegramBots{Bots: bots})
 }
 
 // CharacterStart is the persona a new character starts with.

@@ -993,6 +993,7 @@ func DialTransport(ctx context.Context, client *sdk.Client, cfg config.MCPServer
 		}
 		transport = &sdk.StreamableClientTransport{Endpoint: cfg.URL, HTTPClient: hc}
 	case config.TransportStdio:
+		//nolint:noctx // the process lives with the session and ends with its close, not with a call's context
 		cmd := exec.Command(cfg.Command, cfg.Args...)
 		cmd.Env = StdioEnv(os.Environ(), cfg.Env)
 		cmd.Dir = cfg.Dir

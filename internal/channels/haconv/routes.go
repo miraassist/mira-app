@@ -5,6 +5,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/backup"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/oauth"
@@ -19,12 +20,14 @@ func (s *Server) routes() {
 		Summary: "The service's state, version and id, and its dependencies' checks", Response: Health{}}, s.health)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Tag: tag,
 		Summary:     "A turn: what the satellite or the chat heard, Mira's answer",
-		Description: "With stream true (voice), the answer is application/x-ndjson: one line per piece and per tool call, then the whole answer (docs/spec/streaming.md).",
+		Description: "With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram's HTML (docs/spec/telegram-streaming.md), then the whole answer.",
 		Request:     conversationRequest{}, Response: conversationResponse{}, Errors: []int{400, 502}}, s.conversation)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation/reset", Tag: tag,
 		Summary: "Forget a conversation's history", Request: ConversationReset{}, Response: ResetDone{}, Errors: []int{400, 500}}, s.resetConversation)
 	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Tag: tag,
 		Summary: "What waits, quiet mode, problems for the repairs", Response: Status{}, Errors: []int{500}}, s.status)
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Tag: tag,
+		Summary: "The diagnostics file, without personal data (docs/spec/diagnostics.md)", Response: diag.File{}, Errors: []int{404}}, s.diagnostics)
 	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Tag: tag,
 		Summary: "Turn quiet mode on or off", Request: QuietModeRequest{}, Response: QuietMode{}, Errors: []int{400, 500}}, s.quietMode)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Tag: tag,

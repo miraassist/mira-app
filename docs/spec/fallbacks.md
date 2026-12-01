@@ -1,6 +1,6 @@
 # Silent fallbacks – Spec
 
-Status 2026-11-05: steps 1 to 3 built, released; step 4 to decide; step 5 (FB-13 to FB-28) and step 6 (FB-29) built, released. Scenarios: [fallbacks.feature](fallbacks.feature).
+Status 2026-11-05: steps 1 to 3 built, released; step 4 to decide; step 5 (FB-13 to FB-28) and step 6 (FB-29) built, released; step 7 (FB-30, FB-31) built. Scenarios: [fallbacks.feature](fallbacks.feature).
 
 ## Goal
 
@@ -32,6 +32,11 @@ is an error, or a decided behaviour with its reason, never a silent substitute.
    (its start, up to 300 characters, cut with "…"), the entity, the command. A model's answer is such a text and goes
    into the log as well: Mira runs in a private home network, her log is the household's. Only secrets (tokens,
    passwords, keys) stay out.
+6. **A tool that could not do it returns an error, never a quiet text** (2026-11-30, the maintainer, after
+   golangci-lint's `nilerr` found tools that turned an error into a normal answer: the model did not see it was one,
+   and the log had no line): a tool returns `tools.Said` (its text for the model, and the cause) as its error. The
+   registry gives the model the text, marked as an error, and logs the cause with the tool; any other error reaches
+   the model as "Fehler: …" as before. One way for every tool, so a linter needs no exceptions there.
 
 Decided in the rounds of 2026-11-05 (rows below): rows 4 to 12 as follows; the deprecation found by `testha
 compat` (HC-06) is fixed for Home Assistant 2026.10 and 2026.11 alike. Rows 13 to 20 are decided next.
@@ -114,6 +119,8 @@ everything; it includes nothing ([Home Assistant integration](ha-integration.md)
 4. Rows 13 to 20, decided with the maintainer. Not built.
 5. **Error handlers that leave no trace** (decision 4): FB-13, and rows 21 to 35 as FB-14 to FB-28. Built.
 6. **Row 36** (the integration), FB-29, tested in pytest. Built.
+7. **Errors that end in nothing, found by a linter** (decision 4): rows 37 and 38 as FB-30 and FB-31. Built.
+8. **The rest of `nilerr`** (decision 6, 2026-11-30): rows 39 and 40 as FB-32 and FB-33. Built.
 
 ## Step 5: error handlers that leave no trace
 
@@ -148,3 +155,22 @@ values) are left out.
 | 34 | `threads/threads.go` (saving a thread) | a conflict is retried without a line |
 | 35 | `websearch/websearch.go` (`excerpt`) | a hit's page cannot be read: the next hit is taken |
 | 36 | integration `api.py` (restore), `__init__.py` (`_adopt`) | Mira answers a restore with a body that is not JSON: success with nothing; Mira not reachable at setup: the adoption waits for the next start |
+
+## Step 7: errors that end in nothing, found by a linter
+
+Found 2026-11-30 by golangci-lint's `nilerr` (an error checked, then `nil` returned); the other places it named turn
+the error into a sentence for the user or the model, or end with the service. Each row gets its trace where it
+happens (row 38: in the error of the join, which its caller logs); what Mira does stays as it is.
+
+| # | Where | What fails → what happens, without a trace |
+|---|---|---|
+| 37 | `oauth/oauth.go` (`transport.RoundTrip`) | a 401 is answered, renewing the token fails for a reason other than a refused refresh token (the service down, the network), or the request's body cannot be read again for the repeat: the 401 is returned, the reason is dropped |
+| 38 | `wifi/radio.go` (`Join`, the active connection's state) | the state cannot be read: it counts as "not up yet", the join waits to its bound and reports only that |
+| 39 | `history`, `radio`, `hooks/rules.go` (`hook_try`) | arguments that are no JSON, the radio search down, a rule that does not run: a normal answer, not marked as an error, no line. Now `tools.Said` (decision 6) |
+| 40 | `threads/threads.go` (`ConfirmWith`, `ChooseProposal`: the thread read again after a fill) | the read fails: the yes is skipped without a line. Now a line names the thread and the error; the fill stays done and said, the yes waits for the next turn |
+
+Left as they are, each with its reason in a `//nolint:nilerr`: a section of the configuration whose own check names
+what does not parse (`cmd/mira/literal.go`), the join's wait that keeps the error for its end (row 38), and two
+finishers whose result ends the thread with the reason said to its owner (`threads/action.go`, `hooks/finish.go`).
+Background tasks that waited for Home Assistant and returned `nil` when the service stopped now return the error,
+which `goRun` takes as the end.

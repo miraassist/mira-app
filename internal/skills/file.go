@@ -60,7 +60,9 @@ func (f File) Bytes() ([]byte, error) {
 	if err := enc.Encode(f.Front); err != nil {
 		return nil, err
 	}
-	enc.Close()
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
 	var out bytes.Buffer
 	out.WriteString("---\n")
 	out.Write(buf.Bytes())

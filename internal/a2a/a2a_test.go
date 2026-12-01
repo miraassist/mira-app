@@ -3,12 +3,15 @@ package a2a
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -321,7 +324,7 @@ func TestRM04_TheCardCannotBeRead(t *testing.T) {
 		t.Errorf("log:\n%s", buf)
 	}
 	cancel()
-	if err := <-done; err != context.Canceled {
+	if err := <-done; !errors.Is(err, context.Canceled) {
 		t.Errorf("run: %v", err)
 	}
 }
@@ -519,4 +522,197 @@ func TestRM25_WithoutTheSkillsNameTheCardsNameOnceRead(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+// servedCard serves the fake's open card at its address, changed by edit.
+func servedCard(t *testing.T, edit func(*sdk.AgentCard)) *httptest.Server {
+	t.Helper()
+	f := a2afake.New(a2afake.Options{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != CardPath {
+			http.NotFound(w, r)
+			return
+		}
+		c := f.Card(a2afake.CardOpen, "http://"+r.Host)
+		edit(c)
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(c); err != nil {
+			t.Errorf("card: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// A card answered with a 408, 429 or 5xx is read again; another 4xx is
+// refused (docs/spec/remote-agents.md, decision 29).
+func TestRemoteCardStatusesReadAgainOrRefused(t *testing.T) {
+	for _, tc := range []struct {
+		status int
+		again  bool
+	}{
+		{http.StatusRequestTimeout, true}, {http.StatusTooManyRequests, true}, {http.StatusInternalServerError, true},
+		{http.StatusBadGateway, true}, {http.StatusServiceUnavailable, true},
+		{http.StatusBadRequest, false}, {http.StatusUnauthorized, false}, {http.StatusNotFound, false},
+	} {
+		t.Run(strconv.Itoa(tc.status), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				http.Error(w, "nein", tc.status)
+			}))
+			t.Cleanup(srv.Close)
+			log, buf := logger()
+			h := New(Options{Skills: load(t, skillFile(t, "", ""), srv.URL), Logger: log})
+			h.Start(context.Background())
+			again := strings.Contains(buf.String(), "card cannot be read, trying again")
+			refused := strings.Contains(buf.String(), "card refused; not read again")
+			if again != tc.again || refused == tc.again {
+				t.Errorf("read again %v, refused %v:\n%s", again, refused, buf)
+			}
+		})
+	}
+}
+
+// The wait a card's server names (Retry-After) is kept, also beyond the
+// longest wait of the policy (docs/spec/retry.md, decision 5).
+func TestRemoteCardKeepsTheNamedWait(t *testing.T) {
+	for _, secs := range []int{120, 3600} {
+		t.Run(strconv.Itoa(secs), func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Retry-After", strconv.Itoa(secs))
+				http.Error(w, "später", http.StatusTooManyRequests)
+			}))
+			t.Cleanup(srv.Close)
+			log, _ := logger()
+			clk := clock.NewFake(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
+			h := New(Options{Skills: load(t, skillFile(t, "", ""), srv.URL), Logger: log, RetryInterval: time.Second, Clock: clk})
+			h.Start(context.Background())
+			a := h.agents[0]
+			a.mu.Lock()
+			wait := a.next.Sub(clk.Now())
+			a.mu.Unlock()
+			if wait != time.Duration(secs)*time.Second {
+				t.Errorf("next reading in %v", wait)
+			}
+		})
+	}
+}
+
+// An unreachable card is read again from the retry interval up to 30
+// minutes (decision 17).
+func TestRemoteCardIsReadAgainAtLeastEveryHalfHour(t *testing.T) {
+	clk := clock.NewFake(time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC))
+	log, _ := logger()
+	h := New(Options{Skills: load(t, skillFile(t, "", ""), "http://127.0.0.1:1"), Logger: log, RetryInterval: time.Second, Clock: clk})
+	a := h.agents[0]
+	for range 30 {
+		h.failedRead(a, &CardError{URL: "http://127.0.0.1:1" + CardPath, Status: http.StatusServiceUnavailable})
+	}
+	a.mu.Lock()
+	wait := a.next.Sub(clk.Now())
+	a.mu.Unlock()
+	if wait != 30*time.Minute {
+		t.Errorf("next reading in %v", wait)
+	}
+}
+
+// The first interface of the card that speaks A2A 1.x over JSON-RPC or
+// HTTP+JSON, in the card's order (decision 30).
+func TestPickInterface(t *testing.T) {
+	iface := func(binding sdk.TransportProtocol, version string) *sdk.AgentInterface {
+		return &sdk.AgentInterface{URL: string(binding) + " " + version, ProtocolBinding: binding, ProtocolVersion: sdk.ProtocolVersion(version)}
+	}
+	for _, tc := range []struct {
+		name   string
+		ifaces []*sdk.AgentInterface
+		want   string
+	}{
+		{"JSON-RPC 1.0", []*sdk.AgentInterface{iface(sdk.TransportProtocolJSONRPC, "1.0")}, "JSONRPC 1.0"},
+		{"HTTP+JSON without a version", []*sdk.AgentInterface{iface(sdk.TransportProtocolHTTPJSON, "")}, "HTTP+JSON "},
+		{"version 1 with a v", []*sdk.AgentInterface{iface(sdk.TransportProtocolJSONRPC, "v1")}, "JSONRPC v1"},
+		{"gRPC only", []*sdk.AgentInterface{iface(sdk.TransportProtocolGRPC, "1.0")}, ""},
+		{"0.3 only", []*sdk.AgentInterface{iface(sdk.TransportProtocolJSONRPC, "0.3")}, ""},
+		{"2.0 only", []*sdk.AgentInterface{iface(sdk.TransportProtocolHTTPJSON, "2.0")}, ""},
+		{"the first that fits", []*sdk.AgentInterface{nil, iface(sdk.TransportProtocolGRPC, "1.0"),
+			iface(sdk.TransportProtocolJSONRPC, "0.3"), iface(sdk.TransportProtocolHTTPJSON, "1.1"),
+			iface(sdk.TransportProtocolJSONRPC, "1.0")}, "HTTP+JSON 1.1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ""
+			if i := pickInterface(tc.ifaces); i != nil {
+				got = i.URL
+			}
+			if got != tc.want {
+				t.Errorf("picked %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// HTTP auth is a bearer token when the card names "bearer" in any case or
+// no scheme; HTTP basic and OpenID Connect are named as not supported
+// (decision 31).
+func TestPickScheme(t *testing.T) {
+	for _, tc := range []struct {
+		scheme      sdk.SecurityScheme
+		ok          bool
+		unsupported string
+	}{
+		{sdk.HTTPAuthSecurityScheme{Scheme: "Bearer"}, true, ""},
+		{sdk.HTTPAuthSecurityScheme{Scheme: "bearer"}, true, ""},
+		{sdk.HTTPAuthSecurityScheme{}, true, ""},
+		{sdk.HTTPAuthSecurityScheme{Scheme: "Basic"}, false, "login: HTTP Basic"},
+		{sdk.OpenIDConnectSecurityScheme{OpenIDConnectURL: "https://id.example/.well-known/openid-configuration"}, false, "login: OpenID Connect"},
+	} {
+		t.Run(schemeName("login", tc.scheme), func(t *testing.T) {
+			s, _, unsupported := pickScheme(sdk.NamedSecuritySchemes{"login": tc.scheme},
+				sdk.SecurityRequirementsOptions{{"login": {}}})
+			if (s != nil) != tc.ok || unsupported != tc.unsupported {
+				t.Errorf("scheme %v, unsupported %q", s, unsupported)
+			}
+		})
+	}
+}
+
+// A card that asks for a login Mira cannot do is the skill's problem naming
+// it, not an agent called without a login (decision 31).
+func TestRemoteCardWithALoginMiraCannotDo(t *testing.T) {
+	srv := servedCard(t, func(c *sdk.AgentCard) {
+		c.SecuritySchemes = sdk.NamedSecuritySchemes{"oidc": sdk.OpenIDConnectSecurityScheme{OpenIDConnectURL: "https://id.example/"}}
+		c.SecurityRequirements = sdk.SecurityRequirementsOptions{{"oidc": {}}}
+	})
+	log, _ := logger()
+	h := New(Options{Skills: load(t, skillFile(t, "", ""), srv.URL), Logger: log})
+	h.Start(context.Background())
+	if st := only(t, h); st.Problem == nil || !strings.Contains(st.Problem.Text(i18n.EN), "oidc: OpenID Connect") {
+		t.Errorf("status %+v", st)
+	}
+}
+
+// The skill of the card that a2a_skill names gives its input and output
+// modes; a skill of the card without its own keeps the card's
+// (decision 9).
+func TestRemoteAgentTakesTheModesOfItsSkill(t *testing.T) {
+	srv := servedCard(t, func(c *sdk.AgentCard) {
+		for i := range c.Skills {
+			switch c.Skills[i].ID {
+			case a2afake.SkillAsk:
+				c.Skills[i].InputModes, c.Skills[i].OutputModes = []string{"audio/wav"}, []string{"image/png"}
+			case a2afake.SkillComplete:
+				c.Skills[i].InputModes, c.Skills[i].OutputModes = nil, nil
+			}
+		}
+	})
+	log, _ := logger()
+	for _, tc := range []struct{ skill, in, out string }{
+		{a2afake.SkillAsk, "audio/wav", "image/png"},
+		{a2afake.SkillComplete, "text/plain", "text/plain"},
+	} {
+		h := New(Options{Skills: load(t, skillFile(t, "          a2a_skill: "+tc.skill+"\n", ""), srv.URL), Logger: log})
+		h.Start(context.Background())
+		a, _ := h.Agent("recherche")
+		info, ok := a.Info()
+		if !ok || strings.Join(info.InputModes, ",") != tc.in || strings.Join(info.OutputModes, ",") != tc.out {
+			t.Errorf("%s: %v %+v", tc.skill, ok, info)
+		}
+	}
 }

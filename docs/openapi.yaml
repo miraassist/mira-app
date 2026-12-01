@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Mira
-  version: 0.41.1
+  version: 0.44.0
   description: The Mira service's HTTP interface. Generated from the code (go run ./cmd/openapi, docs/spec/openapi.md); every error answers Mira's error body. A partner token names its partner user in X-Partner-User.
 tags:
   - name: integration
@@ -585,7 +585,7 @@ paths:
       tags:
         - integration
       summary: 'A turn: what the satellite or the chat heard, Mira''s answer'
-      description: 'With stream true (voice), the answer is application/x-ndjson: one line per piece and per tool call, then the whole answer (docs/spec/streaming.md).'
+      description: 'With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram''s HTML (docs/spec/telegram-streaming.md), then the whole answer.'
       operationId: postV1Conversation
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
@@ -841,6 +841,104 @@ paths:
                 $ref: '#/components/schemas/Error'
         "503":
           description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/diagnostics:
+    get:
+      tags:
+        - integration
+      summary: The diagnostics file, without personal data (docs/spec/diagnostics.md)
+      operationId: getV1Diagnostics
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mira:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      min_integration:
+                        type: string
+                      started:
+                        type: string
+                      go:
+                        type: string
+                      os:
+                        type: string
+                      language:
+                        type: string
+                      time_zone:
+                        type: string
+                    required:
+                      - version
+                      - min_integration
+                      - started
+                      - go
+                      - os
+                      - language
+                      - time_zone
+                  config: true
+                  problems: true
+                  counts: true
+                  runs: true
+                  log:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: string
+                        level:
+                          type: string
+                        msg:
+                          type: string
+                        fields:
+                          type: object
+                          additionalProperties:
+                            type: string
+                      required:
+                        - time
+                        - level
+                        - msg
+                  log_dropped:
+                    type: integer
+                  cleaned:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
+                  written:
+                    type: string
+                required:
+                  - mira
+                  - config
+                  - problems
+                  - counts
+                  - runs
+                  - log
+                  - log_dropped
+                  - cleaned
+                  - written
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
           content:
             application/json:
               schema:
@@ -2151,6 +2249,8 @@ paths:
                           type: string
                         name:
                           type: string
+                        telegram_bot:
+                          type: string
                       required:
                         - id
                         - name
@@ -2890,6 +2990,62 @@ paths:
                 $ref: '#/components/schemas/Error'
         "404":
           description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/characters/telegram_bots:
+    get:
+      tags:
+        - page
+      summary: Home Assistant's Telegram bots a character can be given
+      operationId: getV1UiCharactersTelegramBots
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bots:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                      required:
+                        - id
+                        - title
+                required:
+                  - bots
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "502":
+          description: Bad Gateway
           content:
             application/json:
               schema:
@@ -3689,6 +3845,318 @@ paths:
                 $ref: '#/components/schemas/Error'
         "422":
           description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/diagnose:
+    get:
+      tags:
+        - page
+      summary: What the tab Diagnose shows
+      operationId: getV1UiDiagnose
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mira:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      min_integration:
+                        type: string
+                      started:
+                        type: string
+                      go:
+                        type: string
+                      os:
+                        type: string
+                      language:
+                        type: string
+                      time_zone:
+                        type: string
+                    required:
+                      - version
+                      - min_integration
+                      - started
+                      - go
+                      - os
+                      - language
+                      - time_zone
+                  problems:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        source:
+                          type: string
+                        name:
+                          type: string
+                        text:
+                          type: string
+                      required:
+                        - source
+                        - name
+                        - text
+                  log:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: string
+                        level:
+                          type: string
+                        msg:
+                          type: string
+                        fields:
+                          type: object
+                          additionalProperties:
+                            type: string
+                      required:
+                        - time
+                        - level
+                        - msg
+                  log_dropped:
+                    type: integer
+                  threads:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        target:
+                          type: string
+                        person:
+                          type: string
+                        area:
+                          type: string
+                        state:
+                          type: string
+                        filled:
+                          type: integer
+                        fields:
+                          type: integer
+                        updated:
+                          type: string
+                        expires:
+                          type: string
+                      required:
+                        - id
+                        - target
+                        - person
+                        - area
+                        - state
+                        - filled
+                        - fields
+                        - updated
+                        - expires
+                  messages:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                        importance:
+                          type: integer
+                        receiver:
+                          type: string
+                        text:
+                          type: string
+                        created:
+                          type: string
+                        expires:
+                          type: string
+                      required:
+                        - id
+                        - kind
+                        - importance
+                        - receiver
+                        - text
+                        - created
+                        - expires
+                  assessments:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: string
+                        task:
+                          type: string
+                        kind:
+                          type: string
+                        goal:
+                          type: string
+                        importance:
+                          type: integer
+                        answer:
+                          type: boolean
+                        spoken:
+                          type: string
+                      required:
+                        - time
+                        - task
+                        - kind
+                        - goal
+                        - importance
+                        - answer
+                        - spoken
+                  more:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  errors:
+                    type: object
+                    additionalProperties:
+                      type: string
+                required:
+                  - mira
+                  - problems
+                  - log
+                  - log_dropped
+                  - threads
+                  - messages
+                  - assessments
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/diagnostics:
+    get:
+      tags:
+        - page
+      summary: The diagnostics file, without personal data
+      operationId: getV1UiDiagnostics
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mira:
+                    type: object
+                    properties:
+                      version:
+                        type: string
+                      min_integration:
+                        type: string
+                      started:
+                        type: string
+                      go:
+                        type: string
+                      os:
+                        type: string
+                      language:
+                        type: string
+                      time_zone:
+                        type: string
+                    required:
+                      - version
+                      - min_integration
+                      - started
+                      - go
+                      - os
+                      - language
+                      - time_zone
+                  config: true
+                  problems: true
+                  counts: true
+                  runs: true
+                  log:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: string
+                        level:
+                          type: string
+                        msg:
+                          type: string
+                        fields:
+                          type: object
+                          additionalProperties:
+                            type: string
+                      required:
+                        - time
+                        - level
+                        - msg
+                  log_dropped:
+                    type: integer
+                  cleaned:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
+                  written:
+                    type: string
+                required:
+                  - mira
+                  - config
+                  - problems
+                  - counts
+                  - runs
+                  - log
+                  - log_dropped
+                  - cleaned
+                  - written
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
           content:
             application/json:
               schema:
@@ -7782,6 +8250,74 @@ paths:
                 $ref: '#/components/schemas/Error'
         "500":
           description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/urgent_calls:
+    get:
+      tags:
+        - page
+      summary: Whom Mira phones for an urgent message, by which contact
+      operationId: getV1UiUrgentCalls
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  line:
+                    type: boolean
+                  error:
+                    type: string
+                  persons:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        name:
+                          type: string
+                        contact:
+                          type: string
+                        mobile:
+                          type: boolean
+                        problem:
+                          type: string
+                        names:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                      required:
+                        - key
+                        - name
+                        - mobile
+                required:
+                  - line
+                  - persons
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
           content:
             application/json:
               schema:

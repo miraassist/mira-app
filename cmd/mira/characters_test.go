@@ -174,3 +174,35 @@ func TestCR16_ReadingThePlacesFailsWordedAsMiraWithATrace(t *testing.T) {
 		t.Errorf("worded as %q", name)
 	}
 }
+
+// CR-31 A bot Home Assistant does not have is logged
+func TestCR31_ABotHomeAssistantDoesNotHaveIsLogged(t *testing.T) {
+	a, ha, lines := placesApp(t, twoPipelines)
+	ha.SetRawList("config_entries/get", `[{"entry_id":"01ENTRYMIRA","domain":"telegram_bot","title":"Mira"},{"entry_id":"01ENTRYJULIE","domain":"telegram_bot","title":"Julie"}]`)
+	ctx := context.Background()
+	setChars := func(c []config.Character) { a.liveMu.Lock(); a.live.Characters = c; a.liveMu.Unlock() }
+	// A bot Home Assistant has: no line.
+	setChars([]config.Character{{ID: "julie", Name: "Julie", TelegramBot: "01ENTRYJULIE"}})
+	before := ha.Count("config_entries/get")
+	a.checkCharacterBots(ctx)
+	if ha.Count("config_entries/get") != before+1 || strings.Contains(lines.String(), "no bot in Home Assistant") {
+		t.Errorf("a known bot:\n%s", lines)
+	}
+	// Without a bot at any character nothing is read.
+	setChars([]config.Character{{ID: "billy", Name: "Billy"}})
+	a.checkCharacterBots(ctx)
+	if ha.Count("config_entries/get") != before+1 {
+		t.Errorf("read without a bot")
+	}
+	setChars([]config.Character{{ID: "lisa", Name: "Lisa", TelegramBot: "01ENTRYLISA"}})
+	a.checkCharacterBots(ctx)
+	if line := lines.Line("no bot in Home Assistant", "character=lisa", "telegram_bot=01ENTRYLISA"); line == "" {
+		t.Errorf("no line:\n%s", lines)
+	}
+	// A list that cannot be read: one line, nothing else happens.
+	ha.SetRawList("config_entries/get", `{"kaputt":1}`)
+	a.checkCharacterBots(ctx)
+	if line := lines.Line("not checked this time", "kaputt"); line == "" {
+		t.Errorf("no line for the broken list:\n%s", lines)
+	}
+}

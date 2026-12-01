@@ -28,7 +28,7 @@ func modelServer(t *testing.T, context int) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasSuffix(r.URL.Path, "/models") {
 			if context == 0 {
-				w.WriteHeader(404)
+				w.WriteHeader(http.StatusNotFound)
 				return
 			}
 			fmt.Fprintf(w, `{"data":[{"id":"flash","context_length":%d},{"id":"qwen","context_length":%[1]d}]}`, context)
@@ -67,7 +67,7 @@ func newMainSetup(t *testing.T, file config.File) mainSetup {
 // post sends a body as the integration does, raw JSON.
 func (m mainSetup) post(t *testing.T, path, body string) (int, string) {
 	t.Helper()
-	req, _ := http.NewRequest("POST", m.url+path, strings.NewReader(body))
+	req, _ := http.NewRequest(http.MethodPost, m.url+path, strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+m.token)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

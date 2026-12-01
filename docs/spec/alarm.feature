@@ -1,6 +1,6 @@
 # Scenarios of docs/spec/alarm.md. Every scenario has a number (WK-01, …); the Go test that checks it carries the
 # number in its name (TestWK01_…). @step2 is the wake sound, @step3 the tool and the integration, @step4 radio and
-# light.
+# light, @step6 the alarm volume and the volume after music.
 
 Feature: WK Alarm
 
@@ -86,7 +86,7 @@ Feature: WK Alarm
   Scenario: WK-13 A volume turned down the night before does not make the alarm quiet
     Given the fake Show's speaker at volume 0.1
     When Mira's alarm rings at the fake Show
-    Then the speaker is at 0.9 before the first announcement
+    Then the speaker is at the alarm volume before the first announcement
 
   @step3
   Scenario: WK-14 Without a satellite no alarm is set
@@ -108,3 +108,29 @@ Feature: WK Alarm
     When the model calls alarm with music "Morgen-Mix" and music_kind playlist
     Then nothing is set
     And the tool says that this needs Music Assistant
+
+  @step6
+  Scenario: WK-17 The alarm rings at the alarm volume
+    Given alarm.volume 45 in mira.yaml
+    When an alarm with the wake sound and one with a station are set
+    Then both automations set their speaker or player to 0.45
+    And without the setting they set it to 0.6
+
+  @step6
+  Scenario: WK-18 The volume goes back once the music stops
+    Given an alarm with a station on a player at volume 0.3
+    When it rings, plays and the player leaves playing
+    Then the player is at 0.3 again
+
+  @step6
+  Scenario: WK-19 Deleting an alarm while its music plays stops it and sets the volume back
+    Given an alarm with a station playing at the alarm volume, the player at 0.3 before
+    When the alarm is deleted
+    Then the music stops, the player is at 0.3 again and the alarm is gone
+
+  @step6
+  Scenario: WK-20 A changed alarm volume is written into the alarms already set
+    Given two alarms set at 0.6, one with the wake sound and one with a station
+    When the page saves the alarm volume 40
+    Then both automations are saved again with 0.4 where they set the volume, and nothing else changed
+    And at Mira's next start an alarm whose volume differs from the setting is saved again, one that fits is not

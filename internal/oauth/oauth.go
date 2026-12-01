@@ -500,12 +500,17 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	fresh, rerr := t.m.Renew(r.Context(), t.skill, tok)
 	if rerr != nil {
+		// docs/spec/fallbacks.md, row 37.
+		t.m.log.Warn("oauth: a 401 could not be renewed; the 401 stands", "skill", t.skill, "url", r.URL.Redacted(), "error", rerr)
 		return resp, nil
 	}
 	again := withToken(r, fresh)
 	if r.GetBody != nil {
 		body, err := r.GetBody()
 		if err != nil {
+			// docs/spec/fallbacks.md, row 37.
+			t.m.log.Warn("oauth: a 401's request cannot be repeated, its body cannot be read again; the 401 stands",
+				"skill", t.skill, "url", r.URL.Redacted(), "error", err)
 			return resp, nil
 		}
 		again.Body = body

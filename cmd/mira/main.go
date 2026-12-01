@@ -24,7 +24,7 @@ import (
 // version is Mira's version: raised with every change that goes live, so
 // the web UI and /v1/health show at once which build runs. A release build
 // may still set it with -ldflags "-X main.version=...".
-var version = "0.41.1"
+var version = "0.44.0"
 
 func main() {
 	if err := run(); err != nil {
@@ -43,7 +43,7 @@ func run() error {
 	session := flag.String("session", "cli", "chat: conversation id; reuse it to continue a conversation")
 	device := flag.String("device", "", "chat: satellite device id, for -channel voice")
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "usage: mira [flags] [run | chat TEXT | check | profile | skill NAME [N] | memory export|import | reset]\n\nflags:\n")
+		_, _ = fmt.Fprintf(flag.CommandLine.Output(), "usage: mira [flags] [run | chat TEXT | check | profile | skill NAME [N] | memory export|import | reset]\n\nflags:\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()

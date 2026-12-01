@@ -86,10 +86,10 @@ func New(script ...Step) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v1/chat/completions", s.handleChat)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Write([]byte(`{"status":"ok"}`))
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
 	})
 	mux.HandleFunc("/v1/models", func(w http.ResponseWriter, _ *http.Request) {
-		w.Write([]byte(`{"data":[{"id":"fake","object":"model"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"id":"fake","object":"model"}]}`))
 	})
 	s.Server = httptest.NewServer(mux)
 	return s
@@ -230,7 +230,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	_ = json.NewEncoder(w).Encode(resp)
 }
 
 // stream sends a completion as llama.cpp does (tried 2026-11-03): the text in
@@ -241,7 +241,7 @@ func (s *Server) stream(ctx context.Context, w http.ResponseWriter, step Step, r
 	flusher, _ := w.(http.Flusher)
 	send := func(v any) {
 		raw, _ := json.Marshal(v)
-		fmt.Fprintf(w, "data: %s\n\n", raw)
+		_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
 		if flusher != nil {
 			flusher.Flush()
 		}
@@ -278,7 +278,7 @@ func (s *Server) stream(ctx context.Context, w http.ResponseWriter, step Step, r
 	delta(map[string]any{}, resp.Choices[0].FinishReason)
 	send(map[string]any{"id": resp.ID, "model": resp.Model, "object": "chat.completion.chunk",
 		"choices": []any{}, "usage": resp.Usage, "timings": resp.Timings})
-	fmt.Fprint(w, "data: [DONE]\n\n")
+	_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
 }
 
 // Tokenize renders a request the way a chat template would and splits it into

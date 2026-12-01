@@ -2,7 +2,6 @@ package threads
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -214,7 +213,7 @@ func (m *Manager) agentAnswerTool() tools.InternalTool {
 				Thread string `json:"thread"`
 				Text   string `json:"text"`
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil {
+			if err := tools.ParseArgs(inv, &a); err != nil {
 				return "", err
 			}
 			return m.AgentAnswer(ctx, inv, strings.TrimSpace(a.Thread), a.Text)

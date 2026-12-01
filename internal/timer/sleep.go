@@ -39,7 +39,7 @@ func (c *controller) sleepTimer(ctx context.Context, inv tools.Invocation) (stri
 		ID        string `json:"id"`
 	}
 	if len(inv.Args) > 0 {
-		if err := json.Unmarshal(inv.Args, &a); err != nil {
+		if err := tools.ParseArgs(inv, &a); err != nil {
 			return "", err
 		}
 	}

@@ -361,9 +361,9 @@ func TestHookTry(t *testing.T) {
 	f := newFixture(t, map[string]string{})
 	try := ruleTool(f, ToolTry)
 	ok, _ := try.Run(context.Background(), tools.Invocation{Args: args(`{"code":"DESCRIPTION = \"x\"\ndef pre_tool(call, verdict):\n    return None\n"}`)})
-	bad, _ := try.Run(context.Background(), tools.Invocation{Args: args(`{"code":"DESCRIPTION = \"x\"\ndef pre_tool(call, verdict):\n    return call.nope\n"}`)})
-	if !strings.HasPrefix(ok, "OK") || !strings.Contains(bad, "nope") {
-		t.Errorf("ok %q, bad %q", ok, bad)
+	bad, isErr := tools.ToModel(try.Run(context.Background(), tools.Invocation{Args: args(`{"code":"DESCRIPTION = \"x\"\ndef pre_tool(call, verdict):\n    return call.nope\n"}`)}))
+	if !strings.HasPrefix(ok, "OK") || !strings.Contains(bad, "nope") || !isErr {
+		t.Errorf("ok %q, bad %q (an error: %v)", ok, bad, isErr)
 	}
 	ref, _ := ruleTool(f, ToolReference).Run(context.Background(), tools.Invocation{})
 	if !strings.Contains(ref, "mira_confirm") || !strings.HasSuffix(ref, "house") {

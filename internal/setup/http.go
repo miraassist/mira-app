@@ -712,10 +712,10 @@ func (h *Handler) page(w http.ResponseWriter, r *http.Request) {
 		if !h.HASet {
 			steps = setupSteps
 		}
-		fmt.Fprintf(w, limitedPage, shown, steps)
+		_, _ = fmt.Fprintf(w, limitedPage, shown, steps) // a client gone: nothing to do
 		return
 	}
-	fmt.Fprintf(w, setupPage, shown+setupSteps)
+	_, _ = fmt.Fprintf(w, setupPage, shown+setupSteps) // a client gone: nothing to do
 }
 
 const codeHint = `<p>Diese Mira war schon mit einem Home Assistant gekoppelt. Ein anderes Home Assistant braucht den <b>Kopplungscode</b>: Er steht im Protokoll von Mira (<code>docker logs mira</code>, oder in Home Assistant im Protokoll der Mira-App).</p>

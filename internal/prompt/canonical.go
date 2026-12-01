@@ -125,7 +125,7 @@ func hashLayers(layers ...string) string {
 	for _, l := range layers {
 		// The length prefix keeps concatenation unambiguous: two different
 		// splits of the same bytes must not hash the same.
-		fmt.Fprintf(h, "%d:", len(l))
+		_, _ = fmt.Fprintf(h, "%d:", len(l)) // a hash does not fail
 		h.Write([]byte(l))
 		h.Write([]byte{0})
 	}

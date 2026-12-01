@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -155,7 +156,7 @@ func TestAT04_ADeletedTokenIsRefusedAtOnce(t *testing.T) {
 	if rec, _ := serve(k, http.MethodGet, "/v1/whoami", token, nil); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("whoami after: %d", rec.Code)
 	}
-	if _, err := k.Delete(context.Background(), made.ID); err != store.ErrNotFound {
+	if _, err := k.Delete(context.Background(), made.ID); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("deleting again: %v", err)
 	}
 }
@@ -198,13 +199,13 @@ func TestAT06_ASecondTokenWithTheSameNameIsRefused(t *testing.T) {
 	if _, _, err := k.Make(context.Background(), "Elektro Meier"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := k.Make(context.Background(), " Elektro Meier "); err != ErrNameTaken {
+	if _, _, err := k.Make(context.Background(), " Elektro Meier "); !errors.Is(err, ErrNameTaken) {
 		t.Fatalf("second: %v", err)
 	}
-	if _, _, err := k.Make(context.Background(), "elektro MEIER"); err != ErrNameTaken {
+	if _, _, err := k.Make(context.Background(), "elektro MEIER"); !errors.Is(err, ErrNameTaken) {
 		t.Fatalf("in another case: %v", err)
 	}
-	if _, _, err := k.Make(context.Background(), "  "); err != ErrNoName {
+	if _, _, err := k.Make(context.Background(), "  "); !errors.Is(err, ErrNoName) {
 		t.Fatalf("no name: %v", err)
 	}
 	if list, _ := st.AccessTokens(context.Background()); len(list) != 1 {
@@ -228,7 +229,7 @@ func TestAT07_APartnerCallIsRecordedWithItsPartnerUser(t *testing.T) {
 	for _, c := range calls {
 		got[c.Path] = c
 	}
-	if c := got["/v1/whoami"]; c.TokenName != "Elektro Meier" || c.PartnerUser != "anna" || c.Method != "GET" ||
+	if c := got["/v1/whoami"]; c.TokenName != "Elektro Meier" || c.PartnerUser != "anna" || c.Method != http.MethodGet ||
 		c.Status != http.StatusOK {
 		t.Fatalf("recorded %+v", c)
 	}

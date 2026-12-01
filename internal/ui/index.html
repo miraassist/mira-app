@@ -179,6 +179,10 @@ p.empty { margin: 4px 0 0; font-size: 15px; }
 details.profile { margin: 0 0 10px; }
 details.profile > summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 14px; }
 details.profile pre { background: var(--badge); padding: 10px 12px; border-radius: 10px; margin-top: 8px; }
+table.diag { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.diag th, table.diag td { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; overflow-wrap: anywhere; }
+table.diag .nowrap { white-space: nowrap; overflow-wrap: normal; }
+.diag-wrap { overflow-x: auto; }
 .runpre { background: var(--badge); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto; font-size: 13px; }
 td.fact-actions { white-space: nowrap; text-align: right; width: 1%; }
 @media (max-width: 600px) { td.fact-actions { white-space: normal; } }
@@ -479,7 +483,7 @@ const I18N = {
   "characters_hint": "Ein Charakter ist Mira mit anderem Namen, eigener Art zu reden und eigenem Modell. Jeder erscheint in Home Assistant als eigener Gesprächsagent; Stimme und Wake Word wählst du in einem eigenen Sprachassistenten (Einstellungen → Sprachassistenten), und am Gerät unter „Assistent“, wer dort spricht.",
   "char_persona": "Persönlichkeit", "char_model": "Modell", "char_model_main": "main (Standard)", "char_name": "Name",
   "char_add": "Charakter anlegen", "char_ask_name": "Wie soll der neue Charakter heißen?", "char_remove": "Entfernen",
-  "char_house": "Haus steuern", "char_house_hint": "Aus: nur zum Unterhalten. Er bekommt die Geräte und Werkzeuge von Home Assistant nicht, Miras eigene Werkzeuge (Gedächtnis, Timer, Websuche, Skills) schon.", "char_no_house": "nur Gespräch",
+  "char_house": "Haus steuern", "char_house_hint": "Aus: nur zum Unterhalten. Er bekommt die Geräte und Werkzeuge von Home Assistant nicht, Miras eigene Werkzeuge (Gedächtnis, Timer, Websuche, Skills) schon.", "char_no_house": "nur Gespräch", "char_bot": "Telegram-Bot", "char_bot_none": "keiner", "char_bot_gone": "nicht mehr in Home Assistant", "char_bot_hint": "Nachrichten an diesen Bot beantwortet dieser Charakter. Den Bot richtest du in Home Assistant unter Telegram-Bot ein und erlaubst dort deinen Chat, wie bei Miras Bot.",
   "char_template": "Vorlage", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Kumpel", "char_tpl_erzaehlerin": "Erzählerin für Kinder", "char_tpl_none": "Ohne Vorlage",
   "char_new_hint": "Die Persönlichkeit startet mit der Vorlage und einem Absatz über die anderen Charaktere und wo sie gerade antworten. Danach ist es dein Text: ändere, was nicht passt.",
   "char_remove_ask": "%s entfernen? Ein Sprachassistent, der ihn nutzt, braucht dann einen anderen Gesprächsagenten.",
@@ -631,6 +635,9 @@ const I18N = {
   "no": "nein",
   "yes": "ja",
   "rooms_hint": "Welcher Satellit in welchem Bereich spricht und welcher Bewegungsmelder dort eine Ansage auslöst. Der Bereich ist die HA-Area-ID (z. B. wohnzimmer).",
+  "alarm_title": "Wecker",
+  "alarm_hint": "So laut klingeln Miras Wecker, mit Weckton und mit Musik. Danach geht die Lautstärke zurück. Gilt auch für Wecker, die schon gestellt sind.",
+  "alarm_volume": "Lautstärke (%)",
   "area": "Bereich",
   "satellite": "Satellit",
   "motion": "Bewegungsmelder",
@@ -688,6 +695,38 @@ const I18N = {
   "mode_announce": "ansagen",
   "mode_indicate": "nur anzeigen",
   "tab_guide": "Anleitung",
+  "tab_diagnose": "Diagnose",
+  "urgent_title": "Notruf bei dringenden Nachrichten",
+  "urgent_hint": "Quittiert niemand eine dringende Nachricht (Wasser, Rauch) binnen 5 Minuten, ruft Mira über die FRITZ!Box an: zuerst den Empfänger, dann alle anderen, bis einer sagt, dass er sich kümmert. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person.",
+  "urgent_mobile": "Handy",
+  "urgent_other": "Hauptnummer",
+  "urgent_no_contact": "kein Kontakt im Telefonbuch: wird nicht angerufen",
+  "urgent_several": names => `mehrere Kontakte (${names}): wird nicht angerufen`,
+  "urgent_no_number": "keine Nummer zum Anrufen: wird nicht angerufen",
+  "urgent_failed": "Das Telefonbuch der FRITZ!Box lässt sich gerade nicht lesen:",
+  "diag_hint": "Zum Fehlersuchen: was Mira zuletzt getan hat und was schiefging. Für ein Problem lädst du die Diagnosedatei herunter und hängst sie an dein Issue oder deine Mail; sie enthält keine Namen, Adressen oder Texte.",
+  "diag_download": "Diagnose herunterladen",
+  "diag_refresh": "Aktualisieren",
+  "diag_mira": "Mira",
+  "diag_version": "Version",
+  "diag_started": "Gestartet",
+  "diag_problems": "Probleme",
+  "diag_none": "keine",
+  "diag_log": "Warnungen und Fehler seit dem Start",
+  "diag_dropped": n => `${n} ältere sind nicht mehr da.`,
+  "diag_jobs": "Geplante Aufträge",
+  "diag_threads": "Offene Vorgänge",
+  "diag_messages": "Wartende Nachrichten",
+  "diag_assessments": "Protokoll der Aufgaben",
+  "diag_nothing": "nichts gemeldet",
+  "diag_importance": "Wichtigkeit",
+  "diag_more": n => `und ${n} weitere`,
+  "diag_failed": "Konnte nicht gelesen werden:",
+  "diag_run": "Lauf",
+  "diag_time": "Zeit",
+  "diag_text": "Text",
+  "diag_result": "Ergebnis",
+  "diag_next": "Nächster",
   "guide_toc": "Kapitel",
   "tab_plans": "Pläne",
   "plans_hint": "Was du gerade mit Mira Schritt für Schritt machst, etwa ein Rezept. Hier siehst du, wo ihr steht; weiter geht es im Gespräch (\"weiter\", \"nochmal\", \"zurück\").",
@@ -883,7 +922,7 @@ const I18N = {
   "group_daily": "Aktuell",
   "group_setup": "Einrichtung",
   "group_abilities": "Fähigkeiten",
-  "group_help": "Anleitung",
+  "group_help": "Hilfe",
   "runs_title": "Läufe",
   "home_messages": n => n === 1 ? "1 Nachricht wartet" : `${n} Nachrichten warten`,
   "home_no_messages": "Keine Nachricht wartet",
@@ -982,7 +1021,7 @@ const I18N = {
   "right_messages": "Nachrichten", "right_web": "Internet und fremder Text",
   "cat_rounds": "Runden höchstens",
   "cat_called": "Aufgerufen",
-  "agents_hint": "Zum Fehlersuchen: die Läufe, die Mira im Hintergrund speichert (asynchrone Aufrufe), bis 60 Minuten nach ihrem Ende. Gespräche und andere direkte Aufrufe stehen nur im Log.",
+  "agents_hint": "Zum Fehlersuchen: was Miras Agenten im Hintergrund getan haben, etwa die Zeitpläne der Skills, Ansagen und Mails, mit jedem Schritt; bis 3 Tage nach dem Ende. Gespräche stehen nur im Log.",
   "no_runs": "Gerade ist kein gespeicherter Lauf da.",
   "run_call": "Aufruf",
   "run_from": "aufgerufen von",
@@ -1046,7 +1085,7 @@ const I18N = {
   "characters_hint": "A character is Mira with another name, her own way of speaking and her own model. Each appears in Home Assistant as a conversation agent of its own; you choose its voice and wake word in an assistant of its own (Settings → Voice assistants), and at the device under “Assistant” who speaks there.",
   "char_persona": "Personality", "char_model": "Model", "char_model_main": "main (default)", "char_name": "Name",
   "char_add": "Add a character", "char_ask_name": "What is the new character called?", "char_remove": "Remove",
-  "char_house": "Control the house", "char_house_hint": "Off: only for talking. It gets neither Home Assistant's devices nor its tools; Mira's own tools (memory, timers, web search, skills) it does.", "char_no_house": "talk only",
+  "char_house": "Control the house", "char_house_hint": "Off: only for talking. It gets neither Home Assistant's devices nor its tools; Mira's own tools (memory, timers, web search, skills) it does.", "char_no_house": "talk only", "char_bot": "Telegram bot", "char_bot_none": "none", "char_bot_gone": "no longer in Home Assistant", "char_bot_hint": "This character answers the messages to this bot. Set the bot up in Home Assistant under Telegram bot and allow your chat there, as for Mira's bot.",
   "char_template": "Template", "char_tpl_butler": "Butler", "char_tpl_kumpel": "Buddy", "char_tpl_erzaehlerin": "Storyteller for children", "char_tpl_none": "No template",
   "char_new_hint": "The personality starts with the template and a paragraph on the other characters and where they answer now. Then it is your text: change what does not fit.",
   "char_remove_ask": "Remove %s? An assistant that uses it then needs another conversation agent.",
@@ -1198,6 +1237,9 @@ const I18N = {
   "no": "no",
   "yes": "yes",
   "rooms_hint": "Which satellite speaks in which area, and which motion sensor starts an announcement there. The area is the HA area ID (e.g. living_room).",
+  "alarm_title": "Alarm",
+  "alarm_hint": "How loud Mira's alarms ring, with the wake sound and with music. Afterwards the volume goes back. Also for alarms already set.",
+  "alarm_volume": "Volume (%)",
   "area": "Area",
   "satellite": "Satellite",
   "motion": "Motion sensor",
@@ -1255,6 +1297,38 @@ const I18N = {
   "mode_announce": "announce",
   "mode_indicate": "indicate only",
   "tab_guide": "Guide",
+  "tab_diagnose": "Diagnostics",
+  "urgent_title": "Calls for urgent messages",
+  "urgent_hint": "When nobody acknowledges an urgent message (water, smoke) within 5 minutes, Mira phones through the FRITZ!Box: first its receiver, then everyone else, until one says they take care of it. She finds the number in the FRITZ!Box's phone book by the person's name.",
+  "urgent_mobile": "mobile",
+  "urgent_other": "main number",
+  "urgent_no_contact": "no contact in the phone book: not called",
+  "urgent_several": names => `several contacts (${names}): not called`,
+  "urgent_no_number": "no number to call: not called",
+  "urgent_failed": "The FRITZ!Box's phone book cannot be read right now:",
+  "diag_hint": "For debugging: what Mira did lately and what went wrong. For a problem, download the diagnostics file and attach it to your issue or mail; it holds no names, addresses or texts.",
+  "diag_download": "Download diagnostics",
+  "diag_refresh": "Refresh",
+  "diag_mira": "Mira",
+  "diag_version": "Version",
+  "diag_started": "Started",
+  "diag_problems": "Problems",
+  "diag_none": "none",
+  "diag_log": "Warnings and errors since the start",
+  "diag_dropped": n => `${n} older ones are gone.`,
+  "diag_jobs": "Scheduled jobs",
+  "diag_threads": "Open threads",
+  "diag_messages": "Waiting messages",
+  "diag_assessments": "Task log",
+  "diag_nothing": "nothing reported",
+  "diag_importance": "importance",
+  "diag_more": n => `and ${n} more`,
+  "diag_failed": "Could not be read:",
+  "diag_run": "Run",
+  "diag_time": "Time",
+  "diag_text": "Text",
+  "diag_result": "Result",
+  "diag_next": "Next",
   "guide_toc": "Chapters",
   "tab_plans": "Plans",
   "plans_hint": "What you are doing with Mira step by step right now, such as a recipe. Here you see where you are; it goes on in conversation (\"next\", \"again\", \"back\").",
@@ -1447,7 +1521,7 @@ const I18N = {
   "group_daily": "Day to day",
   "group_setup": "Setup",
   "group_abilities": "Capabilities",
-  "group_help": "Guide",
+  "group_help": "Help",
   "runs_title": "Runs",
   "home_messages": n => n === 1 ? "1 message waiting" : `${n} messages waiting`,
   "home_no_messages": "No message waiting",
@@ -1546,7 +1620,7 @@ const I18N = {
   "right_messages": "messages", "right_web": "internet and third-party text",
   "cat_rounds": "At most rounds",
   "cat_called": "Called",
-  "agents_hint": "For debugging: the runs Mira stores in the background (asynchronous calls), until 60 minutes after their end. Conversations and other direct calls are only in the log.",
+  "agents_hint": "For debugging: what Mira's agents did in the background, such as the skills' schedules, announcements and mails, with every step; until 3 days after their end. Conversations are only in the log.",
   "no_runs": "No stored run at the moment.",
   "run_call": "Call",
   "run_from": "called by",
@@ -1602,14 +1676,14 @@ const I18N = {
   "when_day": "by day"
  }
 };
-const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "characters", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide"];
+const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "characters", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide", "diagnose"];
 // The start page shows a card per group; inside a group its tabs are on top
 // (docs/spec/overview.md, Navigation).
 const GROUPS = [
   { id: "daily", tabs: ["messages", "tasks", "plans", "memory"] },
   { id: "setup", tabs: ["rooms", "characters", "persons", "notifier", "connections"] },
   { id: "abilities", tabs: ["skills", "schedules", "agents", "models", "hooks"] },
-  { id: "help", tabs: ["guide"] },
+  { id: "help", tabs: ["guide", "diagnose"] },
 ];
 let TABS = ALL_TABS;
 let token = localStorage.getItem("mira.token") || "";
@@ -1816,7 +1890,7 @@ function render() {
   const group = GROUPS.find(g => g.tabs.includes(tab === "person" ? "persons" : tab));
   document.documentElement.dataset.group = group ? group.id : "";
   nav();
-  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, characters, persons, memory, skills, schedules, agents, models, hooks, guide };
+  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, characters, persons, memory, skills, schedules, agents, models, hooks, guide, diagnose };
   $("#main").innerHTML = `<div id="msg" class="msg" hidden></div><p id="chapter-line" class="chapter-line" hidden></p><div id="view"></div>`;
   if (tab.startsWith("companion-")) companionView(tab.slice("companion-".length)); else views[tab]();
   chapterLine(tab);
@@ -2247,7 +2321,22 @@ function rooms() {
       <button class="secondary" onclick="addRoom()">${T.add_room}</button>
       <button class="primary" onclick="saveRooms()">${T.save}</button>
     </div>
-  </section>`;
+  </section>${alarmCard()}`;
+}
+// alarmCard is the alarm volume (docs/spec/alarm.md, decision 19), below the
+// rooms in each of their views; it saves the section alarm of mira.yaml.
+function alarmCard() {
+  const v = (val("alarm") || {}).volume || 60;
+  return `<section class="card"><h3>${T.alarm_title}</h3><p class="hint">${T.alarm_hint}</p>
+    <form class="inline-editor" onsubmit="event.preventDefault(); saveAlarm(this)">
+      <div class="grid"><label>${T.alarm_volume}</label><input type="number" data-f="volume" min="1" max="100" step="1" value="${esc(String(v))}" required></div>
+      ${applyRow()}
+    </form></section>`;
+}
+async function saveAlarm(form) {
+  const volume = parseInt(form.querySelector('[data-f="volume"]').value, 10);
+  try { config = await api("PUT", "/v1/ui/config", { alarm: { volume } }); } catch (e) { message(e.message, false); return; }
+  applied(form);
 }
 function roomRow(r, i) {
   return `<tr data-r="${i}">
@@ -2283,13 +2372,19 @@ function saveRooms() {
 // ---- Charaktere (docs/spec/characters.md) -----------------------------------
 // Mira first (her persona and her voice agent's model), then the others. A
 // card saves at once; the whole list is one section of mira.yaml.
-let characterModels = null;
+let characterModels = null, characterTags = () => "";
 async function characters() {
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   if (!characterModels) {
     try { characterModels = Object.keys((await api("GET", "/v1/ui/edit")).models || {}).sort(); }
     catch (e) { characterModels = []; }
   }
+  // Home Assistant's Telegram bots, read once per opening (decision 18).
+  let bots = [];
+  try { bots = (await api("GET", "/v1/ui/characters/telegram_bots")).bots || []; }
+  catch (e) { message(e.message, false); }
+  const botTitle = id => (bots.find(b => b.id === id) || {}).title;
+  const botSelect = current => `<select data-f="telegram_bot">${opt("", current, T.char_bot_none)}${bots.map(b => opt(b.id, current, b.title)).join("")}${current && !botTitle(current) ? opt(current, current, T.char_bot_gone) : ""}</select>`;
   const list = val("characters") || [];
   const models = current => `<select data-f="model">${opt("", current, T.char_model_main)}${characterModels.filter(m => m !== "main").map(m => opt(m, current)).join("")}</select>`;
   const form = (id, c, mira) => `
@@ -2299,11 +2394,14 @@ async function characters() {
         <label>${T.char_persona}</label><textarea data-f="persona" rows="6" maxlength="4000">${esc(c.persona || "")}</textarea>
         <label>${T.char_model}</label>${models(c.model || "")}
         ${mira ? "" : `<label title="${esc(T.char_house_hint)}">${T.char_house}</label><input type="checkbox" data-f="device_control"${c.device_control === false ? "" : " checked"}>`}
+        ${mira ? "" : `<label title="${esc(T.char_bot_hint)}">${T.char_bot}</label>${botSelect(c.telegram_bot || "")}`}
       </div>
       ${mira ? `<p class="hint">${T.char_mira_note}</p>` : ""}
       ${applyRow(mira ? "" : `<button type="button" class="danger" onclick="removeCharacter('${esc(id)}')">${T.char_remove}</button>`)}
     </form>`;
-  const tags = c => (c.model ? badge(esc(c.model), true) : "") + (c.device_control === false ? badge(T.char_no_house) : "");
+  const tags = c => (c.model ? badge(esc(c.model), true) : "") + (c.device_control === false ? badge(T.char_no_house) : "")
+    + (c.telegram_bot ? badge("Telegram: " + esc(botTitle(c.telegram_bot) || T.char_bot_gone)) : "");
+  characterTags = tags;
   // Empty, the persona is its starting text, shown in the field (decision 13).
   const mira = { persona: val("persona") || (config.persona || {}).default || "", model: val("voice_model") || "" };
   $("#view").innerHTML = `
@@ -2332,13 +2430,13 @@ async function saveCharacter(f) {
   let sections;
   if (id === "mira") sections = { persona: v.persona, voice_model: v.model };
   else sections = { characters: (val("characters") || []).map(c => c.id === id ? { id, name: v.name, persona: v.persona, model: v.model,
-    ...(v.device_control ? {} : { device_control: false }) } : c) };
+    ...(v.device_control ? {} : { device_control: false }), ...(v.telegram_bot ? { telegram_bot: v.telegram_bot } : {}) } : c) };
   try { config = await api("PUT", "/v1/ui/config", sections); } catch (e) { message(e.message, false); return; }
   if (id === "mira") { applied(f); return; }
   const card = f.closest("details");
   card.querySelector("h3").textContent = v.name;
   card.querySelector(".short").textContent = v.persona.slice(0, 80);
-  card.querySelector(".item-tags").innerHTML = (v.model ? badge(esc(v.model), true) : "") + (v.device_control ? "" : badge(T.char_no_house));
+  card.querySelector(".item-tags").innerHTML = characterTags({ ...v, device_control: v.device_control ? undefined : false });
   applied(f);
 }
 // characterID makes a stable key from a name: lower case, umlauts written
@@ -2369,7 +2467,23 @@ async function removeCharacter(id) {
   characters();
 }
 
+// persons shows the persons, and below them whom Mira phones for an urgent
+// message (docs/spec/urgent-calls.md), in each of their views.
 function persons() {
+  Promise.resolve(personsView()).then(urgentCard);
+}
+async function urgentCard() {
+  let u;
+  try { u = await api("GET", "/v1/ui/urgent_calls"); } catch (e) { return; }
+  if (!u.line || tab !== "persons" || !$("#view")) return;
+  const why = p => p.problem === "no_contact" ? T.urgent_no_contact : p.problem === "several" ? T.urgent_several(esc((p.names || []).join(", ")))
+    : T.urgent_no_number;
+  const rows = (u.persons || []).map(p => factRow(esc(p.name), p.problem ? `<span class="hint">${why(p)}</span>`
+    : `${esc(p.contact)}, ${p.mobile ? T.urgent_mobile : T.urgent_other}`)).join("");
+  $("#view").insertAdjacentHTML("beforeend", `<section class="card"><h3>${T.urgent_title}</h3><p class="hint">${T.urgent_hint}</p>
+    ${u.error ? `<p class="msg">${T.urgent_failed} ${esc(u.error)}</p>` : `<table class="facts">${rows}</table>`}</section>`);
+}
+function personsView() {
   const p = val("persons") || {};
   const people = (config.persons || {}).people || [];
   if (managed("persons") && embedded && isAdmin) return personList();
@@ -2684,7 +2798,7 @@ async function haSettings(kind) {
     ${listHead(`${persons ? T.tab_persons : T.tab_rooms} <span class="badge ui">${T.badge_ha}</span>`, d.items.length, persons ? T.persons_ha_hint : T.satellites_ha_hint)}
     <div class="card-list">${d.items.map(card).join("")}${persons ? "" : (d.unplaced || []).map(unplacedCard).join("")}</div>
     ${persons ? lists("ha-notify", d.notify || []) : lists("ha-motion", d.binary_sensors || []) + lists("ha-lights", d.lights || [])}
-  </section>`;
+  </section>${persons ? "" : alarmCard()}`;
 }
 // unplacedCard is a satellite without an area: greyed, with the reason and
 // the next click; there is nothing to set before it has a room.
@@ -2718,7 +2832,7 @@ function haSatellites(rows) {
     <div class="card-list">${rows.map(r => cardItem({ kind: "satellite", name: name(r.sat), short: `${esc(r.area)} · ${esc(r.sat)}`,
       tags: satelliteTags({ primary: r.primary, morning: r.active, presence: fromCsv(r.sensor), indicator: r.ind }) },
       `<table class="facts">${factRow(T.motion, sensors(r.sensor) || "–")}${factRow(T.announcements, r.active ? T.yes : T.no)}${factRow(T.indicator, r.ind ? sensors(r.ind) : "–")}</table>`)).join("")}</div>
-  </section>`;
+  </section>${alarmCard()}`;
 }
 // With Home Assistant every HA person is a person; the page only sets
 // Mira's settings for them.
@@ -3165,6 +3279,64 @@ function guideToc() {
   addEventListener("scroll", onScroll, { passive: true });
   mark();
 }
+// ---- Diagnose (docs/spec/diagnostics.md) --------------------------------------
+// Read-only views of what Mira kept and did, for the household's admin, and
+// the diagnostics file to download.
+async function diagnose() {
+  $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
+  let v, jobs = [];
+  try {
+    v = await api("GET", "/v1/ui/diagnose");
+    jobs = (await api("GET", "/v1/ui/schedules")).items || [];
+  } catch (e) { message(e.message, false); return; }
+  const when = t => t && !t.startsWith("0001") ? esc(new Date(t).toLocaleString()) : "–";
+  // table draws a part; the columns in nowrap (times) do not break.
+  const table = (head, rows, nowrap = []) => {
+    const cls = i => nowrap.includes(i) ? ` class="nowrap"` : "";
+    return rows.length === 0 ? `<p class="hint">${T.diag_none}</p>`
+      : `<div class="diag-wrap"><table class="diag"><tr>${head.map((h, i) => `<th${cls(i)}>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td${cls(i)}>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  };
+  const more = part => (v.more || {})[part] ? `<p class="hint">${T.diag_more(v.more[part])}</p>` : "";
+  const failed = part => (v.errors || {})[part] ? `<p class="msg">${T.diag_failed} ${esc(v.errors[part])}</p>` : "";
+  const card = (title, part, body) => `<section class="card"><h3>${title}</h3>${failed(part)}${body}${more(part)}</section>`;
+  const run = id => id ? `<a href="#agents" onclick="go('agents'); return false;"><code>${esc(id)}</code></a>` : "";
+  const fields = f => Object.entries(f || {}).filter(([k]) => k !== "call_id").map(([k, x]) => `${esc(k)}=${esc(x)}`).join(" ");
+  const m = v.mira || {};
+  $("#view").innerHTML = `
+    <section class="card"><div class="list-head"><div><h2>${T.tab_diagnose}</h2><p class="hint">${T.diag_hint}</p></div></div>
+      <div class="actions left"><button class="primary" onclick="downloadDiagnostics()">${T.diag_download}</button>
+      <button class="secondary" onclick="diagnose()">${T.diag_refresh}</button></div></section>
+    ${card(T.diag_mira, "mira", `<table class="facts">${factRow(T.diag_version, esc(m.version))}${factRow(T.diag_started, when(m.started))}</table>
+      <h4>${T.diag_problems}</h4>${table([T.diag_text], (v.problems || []).map(p => [`${esc(p.name)}: ${esc(p.text)}`]))}`)}
+    ${card(T.diag_log, "log", (v.log_dropped ? `<p class="hint">${T.diag_dropped(v.log_dropped)}</p>` : "") +
+      table([T.diag_time, "", T.diag_text, T.diag_run], (v.log || []).map(l => [when(l.time), esc(l.level), `${esc(l.msg)}<br><span class="hint">${fields(l.fields)}</span>`, run((l.fields || {}).call_id)]), [0, 1]))}
+    ${card(T.diag_jobs, "jobs", table([T.diag_text, T.diag_time, T.diag_result, T.diag_next], jobs.map(j => {
+      const last = (j.last || [])[0];
+      return [`${esc(j.skill)} · ${esc(j.name)}`, last ? `${esc(last.started)} (${last.seconds} s)` : "–",
+        last ? `${esc(last.status)}${last.text ? ": " + esc(last.text) : ""}${last.error ? ": " + esc(last.error) : ""}` : "–", esc(j.next || "–")];
+    }), [1, 3]))}
+    ${card(T.diag_threads, "threads", table(["", T.diag_text, T.diag_time], (v.threads || []).map(t => [esc(t.target),
+      `${esc(t.state)} · ${t.filled}/${t.fields} · ${esc(t.person || "")} ${esc(t.area || "")}`, when(t.updated)]), [2]))}
+    ${card(T.diag_messages, "messages", table(["", T.diag_text, T.diag_time], (v.messages || []).map(x => [`${esc(x.kind)} · ${x.importance}`,
+      `${esc(x.receiver || "")}: ${esc(x.text || "")}`, when(x.created)]), [2]))}
+    ${card(T.diag_assessments, "assessments", table([T.diag_time, T.diag_text, T.diag_result], (v.assessments || []).map(x => [when(x.time),
+      esc(x.goal || x.task), (x.kind === "decide" ? `${x.answer ? T.yes : T.no} ` : "") +
+      (x.spoken ? `${esc(x.spoken)} (${T.diag_importance} ${x.importance})` : x.kind === "decide" ? "" : `<span class="hint">${T.diag_nothing}</span>`)]), [0]))}`;
+}
+// downloadDiagnostics saves the diagnostics file of the service.
+async function downloadDiagnostics() {
+  try {
+    const f = await api("GET", "/v1/ui/diagnostics");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 2)], { type: "application/json" }));
+    a.download = `mira-diagnose-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { message(e.message, false); }
+}
+
 async function guide() {
   $("#view").innerHTML = `<div class="guide-wrap"><section class="card guide" id="guide">${T.loading}</section><details class="guide-toc" id="guide-toc"></details></div>`;
   try {

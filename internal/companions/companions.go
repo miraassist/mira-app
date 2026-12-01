@@ -345,7 +345,7 @@ func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 	w.WriteHeader(http.StatusAccepted)
-	w.Write(b)
+	_, _ = w.Write(b) // a client gone: nothing to do
 	if f, ok := w.(http.Flusher); ok {
 		f.Flush()
 	}
@@ -445,5 +445,7 @@ func (h *Handler) pass(w http.ResponseWriter, r *http.Request, base string, with
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		slog.Warn("an answer could not be written", "type", fmt.Sprintf("%T", v), "error", err)
+	}
 }

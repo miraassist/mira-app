@@ -221,20 +221,6 @@ func TestST06_AModelThatFailsAfterTheFirstPieceGetsNoFallback(t *testing.T) {
 	}
 }
 
-// ST-07: Telegram stays whole: nothing is handed on, the model is not asked
-// to stream.
-func TestST07_TelegramAndBackgroundRunsStayWhole(t *testing.T) {
-	h := newHarness(t, fakellm.Step{Content: story})
-	p := &pieces{}
-	if _, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelTelegram,
-		ConversationID: "1", Text: "Erzähl mir eine Geschichte.", Stream: p.add}); err != nil {
-		t.Fatal(err)
-	}
-	if len(p.got) != 0 || h.llm.Last().Request.Stream {
-		t.Fatalf("handed on %q, stream %v", p.got, h.llm.Last().Request.Stream)
-	}
-}
-
 // ST-13: a model that speaks before its tools: its sentence goes on at
 // once, before the tool call that makes Home Assistant speak it, and no
 // sentence of Mira's own comes.
@@ -395,5 +381,36 @@ func TestST16_AQuestionBeforeAToolOrAFillerKeepsTheSatelliteListening(t *testing
 	resp, _ := streamed(t, h.engine, "Ich denke der Blauwal.")
 	if !resp.ContinueConversation {
 		t.Error("the satellite does not listen after the question")
+	}
+}
+
+// TG-11 A Telegram turn streams a preview: its pieces are handed on, but
+// what was handed on was not heard: a sentence before the tools is not
+// marked as said, so the model keeps it in its answer
+// (docs/spec/telegram-streaming.md).
+func TestTG11_ATelegramTurnStreamsAPreview(t *testing.T) {
+	h := newHarness(t,
+		fakellm.Step{Content: "Ich schaue im Kalender nach. ", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Ich habe nachgeschaut: morgen hast du keine Termine."},
+	)
+	p := &pieces{}
+	resp, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelTelegram,
+		ConversationID: "1", Text: "Was steht morgen an?", Stream: p.add})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.merged(); len(got) == 0 || got[0] != "Ich schaue im Kalender nach. " {
+		t.Fatalf("handed on %q", got)
+	}
+	if !h.llm.Last().Request.Stream {
+		t.Error("the model was not asked to stream")
+	}
+	for _, m := range h.llm.Last().Request.Messages {
+		if strings.Contains(m.Content, "Ich schaue im Kalender nach.") && m.Role == "tool" {
+			t.Errorf("the sentence before the tools is marked as said for Telegram: %q", m.Content)
+		}
+	}
+	if resp.Text != "Ich habe nachgeschaut: morgen hast du keine Termine." {
+		t.Errorf("answer %q", resp.Text)
 	}
 }

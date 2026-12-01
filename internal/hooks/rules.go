@@ -324,7 +324,7 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 					a.Name = "rule.star"
 				}
 				if err := e.Try(a.Name, a.Code); err != nil {
-					return err.Error(), nil
+					return "", tools.Say(err.Error(), nil)
 				}
 				return t.tryOK, nil
 			}},

@@ -20,7 +20,7 @@ real Show. A test that runs a flow against fakes catches that early only if the 
 | 1 | End-to-end tests in the repository | Only against fake devices; a script for one real setup stays local (`*.local.py`) |
 | 2 | What the fakes follow | [satellite.md](satellite.md), "How a TECHO5 satellite behaves": that section is the fakes' spec. When the real device turns out different, that section changes first, then the fake |
 | 3 | A fake FRITZ!Box | Not now; the answering machine's flows are tested in Go against `fakeha` |
-| 4 | The wake word | A test action; music is lowered (seen at the speaker's `volume_level`), a turn after it comes through Mira's conversation API |
+| 4 | The wake word | A test action; music is lowered inside the device (seen in the fake's log, `duck`; the speaker's `volume_level` stays as set, as on the real Show, changed 2026-11-30), a turn after it comes through Mira's conversation API |
 | 5 | Commands in `cmd/testha` for the test actions | None; they are Home Assistant actions |
 | 6 | How a playback ends | By the media's length, read by the fake (`ffprobe`); no test action for it |
 | 7 | Speaking with a fake | A voice turn as a test action, through the preferred pipeline's agent with the satellite's states, not Mira's conversation API: the whole timing of a flow counts, not only the answer |
@@ -69,8 +69,10 @@ real Show. A test that runs a flow against fakes catches that early only if the 
   `idle`, and Home Assistant's action fails with "No answer received from the satellite", as at the real Show (which
   listens longer, about 15 s).
 - **The wake word**: a test calls `techo5_fake.wake_word` for the device. The satellite goes `listening`; a background
-  playback is lowered (the speaker's `volume_level` attribute shows it lowered by the device's 15 dB while it lasts),
-  a foreground playback is not. Without a following turn the satellite goes `idle` again and the background
+  playback is lowered inside the device, a foreground playback is not. The speaker's `volume_level` stays as set
+  while it lasts, as on the real Show (seen 2026-11-30: it reported 0.70 while it lowered its music; until then the
+  fake showed the volume 15 dB lower, which made Mira's tool `volume` step from the lowered value); the fake's log
+  says it (`duck` with `on` true, then false). Without a following turn the satellite goes `idle` again and the background
   playback carries on at its volume. A test that wants a turn sends it through Mira's conversation API with the
   fake's device id, as the real device would after the wake word.
 - **A voice turn** (the action `techo5_fake.say`, with `device` and `text`): what the device does when someone speaks
@@ -235,13 +237,26 @@ machine by that domain. The real Mira FRITZ!Box and its box are no longer in the
 - **Test actions:** `mira_fritz.fake_add` (`recordings`, a list of names; `minutes`, default 1) adds new recordings
   dated now, all at once, so the count rises once; `mira_fritz.fake_reset` empties it. Everything lives in memory: a
   restart of the test HA empties it.
+- **The phone line** (since 2026-12-01, for [Calls for urgent messages](urgent-calls.md); as Mira FRITZ!Box 0.6.0):
+  an entry made from the configuration at the first start holds the device "Phone for Assist" with
+  `assist_satellite.phone_for_assist` (no features, as the real line's) and the event entity "Calls"
+  (`event.phone_for_assist_calls`, unique id `<entry_id>_line-calls`). `mira_fritz.call` (`number`, `message`,
+  `conversation`) dials nothing: it answers `{"result": "dialing", "call_id", "conversation_id"}`, or
+  `{"result": "line_busy"}` while a call is on the line or when `mira_fritz.fake_line` set it for the number
+  (`answers`: number → `answered`, `not_reached` or `line_busy`; `contacts` replaces the phone book). `not_reached`
+  ends the call at once with `call_ended` (`seconds` 0); an answered call stays on the line until
+  `mira_fritz.fake_end_call` (`reason`, default `hung_up`; `seconds`) ends it with `call_ended`.
+  `mira_fritz.fake_calls` gives the calls made. `get_phonebook` answers the contacts "Anna Fake" (a mobile), "Ben
+  Fake" (home and mobile) and "Oma"; Admin and Martin have none. The callee's words: Mira's conversation API with
+  the call's `conversation_id` and the line's device id.
 
 ### The fake OAuth service (`internal/testsupport/fakeoauth`)
 
 For the skills' connections ([Connections](oauth.md)), in the Go tests only: a login that answers at once with a
 code, a token address that exchanges it (checking PKCE) and renews with a new refresh token each time, as X does,
 the client secret as HTTP Basic or in the body (refusing the other), and a web API that wants a current access
-token. A test lets the tokens run out (`Expire`), withdraws the app (`Revoke`) and reads the requests. The fake
+token. A test lets the tokens run out (`Expire`), withdraws the app (`Revoke`), lets the token address answer 503
+(`Down`) and reads the requests. The fake
 MCP server takes its tokens (`Authorize`). The test HA does not use it: it would have to trust the fake's
 certificate; there the service is X itself.
 
@@ -273,6 +288,26 @@ process (`a2afake.New`, `httptest.NewServer`); the test environment runs it as t
 - **Pushes** go out with the SDK's sender, which refuses private addresses by default; the fake allows them, since
   the Mira service it pushes to is in the home network. The SDK sends the push token in the header
   `A2A-Notification-Token`.
+
+**Its signals and controls** (rule 8 of [Tests](tests.md), 2026-11-30). What a test may assume once it has a signal
+(`Await`, `Received`):
+
+| Signal (`Received.Kind`) | Given when | A test may assume |
+|---|---|---|
+| `card` | a card was read, before it is written | Mira asked for the card |
+| `SendMessage`, `SendStreamingMessage` | the request arrived and its credential was checked, before the SDK handles it; a slow task's gate is taken before | Mira sent it (text, ids, push configuration as recorded); nothing about the task's work |
+| `GetTask`, `CancelTask`, other methods | the request arrived, before it is handled | Mira asked; not that it was answered |
+| `cancel` | the SDK hands the cancel to the fake's executor, before the task is marked cancelled | the cancel reached the agent |
+| `stored` | the fake's task store holds the task completed | a `GetTask` from now on answers it completed |
+| `push` | a push is over: Mira answered it (any status; the SDK's sender only logs a refusal) or it failed | the push is no longer on its way |
+| `pushed` | a push is over without an error of the sender | as `push` |
+
+| Control | What it does |
+|---|---|
+| `Release()` (`POST /fake/release`) | ends the work of every `slow` task whose request arrived before it, waiting or not yet waiting; a later one waits for the next |
+| `ReleaseTask(id)` | ends the work of one `slow` task; it exists from the task's first event, the first moment its id can be known; false for an id not working |
+| `Close()` | ends the work of every `slow` task; the Go tests call it at their end, so no task outlives its test |
+| `Reset()` (`POST /fake/reset`) | forgets what was received |
 
 ## What it costs
 
@@ -331,3 +366,6 @@ turn at the conversation agent.
     Assistant's own pipeline select (`AssistPipelineSelect`, translation key `pipeline`, the pipelines as options), as
     an ESPHome satellite has it; a turn through `techo5_fake.say` goes to the agent of the pipeline it names, the
     preferred one's while it says so. Tested in pytest (FG-43).
+15. **The phone line** (2026-12-01, for [Calls for urgent messages](urgent-calls.md)): the fake Mira FRITZ!Box as
+    0.6.0's line: the device "Phone for Assist", `call` answering `dialing` or `line_busy`, the event entity "Calls"
+    with `call_ended`, the phone book. Tested in pytest (FG-44).

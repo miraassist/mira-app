@@ -110,7 +110,7 @@ func waitLog(ctx context.Context, clk clock.Clock, path string, from int64, wait
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // only read
 	if _, err := f.Seek(from, io.SeekStart); err != nil {
 		return err
 	}

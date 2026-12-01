@@ -373,7 +373,7 @@ func (c *Client) Health(ctx context.Context) error {
 		if err != nil {
 			continue
 		}
-		io.Copy(io.Discard, resp.Body)
+		_, _ = io.Copy(io.Discard, resp.Body) // only drained for the connection's reuse
 		resp.Body.Close()
 		if resp.StatusCode >= 200 && resp.StatusCode <= 299 {
 			return nil

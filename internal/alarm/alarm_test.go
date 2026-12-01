@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -35,6 +36,7 @@ type fakeHA struct {
 	refuse     string // validate answers not valid with this error
 	failDelete bool   // Home Assistant answers "Resource not found"
 	onFire     func()
+	onSave     func(id string)
 }
 
 func newHA() *fakeHA {
@@ -92,6 +94,9 @@ func (f *fakeHA) SaveAutomationConfig(_ context.Context, id string, config map[s
 	var back map[string]any
 	json.Unmarshal(raw, &back)
 	f.saved[id] = back
+	if f.onSave != nil {
+		f.onSave(id)
+	}
 	return nil
 }
 
@@ -138,6 +143,8 @@ type env struct {
 	own     *fakeOwn
 	watched []string
 	changed func()
+	// volume is the alarm volume of the setting; 0: none set.
+	volume atomic.Int32
 }
 
 func setup() *env {
@@ -187,6 +194,12 @@ func setup() *env {
 			return func() {}, nil
 		},
 		Settle: 50 * time.Millisecond,
+		Volume: func() int {
+			if v := e.volume.Load(); v > 0 {
+				return int(v)
+			}
+			return defaultVolume
+		},
 		NewID: func() string {
 			n++
 			return fmt.Sprintf("mira_alarm%04d", n)
@@ -385,7 +398,7 @@ func TestWK13_AVolumeTurnedDownTheNightBeforeDoesNotMakeTheAlarmQuiet(t *testing
 	e.setAnna(t, "06:00", "")
 	_, c := e.only(t)
 	acts := actions(c)
-	set := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, `"volume_level":0.9`) })
+	set := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, `"volume_level":0.6`) })
 	play := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, "media_player.play_media") })
 	back := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, `{{ before }}`) })
 	if set < 0 || play < 0 || set > play || back < play {
@@ -596,5 +609,175 @@ func TestAOnceAlarmSaysTodayOrTomorrow(t *testing.T) {
 	}
 	if got := e.alarms.c.when("06:00", nil); got != "morgen (Mo, 19.10.) um 06:00" {
 		t.Errorf("%q", got)
+	}
+}
+
+// volumes are the volume_level of every media_player.volume_set in an
+// automation's actions, as JSON text, in order.
+func volumes(c map[string]any) []string {
+	var out []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch t := v.(type) {
+		case []any:
+			for _, x := range t {
+				walk(x)
+			}
+		case map[string]any:
+			if t["action"] == "media_player.volume_set" {
+				b, _ := json.Marshal(t["data"].(map[string]any)["volume_level"])
+				out = append(out, string(b))
+			}
+			keys := make([]string, 0, len(t))
+			for k := range t {
+				keys = append(keys, k)
+			}
+			slices.Sort(keys)
+			for _, k := range keys {
+				walk(t[k])
+			}
+		}
+	}
+	walk(c["actions"])
+	return out
+}
+
+func TestWK17_TheAlarmRingsAtTheAlarmVolume(t *testing.T) {
+	for _, tc := range []struct {
+		volume int32
+		want   string
+	}{{45, "0.45"}, {0, "0.6"}} {
+		e := setup()
+		e.volume.Store(tc.volume)
+		e.setAnna(t, "06:00", "")
+		if err := e.setWith("anna", "schlafzimmer", show, "07:00", "", "SWR3", ""); err != nil {
+			t.Fatal(err)
+		}
+		for id, c := range e.ha.saved {
+			if got := volumes(c); len(got) < 2 || got[0] != tc.want || slices.ContainsFunc(got[1:], func(v string) bool { return v != `"{{ before }}"` }) {
+				t.Errorf("setting %d, %s: volumes %v", tc.volume, id, got)
+			}
+		}
+	}
+}
+
+// The music's actions after it plays: wait for the player to leave playing
+// or the cancel, then stop on a cancel, then the volume back.
+func musicAlarm(t *testing.T) (string, map[string]any) {
+	t.Helper()
+	e := setup()
+	if err := e.setWith("anna", "schlafzimmer", show, "06:00", "", "SWR3", ""); err != nil {
+		t.Fatal(err)
+	}
+	return e.only(t)
+}
+
+func TestWK18_TheVolumeGoesBackOnceTheMusicStops(t *testing.T) {
+	_, c := musicAlarm(t)
+	acts := actions(c)
+	before := slices.IndexFunc(acts, func(a string) bool {
+		return strings.Contains(a, `"before":"{{ state_attr('media_player.schlafzimmer_ma', 'volume_level') }}"`)
+	})
+	set := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, `"volume_level":0.6`) })
+	play := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, "media_player.play_media") })
+	wait := slices.IndexFunc(acts, func(a string) bool {
+		return strings.Contains(a, `{"entity_id":"media_player.schlafzimmer_ma","from":"playing","id":"stopped","trigger":"state"}`) &&
+			strings.Contains(a, `"timeout":"03:00:00"`)
+	})
+	back := slices.IndexFunc(acts, func(a string) bool {
+		return strings.Contains(a, "'stopped', 'cancel'") && strings.Contains(a, `"volume_level":"{{ before }}"`)
+	})
+	if before != 0 || set < before || play < set || wait < play || back < wait {
+		t.Errorf("before %d, set %d, play %d, wait %d, back %d:\n%s", before, set, play, wait, back, strings.Join(acts, "\n"))
+	}
+	// Music that does not play: the message and the volume back, no wait.
+	notPlayed := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, "not wait.completed") })
+	if notPlayed < 0 || notPlayed > wait || !strings.Contains(acts[notPlayed], "mira.send_message") ||
+		!strings.Contains(acts[notPlayed], `"volume_level":"{{ before }}"`) || !strings.Contains(acts[notPlayed], `"stop"`) {
+		t.Errorf("not played: %d\n%s", notPlayed, strings.Join(acts, "\n"))
+	}
+}
+
+func TestWK19_DeletingAnAlarmWhileItsMusicPlaysStopsItAndSetsTheVolumeBack(t *testing.T) {
+	id, c := musicAlarm(t)
+	acts := actions(c)
+	wait := slices.IndexFunc(acts, func(a string) bool {
+		return strings.Contains(a, `"event_data":{"automation":"`+id+`"},"event_type":"mira_alarm_cancel","id":"cancel"`)
+	})
+	stop := slices.IndexFunc(acts, func(a string) bool {
+		return strings.Contains(a, "== 'cancel'") && strings.Contains(a, "media_player.media_stop")
+	})
+	back := slices.IndexFunc(acts, func(a string) bool { return strings.Contains(a, "'stopped', 'cancel'") })
+	if wait < 0 || stop < wait || back < stop {
+		t.Errorf("wait %d, stop %d, back %d:\n%s", wait, stop, back, strings.Join(acts, "\n"))
+	}
+}
+
+func TestWK20_AChangedAlarmVolumeIsWrittenIntoTheAlarmsAlreadySet(t *testing.T) {
+	e := setup()
+	e.setAnna(t, "06:00", "weekdays")
+	if err := e.setWith("anna", "schlafzimmer", show, "07:00", "weekdays", "SWR3", ""); err != nil {
+		t.Fatal(err)
+	}
+	was := map[string]string{}
+	for id, c := range e.ha.saved {
+		b, _ := json.Marshal(c)
+		was[id] = string(b)
+	}
+	saves := make(chan string, 4)
+	e.ha.onSave = func(id string) { saves <- id }
+	ctx, cancel := context.WithCancel(context.Background())
+	ran := make(chan struct{})
+	// Mira runs: her alarms fit the setting.
+	go func() { e.alarms.Run(ctx); close(ran) }()
+	// When the page saves the alarm volume 40
+	e.volume.Store(40)
+	e.alarms.VolumeChanged()
+	got := map[string]bool{<-saves: true, <-saves: true}
+	cancel()
+	<-ran
+	if len(got) != 2 || len(saves) != 0 {
+		t.Fatalf("saved %v, then %d more", got, len(saves))
+	}
+	// Then both are saved with 0.4 where they set the volume, nothing else
+	for id, c := range e.ha.saved {
+		if v := volumes(c); len(v) < 2 || v[0] != "0.4" || slices.ContainsFunc(v[1:], func(x string) bool { return x != `"{{ before }}"` }) {
+			t.Errorf("%s: volumes %v", id, v)
+		}
+		b, _ := json.Marshal(c)
+		if strings.ReplaceAll(string(b), `"volume_level":0.4`, `"volume_level":0.6`) != was[id] {
+			t.Errorf("%s changed beyond its volume:\n%s\nwas\n%s", id, b, was[id])
+		}
+	}
+}
+
+// At Mira's start an alarm whose volume differs is saved again, one that
+// fits is not; one that rings now gets it once its run is over.
+func TestTheAlarmVolumeIsWrittenAtTheStartAndAfterARun(t *testing.T) {
+	e := setup()
+	e.setAnna(t, "06:00", "weekdays")
+	e.setAnna(t, "07:00", "weekdays")
+	e.setAnna(t, "08:00", "weekdays")
+	// Three alarms at 0.6, a fourth at 0.3, the setting; the second rings now.
+	e.volume.Store(30)
+	if err := e.set("anna", "schlafzimmer", show, "09:00", "weekdays"); err != nil {
+		t.Fatal(err)
+	}
+	e.ha.running["mira_alarm0002"] = 1
+	<-e.alarms.c.pokes // left by setting the alarms: the loop looks at them once at its start anyway
+	saves := make(chan string, 8)
+	e.ha.onSave = func(id string) { saves <- id }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go e.alarms.Run(ctx)
+	got := map[string]bool{<-saves: true, <-saves: true}
+	if !got["mira_alarm0001"] || !got["mira_alarm0003"] {
+		t.Fatalf("saved at the start %v", got)
+	}
+	// When the ringing alarm's run is over, its state change pokes the loop
+	e.ha.running["mira_alarm0002"] = 0
+	e.alarms.Poke()
+	if id := <-saves; id != "mira_alarm0002" {
+		t.Errorf("saved %s after the run", id)
 	}
 }

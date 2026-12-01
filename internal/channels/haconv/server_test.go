@@ -25,12 +25,23 @@ import (
 type fakeConversation struct {
 	got conversation.Request
 	err error
+	// pieces and text, when set, replace the two pieces and the answer.
+	pieces []conversation.Piece
+	text   string
 }
 
 func (f *fakeConversation) Handle(_ context.Context, req conversation.Request) (conversation.Response, error) {
 	f.got = req
 	if f.err != nil {
 		return conversation.Response{}, f.err
+	}
+	if f.pieces != nil {
+		for _, p := range f.pieces {
+			if req.Stream != nil {
+				req.Stream(p)
+			}
+		}
+		return conversation.Response{Text: f.text, ConversationID: "c1"}, nil
 	}
 	if req.Stream != nil {
 		req.Stream(conversation.Piece{Text: "Welches "})
@@ -265,7 +276,7 @@ func TestDecideAnswersYesOrNo(t *testing.T) {
 // as without it (docs/spec/streaming.md).
 func TestConversationStreamsLines(t *testing.T) {
 	srv, _, _ := setup(t)
-	req, _ := http.NewRequest("POST", srv.URL+"/v1/conversation",
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/conversation",
 		strings.NewReader(`{"text":"Mach das Licht an","conversation_id":"c1","stream":true}`))
 	req.Header.Set("Authorization", "Bearer secret")
 	resp, err := http.DefaultClient.Do(req)
@@ -298,12 +309,112 @@ func TestST09_AnOlderIntegrationGetsTheWholeAnswer(t *testing.T) {
 	}
 }
 
-// Telegram is never streamed, also when asked (decision 6).
-func TestTelegramIsNotStreamed(t *testing.T) {
+// streamLines posts a streamed turn and returns its lines.
+func streamLines(t *testing.T, srv *httptest.Server, body string) []map[string]any {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/conversation", strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer secret")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.Header.Get("Content-Type") != "application/x-ndjson" {
+		t.Fatalf("%s: %q", resp.Header.Get("Content-Type"), raw)
+	}
+	var out []map[string]any
+	for _, l := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		var m map[string]any
+		if err := json.Unmarshal([]byte(l), &m); err != nil {
+			t.Fatalf("line %q: %v", l, err)
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// TG-01 A Telegram turn streams drafts in Telegram's HTML: one at the end of
+// each sentence, with the text so far; a tool call starts the text anew;
+// the last line carries html as today.
+func TestTG01_ATelegramTurnStreamsDraftsInTelegramsHTML(t *testing.T) {
 	srv, conv, _ := setup(t)
-	code, out := do(t, srv, "POST", "/v1/conversation", "secret", `{"text":"Hallo","conversation_id":"4711","channel":"telegram","stream":true}`)
-	if code != http.StatusOK || out["text"] != "Welches Licht?" || conv.got.Stream != nil {
-		t.Fatalf("%d %v", code, out)
+	conv.pieces = []conversation.Piece{
+		{Text: "Ich schaue "}, {Text: "nach. "},
+		{Tool: &conversation.ToolPiece{ID: "1", Name: "web_search"}},
+		{Tool: &conversation.ToolPiece{ID: "1", Name: "web_search", Done: true}},
+		{Text: "**Es war einmal** ein Bär"}, {Text: ". Er war "}, {Text: "müde."},
+	}
+	conv.text = "**Es war einmal** ein Bär. Er war müde."
+	lines := streamLines(t, srv, `{"text":"Erzähl","conversation_id":"4711","channel":"telegram","stream":true}`)
+	var drafts []string
+	for _, l := range lines {
+		if d, ok := l["draft"].(string); ok {
+			drafts = append(drafts, d)
+		}
+		if _, ok := l["delta"]; ok {
+			t.Errorf("a voice line in a Telegram stream: %v", l)
+		}
+	}
+	want := []string{"Ich schaue nach.", "<b>Es war einmal</b> ein Bär."}
+	if strings.Join(drafts, "|") != strings.Join(want, "|") {
+		t.Errorf("drafts %q, want %q", drafts, want)
+	}
+	last := lines[len(lines)-1]
+	if html, _ := last["html"].([]any); len(html) != 1 || html[0] != "<b>Es war einmal</b> ein Bär. Er war müde." {
+		t.Errorf("last line %v", last)
+	}
+}
+
+// TG-02 A complete part of a long answer comes as a part line; the drafts
+// after it carry only the part being written.
+func TestTG02_ACompletePartOfALongAnswerComesAsAPartLine(t *testing.T) {
+	srv, conv, _ := setup(t)
+	// Five paragraphs of about 1,000 characters, each named by its number.
+	var pieces []conversation.Piece
+	var all strings.Builder
+	for i := range 5 {
+		para := fmt.Sprintf("Absatz %d. ", i+1) + strings.Repeat("Ein Satz über den Bären im Wald. ", 30) + "\n\n"
+		pieces = append(pieces, conversation.Piece{Text: para})
+		all.WriteString(para)
+	}
+	pieces = append(pieces, conversation.Piece{Text: "Ende. Wirklich."})
+	conv.pieces, conv.text = pieces, all.String()+"Ende. Wirklich."
+	lines := streamLines(t, srv, `{"text":"Erzähl","conversation_id":"4711","channel":"telegram","stream":true}`)
+	var parts []string
+	afterPart := ""
+	for _, l := range lines {
+		if p, ok := l["part"].(string); ok {
+			parts = append(parts, p)
+		}
+		if d, ok := l["draft"].(string); ok && len(parts) > 0 {
+			afterPart = d
+		}
+	}
+	if len(parts) != 1 || len(parts[0]) > 3500 {
+		t.Fatalf("parts %d (%d characters)", len(parts), len(parts[0]))
+	}
+	if strings.Contains(afterPart, "Absatz 1.") || !strings.HasSuffix(afterPart, "Ende.") {
+		t.Errorf("a draft after the part carries more than the part being written: ends %q", afterPart[max(0, len(afterPart)-40):])
+	}
+	html, _ := lines[len(lines)-1]["html"].([]any)
+	if len(html) != 2 || html[0] != parts[0] {
+		t.Errorf("the last line's html does not start with the part sent: %d parts", len(html))
+	}
+}
+
+// TG-03 A voice stream is unchanged: no draft or part line.
+func TestTG03_AVoiceStreamIsUnchanged(t *testing.T) {
+	srv, conv, _ := setup(t)
+	conv.pieces = []conversation.Piece{{Text: "Es war einmal. "}, {Text: "Ende."}}
+	conv.text = "Es war einmal. Ende."
+	for _, l := range streamLines(t, srv, `{"text":"Erzähl","conversation_id":"c1","stream":true}`) {
+		if _, ok := l["draft"]; ok {
+			t.Errorf("a draft in a voice stream: %v", l)
+		}
+		if _, ok := l["part"]; ok {
+			t.Errorf("a part in a voice stream: %v", l)
+		}
 	}
 }
 
@@ -322,7 +433,7 @@ func TestST18_AnEndedTurnIsNoConversationError(t *testing.T) {
 		Logger: slog.New(slog.NewTextHandler(logs, nil))})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	req := httptest.NewRequest("POST", "/v1/conversation", strings.NewReader(`{"text":"Erzähl was","channel":"voice"}`)).WithContext(ctx)
+	req := httptest.NewRequest(http.MethodPost, "/v1/conversation", strings.NewReader(`{"text":"Erzähl was","channel":"voice"}`)).WithContext(ctx)
 	req.Header.Set("Authorization", "Bearer secret")
 	h.ServeHTTP(httptest.NewRecorder(), req)
 	if strings.Contains(logs.String(), "conversation failed") {

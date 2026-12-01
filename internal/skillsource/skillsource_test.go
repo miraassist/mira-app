@@ -235,7 +235,7 @@ func TestSourceAddressIsHTTPOrHTTPS(t *testing.T) {
 func TestPA04_ASkillOfTheSubscriptionThatCannotBeReadIsLeftOut(t *testing.T) {
 	f := newFake(t, func(w http.ResponseWriter) {
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(200)
+		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"skills":[
 			{"name":"kaputt","version":"1.0","files":7},
 			{"name":"beispiel","version":2,"files":{"SKILL.md":"---\nname: beispiel\ndescription: Ein Beispiel\n---\nBeispiel."}}

@@ -40,10 +40,8 @@ Feature: ST Speaking while the answer is written
     Then no other model continues the answer
     And a short fixed sentence ends it
 
-  @step4
-  Scenario: ST-07 Telegram and background runs stay whole
-    When a turn comes from Telegram or runs in the background
-    Then its answer is handed over whole, as today
+  # ST-07 retired 2026-11-30: "Telegram and background runs stay whole". Telegram streams a preview since then
+  # (telegram-streaming.md, TG-11); a background run goes through the agents, which have no stream.
 
   @step5
   Scenario: ST-08 An older service ignores the field, the integration takes the whole answer

@@ -75,6 +75,13 @@ type Options struct {
 	// Problems are what did not start and why, in plain words; the
 	// integration shows them as repairs.
 	Problems func() []Problem
+	// CallNote is what a turn of an urgent call's conversation gets in its
+	// extra context (docs/spec/urgent-calls.md, decision 10); "" for any
+	// other. Nil: nothing.
+	CallNote func(conversationID string) string
+	// Diagnostics is the diagnostics file (docs/spec/diagnostics.md); nil:
+	// the route answers 404, as a service before it.
+	Diagnostics func(ctx context.Context) any
 	// ExposedHash is a fingerprint of the list of entities exposed to Assist
 	// that the integration last sent ("" if none), so it can see whether
 	// the service has the current one.
@@ -220,6 +227,10 @@ type Health struct {
 type StatusCharacter struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// TelegramBot is the config entry id of its Telegram bot in Home
+	// Assistant (docs/spec/characters.md, decision 18); absent: none, and
+	// an older service never sends it.
+	TelegramBot string `json:"telegram_bot,omitempty"`
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
@@ -307,11 +318,14 @@ type conversationRequest struct {
 	// turn (docs/spec/characters.md); absent is Mira herself, and an older
 	// integration sends none.
 	Character string `json:"character"`
-	// Stream asks for a voice answer while it is written: one JSON line per
-	// piece ({"delta": "…"}) and per tool call as it starts ({"tool_call":
-	// {id, name, arguments}}) and ends ({"tool_result": {id, name, result}}),
-	// then a last line with the whole answer as without it
-	// (docs/spec/streaming.md). An older service ignores it.
+	// Stream asks for the answer while it is written. For voice one JSON
+	// line per piece ({"delta": "…"}) and per tool call as it starts
+	// ({"tool_call": {id, name, arguments}}) and ends ({"tool_result": {id,
+	// name, result}}) (docs/spec/streaming.md); for Telegram drafts
+	// ({"draft": html}) at the end of each sentence and complete parts
+	// ({"part": html}) (docs/spec/telegram-streaming.md). Then a last line
+	// with the whole answer as without it. An older service ignores it, and
+	// one before Telegram's stream streams only voice.
 	Stream bool `json:"stream"`
 }
 
@@ -353,7 +367,16 @@ func (s *Server) conversation(w http.ResponseWriter, r *http.Request) {
 		Language: req.Language, Text: req.Text, Extra: req.ExtraSystemPrompt, HAUser: req.UserID,
 		Person: req.Person, Character: strings.TrimSpace(req.Character),
 	}
+	if s.opts.CallNote != nil {
+		if note := s.opts.CallNote(req.ConversationID); note != "" {
+			creq.Extra = strings.TrimSpace(creq.Extra + "\n\n" + note)
+		}
+	}
 	var lines *lineWriter
+	if req.Stream && channel == config.ChannelTelegram {
+		lines = &lineWriter{w: w}
+		creq.Stream = (&telegramStream{lines: lines}).piece
+	}
 	if req.Stream && channel == config.ChannelVoice {
 		lines = &lineWriter{w: w}
 		creq.Stream = func(p conversation.Piece) {
@@ -572,7 +595,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	status.Characters = []StatusCharacter{}
 	if s.opts.Characters != nil {
 		for _, c := range s.opts.Characters() {
-			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name})
+			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name, TelegramBot: strings.TrimSpace(c.TelegramBot)})
 		}
 	}
 	writeJSON(w, http.StatusOK, status)
@@ -787,6 +810,14 @@ func decode(r *http.Request, v any) error {
 		return errors.New("invalid JSON body: " + err.Error())
 	}
 	return nil
+}
+
+func (s *Server) diagnostics(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Diagnostics == nil {
+		http.NotFound(w, r)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.opts.Diagnostics(r.Context()))
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

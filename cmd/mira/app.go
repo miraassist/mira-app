@@ -33,6 +33,7 @@ import (
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/deadline"
 	"github.com/miraassist/mira-app/internal/devices"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	"github.com/miraassist/mira-app/internal/ha/updates"
@@ -71,6 +72,7 @@ import (
 	"github.com/miraassist/mira-app/internal/todo"
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/ui"
+	"github.com/miraassist/mira-app/internal/urgentcall"
 	"github.com/miraassist/mira-app/internal/voicemail"
 	"github.com/miraassist/mira-app/internal/waiting"
 	"github.com/miraassist/mira-app/internal/watch"
@@ -81,6 +83,13 @@ import (
 
 // app is the wired service. Fields are nil for disabled parts.
 type app struct {
+	// urgentCalls phone the persons for an urgent message nobody
+	// acknowledged (docs/spec/urgent-calls.md).
+	urgentCalls *urgentcall.Calls
+	// ring keeps the warnings and errors since the start, startedAt is when
+	// (docs/spec/diagnostics.md).
+	ring      *diag.Ring
+	startedAt time.Time
 	// places are where the characters stand (docs/spec/characters.md).
 	places *characterPlaces
 	// reader lets the skills' Starlark tools read Mira's read-only tools
@@ -275,8 +284,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	if err != nil {
 		return nil, err
 	}
+	// The warnings and errors also go into the ring of the diagnostics
+	// (docs/spec/diagnostics.md, decision 6).
+	ring := diag.NewRing()
+	tel.Logger = slog.New(ring.Handler(tel.Logger.Handler()))
 	slog.SetDefault(tel.Logger)
-	a := &app{places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
+	a := &app{ring: ring, startedAt: clock.Or(nil).Now(), places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
 		mainMoveErr: opts.mainMoveErr, speaker: speakerid.New(cfg.SpeakerID.URL, cfg.SpeakerID.Token)}
 
 	a.store, err = store.Open(ctx, store.Options{Path: cfg.Store.Path})
@@ -692,6 +705,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			domains, entities := a.hooks.Forbidden(snapshot())
 			return map[string]any{"domains": nonEmpty(domains), "entities": nonEmpty(entities)}
 		},
+		Volume: func() int { return a.liveConfig().Alarm.Volume },
 	})
 	a.alarms.Store(alarms)
 	internal = append(internal, alarms.Tools()...)
@@ -793,6 +807,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	if a.ha != nil {
 		ducker = music.NewDucker(a.duckOptions(snapshot))
 		a.goRun(ctx, "ducking", ducker.Run)
+		// Every volume, the music's found by Mira: the player is the one she
+		// lowered (docs/spec/music-players.md, decisions 51 to 55).
+		internal = append(internal, music.VolumeTool(a.lang, ducker))
 	}
 	// Phone calls from the satellite of the turn (docs/spec/phone.md).
 	a.phonebook = &phone.Book{On: a.phoneBookOn, Read: a.readPhonebook}
@@ -991,7 +1008,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	registry := tools.NewRegistry(a.mcp, internal...)
 	a.reader.reg.Store(registry)
 	if ducker != nil {
-		registry.Observe(func(inv tools.Invocation) { volumeCall(a.log, ducker, inv) })
+		// The tool volume replaces Home Assistant's volume tools
+		// (docs/spec/music-players.md, decision 55).
+		registry.Hide(hiddenVolumeTool)
 	}
 	// "Welche Timer habe ich?" names the sleep timers too
 	// (docs/spec/scheduled-actions.md).
@@ -1052,6 +1071,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Where each character stands (docs/spec/characters.md, step 4).
 	if a.ha != nil {
 		a.goRun(ctx, "character places", func(ctx context.Context) error { return a.runCharacterPlaces(ctx, snapshot) })
+		a.goRun(ctx, "characters' Telegram bots", a.checkCharacterBots)
 	}
 	// The side channel of the speech-to-text, if there is one
 	// (docs/spec/speculative-turns.md).
@@ -1137,21 +1157,30 @@ func (a *app) startHA(ctx context.Context) error {
 	waitCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	ready := make(chan error, 1)
+	var waitErr error
 	go func() { ready <- a.ha.WaitReady(waitCtx) }()
 	select {
 	case err := <-authFailed:
 		return fmt.Errorf("home assistant: %w", err)
-	case <-ready:
+	case waitErr = <-ready:
 	}
 	if a.ha.Connected() {
 		if _, err := a.structure.Rebuild(ctx); err != nil {
 			a.log.Error("initial structure build failed", "error", err)
 		}
 	} else {
-		a.log.Warn("home assistant not reachable yet; starting without the house structure")
+		a.log.Warn("home assistant not reachable yet; starting without the house structure", "error", waitErr)
 	}
 	a.goRun(ctx, "ha-structure", a.structure.Run)
 	return nil
+}
+
+// closeLogged closes c at an end and leaves a log line when that fails:
+// nothing else can be done then, but it is not quiet.
+func closeLogged(log *slog.Logger, what string, c interface{ Close() error }) {
+	if err := c.Close(); err != nil {
+		log.Warn("could not close "+what, "error", err)
+	}
 }
 
 func (a *app) goRun(ctx context.Context, name string, fn func(context.Context) error) {
@@ -1194,7 +1223,7 @@ func (a *app) close() {
 		stopTurns()
 	}
 	if a.store != nil {
-		a.store.Close()
+		closeLogged(a.log, "the store", a.store)
 	}
 	// real time: a bound of a call or of the service's start or stop; no test waits for it
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -1223,7 +1252,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// at first use.
 	a.goRun(ctx, "watch-blueprints", func(ctx context.Context) error {
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		_ = a.watch.Ready(ctx)
 		return nil
@@ -1233,7 +1262,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// logged there and kept for the repairs.
 	a.goRun(ctx, "skill-blueprints", func(ctx context.Context) error {
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		a.skillHA.Run(ctx, a.skillsOn)
 		// Each script a skill declares is a tool of that skill, made once
@@ -1249,6 +1278,10 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 		return nil
 	})
+	// Urgent messages nobody acknowledged are phoned through Mira
+	// FRITZ!Box's line (docs/spec/urgent-calls.md).
+	a.urgentCalls = a.newUrgentCalls()
+	a.goRun(ctx, "urgent-calls", a.urgentCalls.Run)
 	// The watch offers that wait for a device's next run are followed again
 	// (docs/spec/device-watch.md, step 8).
 	a.goRun(ctx, "watch-offers", func(ctx context.Context) error {
@@ -1256,7 +1289,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 			return nil
 		}
 		if err := a.ha.WaitReady(ctx); err != nil {
-			return nil
+			return err // the service stops: goRun takes it as the end
 		}
 		a.watchWaiter.Resume(ctx)
 		return a.watchWaiter.Run(ctx)
@@ -1281,7 +1314,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 			// Once Home Assistant's connection is up: the phone book is read
 			// through it.
 			if err := a.ha.WaitReady(ctx); err != nil {
-				return nil
+				return err // the service stops: goRun takes it as the end
 			}
 			if _, err := a.phonebook.Contacts(ctx); err != nil {
 				a.log.Warn("phone book not read", "error", err)
@@ -1404,7 +1437,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	if cfg.Server.Token == "" {
 		a.log.Warn("server.token is empty: the HTTP API accepts unauthenticated requests")
 	}
-	if ln, err := net.Listen("tcp", cfg.Server.Listen); err != nil {
+	if ln, err := (&net.ListenConfig{}).Listen(ctx, "tcp", cfg.Server.Listen); err != nil {
 		errs <- fmt.Errorf("http: %w", err)
 	} else {
 		go func() {
@@ -1488,6 +1521,11 @@ func (a *app) startProactive(parent context.Context) {
 		Shared: a.notifyShared, Config: cfg, Store: a.store, HA: a.ha, Logger: a.log, Telemetry: a.tel, Structure: a.structure.Snapshot,
 		Composer: a.notifyCompose, Character: a.characterOfSatellite, Instruction: a.kindInstruction, Screens: a.screens(ctx, cfg), Languages: a.langs,
 		Phone: a.phoneNews(), Record: a.record, Asks: a.threadAsks, Labels: a.threadLabels,
+		Urgent: func(m store.Message) {
+			if a.urgentCalls != nil {
+				a.urgentCalls.Urgent(parent, urgentMessage(m))
+			}
+		},
 	})
 	a.notifier = n
 	a.startChoices(ctx)
@@ -1682,6 +1720,21 @@ func (a *app) setSections(runCtx context.Context, sections map[string][]byte, wr
 	a.live = next
 	a.liveMu.Unlock()
 	a.restartProactive(runCtx)
+	if _, ok := sections["characters"]; ok && a.ha != nil {
+		a.goRun(runCtx, "characters' Telegram bots", a.checkCharacterBots)
+	}
+	// A person added or renamed may have no number for an urgent call
+	// (docs/spec/urgent-calls.md, The repair).
+	if _, ok := sections["persons"]; ok && a.urgentCalls != nil {
+		a.goRun(runCtx, "urgent-call numbers", func(ctx context.Context) error { a.urgentCalls.LookAtNumbers(ctx); return nil })
+	}
+	// The alarm volume goes into the alarms already set (docs/spec/alarm.md,
+	// decision 21), by the alarms' loop, after the page has its answer.
+	if _, ok := sections["alarm"]; ok {
+		if al := a.alarms.Load(); al != nil {
+			al.VolumeChanged()
+		}
+	}
 	return nil
 }
 
@@ -1773,7 +1826,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -1833,8 +1886,17 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	uiOpts := ui.Options{
 		StartPersona:   a.startPersona,
 		CharacterStart: a.characterStart,
-		Companions:     comp,
-		Token:          cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
+		TelegramBots: func(ctx context.Context) ([]ui.TelegramBot, error) {
+			bots, err := a.telegramBots(ctx)
+			out := make([]ui.TelegramBot, 0, len(bots))
+			for _, b := range bots {
+				out = append(out, ui.TelegramBot{ID: b.ID, Title: b.Title})
+			}
+			return out, err
+		},
+		Companions: comp,
+		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView,
 		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,
@@ -2229,6 +2291,7 @@ var promptProblem = map[i18n.Lang]string{
 
 func (a *app) allProblems() []haconv.Problem {
 	out := append([]haconv.Problem(nil), a.problems...)
+	out = append(out, a.urgentProblems()...)
 	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
 	// goes away when a picture is drawn.
 	if a.pictures != nil {

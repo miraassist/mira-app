@@ -161,8 +161,8 @@ type Registry struct {
 	mcp      MCPSource
 	mu       sync.RWMutex
 	internal map[string]InternalTool
-	// done are told of every MCP tool call that succeeded (Observe).
-	done []func(Invocation)
+	// hidden say which MCP tools the model does not get (Hide).
+	hidden []func(name string) bool
 	// extra add to an MCP tool's answer (Supplement).
 	extra []func(context.Context, Invocation, bool) string
 }
@@ -185,10 +185,6 @@ func (r *Registry) Add(tools ...InternalTool) {
 	}
 }
 
-// Observe registers f to be told of every MCP tool call that succeeded, with
-// its invocation: ducking learns of a volume command this way
-// (docs/spec/music-players.md, part 7). f runs on the caller's goroutine and
-// must not block.
 // Supplement adds what f returns, when not empty, as a line to the answer
 // of every MCP tool call, an error too; f decides by the tool's name
 // (docs/spec/scheduled-actions.md: the sleep timers after HassTimerStatus).
@@ -198,10 +194,26 @@ func (r *Registry) Supplement(f func(ctx context.Context, inv Invocation, isErro
 	r.extra = append(r.extra, f)
 }
 
-func (r *Registry) Observe(f func(Invocation)) {
+// Hide keeps the MCP tools for which f is true from the model: they are not
+// listed, and a call of one is an unknown tool. f gets the qualified name
+// (docs/spec/music-players.md, decision 55: Home Assistant's volume tools,
+// which the tool volume replaces).
+func (r *Registry) Hide(f func(name string) bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.done = append(r.done, f)
+	r.hidden = append(r.hidden, f)
+}
+
+// isHidden says whether an MCP tool is hidden.
+func (r *Registry) isHidden(name string) bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, f := range r.hidden {
+		if f(name) {
+			return true
+		}
+	}
+	return false
 }
 
 // internalTool is an internal tool by name.
@@ -237,7 +249,7 @@ func (r *Registry) Specs(readOnly bool) []Spec {
 	if r.mcp != nil {
 		for _, t := range r.mcp.Tools() {
 			// A skill's tools come only with the skill (SkillDefs).
-			if (readOnly && !t.ReadOnly) || t.Skill != "" {
+			if (readOnly && !t.ReadOnly) || t.Skill != "" || r.isHidden(t.QualifiedName()) {
 				continue
 			}
 			out = append(out, Spec{ToolDef: t.ToolDef, ReadOnly: t.ReadOnly, WebContent: t.WebContent, Confirm: t.Confirm})
@@ -370,11 +382,11 @@ func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, is
 	if t, ok := r.internalTool(inv.Name); ok && t.on() {
 		out, err := t.Run(ctx, inv)
 		if err != nil {
-			return "Fehler: " + err.Error(), true, nil
+			return failed(inv, err)
 		}
 		return clip(out, inv), false, nil
 	}
-	if r.mcp == nil {
+	if r.mcp == nil || r.isHidden(inv.Name) {
 		return "", true, fmt.Errorf("%w: %s", ErrUnknownTool, inv.Name)
 	}
 	callCtx := mcp.WithDevice(ctx, inv.DeviceID)
@@ -388,16 +400,11 @@ func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, is
 		return "", true, fmt.Errorf("%w: %s", ErrUnknownTool, inv.Name)
 	}
 	if err != nil {
-		return "Fehler: " + err.Error(), true, nil
+		return failed(inv, err)
 	}
 	r.mu.RLock()
-	done, extra := r.done, r.extra
+	extra := r.extra
 	r.mu.RUnlock()
-	if !res.IsError {
-		for _, f := range done {
-			f(inv)
-		}
-	}
 	out := res.Text
 	for _, f := range extra {
 		if add := f(ctx, inv, res.IsError); add != "" {

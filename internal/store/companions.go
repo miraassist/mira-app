@@ -54,26 +54,8 @@ func (s *Store) PairCompanion(ctx context.Context, t AccessToken, c Companion) (
 	c.TokenID = t.ID
 	var replaced []AccessToken
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
-		rows, err := tx.QueryContext(ctx, `
-SELECT a.id, a.name, a.kind, a.hash, a.prefix, a.created_at FROM access_tokens a
-WHERE a.id IN (SELECT token_id FROM companions WHERE name = ?) OR lower(a.name) = lower(?)`, c.Name, t.Name)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var old AccessToken
-			var created string
-			if err := rows.Scan(&old.ID, &old.Name, &old.Kind, &old.Hash, &old.Prefix, &created); err != nil {
-				rows.Close()
-				return err
-			}
-			old.Created = parseTime(created)
-			replaced = append(replaced, old)
-		}
-		if err := rows.Close(); err != nil {
-			return err
-		}
-		if err := rows.Err(); err != nil {
+		var err error
+		if replaced, err = pairedBefore(ctx, tx, c.Name, t.Name); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM companions WHERE name = ?`, c.Name); err != nil {
@@ -102,6 +84,29 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		return AccessToken{}, nil, err
 	}
 	return t, replaced, nil
+}
+
+// pairedBefore are the tokens a new pairing replaces: the one of the
+// registration under that name, and one with the token's name.
+func pairedBefore(ctx context.Context, tx *sql.Tx, companion, token string) ([]AccessToken, error) {
+	rows, err := tx.QueryContext(ctx, `
+SELECT a.id, a.name, a.kind, a.hash, a.prefix, a.created_at FROM access_tokens a
+WHERE a.id IN (SELECT token_id FROM companions WHERE name = ?) OR lower(a.name) = lower(?)`, companion, token)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AccessToken
+	for rows.Next() {
+		var old AccessToken
+		var created string
+		if err := rows.Scan(&old.ID, &old.Name, &old.Kind, &old.Hash, &old.Prefix, &created); err != nil {
+			return nil, err
+		}
+		old.Created = parseTime(created)
+		out = append(out, old)
+	}
+	return out, rows.Err()
 }
 
 // CompanionOfToken is the registration a companion token belongs to;

@@ -38,7 +38,7 @@ func (f *wikiFake) Request(_ context.Context, _, _, raw string, _ []byte) (int, 
 	if !ok {
 		var y, m int
 		if _, err := fmt.Sscanf(page, "Wikipedia:Hauptseite/Schon_gewusst/Archiv/%d/%d", &y, &m); err != nil {
-			return 404, []byte("{}"), nil
+			return 404, []byte("{}"), nil //nolint:nilerr // a page that is no archive page is not found, as the real wiki answers
 		}
 		text = archiveMonth(y, m)
 	}

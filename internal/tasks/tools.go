@@ -80,7 +80,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 					ID string `json:"id"`
 					On bool   `json:"on"`
 				}
-				if err := json.Unmarshal(inv.Args, &a); err != nil {
+				if err := tools.ParseArgs(inv, &a); err != nil {
 					return "", err
 				}
 				if err := m.SetEnabled(ctx, strings.TrimSpace(a.ID), a.On); err != nil {

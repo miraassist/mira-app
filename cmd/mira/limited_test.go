@@ -72,7 +72,7 @@ func TestPA07_AMiraYAMLThatCannotBeReadStartsMiraLimited(t *testing.T) {
 	var status struct {
 		Problems []struct{ Source, Name, Text string } `json:"problems"`
 	}
-	if err := json.Unmarshal([]byte(body), &status); err != nil || resp.StatusCode != 200 {
+	if err := json.Unmarshal([]byte(body), &status); err != nil || resp.StatusCode != http.StatusOK {
 		t.Fatalf("status %d %q: %v", resp.StatusCode, body, err)
 	}
 	if len(status.Problems) != 1 || status.Problems[0].Source != "config" ||

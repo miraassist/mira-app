@@ -22,11 +22,11 @@ func TestCatalogIsForAdminsAndTheScriptsAreServed(t *testing.T) {
 	}
 	for _, name := range []string{"lit-core.min.js", "app.js"} {
 		resp, err := http.Get(srv.URL + "/ui/js/" + name)
-		if err != nil || resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/javascript") {
+		if err != nil || resp.StatusCode != http.StatusOK || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/javascript") {
 			t.Errorf("%s: %v %v", name, resp, err)
 		}
 	}
-	if resp, _ := http.Get(srv.URL + "/ui/js/nothing.js"); resp.StatusCode != 404 {
+	if resp, _ := http.Get(srv.URL + "/ui/js/nothing.js"); resp.StatusCode != http.StatusNotFound {
 		t.Errorf("unknown script: %d", resp.StatusCode)
 	}
 }

@@ -147,7 +147,7 @@ func Tool(o Options) tools.InternalTool {
 				stations, err = o.Search(ctx, joined)
 			}
 			if err != nil {
-				return t.unavailable, nil
+				return "", tools.Say(t.unavailable, err)
 			}
 			st, titles := pick(stations, args.Station)
 			switch {
