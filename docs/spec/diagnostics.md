@@ -29,7 +29,7 @@ log, and the job's run was not stored at all ([Agents](agents.md), decided 49 si
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | What the view shows | A tab "Diagnose" (under Help, admins only), read-only: the warnings and errors since Mira's start, the last result of every scheduled job, open threads, waiting messages and announcements, the recent assessments of tasks; each with a link to its run where there is one (choice 2A). Not chosen: only extending the existing views; a browser over all tables |
+| 1 | What the view shows | A tab "Diagnose" (under Help, admins only), read-only: the warnings and errors since Mira's start, the last result of every scheduled job, open threads, waiting messages and announcements, the task log (the recent assessments); each with a link to its run where there is one (choice 2A). Not chosen: only extending the existing views; a browser over all tables |
 | 2 | Where the file comes from | Home Assistant's "Download diagnostics" on the integration Mira, which fetches the service's part; and a button on the tab "Diagnose" that downloads the service's part alone (choice 3A) |
 | 3 | What the file holds | Versions (service, integration, Home Assistant, Music Assistant), the configuration in outline without secrets and names, the open problems, the runs of the last 3 days without their texts, the warnings and errors of the last 24 hours (choice 4) |
 | 4 | How log lines lose personal data | Only the message and a list of safe fields; in the error text addresses, host names, URLs, e-mail addresses, person names and entity ids are replaced (choice 5A). Not chosen: whole lines cleaned by patterns; only counts |
@@ -61,7 +61,7 @@ opened and on "Aktualisieren".
    `failed` with the error), next start; the run of that start in the run view.
 4. **Open threads**: type, owner, state, fields filled, last change.
 5. **Waiting messages and announcements**: kind, importance, to whom, since when, expires.
-6. **Assessments of tasks**: the last ones per task: time, the task, the result.
+6. **Task log** ("Protokoll der Aufgaben"): the recent assessments of all tasks: time, the task, the result ("nichts gemeldet" when it said nothing; yes or no for a decision).
 
 What it costs: one request per part when the tab opens (each one query of the database, bounded by 100 rows; the
 warnings from memory). Nothing grows but with the rows shown.

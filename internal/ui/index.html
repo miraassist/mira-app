@@ -181,6 +181,7 @@ details.profile > summary { cursor: pointer; color: var(--muted); font-weight: 6
 details.profile pre { background: var(--badge); padding: 10px 12px; border-radius: 10px; margin-top: 8px; }
 table.diag { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.diag th, table.diag td { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; overflow-wrap: anywhere; }
+table.diag .nowrap { white-space: nowrap; overflow-wrap: normal; }
 .diag-wrap { overflow-x: auto; }
 .runpre { background: var(--badge); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto; font-size: 13px; }
 td.fact-actions { white-space: nowrap; text-align: right; width: 1%; }
@@ -711,7 +712,9 @@ const I18N = {
   "diag_jobs": "Geplante Aufträge",
   "diag_threads": "Offene Vorgänge",
   "diag_messages": "Wartende Nachrichten",
-  "diag_assessments": "Bewertungen von Aufgaben",
+  "diag_assessments": "Protokoll der Aufgaben",
+  "diag_nothing": "nichts gemeldet",
+  "diag_importance": "Wichtigkeit",
   "diag_more": n => `und ${n} weitere`,
   "diag_failed": "Konnte nicht gelesen werden:",
   "diag_run": "Lauf",
@@ -1300,7 +1303,9 @@ const I18N = {
   "diag_jobs": "Scheduled jobs",
   "diag_threads": "Open threads",
   "diag_messages": "Waiting messages",
-  "diag_assessments": "Assessments of tasks",
+  "diag_assessments": "Task log",
+  "diag_nothing": "nothing reported",
+  "diag_importance": "importance",
   "diag_more": n => `and ${n} more`,
   "diag_failed": "Could not be read:",
   "diag_run": "Run",
@@ -3244,8 +3249,12 @@ async function diagnose() {
     jobs = (await api("GET", "/v1/ui/schedules")).items || [];
   } catch (e) { message(e.message, false); return; }
   const when = t => t && !t.startsWith("0001") ? esc(new Date(t).toLocaleString()) : "–";
-  const table = (head, rows) => rows.length === 0 ? `<p class="hint">${T.diag_none}</p>`
-    : `<div class="diag-wrap"><table class="diag"><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  // table draws a part; the columns in nowrap (times) do not break.
+  const table = (head, rows, nowrap = []) => {
+    const cls = i => nowrap.includes(i) ? ` class="nowrap"` : "";
+    return rows.length === 0 ? `<p class="hint">${T.diag_none}</p>`
+      : `<div class="diag-wrap"><table class="diag"><tr>${head.map((h, i) => `<th${cls(i)}>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td${cls(i)}>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  };
   const more = part => (v.more || {})[part] ? `<p class="hint">${T.diag_more(v.more[part])}</p>` : "";
   const failed = part => (v.errors || {})[part] ? `<p class="msg">${T.diag_failed} ${esc(v.errors[part])}</p>` : "";
   const card = (title, part, body) => `<section class="card"><h3>${title}</h3>${failed(part)}${body}${more(part)}</section>`;
@@ -3259,18 +3268,19 @@ async function diagnose() {
     ${card(T.diag_mira, "mira", `<table class="facts">${factRow(T.diag_version, esc(m.version))}${factRow(T.diag_started, when(m.started))}</table>
       <h4>${T.diag_problems}</h4>${table([T.diag_text], (v.problems || []).map(p => [`${esc(p.name)}: ${esc(p.text)}`]))}`)}
     ${card(T.diag_log, "log", (v.log_dropped ? `<p class="hint">${T.diag_dropped(v.log_dropped)}</p>` : "") +
-      table([T.diag_time, "", T.diag_text, T.diag_run], (v.log || []).map(l => [when(l.time), esc(l.level), `${esc(l.msg)}<br><span class="hint">${fields(l.fields)}</span>`, run((l.fields || {}).call_id)])))}
+      table([T.diag_time, "", T.diag_text, T.diag_run], (v.log || []).map(l => [when(l.time), esc(l.level), `${esc(l.msg)}<br><span class="hint">${fields(l.fields)}</span>`, run((l.fields || {}).call_id)]), [0, 1]))}
     ${card(T.diag_jobs, "jobs", table([T.diag_text, T.diag_time, T.diag_result, T.diag_next], jobs.map(j => {
       const last = (j.last || [])[0];
       return [`${esc(j.skill)} · ${esc(j.name)}`, last ? `${esc(last.started)} (${last.seconds} s)` : "–",
         last ? `${esc(last.status)}${last.text ? ": " + esc(last.text) : ""}${last.error ? ": " + esc(last.error) : ""}` : "–", esc(j.next || "–")];
-    })))}
+    }), [1, 3]))}
     ${card(T.diag_threads, "threads", table(["", T.diag_text, T.diag_time], (v.threads || []).map(t => [esc(t.target),
-      `${esc(t.state)} · ${t.filled}/${t.fields} · ${esc(t.person || "")} ${esc(t.area || "")}`, when(t.updated)])))}
+      `${esc(t.state)} · ${t.filled}/${t.fields} · ${esc(t.person || "")} ${esc(t.area || "")}`, when(t.updated)]), [2]))}
     ${card(T.diag_messages, "messages", table(["", T.diag_text, T.diag_time], (v.messages || []).map(x => [`${esc(x.kind)} · ${x.importance}`,
-      `${esc(x.receiver || "")}: ${esc(x.text || "")}`, when(x.created)])))}
+      `${esc(x.receiver || "")}: ${esc(x.text || "")}`, when(x.created)]), [2]))}
     ${card(T.diag_assessments, "assessments", table([T.diag_time, T.diag_text, T.diag_result], (v.assessments || []).map(x => [when(x.time),
-      esc(x.goal || x.task), `${x.answer ? "✓" : "–"} ${x.importance} ${esc(x.spoken || "")}`])))}`;
+      esc(x.goal || x.task), (x.kind === "decide" ? `${x.answer ? T.yes : T.no} ` : "") +
+      (x.spoken ? `${esc(x.spoken)} (${T.diag_importance} ${x.importance})` : x.kind === "decide" ? "" : `<span class="hint">${T.diag_nothing}</span>`)]), [0]))}`;
 }
 // downloadDiagnostics saves the diagnostics file of the service.
 async function downloadDiagnostics() {
