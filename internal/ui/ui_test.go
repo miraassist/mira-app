@@ -75,7 +75,9 @@ func setup(t *testing.T) (*httptest.Server, *fakeConfig, *store.Store) {
 		SetLogins: func(_ context.Context, l map[string]string) error {
 			cfg.logins = l
 			return nil
-		}})
+		},
+		Diagnose:    func(context.Context) any { return map[string]any{"mira": map[string]string{"version": "0.45.0"}} },
+		Diagnostics: func(context.Context) any { return map[string]any{"cleaned": []string{"person names"}} }})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return srv, cfg, st

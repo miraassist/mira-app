@@ -5,6 +5,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/backup"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/oauth"
@@ -25,6 +26,8 @@ func (s *Server) routes() {
 		Summary: "Forget a conversation's history", Request: ConversationReset{}, Response: ResetDone{}, Errors: []int{400, 500}}, s.resetConversation)
 	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Tag: tag,
 		Summary: "What waits, quiet mode, problems for the repairs", Response: Status{}, Errors: []int{500}}, s.status)
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Tag: tag,
+		Summary: "The diagnostics file, without personal data (docs/spec/diagnostics.md)", Response: diag.File{}, Errors: []int{404}}, s.diagnostics)
 	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Tag: tag,
 		Summary: "Turn quiet mode on or off", Request: QuietModeRequest{}, Response: QuietMode{}, Errors: []int{400, 500}}, s.quietMode)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Tag: tag,

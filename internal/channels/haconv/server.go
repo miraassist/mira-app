@@ -75,6 +75,9 @@ type Options struct {
 	// Problems are what did not start and why, in plain words; the
 	// integration shows them as repairs.
 	Problems func() []Problem
+	// Diagnostics is the diagnostics file (docs/spec/diagnostics.md); nil:
+	// the route answers 404, as a service before it.
+	Diagnostics func(ctx context.Context) any
 	// ExposedHash is a fingerprint of the list of entities exposed to Assist
 	// that the integration last sent ("" if none), so it can see whether
 	// the service has the current one.
@@ -798,6 +801,14 @@ func decode(r *http.Request, v any) error {
 		return errors.New("invalid JSON body: " + err.Error())
 	}
 	return nil
+}
+
+func (s *Server) diagnostics(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Diagnostics == nil {
+		http.NotFound(w, r)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.opts.Diagnostics(r.Context()))
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

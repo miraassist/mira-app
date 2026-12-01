@@ -32,6 +32,7 @@ import (
 	"github.com/miraassist/mira-app/internal/access"
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/memfile"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/store"
@@ -69,6 +70,10 @@ type Config interface {
 }
 
 type Options struct {
+	// Diagnostics is the diagnostics file, Diagnose what the tab "Diagnose"
+	// shows (docs/spec/diagnostics.md); nil: 404.
+	Diagnostics func(ctx context.Context) any
+	Diagnose    func(ctx context.Context) any
 	// StartPersona is the persona's starting text in a language ("" for
 	// Mira's), shown while the persona is empty (docs/spec/characters.md,
 	// decision 13).
@@ -221,6 +226,8 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/schedules/{skill}/{name}/run", Summary: "Run a job now", Response: Started{}, Status: http.StatusAccepted, Errors: []int{400, 403, 409, 503}}), h.auth(h.runSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnostics", Summary: "The diagnostics file, without personal data", Response: diag.File{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnostics })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents/{id}", Summary: "One agent run", Response: RunDetail{}, Errors: []int{403, 404, 500}}), h.auth(h.run))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tasks", Summary: "The tasks and the ones being planned", Response: TaskList{}, Errors: []int{403, 503}}), h.auth(h.tasks))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/tasks/{id}/activate", Summary: "Turn a task on", Response: TaskOn{}, Errors: []int{403, 404, 502, 503}}), h.auth(h.enableTask(true)))
@@ -985,6 +992,18 @@ func (h *Handler) compact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, Compacted{Changed: changed})
+}
+
+// serve answers with what fn gives, 404 without it.
+func (h *Handler) serve(of func() func(context.Context) any) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		fn := of()
+		if fn == nil {
+			writeError(w, http.StatusNotFound, "not available")
+			return
+		}
+		writeJSON(w, http.StatusOK, fn(r.Context()))
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"time"
 )
@@ -56,6 +57,22 @@ FROM assessments WHERE task = ? ORDER BY created_at DESC, id DESC LIMIT ?`, task
 	if err != nil {
 		return nil, err
 	}
+	return scanAssessments(rows)
+}
+
+// RecentAssessments returns the latest judgements of all tasks, newest first
+// (docs/spec/diagnostics.md).
+func (s *Store) RecentAssessments(ctx context.Context, limit int) ([]Assessment, error) {
+	rows, err := s.db.QueryContext(ctx, `
+SELECT id, task, kind, goal, input, importance, answer, spoken, message_id, dry_run, created_at
+FROM assessments ORDER BY created_at DESC, id DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	return scanAssessments(rows)
+}
+
+func scanAssessments(rows *sql.Rows) ([]Assessment, error) {
 	defer rows.Close()
 	var out []Assessment
 	for rows.Next() {

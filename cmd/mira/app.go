@@ -33,6 +33,7 @@ import (
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/deadline"
 	"github.com/miraassist/mira-app/internal/devices"
+	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	"github.com/miraassist/mira-app/internal/ha/updates"
@@ -81,6 +82,10 @@ import (
 
 // app is the wired service. Fields are nil for disabled parts.
 type app struct {
+	// ring keeps the warnings and errors since the start, startedAt is when
+	// (docs/spec/diagnostics.md).
+	ring      *diag.Ring
+	startedAt time.Time
 	// places are where the characters stand (docs/spec/characters.md).
 	places *characterPlaces
 	// reader lets the skills' Starlark tools read Mira's read-only tools
@@ -275,8 +280,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	if err != nil {
 		return nil, err
 	}
+	// The warnings and errors also go into the ring of the diagnostics
+	// (docs/spec/diagnostics.md, decision 6).
+	ring := diag.NewRing()
+	tel.Logger = slog.New(ring.Handler(tel.Logger.Handler()))
 	slog.SetDefault(tel.Logger)
-	a := &app{places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
+	a := &app{ring: ring, startedAt: clock.Or(nil).Now(), places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
 		mainMoveErr: opts.mainMoveErr, speaker: speakerid.New(cfg.SpeakerID.URL, cfg.SpeakerID.Token)}
 
 	a.store, err = store.Open(ctx, store.Options{Path: cfg.Store.Path})
@@ -1799,7 +1808,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -1858,6 +1867,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView,
 		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,

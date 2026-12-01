@@ -179,6 +179,9 @@ p.empty { margin: 4px 0 0; font-size: 15px; }
 details.profile { margin: 0 0 10px; }
 details.profile > summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: 14px; }
 details.profile pre { background: var(--badge); padding: 10px 12px; border-radius: 10px; margin-top: 8px; }
+table.diag { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.diag th, table.diag td { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; overflow-wrap: anywhere; }
+.diag-wrap { overflow-x: auto; }
 .runpre { background: var(--badge); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto; font-size: 13px; }
 td.fact-actions { white-space: nowrap; text-align: right; width: 1%; }
 @media (max-width: 600px) { td.fact-actions { white-space: normal; } }
@@ -694,6 +697,28 @@ const I18N = {
   "mode_announce": "ansagen",
   "mode_indicate": "nur anzeigen",
   "tab_guide": "Anleitung",
+  "tab_diagnose": "Diagnose",
+  "diag_hint": "Zum Fehlersuchen: was Mira zuletzt getan hat und was schiefging. Für ein Problem lädst du die Diagnosedatei herunter und hängst sie an dein Issue oder deine Mail; sie enthält keine Namen, Adressen oder Texte.",
+  "diag_download": "Diagnose herunterladen",
+  "diag_refresh": "Aktualisieren",
+  "diag_mira": "Mira",
+  "diag_version": "Version",
+  "diag_started": "Gestartet",
+  "diag_problems": "Probleme",
+  "diag_none": "keine",
+  "diag_log": "Warnungen und Fehler seit dem Start",
+  "diag_dropped": n => `${n} ältere sind nicht mehr da.`,
+  "diag_jobs": "Geplante Aufträge",
+  "diag_threads": "Offene Vorgänge",
+  "diag_messages": "Wartende Nachrichten",
+  "diag_assessments": "Bewertungen von Aufgaben",
+  "diag_more": n => `und ${n} weitere`,
+  "diag_failed": "Konnte nicht gelesen werden:",
+  "diag_run": "Lauf",
+  "diag_time": "Zeit",
+  "diag_text": "Text",
+  "diag_result": "Ergebnis",
+  "diag_next": "Nächster",
   "guide_toc": "Kapitel",
   "tab_plans": "Pläne",
   "plans_hint": "Was du gerade mit Mira Schritt für Schritt machst, etwa ein Rezept. Hier siehst du, wo ihr steht; weiter geht es im Gespräch (\"weiter\", \"nochmal\", \"zurück\").",
@@ -886,7 +911,7 @@ const I18N = {
   "group_daily": "Aktuell",
   "group_setup": "Einrichtung",
   "group_abilities": "Fähigkeiten",
-  "group_help": "Anleitung",
+  "group_help": "Hilfe",
   "runs_title": "Läufe",
   "home_messages": n => n === 1 ? "1 Nachricht wartet" : `${n} Nachrichten warten`,
   "home_no_messages": "Keine Nachricht wartet",
@@ -1261,6 +1286,28 @@ const I18N = {
   "mode_announce": "announce",
   "mode_indicate": "indicate only",
   "tab_guide": "Guide",
+  "tab_diagnose": "Diagnostics",
+  "diag_hint": "For debugging: what Mira did lately and what went wrong. For a problem, download the diagnostics file and attach it to your issue or mail; it holds no names, addresses or texts.",
+  "diag_download": "Download diagnostics",
+  "diag_refresh": "Refresh",
+  "diag_mira": "Mira",
+  "diag_version": "Version",
+  "diag_started": "Started",
+  "diag_problems": "Problems",
+  "diag_none": "none",
+  "diag_log": "Warnings and errors since the start",
+  "diag_dropped": n => `${n} older ones are gone.`,
+  "diag_jobs": "Scheduled jobs",
+  "diag_threads": "Open threads",
+  "diag_messages": "Waiting messages",
+  "diag_assessments": "Assessments of tasks",
+  "diag_more": n => `and ${n} more`,
+  "diag_failed": "Could not be read:",
+  "diag_run": "Run",
+  "diag_time": "Time",
+  "diag_text": "Text",
+  "diag_result": "Result",
+  "diag_next": "Next",
   "guide_toc": "Chapters",
   "tab_plans": "Plans",
   "plans_hint": "What you are doing with Mira step by step right now, such as a recipe. Here you see where you are; it goes on in conversation (\"next\", \"again\", \"back\").",
@@ -1450,7 +1497,7 @@ const I18N = {
   "group_daily": "Day to day",
   "group_setup": "Setup",
   "group_abilities": "Capabilities",
-  "group_help": "Guide",
+  "group_help": "Help",
   "runs_title": "Runs",
   "home_messages": n => n === 1 ? "1 message waiting" : `${n} messages waiting`,
   "home_no_messages": "No message waiting",
@@ -1605,14 +1652,14 @@ const I18N = {
   "when_day": "by day"
  }
 };
-const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "characters", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide"];
+const ALL_TABS = ["home", "me", "messages", "tasks", "plans", "memory", "rooms", "characters", "persons", "notifier", "connections", "skills", "schedules", "agents", "models", "hooks", "guide", "diagnose"];
 // The start page shows a card per group; inside a group its tabs are on top
 // (docs/spec/overview.md, Navigation).
 const GROUPS = [
   { id: "daily", tabs: ["messages", "tasks", "plans", "memory"] },
   { id: "setup", tabs: ["rooms", "characters", "persons", "notifier", "connections"] },
   { id: "abilities", tabs: ["skills", "schedules", "agents", "models", "hooks"] },
-  { id: "help", tabs: ["guide"] },
+  { id: "help", tabs: ["guide", "diagnose"] },
 ];
 let TABS = ALL_TABS;
 let token = localStorage.getItem("mira.token") || "";
@@ -1819,7 +1866,7 @@ function render() {
   const group = GROUPS.find(g => g.tabs.includes(tab === "person" ? "persons" : tab));
   document.documentElement.dataset.group = group ? group.id : "";
   nav();
-  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, characters, persons, memory, skills, schedules, agents, models, hooks, guide };
+  const views = { home, me: mine, person: personTab, messages, tasks, plans, notifier, connections, rooms, characters, persons, memory, skills, schedules, agents, models, hooks, guide, diagnose };
   $("#main").innerHTML = `<div id="msg" class="msg" hidden></div><p id="chapter-line" class="chapter-line" hidden></p><div id="view"></div>`;
   if (tab.startsWith("companion-")) companionView(tab.slice("companion-".length)); else views[tab]();
   chapterLine(tab);
@@ -3186,6 +3233,59 @@ function guideToc() {
   addEventListener("scroll", onScroll, { passive: true });
   mark();
 }
+// ---- Diagnose (docs/spec/diagnostics.md) --------------------------------------
+// Read-only views of what Mira kept and did, for the household's admin, and
+// the diagnostics file to download.
+async function diagnose() {
+  $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
+  let v, jobs = [];
+  try {
+    v = await api("GET", "/v1/ui/diagnose");
+    jobs = (await api("GET", "/v1/ui/schedules")).items || [];
+  } catch (e) { message(e.message, false); return; }
+  const when = t => t && !t.startsWith("0001") ? esc(new Date(t).toLocaleString()) : "–";
+  const table = (head, rows) => rows.length === 0 ? `<p class="hint">${T.diag_none}</p>`
+    : `<div class="diag-wrap"><table class="diag"><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const more = part => (v.more || {})[part] ? `<p class="hint">${T.diag_more(v.more[part])}</p>` : "";
+  const failed = part => (v.errors || {})[part] ? `<p class="msg">${T.diag_failed} ${esc(v.errors[part])}</p>` : "";
+  const card = (title, part, body) => `<section class="card"><h3>${title}</h3>${failed(part)}${body}${more(part)}</section>`;
+  const run = id => id ? `<a href="#agents" onclick="go('agents'); return false;"><code>${esc(id)}</code></a>` : "";
+  const fields = f => Object.entries(f || {}).filter(([k]) => k !== "call_id").map(([k, x]) => `${esc(k)}=${esc(x)}`).join(" ");
+  const m = v.mira || {};
+  $("#view").innerHTML = `
+    <section class="card"><div class="list-head"><div><h2>${T.tab_diagnose}</h2><p class="hint">${T.diag_hint}</p></div></div>
+      <div class="actions left"><button class="primary" onclick="downloadDiagnostics()">${T.diag_download}</button>
+      <button class="secondary" onclick="diagnose()">${T.diag_refresh}</button></div></section>
+    ${card(T.diag_mira, "mira", `<table class="facts">${factRow(T.diag_version, esc(m.version))}${factRow(T.diag_started, when(m.started))}</table>
+      <h4>${T.diag_problems}</h4>${table([T.diag_text], (v.problems || []).map(p => [`${esc(p.name)}: ${esc(p.text)}`]))}`)}
+    ${card(T.diag_log, "log", (v.log_dropped ? `<p class="hint">${T.diag_dropped(v.log_dropped)}</p>` : "") +
+      table([T.diag_time, "", T.diag_text, T.diag_run], (v.log || []).map(l => [when(l.time), esc(l.level), `${esc(l.msg)}<br><span class="hint">${fields(l.fields)}</span>`, run((l.fields || {}).call_id)])))}
+    ${card(T.diag_jobs, "jobs", table([T.diag_text, T.diag_time, T.diag_result, T.diag_next], jobs.map(j => {
+      const last = (j.last || [])[0];
+      return [`${esc(j.skill)} · ${esc(j.name)}`, last ? `${esc(last.started)} (${last.seconds} s)` : "–",
+        last ? `${esc(last.status)}${last.text ? ": " + esc(last.text) : ""}${last.error ? ": " + esc(last.error) : ""}` : "–", esc(j.next || "–")];
+    })))}
+    ${card(T.diag_threads, "threads", table(["", T.diag_text, T.diag_time], (v.threads || []).map(t => [esc(t.target),
+      `${esc(t.state)} · ${t.filled}/${t.fields} · ${esc(t.person || "")} ${esc(t.area || "")}`, when(t.updated)])))}
+    ${card(T.diag_messages, "messages", table(["", T.diag_text, T.diag_time], (v.messages || []).map(x => [`${esc(x.kind)} · ${x.importance}`,
+      `${esc(x.receiver || "")}: ${esc(x.text || "")}`, when(x.created)])))}
+    ${card(T.diag_assessments, "assessments", table([T.diag_time, T.diag_text, T.diag_result], (v.assessments || []).map(x => [when(x.time),
+      esc(x.goal || x.task), `${x.answer ? "✓" : "–"} ${x.importance} ${esc(x.spoken || "")}`])))}`;
+}
+// downloadDiagnostics saves the diagnostics file of the service.
+async function downloadDiagnostics() {
+  try {
+    const f = await api("GET", "/v1/ui/diagnostics");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 2)], { type: "application/json" }));
+    a.download = `mira-diagnose-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } catch (e) { message(e.message, false); }
+}
+
 async function guide() {
   $("#view").innerHTML = `<div class="guide-wrap"><section class="card guide" id="guide">${T.loading}</section><details class="guide-toc" id="guide-toc"></details></div>`;
   try {

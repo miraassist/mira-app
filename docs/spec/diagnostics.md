@@ -78,12 +78,12 @@ warnings from memory). Nothing grows but with the rows shown.
     "notifier": {"quiet_hours": true, "morning_trigger_areas": 2},
     "mcp_servers": 3, "companions": ["pro"], "speaker_id": true, "alarm_volume": 60
   },
-  "problems": [{"kind": "remotedown", "skill": "recherche", "text": "… <host> …"}],
+  "problems": [{"kind": "remotedown", "skill": "recherche", "text": "… [host] …"}],
   "counts": {"threads_open": 1, "messages_waiting": 3, "tasks": 6, "alarms": 2, "timers": 0},
   "runs": [{"agent": "skill.task", "origin": "schedule", "skill": "x-recherche", "status": "done", "started": "…",
             "ms": 2627, "model": "main", "model_calls": 2, "tokens": 49539, "error": ""}],
   "log": [{"time": "…", "level": "WARN", "msg": "could not show waiting messages on the screen",
-           "component": "notifier", "error": "… Not connected to <entity> @ <address>! …"}],
+           "component": "notifier", "error": "… Not connected to [host] @ [address]! …"}],
   "log_dropped": 0
 }
 ```
@@ -102,10 +102,11 @@ warnings from memory). Nothing grows but with the rows shown.
 - **Log**: the warnings and errors of the last 24 hours from the ring (decision 6), at most 200, newest first: time,
   level, message, and only these fields: `component`, `skill`, `job`, `agent`, `call_id`, `status`, `attempt`, `ms`,
   `model`, `tool`, `kind`, `code`, `error`. `log_dropped` counts the lines beyond 200.
-- **Cleaning** (decision 4), applied to every `error` and problem text: an IP address → `<address>`; a URL →
-  `<url>`; a host name (with a dot, or ending in `.local`) → `<host>`; an e-mail address → `<email>`; the name of
-  every person Mira knows (Home Assistant's persons, the names in `persons`) → `<person>`; an entity id
-  (`domain.object_id`) → `<entity>` with its domain kept (`light.<entity>`). The message of a log line is Mira's own
+- **Cleaning** (decision 4), applied to every `error` and problem text: an IP address → `[address]`; a URL →
+  `[url]`; a host name (with a dot and a known ending such as `.local`, `.box`, `.de`) → `[host]`; an e-mail address →
+  `[email]`; the name of every person Mira knows (Home Assistant's persons, the names in `persons`, from 3 letters) →
+  `[person]`; an entity id (`domain.object_id` of a Home Assistant domain) → `[entity]` with its domain kept
+  (`light.[entity]`); an absolute path of two parts or more (`/home/…/skills`) → `[path]`. Square brackets, not angle brackets: JSON would write `<` as `\u003c`. The message of a log line is Mira's own
   fixed text and stays; the fields not listed are left out, so a text, a title or a name in another field never
   comes along.
 - **The integration's part** ("Download diagnostics"): `{"integration": {"version", "min_service", "options"
