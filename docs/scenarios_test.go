@@ -95,7 +95,7 @@ var builtSteps = map[string][]int{
 	"TC": {2, 3, 5},                                // docs/spec/telegram-history.md, Steps; step 1 is tested in pytest (TC-01, TC-02)
 	"TG": {2},                                      // docs/spec/telegram-streaming.md, Steps; step 3 is tested in pytest in miraassist/mira (TG-04 to TG-10)
 	"DL": {1, 2, 3},                                // docs/spec/deadlines.md, Steps; step 4 is the run on the test HA, step 5 the guide
-	"EP": {1},                                      // docs/spec/meal-plan.md, Steps
+	"EP": {1, 2},                                   // docs/spec/meal-plan.md, Steps
 	"DG": {1, 2},                                   // docs/spec/diagnostics.md, Steps; step 3 is tested in pytest in miraassist/mira (DG-08, DG-09)
 }
 

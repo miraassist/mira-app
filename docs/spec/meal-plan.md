@@ -1,7 +1,7 @@
 # Meal plan for the week – spec
 
-Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Step 1 built
-(reading and entering; the background reading of step 3 is not there yet, so entering starts none).
+Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 and 2 built
+(reading, entering, searching recipes; the background reading of step 3 is not there yet, so entering starts none).
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -191,8 +191,10 @@ saying so.
 **What it costs:** one GET per dish, one after the other (a Starlark tool runs its calls in turn); the turn waits for
 all of them.
 
-**Errors:** a GET that fails or does not parse: that dish's line says so (with the HTTP status or the start of the
-answer), the other dishes go on; the tool's run leaves a log line as every Starlark request does.
+**Errors:** a GET that answers an HTTP error or no JSON: that dish's line says so (with the HTTP status or the
+start of the answer), the other dishes go on. A timeout or a lost connection ends the whole tool with its error (Starlark
+has no `try`, [API tools](api-tools.md)); the model then has no recipes and plans the new dishes without. Every
+request leaves a log line, as every Starlark request does.
 
 ### Entering: `essensplan_eintragen`
 
@@ -282,7 +284,7 @@ why by `essensplan_einkauf`'s answer.
 
 1. **Reading and entering** (built 2026-12-01): `essensplan`, `essensplan_eintragen` (`internal/mealplan`), the meal plan calendar in
    the test HA's seed (`cmd/testha`). EP-01 to EP-08.
-2. **Searching recipes**: the skill `essensplan` with `rezepte_suchen` in Starlark. EP-09, EP-10.
+2. **Searching recipes** (built 2026-12-01): the skill `essensplan` with `rezepte_suchen` in Starlark. EP-09, EP-10.
 3. **The shopping list**: the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.
    EP-11 to EP-17.
 4. **The skill's prose and the job template `vorbereitung`.** EP-18, EP-19.
