@@ -4,9 +4,15 @@ docs/spec/fake-devices.md, "The answering machine". Mounted as `custom_component
 (`mira_fritz:` in the configuration), because the Mira service knows the answering machine by
 that domain. Two sensors as Mira FRITZ!Box's (new messages, missed calls) and the actions the
 Mira service calls (`get_messages`, `get_calls`, `mark_heard`, `mark_calls_seen`,
-`delete_messages`, `get_phonebook`), with the same fields and answers. Test actions:
+`delete_messages`, `get_phonebook`, `call`), with the same fields and answers. Test actions:
 `mira_fritz.fake_add` adds new recordings dated now, all at once (`recordings`: their callers'
 names; `minutes`); `mira_fritz.fake_reset` empties the box. Everything lives in memory.
+
+The phone line (docs/spec/urgent-calls.md): an entry made from configuration.yaml holds the line's
+device "Telefonleitung" with its assist satellite (assist_satellite.py). `call` dials nothing: it
+answers what `mira_fritz.fake_line` set for the number (`answered` when nothing is set) and records
+the call; `mira_fritz.fake_calls` gives the calls made. The phone book is `CONTACTS` unless
+`fake_line` sets `contacts`.
 """
 
 from __future__ import annotations
@@ -14,6 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import voluptuous as vol
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.discovery import async_load_platform
@@ -24,6 +32,19 @@ DOMAIN = "mira_fritz"
 CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
 MACHINE = "Anrufbeantworter"
 MEDIA = "/local/fake/two-seconds.wav"
+# The phone book: the test HA's persons Anna and Ben, a contact of no person;
+# Admin and Martin have none.
+CONTACTS = [
+    {"name": "Anna Fake", "numbers": [{"number": "+49 151 00000001", "type": "mobile", "main": False}]},
+    {
+        "name": "Ben Fake",
+        "numbers": [
+            {"number": "030 1111", "type": "home", "main": True},
+            {"number": "+49 151 00000002", "type": "mobile", "main": False},
+        ],
+    },
+    {"name": "Oma", "numbers": [{"number": "030 2222", "type": "home", "main": True}]},
+]
 
 
 @dataclass
@@ -34,6 +55,10 @@ class Box:
     calls: list[dict] = field(default_factory=list)
     listeners: list = field(default_factory=list)
     next_index: int = 1
+    # The line: what call answers per number, the calls made, the phone book.
+    answers: dict[str, str] = field(default_factory=dict)
+    out_calls: list[dict] = field(default_factory=list)
+    contacts: list[dict] = field(default_factory=lambda: [dict(c) for c in CONTACTS])
 
     @callback
     def changed(self) -> None:
@@ -51,6 +76,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     if DOMAIN not in config:
         return True
     box = hass.data[DOMAIN] = Box()
+    if not hass.config_entries.async_entries(DOMAIN):
+        hass.async_create_task(hass.config_entries.flow.async_init(DOMAIN, context={"source": "import"}, data={}))
 
     async def get_messages(call: ServiceCall) -> ServiceResponse:
         new_only = call.data.get("new_only", False)
@@ -77,7 +104,30 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         box.changed()
 
     async def get_phonebook(call: ServiceCall) -> ServiceResponse:
-        return {"books": [], "url": "", "contacts": []}
+        return {"books": ["Telefonbuch"], "url": "", "contacts": [dict(c) for c in box.contacts]}
+
+    async def call_out(call: ServiceCall) -> ServiceResponse:
+        number = call.data["number"]
+        result = box.answers.get(number, "answered")
+        box.out_calls.append(
+            {
+                "number": number,
+                "message": call.data["message"],
+                "conversation": call.data.get("conversation", False),
+                "result": result,
+                "at": dt_util.now().isoformat(),
+            }
+        )
+        return {"result": result}
+
+    async def fake_line(call: ServiceCall) -> None:
+        box.answers = dict(call.data.get("answers", {}))
+        if "contacts" in call.data:
+            box.contacts = list(call.data["contacts"])
+        box.out_calls = []
+
+    async def fake_calls(call: ServiceCall) -> ServiceResponse:
+        return {"calls": list(box.out_calls)}
 
     async def fake_add(call: ServiceCall) -> None:
         now = dt_util.now().replace(microsecond=0).isoformat()
@@ -98,15 +148,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def fake_reset(call: ServiceCall) -> None:
         box.messages, box.calls = [], []
+        box.answers, box.out_calls, box.contacts = {}, [], [dict(c) for c in CONTACTS]
         box.changed()
 
     ids = vol.Schema({vol.Required("message_ids"): vol.All(cv.ensure_list, [cv.string])})
     hass.services.async_register(
-        DOMAIN, "get_messages", get_messages, vol.Schema({vol.Optional("new_only"): cv.boolean}),
+        DOMAIN,
+        "get_messages",
+        get_messages,
+        vol.Schema({vol.Optional("new_only"): cv.boolean}),
         supports_response=SupportsResponse.ONLY,
     )
     hass.services.async_register(
-        DOMAIN, "get_calls", get_calls,
+        DOMAIN,
+        "get_calls",
+        get_calls,
         vol.Schema({vol.Optional("kind"): cv.string, vol.Optional("new_only"): cv.boolean}),
         supports_response=SupportsResponse.ONLY,
     )
@@ -117,7 +173,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         DOMAIN, "get_phonebook", get_phonebook, vol.Schema({}), supports_response=SupportsResponse.ONLY
     )
     hass.services.async_register(
-        DOMAIN, "fake_add", fake_add,
+        DOMAIN,
+        "fake_add",
+        fake_add,
         vol.Schema(
             {
                 vol.Required("recordings"): vol.All(cv.ensure_list, [cv.string]),
@@ -125,6 +183,44 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             }
         ),
     )
+    hass.services.async_register(
+        DOMAIN,
+        "call",
+        call_out,
+        vol.Schema(
+            {
+                vol.Optional("config_entry_id"): cv.string,
+                vol.Required("number"): cv.string,
+                vol.Required("message"): cv.string,
+                vol.Optional("conversation", default=False): cv.boolean,
+            }
+        ),
+        supports_response=SupportsResponse.ONLY,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        "fake_line",
+        fake_line,
+        vol.Schema(
+            {
+                vol.Optional("answers", default={}): {cv.string: vol.In(["answered", "not_reached", "line_busy"])},
+                vol.Optional("contacts"): list,
+            }
+        ),
+    )
+    hass.services.async_register(
+        DOMAIN, "fake_calls", fake_calls, vol.Schema({}), supports_response=SupportsResponse.ONLY
+    )
     hass.services.async_register(DOMAIN, "fake_reset", fake_reset, vol.Schema({}))
     hass.async_create_task(async_load_platform(hass, "sensor", DOMAIN, {}, config))
     return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """The entry holds the phone line's device."""
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.ASSIST_SATELLITE])
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    return await hass.config_entries.async_unload_platforms(entry, [Platform.ASSIST_SATELLITE])

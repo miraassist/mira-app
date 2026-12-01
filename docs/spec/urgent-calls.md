@@ -15,7 +15,7 @@ tells them; the one who answers can talk with her ("Was ist los?") and says that
 - **The urgent message** ([Messages](messages.md), kind `urgent`, decision 17): importance 3, delivered at once
   (`notifier.urgent`), acknowledged by `message_ack` or on the page. The call is one more step of its delivery, in
   the notifier; it is no new kind and no tool for the model.
-- **Mira FRITZ!Box's line** (miraassist/mira-fritz, `docs/spec/line.md`, "Calling out"): `mira_fritz.call` with
+- **Mira FRITZ!Box's line** (miraassist/mira-fritz, its spec of the line, "Calling out"): `mira_fritz.call` with
   `number`, `message` (the words said when the callee answers), `conversation: true` (the line listens on, as on a
   call taken, with Mira as the conversation agent); it answers `answered`, `not_reached` (30 s without answer, busy,
   refused) or `line_busy` (a call is on the line), not at the call's end. It calls only numbers of the box's phone
@@ -87,9 +87,9 @@ when the persons change.
 
 | # | Transition | Trigger | Signal | How Mira learns it | Checked |
 |---|---|---|---|---|---|
-| 1 | The call is answered | `mira_fritz.call` | the action answers `answered` | its response | not checked |
-| 2 | Not answered in 30 s, busy, refused | the action | `not_reached` | its response | not checked |
-| 3 | The line has a call | the action | `line_busy` | its response | not checked |
+| 1 | The call is answered | `mira_fritz.call` | the action answers `answered` | its response | on a real box by Mira FRITZ!Box (line.md, "Callee answers", 2026-12-01); the fake line answers the same (2026-12-01) |
+| 2 | Not answered in 30 s, busy, refused | the action | `not_reached` | its response | the fake only (2026-12-01); line.md's row "Not reached" is not checked on a real box |
+| 3 | The line has a call | the action | `line_busy` | its response | the fake only (2026-12-01); line.md names it (Calling out), no row of its table |
 | 4 | The callee speaks | the line | a turn from the line's device (its `assist_satellite` of the platform `mira_fritz`) | the turn at Mira's conversation API | not checked |
 | 5 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | not checked |
 | 6 | The callee hangs up | the callee | none: the line reports no end | not known; decision 7 | — |

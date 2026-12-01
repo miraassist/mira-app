@@ -237,6 +237,14 @@ machine by that domain. The real Mira FRITZ!Box and its box are no longer in the
 - **Test actions:** `mira_fritz.fake_add` (`recordings`, a list of names; `minutes`, default 1) adds new recordings
   dated now, all at once, so the count rises once; `mira_fritz.fake_reset` empties it. Everything lives in memory: a
   restart of the test HA empties it.
+- **The phone line** (since 2026-12-01, for [Calls for urgent messages](urgent-calls.md)): an entry made from the
+  configuration at the first start holds the device "Telefonleitung" with `assist_satellite.telefonleitung` (no
+  features, as the real line's). `mira_fritz.call` (`number`, `message`, `conversation`) dials nothing: it answers
+  `{"result": …}` as `mira_fritz.fake_line` set for the number (`answers`: number → `answered`, `not_reached` or
+  `line_busy`; `answered` when nothing is set; `contacts` replaces the phone book), and records the call;
+  `mira_fritz.fake_calls` gives the calls made. `get_phonebook` answers the contacts "Anna Fake" (a mobile), "Ben
+  Fake" (home and mobile) and "Oma"; Admin and Martin have none. The callee's words: Mira's conversation API with
+  the line's device id.
 
 ### The fake OAuth service (`internal/testsupport/fakeoauth`)
 
