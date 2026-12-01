@@ -240,3 +240,11 @@ Feature: FG Fake satellites that behave like the real ones
     When the fake Show's select "Assistent" is set to "Billy" and a turn is said, then set to "preferred" and a turn is said
     Then the select has the translation key "pipeline" and the pipelines as options, the first turn goes to
       conversation.billy and the second to the preferred pipeline's agent
+
+  @step15
+  Scenario: FG-44 The fake line dials and tells each call's end
+    Given the fake Mira FRITZ!Box with a number set to not reached
+    When it calls that number, then another that answers, then a third
+    Then the first answers dialing and ends at once with not_reached
+    And the second keeps the line, the third gets line_busy, and fake_end_call ends the second with its reason
+

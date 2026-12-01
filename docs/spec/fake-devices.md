@@ -366,3 +366,6 @@ turn at the conversation agent.
     Assistant's own pipeline select (`AssistPipelineSelect`, translation key `pipeline`, the pipelines as options), as
     an ESPHome satellite has it; a turn through `techo5_fake.say` goes to the agent of the pipeline it names, the
     preferred one's while it says so. Tested in pytest (FG-43).
+15. **The phone line** (2026-12-01, for [Calls for urgent messages](urgent-calls.md)): the fake Mira FRITZ!Box as
+    0.6.0's line: the device "Phone for Assist", `call` answering `dialing` or `line_busy`, the event entity "Calls"
+    with `call_ended`, the phone book. Tested in pytest (FG-44).

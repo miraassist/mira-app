@@ -1,5 +1,6 @@
 """The fake answering machine answers as Mira FRITZ!Box's (docs/spec/fake-devices.md,
-"The answering machine", scenarios FG-30 to FG-32)."""
+"The answering machine", scenarios FG-30 to FG-32), and its phone line as Mira FRITZ!Box 0.6.0's
+(FG-44)."""
 
 from __future__ import annotations
 
@@ -68,7 +69,7 @@ async def test_fg31_the_actions_answer_as_mira_fritzbox(hass: HomeAssistant, box
     )
     assert calls == {"calls": []}
     book = await hass.services.async_call("mira_fritz", "get_phonebook", {}, blocking=True, return_response=True)
-    assert book["contacts"] == []
+    assert [c["name"] for c in book["contacts"]] == ["Anna Fake", "Ben Fake", "Oma"]
 
 
 async def test_fg32_the_box_is_emptied(hass: HomeAssistant, box) -> None:
@@ -77,3 +78,40 @@ async def test_fg32_the_box_is_emptied(hass: HomeAssistant, box) -> None:
     await hass.async_block_till_done()
     assert await messages(hass, False) == []
     assert hass.states.get(COUNT).state == "0"
+
+
+async def call(hass: HomeAssistant, number: str) -> dict:
+    return await hass.services.async_call(
+        "mira_fritz",
+        "call",
+        {"number": number, "message": "Test", "conversation": True},
+        blocking=True,
+        return_response=True,
+    )
+
+
+async def test_fg44_the_line_dials_and_tells_each_calls_end(hass: HomeAssistant, box) -> None:
+    await hass.async_block_till_done()
+    ends: list[dict] = []
+    calls_entity = next(e for e in hass.states.async_entity_ids("event") if e.endswith("_calls"))
+    hass.bus.async_listen(
+        "state_changed",
+        lambda e: e.data["entity_id"] == calls_entity and ends.append(dict(e.data["new_state"].attributes)),
+    )
+    await hass.services.async_call(
+        "mira_fritz", "fake_line", {"answers": {"+49 151 00000001": "not_reached"}}, blocking=True
+    )
+    # Not reached: dialing, then its end at once; numbers compare as dialed.
+    first = await call(hass, "+4915100000001")
+    assert first["result"] == "dialing" and len(first["call_id"]) == 32 and first["conversation_id"]
+    await hass.async_block_till_done()
+    assert [(x["call_id"], x["reason"], x["seconds"]) for x in ends] == [(first["call_id"], "not_reached", 0)]
+    # Answered: the line is busy until the test ends the call.
+    second = await call(hass, "030 1111")
+    assert second["result"] == "dialing"
+    assert await call(hass, "+49 151 00000002") == {"result": "line_busy"}
+    await hass.services.async_call("mira_fritz", "fake_end_call", {"reason": "silence", "seconds": 8}, blocking=True)
+    await hass.async_block_till_done()
+    assert ends[-1]["call_id"] == second["call_id"] and ends[-1]["reason"] == "silence" and "number" not in ends[-1]
+    made = await hass.services.async_call("mira_fritz", "fake_calls", {}, blocking=True, return_response=True)
+    assert [c["result"] for c in made["calls"]] == ["dialing", "dialing", "line_busy"]
