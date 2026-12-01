@@ -196,6 +196,7 @@ is used in a spec; a term that is not here is not a term yet.
 | setup mode | Einrichtungsmodus | The service waiting to be set up: Home Assistant's access or the model is missing; only the pairing, the setup and a page that says what to do | `runSetupMode`, `setup.Handler.SetupMode`, `/v1/health` status `setup` | — |
 | limited start | eingeschränkter Start | The service started with a `mira.yaml` that cannot be read: the setup mode's server plus the problem in its status and a sentence for every turn; it starts anew once the file reads | `runLimited`, `/v1/health` status `limited` (new) | safe mode, fallback |
 | kept token | aufbewahrter Token | The integration's token of a service, kept in Home Assistant's storage outside the config entry: proves later, without a code, that this Home Assistant is the one the service was paired with | `mira.rejoin` (`keep_rejoin`, `rejoin_token`) | rejoin token (as a term) |
+| diagnostics file | Diagnosedatei | One JSON file with versions, the configuration in outline, problems, recent runs and warnings, without personal data, to attach to an issue; from Home Assistant's "Download diagnostics" or the tab "Diagnose" ([Diagnostics](spec/diagnostics.md)) | `GET /v1/diagnostics`, `diagnostics.py` | — |
 
 ## Speculation (new, [Speculative turns](spec/speculative-turns.md))
 
