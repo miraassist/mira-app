@@ -7,8 +7,9 @@ import (
 
 const (
 	kindAlarm = "alarm"
-	// volume is what an alarm rings at (docs/spec/alarm.md, decision 7).
-	volume = 0.9
+	// defaultVolume is the alarm volume in percent without the setting
+	// (docs/spec/alarm.md, decision 19).
+	defaultVolume = 60
 	// ringMinutes is how long it rings without a reaction (decision 5).
 	ringMinutes = 10
 	// lightLead is how long before the alarm the light starts to rise, and
@@ -18,6 +19,10 @@ const (
 	// tells the person the alarm could not ring; a safety net, the signal is
 	// the player going to playing.
 	musicStart = "00:00:30"
+	// musicEnd is how long the run waits for music to stop before it ends
+	// without setting the volume back (decision 20); a safety net, the
+	// signal is the player leaving playing.
+	musicEnd = "03:00:00"
 )
 
 // Music is what an alarm wakes with instead of the wake sound, found when it
@@ -39,16 +44,18 @@ type spec struct {
 	Music              *Music
 	Lights             []string
 	LightAt            string // HH:MM
+	// Volume is the alarm volume, 0 to 1 (decision 19).
+	Volume float64
 }
 
 // build is the automation of one alarm (docs/spec/alarm.md, The automation).
 // At the alarm time one run does everything in order, so that it keeps the
 // volume it read at the start to the end: the speaker reachable, else a
-// message to the person; the volume to 90 %; the wake sound round by round,
+// message to the person; the volume to the alarm volume; the wake sound round by round,
 // after each round waiting for the satellite listening (a reaction), the
 // speaker idle (the round over) or the cancel event; after a reaction until
 // the satellite is idle again; then the volume back. With music, the music
-// instead of the rounds, until it is stopped. With light, a second
+// instead of the rounds, until it is stopped, then the volume back. With light, a second
 // trigger turns the room's lights on before the alarm time.
 //
 // The alias ends in a tag unique to the alarm: Home Assistant restores a new
@@ -133,7 +140,7 @@ func ringActions(s spec) []any {
 			"until":  fmt.Sprintf("{{ (now() + timedelta(minutes=%d)).isoformat() }}", ringMinutes),
 		}},
 		unreachable(s, s.Speaker),
-		map[string]any{"action": "media_player.volume_set", "target": speaker, "data": map[string]any{"volume_level": volume}},
+		map[string]any{"action": "media_player.volume_set", "target": speaker, "data": map[string]any{"volume_level": s.Volume}},
 		map[string]any{"repeat": map[string]any{
 			"sequence": []any{
 				map[string]any{"action": "media_player.play_media", "target": speaker, "data": map[string]any{
@@ -173,15 +180,25 @@ func ringActions(s spec) []any {
 	}
 }
 
-// musicActions wake with music (decision 10): the player to 90 %, the
-// music, until someone stops it; the volume is not set back, as there is
-// no end to wait for. Music that does not start playing gets the person the
-// message of decision 13.
+// musicActions wake with music (decisions 10 and 20): the player's volume
+// read, the player to the alarm volume, the music; music that does not start
+// playing gets the person the message of decision 13 and the volume back.
+// Then the run waits until the player leaves playing (stopped, paused, off)
+// or the alarm is cancelled (decision 15, which stops the music), at most
+// musicEnd, and sets the volume back.
 func musicActions(s spec) []any {
+	const waited = "wait.trigger is not none and wait.trigger.id"
 	player := map[string]any{"entity_id": s.Music.Player}
+	back := map[string]any{
+		"if":   "{{ before is number }}",
+		"then": []any{map[string]any{"action": "media_player.volume_set", "target": player, "data": map[string]any{"volume_level": "{{ before }}"}}},
+	}
 	return []any{
+		map[string]any{"variables": map[string]any{
+			"before": fmt.Sprintf("{{ state_attr('%s', 'volume_level') }}", s.Music.Player),
+		}},
 		unreachable(s, s.Music.Player),
-		map[string]any{"action": "media_player.volume_set", "target": player, "data": map[string]any{"volume_level": volume}},
+		map[string]any{"action": "media_player.volume_set", "target": player, "data": map[string]any{"volume_level": s.Volume}},
 		map[string]any{"action": "media_player.play_media", "target": player, "data": map[string]any{
 			"media_content_id": s.Music.ContentID, "media_content_type": s.Music.ContentType,
 		}},
@@ -191,7 +208,24 @@ func musicActions(s spec) []any {
 		},
 		map[string]any{
 			"if":   "{{ not wait.completed }}",
-			"then": []any{message(s)},
+			"then": []any{message(s), back, map[string]any{"stop": "the music did not play"}},
+		},
+		map[string]any{
+			"wait_for_trigger": []any{
+				map[string]any{"trigger": "state", "entity_id": s.Music.Player, "from": "playing", "id": "stopped"},
+				map[string]any{"trigger": "event", "event_type": CancelEvent,
+					"event_data": map[string]any{"automation": s.ID}, "id": "cancel"},
+			},
+			// A safety net only: music nobody stops.
+			"timeout": musicEnd,
+		},
+		map[string]any{
+			"if":   fmt.Sprintf("{{ %s == 'cancel' }}", waited),
+			"then": []any{map[string]any{"action": "media_player.media_stop", "target": player}},
+		},
+		map[string]any{
+			"if":   fmt.Sprintf("{{ %s in ['stopped', 'cancel'] }}", waited),
+			"then": []any{back},
 		},
 	}
 }

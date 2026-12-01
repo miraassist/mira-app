@@ -147,6 +147,12 @@ mcp_servers:
 web_search:
   enabled: true
 
+# How loud Mira's alarms ring, with the wake sound and with music, in percent
+# (docs/spec/alarm.md); afterwards the volume goes back. Mira's page:
+# Setup → Satellites → Alarm. Alarms already set take a change.
+alarm:
+  volume: 60
+
 # Who speaks at a satellite, by the voice (docs/spec/speaker-id.md): the
 # speaker-id service (services/speaker-id) in front of the STT. Without a
 # URL the satellites are anonymous unless the "alone at home" rule names

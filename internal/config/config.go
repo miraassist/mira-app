@@ -62,6 +62,8 @@ type Config struct {
 	// in Home Assistant (docs/spec/characters.md).
 	Characters []Character `yaml:"characters"`
 	Telemetry  Telemetry   `yaml:"telemetry"`
+	// Alarm is how Mira's alarms ring (docs/spec/alarm.md, decision 19).
+	Alarm Alarm `yaml:"alarm"`
 
 	// mainMissing: the file has models but not main (LacksMain).
 	mainMissing bool
@@ -750,6 +752,12 @@ type WebSearch struct {
 	Enabled bool `yaml:"enabled"`
 }
 
+// Alarm is how Mira's alarms ring: Volume is the alarm volume in percent,
+// for the wake sound and for music (docs/spec/alarm.md, decision 19).
+type Alarm struct {
+	Volume int `yaml:"volume"`
+}
+
 // SpeakerID is the speaker-id service that recognizes who speaks at a
 // satellite (docs/spec/speaker-id.md); without a URL the satellites stay as
 // they are.
@@ -782,6 +790,7 @@ func Default() Config {
 	return Config{
 		WebSearch: WebSearch{Enabled: true},
 		Agents:    Agents{MaxDepth: 3},
+		Alarm:     Alarm{Volume: 60},
 		// The image sets MIRA_LISTEN (all interfaces) and MIRA_DATA (its
 		// data folder): a container needs no config for either.
 		Server: Server{Listen: envOr("MIRA_LISTEN", "127.0.0.1:8787"), Announce: true, Name: "Mira"},
@@ -1031,6 +1040,9 @@ func (c Config) Validate() error {
 
 	if c.Server.Listen == "" {
 		add("server.listen must not be empty")
+	}
+	if c.Alarm.Volume < 1 || c.Alarm.Volume > 100 {
+		add("alarm.volume %d must be a percentage from 1 to 100", c.Alarm.Volume)
 	}
 	if c.Server.URL != "" {
 		if u, err := url.Parse(c.Server.URL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||

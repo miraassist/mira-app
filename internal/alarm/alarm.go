@@ -88,6 +88,8 @@ type Options struct {
 	Settle time.Duration
 	// NewID makes an automation's id; nil: mira_ and 12 random hex digits.
 	NewID func() string
+	// Volume is the alarm volume in percent (decision 19); nil: 60.
+	Volume func() int
 }
 
 // At most this many alarms for one person in one room.
@@ -107,6 +109,9 @@ type Alarm struct {
 	Area     string   `json:"area"`
 	Ran      bool     `json:"ran"`
 	Running  int      `json:"running"`
+	// config is the automation as the integration lists it, for writing a
+	// changed alarm volume into it (decision 21).
+	config map[string]any
 }
 
 // Alarms are the alarms: the tool, and the loop that deletes a once-alarm
@@ -118,8 +123,14 @@ type controller struct {
 	t     texts
 	log   *slog.Logger
 	pokes chan struct{}
+	// volumes: the alarm volume was changed (VolumeChanged).
+	volumes chan struct{}
 	// Only Run's tidy touches these.
 	noIntegration bool
+	// revolume: the alarms' volume is to be checked against the setting
+	// (decision 21): at the start, after the setting changed, and again
+	// while an alarm could not get it.
+	revolume bool
 }
 
 // New makes the alarms; Run tidies them up.
@@ -136,6 +147,9 @@ func New(o Options) *Alarms {
 	if o.Settle == 0 {
 		o.Settle = 10 * time.Second
 	}
+	if o.Volume == nil {
+		o.Volume = func() int { return defaultVolume }
+	}
 	if o.NewID == nil {
 		o.NewID = func() string {
 			b := make([]byte, 6)
@@ -144,7 +158,7 @@ func New(o Options) *Alarms {
 		}
 	}
 	return &Alarms{c: &controller{o: o, t: i18n.Pick(catalog, o.Lang), log: o.Logger.With("component", "alarm"),
-		pokes: make(chan struct{}, 1)}}
+		pokes: make(chan struct{}, 1), volumes: make(chan struct{}, 1), revolume: true}}
 }
 
 // Tools is the alarm's tool.
@@ -307,6 +321,7 @@ func (c *controller) set(ctx context.Context, r request) error {
 		Satellite: satellite, Speaker: speaker,
 		RiseURL: c.o.SoundURL(ctx, "wake_rise"), LoopURL: c.o.SoundURL(ctx, "wake_loop"),
 		FailedText: fmt.Sprintf(c.t.couldNotRing, c.when(at, on), room),
+		Volume:     c.volume(),
 	}
 	if len(on) == 0 {
 		sp.Date = c.next(at).Format("2006-01-02")
@@ -531,7 +546,7 @@ func (c *controller) cancel(ctx context.Context, al Alarm) {
 	defer stop()
 	if _, err := c.o.HA.Call(ctx, map[string]any{"type": "fire_event", "event_type": CancelEvent,
 		"event_data": map[string]any{"automation": al.ID}}); err != nil {
-		c.log.Warn("could not cancel a ringing alarm; deleting it ends its run, the volume stays at 90 %", "automation", al.ID, "error", err)
+		c.log.Warn("could not cancel a ringing alarm; deleting it ends its run, the volume stays at the alarm volume", "automation", al.ID, "error", err)
 		return
 	}
 	deadline := clock.Or(c.o.Waits).After(c.o.Settle)
@@ -539,7 +554,7 @@ func (c *controller) cancel(ctx context.Context, al Alarm) {
 		select {
 		case <-changed:
 		case <-deadline:
-			c.log.Warn("a cancelled alarm's run did not end; deleting it all the same, the volume may stay at 90 %", "automation", al.ID, "waited", c.o.Settle)
+			c.log.Warn("a cancelled alarm's run did not end; deleting it all the same, the volume may stay at the alarm volume", "automation", al.ID, "waited", c.o.Settle)
 			return
 		case <-ctx.Done():
 			return
@@ -626,14 +641,11 @@ func (c *controller) all(ctx context.Context) ([]Alarm, error) {
 	}
 	var res struct {
 		Automations []struct {
-			ID            string `json:"id"`
-			EntityID      string `json:"entity_id"`
-			Current       int    `json:"current"`
-			LastTriggered string `json:"last_triggered"`
-			Config        struct {
-				Alias     string            `json:"alias"`
-				Variables map[string]string `json:"variables"`
-			} `json:"config"`
+			ID            string          `json:"id"`
+			EntityID      string          `json:"entity_id"`
+			Current       int             `json:"current"`
+			LastTriggered string          `json:"last_triggered"`
+			Config        json.RawMessage `json:"config"`
 		} `json:"automations"`
 	}
 	if err := json.Unmarshal(raw, &res); err != nil {
@@ -641,7 +653,20 @@ func (c *controller) all(ctx context.Context) ([]Alarm, error) {
 	}
 	var out []Alarm
 	for _, a := range res.Automations {
-		v := a.Config.Variables
+		var named struct {
+			Alias     string            `json:"alias"`
+			Variables map[string]string `json:"variables"`
+		}
+		var config map[string]any
+		if len(a.Config) > 0 && string(a.Config) != "null" {
+			if err := json.Unmarshal(a.Config, &named); err != nil {
+				return nil, fmt.Errorf("the config of %s, %q, not understood: %w", a.ID, excerpt.Bytes(a.Config), err)
+			}
+			if err := json.Unmarshal(a.Config, &config); err != nil {
+				return nil, fmt.Errorf("the config of %s, %q, not understood: %w", a.ID, excerpt.Bytes(a.Config), err)
+			}
+		}
+		v := named.Variables
 		if v["mira_kind"] != kindAlarm {
 			continue
 		}
@@ -649,10 +674,10 @@ func (c *controller) all(ctx context.Context) ([]Alarm, error) {
 		if v["mira_days"] != "" {
 			on = strings.Split(v["mira_days"], ",")
 		}
-		out = append(out, Alarm{ID: a.ID, EntityID: a.EntityID, Title: cmp.Or(v["mira_title"], a.Config.Alias),
+		out = append(out, Alarm{ID: a.ID, EntityID: a.EntityID, Title: cmp.Or(v["mira_title"], named.Alias),
 			Time: v["mira_time"], Days: on, Date: v["mira_date"], Music: v["mira_music"], Light: v["mira_light"] == "on",
 			Owner: v["mira_owner"], Area: v["mira_area"],
-			Ran: a.LastTriggered != "", Running: a.Current})
+			Ran: a.LastTriggered != "", Running: a.Current, config: config})
 	}
 	return out, nil
 }

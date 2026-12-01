@@ -692,6 +692,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			domains, entities := a.hooks.Forbidden(snapshot())
 			return map[string]any{"domains": nonEmpty(domains), "entities": nonEmpty(entities)}
 		},
+		Volume: func() int { return a.liveConfig().Alarm.Volume },
 	})
 	a.alarms.Store(alarms)
 	internal = append(internal, alarms.Tools()...)
@@ -1699,6 +1700,13 @@ func (a *app) setSections(runCtx context.Context, sections map[string][]byte, wr
 	a.restartProactive(runCtx)
 	if _, ok := sections["characters"]; ok && a.ha != nil {
 		a.goRun(runCtx, "characters' Telegram bots", a.checkCharacterBots)
+	}
+	// The alarm volume goes into the alarms already set (docs/spec/alarm.md,
+	// decision 21), by the alarms' loop, after the page has its answer.
+	if _, ok := sections["alarm"]; ok {
+		if al := a.alarms.Load(); al != nil {
+			al.VolumeChanged()
+		}
 	}
 	return nil
 }

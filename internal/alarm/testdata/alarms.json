@@ -34,7 +34,7 @@
       {
         "action": "media_player.volume_set",
         "data": {
-          "volume_level": 0.9
+          "volume_level": 0
         },
         "target": {
           "entity_id": "media_player.show_speaker"
@@ -208,7 +208,7 @@
           {
             "action": "media_player.volume_set",
             "data": {
-              "volume_level": 0.9
+              "volume_level": 0
             },
             "target": {
               "entity_id": "media_player.show_speaker"
@@ -343,6 +343,11 @@
   {
     "actions": [
       {
+        "variables": {
+          "before": "{{ state_attr('media_player.wohnzimmer_ma', 'volume_level') }}"
+        }
+      },
+      {
         "if": [
           {
             "condition": "state",
@@ -369,7 +374,7 @@
       {
         "action": "media_player.volume_set",
         "data": {
-          "volume_level": 0.9
+          "volume_level": 0
         },
         "target": {
           "entity_id": "media_player.wohnzimmer_ma"
@@ -398,6 +403,72 @@
               "receiver": "anna",
               "text": "Dein Wecker morgen um 06:00 im Raum Schlafzimmer konnte nicht klingeln."
             }
+          },
+          {
+            "if": "{{ before is number }}",
+            "then": [
+              {
+                "action": "media_player.volume_set",
+                "data": {
+                  "volume_level": "{{ before }}"
+                },
+                "target": {
+                  "entity_id": "media_player.wohnzimmer_ma"
+                }
+              }
+            ]
+          },
+          {
+            "stop": "the music did not play"
+          }
+        ]
+      },
+      {
+        "timeout": "03:00:00",
+        "wait_for_trigger": [
+          {
+            "entity_id": "media_player.wohnzimmer_ma",
+            "from": "playing",
+            "id": "stopped",
+            "trigger": "state"
+          },
+          {
+            "event_data": {
+              "automation": "mira_0123456789ab"
+            },
+            "event_type": "mira_alarm_cancel",
+            "id": "cancel",
+            "trigger": "event"
+          }
+        ]
+      },
+      {
+        "if": "{{ wait.trigger is not none and wait.trigger.id == 'cancel' }}",
+        "then": [
+          {
+            "action": "media_player.media_stop",
+            "target": {
+              "entity_id": "media_player.wohnzimmer_ma"
+            }
+          }
+        ]
+      },
+      {
+        "if": "{{ wait.trigger is not none and wait.trigger.id in ['stopped', 'cancel'] }}",
+        "then": [
+          {
+            "if": "{{ before is number }}",
+            "then": [
+              {
+                "action": "media_player.volume_set",
+                "data": {
+                  "volume_level": "{{ before }}"
+                },
+                "target": {
+                  "entity_id": "media_player.wohnzimmer_ma"
+                }
+              }
+            ]
           }
         ]
       }

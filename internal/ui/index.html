@@ -634,6 +634,9 @@ const I18N = {
   "no": "nein",
   "yes": "ja",
   "rooms_hint": "Welcher Satellit in welchem Bereich spricht und welcher Bewegungsmelder dort eine Ansage auslöst. Der Bereich ist die HA-Area-ID (z. B. wohnzimmer).",
+  "alarm_title": "Wecker",
+  "alarm_hint": "So laut klingeln Miras Wecker, mit Weckton und mit Musik. Danach geht die Lautstärke zurück. Gilt auch für Wecker, die schon gestellt sind.",
+  "alarm_volume": "Lautstärke (%)",
   "area": "Bereich",
   "satellite": "Satellit",
   "motion": "Bewegungsmelder",
@@ -1198,6 +1201,9 @@ const I18N = {
   "no": "no",
   "yes": "yes",
   "rooms_hint": "Which satellite speaks in which area, and which motion sensor starts an announcement there. The area is the HA area ID (e.g. living_room).",
+  "alarm_title": "Alarm",
+  "alarm_hint": "How loud Mira's alarms ring, with the wake sound and with music. Afterwards the volume goes back. Also for alarms already set.",
+  "alarm_volume": "Volume (%)",
   "area": "Area",
   "satellite": "Satellite",
   "motion": "Motion sensor",
@@ -2238,7 +2244,22 @@ function rooms() {
       <button class="secondary" onclick="addRoom()">${T.add_room}</button>
       <button class="primary" onclick="saveRooms()">${T.save}</button>
     </div>
-  </section>`;
+  </section>${alarmCard()}`;
+}
+// alarmCard is the alarm volume (docs/spec/alarm.md, decision 19), below the
+// rooms in each of their views; it saves the section alarm of mira.yaml.
+function alarmCard() {
+  const v = (val("alarm") || {}).volume || 60;
+  return `<section class="card"><h3>${T.alarm_title}</h3><p class="hint">${T.alarm_hint}</p>
+    <form class="inline-editor" onsubmit="event.preventDefault(); saveAlarm(this)">
+      <div class="grid"><label>${T.alarm_volume}</label><input type="number" data-f="volume" min="1" max="100" step="1" value="${esc(String(v))}" required></div>
+      ${applyRow()}
+    </form></section>`;
+}
+async function saveAlarm(form) {
+  const volume = parseInt(form.querySelector('[data-f="volume"]').value, 10);
+  try { config = await api("PUT", "/v1/ui/config", { alarm: { volume } }); } catch (e) { message(e.message, false); return; }
+  applied(form);
 }
 function roomRow(r, i) {
   return `<tr data-r="${i}">
@@ -2684,7 +2705,7 @@ async function haSettings(kind) {
     ${listHead(`${persons ? T.tab_persons : T.tab_rooms} <span class="badge ui">${T.badge_ha}</span>`, d.items.length, persons ? T.persons_ha_hint : T.satellites_ha_hint)}
     <div class="card-list">${d.items.map(card).join("")}${persons ? "" : (d.unplaced || []).map(unplacedCard).join("")}</div>
     ${persons ? lists("ha-notify", d.notify || []) : lists("ha-motion", d.binary_sensors || []) + lists("ha-lights", d.lights || [])}
-  </section>`;
+  </section>${persons ? "" : alarmCard()}`;
 }
 // unplacedCard is a satellite without an area: greyed, with the reason and
 // the next click; there is nothing to set before it has a room.
@@ -2718,7 +2739,7 @@ function haSatellites(rows) {
     <div class="card-list">${rows.map(r => cardItem({ kind: "satellite", name: name(r.sat), short: `${esc(r.area)} · ${esc(r.sat)}`,
       tags: satelliteTags({ primary: r.primary, morning: r.active, presence: fromCsv(r.sensor), indicator: r.ind }) },
       `<table class="facts">${factRow(T.motion, sensors(r.sensor) || "–")}${factRow(T.announcements, r.active ? T.yes : T.no)}${factRow(T.indicator, r.ind ? sensors(r.ind) : "–")}</table>`)).join("")}</div>
-  </section>`;
+  </section>${alarmCard()}`;
 }
 // With Home Assistant every HA person is a person; the page only sets
 // Mira's settings for them.

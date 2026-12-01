@@ -12,7 +12,7 @@ import (
 
 // UISections are the parts of the config the web UI may change. None of them
 // holds a secret; tokens and URLs stay in the YAML file and the environment.
-var UISections = []string{"notifier", "persons", "satellites", "persona", "web_search", "characters", "voice_model"}
+var UISections = []string{"notifier", "persons", "satellites", "persona", "web_search", "characters", "voice_model", "alarm"}
 
 // voiceModel is the section of Mira's model as a character: the model of
 // her voice agent (docs/spec/characters.md, decision 11).
@@ -35,6 +35,8 @@ func (c *Config) section(name string) (any, error) {
 		return &c.Characters, nil
 	case "voice_model":
 		return voiceModel{c}, nil
+	case "alarm":
+		return &c.Alarm, nil
 	}
 	return nil, fmt.Errorf("unknown or read-only config section %q", name)
 }
@@ -177,6 +179,12 @@ func (c *Config) ApplySection(name string, raw []byte) error {
 		*p = v
 	case *map[string]Entities:
 		var v map[string]Entities
+		if err := yaml.Unmarshal(raw, &v); err != nil {
+			return fmt.Errorf("section %s: %w", name, err)
+		}
+		*p = v
+	case *Alarm:
+		v := *defPtr.(*Alarm)
 		if err := yaml.Unmarshal(raw, &v); err != nil {
 			return fmt.Errorf("section %s: %w", name, err)
 		}
