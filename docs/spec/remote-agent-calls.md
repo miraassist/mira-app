@@ -138,8 +138,10 @@ from one place. Nothing grows with anything but the number of open calls.
 
 Every wait of the tests of the remote agents (`cmd/mira/remote_call_test.go`) and what the test assumes after it
 (rule 8 of [Tests](tests.md), 2026-11-30). The signals of the fake are in [Fake devices](fake-devices.md), the fake
-A2A agent. The loop's own tests (`internal/a2a`) wait on a fake wire whose every call is a channel send, and on the
-fake clock's `AwaitWaiters`.
+A2A agent. The loop's own tests (`internal/a2a`) wait on a fake wire whose every call is a channel send, on the
+fake clock's `AwaitWaiters`, and on the end of a call's loop (`call.done`, closed when the loop returned, 2026-12-01:
+the loop ends with the last operation of its transport, decision 13). A step that must not follow is checked in the
+loop itself (a `runIn` that hands its result out), so a mistake fails the test instead of hanging it.
 
 | Wait | Tests | Then assumed | Guaranteed by |
 |---|---|---|---|
