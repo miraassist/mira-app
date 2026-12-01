@@ -201,6 +201,11 @@ func TestEP04_KnownDishesAreCountedOverTheLast12Weeks(t *testing.T) {
 	if !strings.Contains(out, "spaghetti bolognese: 4-mal, zuletzt Fr 2026-11-27, mit Rezept https://example.org/newest") {
 		t.Fatalf("known dishes wrong:\n%s", out)
 	}
+	// What was on the plan in the 7 days before is marked not to be proposed.
+	if !strings.Contains(out, "Pfannkuchen: 1-mal, zuletzt Fr 2026-12-04, ohne Rezept, in den letzten 7 Tagen gegessen, nicht vorschlagen") ||
+		strings.Contains(out, "2026-11-27, mit Rezept https://example.org/newest, in den letzten") {
+		t.Errorf("the recent dish is not marked, or the older one is:\n%s", out)
+	}
 	if strings.Index(out, "spaghetti") > strings.Index(out, "Pfannkuchen: 1-mal") {
 		t.Errorf("the most frequent dish is not first:\n%s", out)
 	}

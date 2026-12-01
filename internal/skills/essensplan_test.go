@@ -56,7 +56,8 @@ const chefkochLachs = `{"count":641,"results":[
  {"recipe":{"title":"Bandnudeln mit Spinat und Lachs","rating":{"numVotes":639,"rating":4.68},"preparationTime":15,"siteUrl":"https://www.chefkoch.de/rezepte/2/b.html"}},
  {"recipe":{"title":"Süß-scharfer Lachs auf Spinat","rating":{"numVotes":563,"rating":4.68},"preparationTime":30,"siteUrl":"https://www.chefkoch.de/rezepte/3/c.html"}},
  {"recipe":{"title":"Nudelauflauf mit Spinat und Lachs","rating":{"numVotes":724,"rating":4.36},"preparationTime":20,"siteUrl":"https://www.chefkoch.de/rezepte/4/d.html"}},
- {"recipe":{"title":"Ohne Adresse","rating":{"numVotes":9999,"rating":5}}}]}`
+ {"recipe":{"title":"Ohne Adresse","rating":{"numVotes":9999,"rating":5}}},
+ {"recipe":{"title":"Wenige Stimmen","rating":{"numVotes":4,"rating":5},"siteUrl":"https://www.chefkoch.de/rezepte/6/f.html"}}]}`
 
 const chefkochCurry = `{"count":1,"results":[{"recipe":{"title":"Gemüsecurry","rating":{"numVotes":10,"rating":4.2},"preparationTime":25,"siteUrl":"https://www.chefkoch.de/rezepte/5/e.html"}}]}`
 
@@ -66,7 +67,8 @@ func TestEP09_OneSearchPerDishTheBestRatedHit(t *testing.T) {
 	if len(f.asked) != 2 || f.asked[0] != "/v2/recipes?Lachs mit Spinat&limit=5" {
 		t.Fatalf("asked %v", f.asked)
 	}
-	// The best rating; the tie goes to more votes; a hit without an address does not count.
+	// The best rating among hits with 20 votes and more; the tie goes to more votes; a hit without an address does not
+	// count. The curry's only hit has fewer votes and is taken all the same.
 	l := out[0]
 	if l["gericht"] != "Lachs mit Spinat" || l["titel"] != "Bandnudeln mit Spinat und Lachs" ||
 		l["rezept"] != "https://www.chefkoch.de/rezepte/2/b.html" || l["sterne"] != 4.7 || l["minuten"] != 15.0 {

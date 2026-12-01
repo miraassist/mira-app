@@ -39,6 +39,7 @@ const (
 	maxPortions  = 20
 	knownWeeks   = 12
 	maxKnown     = 40
+	recentDays   = 7
 	calendarName = "Essensplan"
 )
 
@@ -297,7 +298,7 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 			return "", err
 		}
 		b.WriteString("\n\n")
-		b.WriteString(knownLines(tx, Known(past)))
+		b.WriteString(knownLines(tx, Known(past), from.AddDate(0, 0, -recentDays)))
 	}
 	return b.String(), nil
 }
@@ -365,7 +366,9 @@ func Known(entries []Entry) []KnownDish {
 	return out
 }
 
-func knownLines(tx texts, known []KnownDish) string {
+// knownLines writes the known dishes; one had on or after recent is
+// marked not to be proposed (decision 7: counting is code).
+func knownLines(tx texts, known []KnownDish, recent time.Time) string {
 	if len(known) == 0 {
 		return fmt.Sprintf(tx.knownNone, knownWeeks)
 	}
@@ -381,6 +384,9 @@ func knownLines(tx texts, known []KnownDish) string {
 			b.WriteString(", " + fmt.Sprintf(tx.withRecipe, k.Recipe))
 		} else {
 			b.WriteString(", " + tx.withoutRecipe)
+		}
+		if !k.Last.Before(recent) {
+			b.WriteString(", " + fmt.Sprintf(tx.knownRecent, recentDays))
 		}
 	}
 	return b.String()

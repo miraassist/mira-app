@@ -16,7 +16,7 @@ type texts struct {
 	noCalendars, howToMake, twoCalendars, unreadable string
 	planHead, planEmpty, portions, withRecipe        string
 	withoutRecipe, knownHead, knownNone, knownLine   string
-	knownMore                                        string
+	knownMore, knownRecent                           string
 	noDays, tooManyEntries, badField, wantDate, past string
 	twice, dishTooLong, noAddress, badPortions       string
 	enteredHead, clearedLine, failedHead, failedLine string
@@ -64,6 +64,7 @@ var catalog = map[i18n.Lang]texts{
 		knownNone:     "Bekannte Gerichte: keine in den letzten %d Wochen.",
 		knownLine:     "%s: %d-mal, zuletzt %s",
 		knownMore:     "… und %d weitere, seltenere.",
+		knownRecent:   "in den letzten %d Tagen gegessen, nicht vorschlagen",
 
 		noDays:         "tage ist leer: nenne mindestens einen Tag.",
 		tooManyEntries: "%d Tage auf einmal; höchstens %d. Nichts eingetragen.",
@@ -115,6 +116,7 @@ var catalog = map[i18n.Lang]texts{
 		knownNone:     "Known dishes: none in the last %d weeks.",
 		knownLine:     "%s: %d times, last %s",
 		knownMore:     "… and %d more, less frequent.",
+		knownRecent:   "had in the last %d days, do not propose",
 
 		noDays:         "tage is empty: give at least one day.",
 		tooManyEntries: "%d days at once; at most %d. Nothing entered.",

@@ -6,8 +6,11 @@ _SUCHE = "https://api.chefkoch.de/v2/recipes"
 
 _MAX = 14
 
+# A rating counts from this many votes; with none that many, the best of all.
+_STIMMEN = 20
+
 def rezepte_suchen(gerichte):
-    """Sucht für neue Gerichte je ein Rezept auf chefkoch.de: das am besten bewertete unter den ersten fünf Treffern, mit Titel, Sternen, Minuten und Adresse (rezept), die essensplan_eintragen als rezept bekommt.
+    """Sucht für neue Gerichte je ein Rezept auf chefkoch.de: das am besten bewertete unter den ersten fünf Treffern (mit mindestens 20 Stimmen, wenn es solche gibt), mit Titel, Sternen, Minuten und Adresse (rezept), die essensplan_eintragen als rezept bekommt.
 
     Kostet eine Abfrage bei chefkoch.de je Gericht, eine nach der anderen.
 
@@ -27,11 +30,14 @@ def _suche(name):
         return {"gericht": name, "fehler": "chefkoch.de antwortet HTTP %d: %s" % (r.status, r.text[:120])}
     if type(r.json) != "dict":
         return {"gericht": name, "fehler": "chefkoch.de antwortet kein JSON: %s" % r.text[:120]}
-    beste = None
+    treffer = []
     for t in r.json.get("results") or []:
         rez = t.get("recipe") if type(t) == "dict" else None
-        if type(rez) != "dict" or not rez.get("siteUrl"):
-            continue
+        if type(rez) == "dict" and rez.get("siteUrl"):
+            treffer.append(rez)
+    genug = [rez for rez in treffer if _wert(rez)[1] >= _STIMMEN]
+    beste = None
+    for rez in genug or treffer:
         if beste == None or _wert(rez) > _wert(beste):
             beste = rez
     if beste == None:
