@@ -1,0 +1,135 @@
+package mealplan
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/miraassist/mira-app/internal/i18n"
+)
+
+type texts struct {
+	// The tools' descriptions and parameters.
+	readDesc, pFrom, pTo, pKnown                     string
+	enterDesc, pDate, pDish, pRecipe, pPortions      string
+	recipeLabel, portionsLabel                       string
+	badArgs, badDate, toBeforeFrom, tooManyDays      string
+	noCalendars, howToMake, twoCalendars, unreadable string
+	planHead, planEmpty, portions, withRecipe        string
+	withoutRecipe, knownHead, knownNone, knownLine   string
+	knownMore                                        string
+	noDays, tooManyEntries, badField, wantDate, past string
+	twice, dishTooLong, noAddress, badPortions       string
+	enteredHead, clearedLine, failedHead, failedLine string
+	weekdays                                         [7]string
+}
+
+func textsFor(l i18n.Lang) texts { return i18n.Pick(catalog, l) }
+
+func formatDay(tx texts, d time.Time) string {
+	return fmt.Sprintf("%s %s", tx.weekdays[d.Weekday()], d.Format("2006-01-02"))
+}
+
+var catalog = map[i18n.Lang]texts{
+	i18n.DE: {
+		readDesc: "Den Essensplan lesen (Skill essensplan): je Tag mit Eintrag das Gericht, die Portionen und das Rezept (Adresse) oder „ohne Rezept“. " +
+			"Ein Tag ohne Eintrag fehlt. Mit known auch die bekannten Gerichte der letzten 12 Wochen davor: wie oft, wann zuletzt, mit welchem Rezept; die häufigsten zuerst.",
+		pFrom:  "Erster Tag, YYYY-MM-DD; leer ist heute",
+		pTo:    "Letzter Tag, YYYY-MM-DD; leer sind sechs Tage nach dem ersten (höchstens 14 Tage)",
+		pKnown: "true: auch die bekannten Gerichte, zum Planen",
+		enterDesc: "Den Essensplan eintragen oder ändern (Skill essensplan): je Tag ein Gericht. Ein genannter Tag wird ersetzt: was an ihm stand, geht weg. " +
+			"Ein Tag ohne gericht wird geleert. Nur die Tage nennen, die sich ändern. Höchstens 14 Tage.",
+		pDate:         "Der Tag, YYYY-MM-DD; nicht in der Vergangenheit",
+		pDish:         "Das Gericht, kurz (höchstens 80 Zeichen); leer, um den Tag zu leeren",
+		pRecipe:       "Die Adresse des Rezepts (http/https), wie essensplan oder rezepte_suchen sie nennt; leer ohne Rezept",
+		pPortions:     "Für wie viele Personen (1 bis 20); nötig mit einem Gericht",
+		recipeLabel:   "Rezept",
+		portionsLabel: "Portionen",
+
+		badArgs:      "Die Angaben für %s passen nicht: %v",
+		badDate:      "%s %q passt nicht; erwartet ist ein Tag wie 2026-12-07.",
+		toBeforeFrom: "to %q liegt vor dem ersten Tag %s.",
+		tooManyDays:  "Von %s bis %s sind mehr als %d Tage.",
+		noCalendars:  "Ich kann die Kalender gerade nicht lesen: %v",
+		howToMake: "Es gibt keinen Essensplan-Kalender. Sag der Person, wie sie ihn anlegt: in Home Assistant unter Einstellungen → Geräte & Dienste → Integration hinzufügen → " +
+			"„Local Calendar“, Name „Essensplan“; danach unter Einstellungen → Sprachassistenten → Entitäten freigeben den Kalender für Assist freigeben.",
+		twoCalendars: "Es gibt mehrere Kalender namens Essensplan: %s. Sag der Person, dass einer umbenannt oder nicht mehr für Assist freigegeben werden muss.",
+		unreadable:   "Ich kann den Kalender %s gerade nicht lesen: %v",
+
+		planHead:      "Essensplan %s bis %s:",
+		planEmpty:     "\nNoch nichts eingetragen.",
+		portions:      "%d Portionen",
+		withRecipe:    "mit Rezept %s",
+		withoutRecipe: "ohne Rezept",
+		knownHead:     "Bekannte Gerichte (letzte %d Wochen):",
+		knownNone:     "Bekannte Gerichte: keine in den letzten %d Wochen.",
+		knownLine:     "%s: %d-mal, zuletzt %s",
+		knownMore:     "… und %d weitere, seltenere.",
+
+		noDays:         "tage ist leer: nenne mindestens einen Tag.",
+		tooManyEntries: "%d Tage auf einmal; höchstens %d. Nichts eingetragen.",
+		badField:       "Nichts eingetragen: Tag %s, %s: %s",
+		wantDate:       "erwartet ist ein Tag wie 2026-12-07",
+		past:           "der Tag liegt vor heute (%s)",
+		twice:          "der Tag steht zweimal da",
+		dishTooLong:    "länger als %d Zeichen",
+		noAddress:      "keine http/https-Adresse",
+		badPortions:    "1 bis %d",
+
+		enteredHead: "Im Essensplan steht jetzt:",
+		clearedLine: "%s: geleert",
+		failedHead:  "Nicht geändert (Home Assistant hat abgelehnt):",
+		failedLine:  "%s: %s",
+		weekdays:    [7]string{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"},
+	},
+	i18n.EN: {
+		readDesc: "Read the meal plan (skill essensplan): per day with an entry the dish, its portions and its recipe (address) or \"without recipe\". " +
+			"A day without an entry is missing. With known also the known dishes of the 12 weeks before: how often, when last, with which recipe; the most frequent first.",
+		pFrom:  "First day, YYYY-MM-DD; empty is today",
+		pTo:    "Last day, YYYY-MM-DD; empty is six days after the first (at most 14 days)",
+		pKnown: "true: also the known dishes, for planning",
+		enterDesc: "Enter or change the meal plan (skill essensplan): one dish per day. A day given is replaced: what it had goes. " +
+			"A day without gericht is cleared. Give only the days that change. At most 14 days.",
+		pDate:         "The day, YYYY-MM-DD; not in the past",
+		pDish:         "The dish, short (at most 80 characters); empty to clear the day",
+		pRecipe:       "The recipe's address (http/https) as essensplan or rezepte_suchen give it; empty without a recipe",
+		pPortions:     "For how many people (1 to 20); needed with a dish",
+		recipeLabel:   "Recipe",
+		portionsLabel: "Portions",
+
+		badArgs:      "The input for %s does not fit: %v",
+		badDate:      "%s %q does not fit; expected is a day like 2026-12-07.",
+		toBeforeFrom: "to %q is before the first day %s.",
+		tooManyDays:  "From %s to %s are more than %d days.",
+		noCalendars:  "I cannot read the calendars right now: %v",
+		howToMake: "There is no meal plan calendar. Tell the person how to make one: in Home Assistant under Settings → Devices & services → Add integration → " +
+			"\"Local Calendar\", name \"Meal plan\"; then under Settings → Voice assistants → Expose entities expose the calendar to Assist.",
+		twoCalendars: "There are several calendars named meal plan: %s. Tell the person that one must be renamed or no longer exposed to Assist.",
+		unreadable:   "I cannot read the calendar %s right now: %v",
+
+		planHead:      "Meal plan %s to %s:",
+		planEmpty:     "\nNothing entered yet.",
+		portions:      "%d portions",
+		withRecipe:    "with recipe %s",
+		withoutRecipe: "without recipe",
+		knownHead:     "Known dishes (last %d weeks):",
+		knownNone:     "Known dishes: none in the last %d weeks.",
+		knownLine:     "%s: %d times, last %s",
+		knownMore:     "… and %d more, less frequent.",
+
+		noDays:         "tage is empty: give at least one day.",
+		tooManyEntries: "%d days at once; at most %d. Nothing entered.",
+		badField:       "Nothing entered: day %s, %s: %s",
+		wantDate:       "expected is a day like 2026-12-07",
+		past:           "the day is before today (%s)",
+		twice:          "the day is given twice",
+		dishTooLong:    "longer than %d characters",
+		noAddress:      "no http/https address",
+		badPortions:    "1 to %d",
+
+		enteredHead: "The meal plan now has:",
+		clearedLine: "%s: cleared",
+		failedHead:  "Not changed (Home Assistant refused):",
+		failedLine:  "%s: %s",
+		weekdays:    [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
+	},
+}

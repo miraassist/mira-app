@@ -50,6 +50,7 @@ var house = map[string]struct{ area, name string }{
 	"calendar.familie":                      {"", ""},
 	"calendar.ben":                          {"", ""},
 	"calendar.anna":                         {"", ""},
+	"calendar.essensplan":                   {"", ""},
 	"calendar.abfuhrtermine":                {"", ""},
 	"todo.einkauf":                          {"", ""},
 	"todo.anna":                             {"", ""},

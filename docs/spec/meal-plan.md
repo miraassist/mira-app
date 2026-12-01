@@ -1,6 +1,7 @@
 # Meal plan for the week – spec
 
-Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, to be confirmed. Not built.
+Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Step 1 built
+(reading and entering; the background reading of step 3 is not there yet, so entering starts none).
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -136,12 +137,12 @@ Departures, with the reason:
 | 2 | Where the dishes come from | First from dishes the household has had, then new ones (2B). Not chosen: the model proposes and every dish gets a chefkoch recipe (A) |
 | 3 | Speaking up by itself | The day before, when a recipe needs something done ahead: thawing, soaking, marinating (3B). Not chosen: never (A); also a line on the day ("Heute gibt's …", C) |
 
-### Taken while writing (2026-12-01, to be confirmed)
+### Taken while writing (2026-12-01, confirmed the same day)
 
 | # | Question | Decision | Reason |
 |---|---|---|---|
 | 4 | Which calendar | The writable calendar exposed to Assist whose name is "Essensplan" (letter case does not matter; in English "Meal plan"). No setting. None: the tools say how to make one (Settings → Devices & services → Add integration → Local Calendar, name "Essensplan", then expose it to Assist) | Convention over configuration; Mira does not create integrations |
-| 5 | An entry | All-day on its day; the title is the dish ("Spaghetti Bolognese"); the description has Mira's lines `Rezept: <address>` and `Portionen: <n>`. An entry somebody made by hand without these lines is a dish without a recipe | One entry per dish, readable in any calendar card; the address is what `kochen` needs |
+| 5 | An entry | All-day on its day; the title is the dish ("Spaghetti Bolognese"); the description has Mira's lines `Rezept: <address>` and `Portionen: <n>` (in an English house `Recipe:` and `Portions:`; both are read). An entry somebody made by hand without these lines is a dish without a recipe | One entry per dish, readable in any calendar card; the address is what `kochen` needs |
 | 6 | One dish a day | `essensplan_eintragen` replaces what the meal plan calendar has on a day it is given: every entry of that day is taken off, then the new one is entered. A day given without a dish is cleared | "Schieb die Pfannkuchen auf Donnerstag" and "Freitag fällt weg" are the same call; the calendar is the plan's own |
 | 7 | Known dishes | `essensplan` reads the last 12 weeks of the calendar; the code counts per title (letter case and spaces do not matter) how often and when last, with the recipe of the newest entry. The model proposes from them first and leaves out what was on the plan in the 7 days before the first day planned | 2B; counting is code |
 | 8 | The draft | In the conversation, not stored; the model calls `essensplan_eintragen` with the whole plan when the person agrees | See Departures. The cost: a draft is lost when the conversation ends before "gut so"; the person plans again |
@@ -279,7 +280,7 @@ why by `essensplan_einkauf`'s answer.
 
 ## Steps
 
-1. **Reading and entering**: `essensplan`, `essensplan_eintragen` (`internal/mealplan`), the meal plan calendar in
+1. **Reading and entering** (built 2026-12-01): `essensplan`, `essensplan_eintragen` (`internal/mealplan`), the meal plan calendar in
    the test HA's seed (`cmd/testha`). EP-01 to EP-08.
 2. **Searching recipes**: the skill `essensplan` with `rezepte_suchen` in Starlark. EP-09, EP-10.
 3. **The shopping list**: the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.

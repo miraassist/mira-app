@@ -25,6 +25,9 @@ var lists = []struct {
 	{"local_calendar", "calendar.anna", map[string]any{"calendar_name": "Anna", "import": "create_empty"}},
 	{"remote_calendar", "calendar.abfuhrtermine", map[string]any{"calendar_name": "Abfuhrtermine",
 		"url": "http://127.0.0.1:8123/local/abfall-test.ics", "verify_ssl": false}},
+	// The meal plan calendar (docs/spec/meal-plan.md): the skill essensplan
+	// finds it by its name; dishes of the last weeks are its known dishes.
+	{"local_calendar", "calendar.essensplan", map[string]any{"calendar_name": "Essensplan", "import": "create_empty"}},
 	{"local_todo", "todo.einkauf", map[string]any{"todo_list_name": "Einkauf"}},
 	// Anna's own list by convention (docs/spec/todo-due.md), for her due
 	// to-dos in the briefing; the evals fill it.
@@ -120,6 +123,9 @@ func fillExamples(ctx context.Context, token string) error {
 			}
 		}
 	}
+	if err := fillMealPlan(ctx, token, day); err != nil {
+		return err
+	}
 	var items struct {
 		Response map[string]struct {
 			Items []any `json:"items"`
@@ -138,6 +144,43 @@ func fillExamples(ctx context.Context, token string) error {
 			if err := api(ctx, "POST", "/api/services/todo/add_item", token, it, nil); err != nil {
 				return err
 			}
+		}
+	}
+	return nil
+}
+
+// fillMealPlan puts dishes of the last four weeks into the empty meal plan
+// calendar: known dishes to plan from, one of them twice, and none from
+// today on, so a plan starts empty.
+func fillMealPlan(ctx context.Context, token string, day func(int) time.Time) error {
+	var events []any
+	path := fmt.Sprintf("/api/calendars/calendar.essensplan?start=%s&end=%s",
+		url.QueryEscape(day(-90).Format(time.RFC3339)), url.QueryEscape(day(30).Format(time.RFC3339)))
+	if err := api(ctx, "GET", path, token, nil, &events); err != nil {
+		return err
+	}
+	if len(events) > 0 {
+		return nil
+	}
+	for _, e := range []struct {
+		day          int
+		dish, recipe string
+	}{
+		{-26, "Spaghetti Bolognese", "https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html"},
+		{-24, "Pfannkuchen", ""},
+		{-19, "Linsensuppe", ""},
+		{-12, "Spaghetti Bolognese", "https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html"},
+		{-10, "Ofengemüse mit Feta", ""},
+		{-5, "Pizza", ""},
+	} {
+		desc := "Portionen: 4"
+		if e.recipe != "" {
+			desc = "Rezept: " + e.recipe + "\n" + desc
+		}
+		data := map[string]any{"entity_id": "calendar.essensplan", "summary": e.dish, "description": desc,
+			"start_date": day(e.day).Format("2006-01-02"), "end_date": day(e.day + 1).Format("2006-01-02")}
+		if err := api(ctx, "POST", "/api/services/calendar/create_event", token, data, nil); err != nil {
+			return err
 		}
 	}
 	return nil

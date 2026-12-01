@@ -1,0 +1,306 @@
+package mealplan
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/miraassist/mira-app/internal/calendar"
+	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/tools"
+)
+
+// docs/spec/meal-plan.md, step 1: essensplan and essensplan_eintragen
+// against Home Assistant's calendars faked.
+
+var loc = time.UTC
+
+// at is a day after the tests' today, Monday 2026-12-07.
+func at(day int) time.Time { return time.Date(2026, 12, 7+day, 0, 0, 0, 0, loc) }
+
+type fakeHA struct {
+	mu        sync.Mutex
+	cals      []calendar.Info
+	events    map[string][]calendar.Event // entity -> events
+	reads     []string                    // entity from..to
+	deleted   []string                    // uids
+	created   []calendar.NewEvent
+	refuseDay string // a day (YYYY-MM-DD) Home Assistant refuses entering
+	next      int
+}
+
+func (h *fakeHA) Calendars(context.Context) ([]calendar.Info, error) { return h.cals, nil }
+
+func (h *fakeHA) Events(_ context.Context, entity string, from, to time.Time) ([]calendar.Event, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.reads = append(h.reads, entity+" "+from.Format(time.DateOnly)+".."+to.Format(time.DateOnly))
+	var out []calendar.Event
+	for _, e := range h.events[entity] {
+		if e.Start.Before(to) && !e.Start.Before(from) {
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+func (h *fakeHA) Delete(_ context.Context, entity, uid, _ string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.deleted = append(h.deleted, uid)
+	var keep []calendar.Event
+	for _, e := range h.events[entity] {
+		if e.UID != uid {
+			keep = append(keep, e)
+		}
+	}
+	h.events[entity] = keep
+	return nil
+}
+
+func (h *fakeHA) Create(_ context.Context, e calendar.NewEvent) (calendar.Created, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if e.Day.Format(time.DateOnly) == h.refuseDay {
+		return calendar.Created{}, errors.New("calendar.create_event: HTTP 500 entity unavailable")
+	}
+	h.created = append(h.created, e)
+	h.add(e.Calendar, e.Day, e.Title, e.Description)
+	return calendar.Created{Entity: e.Calendar, Event: e}, nil
+}
+
+func (h *fakeHA) add(entity string, day time.Time, title, desc string) {
+	h.next++
+	h.events[entity] = append(h.events[entity], calendar.Event{Start: day, End: day.AddDate(0, 0, 1), AllDay: true,
+		Summary: title, Description: desc, UID: fmt.Sprintf("uid-%d", h.next)})
+}
+
+func (h *fakeHA) dishes(entity string, day time.Time) []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []string
+	for _, e := range h.events[entity] {
+		if e.Start.Equal(day) {
+			out = append(out, e.Summary)
+		}
+	}
+	return out
+}
+
+type fakeReader struct {
+	mu     sync.Mutex
+	starts []string
+}
+
+func (r *fakeReader) Start(recipe string, portions int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.starts = append(r.starts, fmt.Sprintf("%s %d", recipe, portions))
+}
+
+const plan = "calendar.essensplan"
+
+func newPlan(t *testing.T, h *fakeHA, r Reader) *Plan {
+	t.Helper()
+	if h.events == nil {
+		h.events = map[string][]calendar.Event{}
+	}
+	if h.cals == nil {
+		h.cals = []calendar.Info{{Entity: "calendar.familie", Name: "Familie", Writable: true},
+			{Entity: plan, Name: "essensplan", Writable: true, Deletable: true}}
+	}
+	return New(Options{Lang: i18n.DE, Location: loc, Clock: clock.NewFake(at(0).Add(9 * time.Hour)),
+		Calendars: h.Calendars, Events: h.Events, Create: h.Create, Delete: h.Delete, Reader: r})
+}
+
+func run(t *testing.T, p *Plan, name string, args any) (string, error) {
+	t.Helper()
+	raw, _ := json.Marshal(args)
+	for _, tl := range p.Tools() {
+		if tl.Name == name {
+			return tl.Run(context.Background(), tools.Invocation{Name: name, Args: raw})
+		}
+	}
+	t.Fatalf("no tool %s", name)
+	return "", nil
+}
+
+func TestEP01_TheMealPlanCalendarIsFoundByItsName(t *testing.T) {
+	h := &fakeHA{}
+	p := newPlan(t, h, nil)
+	h.add("calendar.familie", at(1), "Elternabend", "")
+	if _, err := run(t, p, ToolRead, map[string]any{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(h.reads) != 1 || !strings.HasPrefix(h.reads[0], plan+" ") {
+		t.Fatalf("reads %v, want the meal plan calendar only", h.reads)
+	}
+}
+
+func TestEP02_WithoutAMealPlanCalendarTheToolSaysHowToMakeOne(t *testing.T) {
+	h := &fakeHA{cals: []calendar.Info{{Entity: "calendar.familie", Name: "Familie", Writable: true}}}
+	p := newPlan(t, h, nil)
+	out, err := run(t, p, ToolRead, map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h.reads) != 0 {
+		t.Fatalf("reads %v, want none", h.reads)
+	}
+	if !strings.Contains(out, "Local Calendar") || !strings.Contains(out, "„Essensplan“") {
+		t.Fatalf("answer %q names neither Local Calendar nor the name", out)
+	}
+	// Entering tells the same and enters nothing.
+	out, err = run(t, p, ToolEnter, map[string]any{"tage": []Day{{Date: "2026-12-08", Dish: "Pizza", Portions: 2}}})
+	if err != nil || !strings.Contains(out, "Local Calendar") || len(h.created) != 0 {
+		t.Fatalf("entering without the calendar: %q, %v, created %v", out, err, h.created)
+	}
+}
+
+func TestEP03_AnEntryIsReadWithItsRecipeAndPortions(t *testing.T) {
+	h := &fakeHA{}
+	p := newPlan(t, h, nil)
+	h.add(plan, at(0), "Spaghetti Bolognese", "Rezept: https://www.chefkoch.de/rezepte/1/x.html\nPortionen: 4")
+	h.add(plan, at(1), "Pizza", "")
+	// A recipe line that is no address counts as without a recipe.
+	h.add(plan, at(2), "Linsensuppe", "Rezept: von Oma")
+	out, err := run(t, p, ToolRead, map[string]any{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"Mo 2026-12-07: Spaghetti Bolognese, 4 Portionen, mit Rezept https://www.chefkoch.de/rezepte/1/x.html",
+		"Di 2026-12-08: Pizza, ohne Rezept",
+		"Mi 2026-12-09: Linsensuppe, ohne Rezept",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("answer lacks %q:\n%s", want, out)
+		}
+	}
+}
+
+func TestEP04_KnownDishesAreCountedOverTheLast12Weeks(t *testing.T) {
+	h := &fakeHA{}
+	p := newPlan(t, h, nil)
+	for i, d := range []int{-80, -50, -20} {
+		h.add(plan, at(d), "Spaghetti Bolognese", fmt.Sprintf("Rezept: https://example.org/%d\nPortionen: 4", i))
+	}
+	h.add(plan, at(-10), "spaghetti  bolognese", "Rezept: https://example.org/newest")
+	h.add(plan, at(-91), "Spaghetti Bolognese", "") // 13 weeks ago
+	h.add(plan, at(-3), "Pfannkuchen", "")
+	out, err := run(t, p, ToolRead, map[string]any{"known": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "spaghetti bolognese: 4-mal, zuletzt Fr 2026-11-27, mit Rezept https://example.org/newest") {
+		t.Fatalf("known dishes wrong:\n%s", out)
+	}
+	if strings.Index(out, "spaghetti") > strings.Index(out, "Pfannkuchen: 1-mal") {
+		t.Errorf("the most frequent dish is not first:\n%s", out)
+	}
+}
+
+func TestEP05_EnteringReplacesWhatADayHad(t *testing.T) {
+	h := &fakeHA{}
+	p := newPlan(t, h, nil)
+	h.add(plan, at(2), "Pfannkuchen", "Portionen: 4")
+	h.add(plan, at(3), "Ofengemüse", "Portionen: 4")
+	out, err := run(t, p, ToolEnter, map[string]any{"tage": []Day{
+		{Date: "2026-12-09"}, {Date: "2026-12-10", Dish: "Pfannkuchen", Portions: 4}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := h.dishes(plan, at(2)); len(got) != 0 {
+		t.Errorf("Wednesday has %v, want nothing", got)
+	}
+	if got := h.dishes(plan, at(3)); len(got) != 1 || got[0] != "Pfannkuchen" {
+		t.Errorf("Thursday has %v, want only Pfannkuchen", got)
+	}
+	if !strings.Contains(out, "Mi 2026-12-09: geleert") || !strings.Contains(out, "Do 2026-12-10: Pfannkuchen, 4 Portionen, ohne Rezept") {
+		t.Errorf("answer:\n%s", out)
+	}
+	if len(h.reads) != 1 {
+		t.Errorf("reads %v, want one read over the range", h.reads)
+	}
+	if c := h.created[0]; c.Description != "Portionen: 4" || c.Calendar != plan || !c.DayAfter.Equal(at(4)) {
+		t.Errorf("entered %+v", c)
+	}
+}
+
+func TestEP06_AWrongFieldEntersNothing(t *testing.T) {
+	ok := Day{Date: "2026-12-08", Dish: "Pizza", Portions: 2}
+	fifteen := make([]Day, 15)
+	for i := range fifteen {
+		fifteen[i] = Day{Date: at(i).Format(time.DateOnly), Dish: "Pizza", Portions: 2}
+	}
+	for _, c := range []struct {
+		name string
+		days []Day
+		want []string
+	}{
+		{"past", []Day{ok, {Date: "2026-12-06", Dish: "Suppe", Portions: 2}}, []string{"2026-12-06", "datum"}},
+		{"15 days", fifteen, []string{"15 Tage"}},
+		{"0 portions", []Day{ok, {Date: "2026-12-09", Dish: "Suppe"}}, []string{"2026-12-09", "portionen"}},
+		{"no address", []Day{ok, {Date: "2026-12-09", Dish: "Suppe", Recipe: "Omas Heft", Portions: 2}}, []string{"2026-12-09", "rezept"}},
+		{"twice", []Day{ok, ok}, []string{"2026-12-08", "zweimal"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			h := &fakeHA{}
+			p := newPlan(t, h, nil)
+			_, err := run(t, p, ToolEnter, map[string]any{"tage": c.days})
+			if err == nil {
+				t.Fatal("no error")
+			}
+			for _, w := range c.want {
+				if !strings.Contains(err.Error(), w) {
+					t.Errorf("error %q lacks %q", err, w)
+				}
+			}
+			if len(h.created) != 0 || len(h.deleted) != 0 || len(h.reads) != 0 {
+				t.Errorf("something was done: created %v, deleted %v, reads %v", h.created, h.deleted, h.reads)
+			}
+		})
+	}
+}
+
+func TestEP07_ADayHomeAssistantRefusesDoesNotStopTheOthers(t *testing.T) {
+	h := &fakeHA{refuseDay: "2026-12-08"}
+	p := newPlan(t, h, nil)
+	out, err := run(t, p, ToolEnter, map[string]any{"tage": []Day{
+		{Date: "2026-12-07", Dish: "Lachs", Portions: 2}, {Date: "2026-12-08", Dish: "Curry", Portions: 2},
+		{Date: "2026-12-09", Dish: "Suppe", Portions: 2}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(h.dishes(plan, at(0))) != 1 || len(h.dishes(plan, at(2))) != 1 {
+		t.Errorf("Monday and Wednesday are not entered: %v", h.created)
+	}
+	if !strings.Contains(out, "Di 2026-12-08: calendar.create_event: HTTP 500 entity unavailable") {
+		t.Errorf("answer does not name Tuesday and Home Assistant's answer:\n%s", out)
+	}
+}
+
+func TestEP08_EnteringStartsReadingTheRecipesAndDoesNotWaitForIt(t *testing.T) {
+	h := &fakeHA{}
+	r := &fakeReader{}
+	p := newPlan(t, h, r)
+	// The fake reader's reads never end: the tool answers all the same.
+	_, err := run(t, p, ToolEnter, map[string]any{"tage": []Day{
+		{Date: "2026-12-07", Dish: "Lachs", Recipe: "https://example.org/lachs", Portions: 2},
+		{Date: "2026-12-08", Dish: "Curry", Recipe: "https://example.org/curry", Portions: 4},
+		{Date: "2026-12-09", Dish: "Pizza", Portions: 2},
+		{Date: "2026-12-10", Dish: "Suppe", Recipe: "https://example.org/suppe", Portions: 3}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"https://example.org/lachs 2", "https://example.org/curry 4", "https://example.org/suppe 3"}
+	if strings.Join(r.starts, "|") != strings.Join(want, "|") {
+		t.Fatalf("reads started %v, want %v", r.starts, want)
+	}
+}

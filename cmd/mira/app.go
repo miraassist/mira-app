@@ -48,6 +48,7 @@ import (
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/matter"
 	"github.com/miraassist/mira-app/internal/mcp"
+	"github.com/miraassist/mira-app/internal/mealplan"
 	"github.com/miraassist/mira-app/internal/music"
 	"github.com/miraassist/mira-app/internal/notifier"
 	"github.com/miraassist/mira-app/internal/oauth"
@@ -561,6 +562,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.deadlines = deadline.New(deadline.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Store: a.store,
 		Threads: lateThreads{a}, Create: a.todo.Create, Act: a.callAction})
 	internal = append(internal, a.deadlines.Tools()...)
+	// The meal plan (docs/spec/meal-plan.md): the skill essensplan's tools
+	// over the calendar named Essensplan.
+	internal = append(internal, mealplan.New(mealplan.Options{Lang: a.lang, Clock: a.clock, Logger: a.log,
+		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent}).Tools()...)
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)
