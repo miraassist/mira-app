@@ -1,7 +1,7 @@
 # Meal plan for the week – spec
 
-Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 and 2 built
-(reading, entering, searching recipes; the background reading of step 3 is not there yet, so entering starts none).
+Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 3 built (reading, entering, searching
+recipes, the shopping list); steps 4 to 6 not yet.
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -150,7 +150,7 @@ Departures, with the reason:
 | 10 | How many | Portions per day, given by the model; the skill tells it to ask once when the memory does not know how many live in the house. At most 14 days per call | A larger plan is a mishearing more often than a wish |
 | 11 | When the ingredients are read | `essensplan_eintragen` starts reading the recipes of the entered days in the background (one agent per recipe and portions, at most 4 at once); the results are kept in the service for an hour (key: address and portions). `essensplan_einkauf` waits for the reads still running and starts the missing ones | The person rarely waits: the reading starts while Mira asks about the shopping list |
 | 12 | Adding up | The agent writes per ingredient its name, amount, unit and whether it is a staple. The code adds amounts of the same name and unit; the same name with another unit stays a second item ("Zwiebeln" 2 and "Zwiebeln" 100 g). An item reads "500 g Hackfleisch" | Arithmetic is code; the agent only reads |
-| 13 | What is left out | Staples (salt, pepper, oil, flour, sugar, spices, water: the agent marks them) and ingredients already open on the list (the open items' names, without a leading amount and unit, compared ignoring letter case). The answer names what was left out | The playbook's "das habt ihr meistens"; a doubled item helps nobody. The person says what is missing ("Mehl ist alle") |
+| 13 | What is left out | Staples (salt, pepper, oil, flour, sugar, spices, water: the agent marks them; one marked in one recipe is a staple in all, since the agent judges each recipe alone) and ingredients already open on the list (the open items' names, without a leading amount and unit, compared ignoring letter case). The answer names what was left out | The playbook's "das habt ihr meistens"; a doubled item helps nobody. The person says what is missing ("Mehl ist alle") |
 | 14 | The day before | The job template `vorbereitung`, one first job daily at 18:00 for the house: it reads tomorrow's entry; with a recipe, it reads the recipe and says in one sentence what must be done today (thaw, soak, marinate, a dough overnight), else nothing to report | Reads the calendar as it is at 18:00, so a dish moved by voice or in Home Assistant counts; no messages to move. 18:00: the evening before, before dinner |
 | 15 | Which shopping list | The list of the skill `rewe`'s setting `liste`, else the list named "Einkaufsliste" (in English "Shopping list") | One place for the setting; the list `rewe` orders is the list the plan fills |
 | 16 | Always on or switched on | Switched on on the page, as `fristen` | Not every household plans its meals |
@@ -210,8 +210,8 @@ Step by step:
 4. Answer: per day what is entered now.
 
 **What it costs:** 1 call to read, per day 1 call to enter and 1 per entry taken off; the turn waits for these. The
-background reading: per recipe 1 page read and 1 model call of the agent `essensplan.zutaten` (as `kochen.rezept`,
-`skill.task`'s model).
+background reading: per recipe 1 page read and 1 model call of the agent `essensplan.zutaten` (as `kochen.rezept`, on
+`main` unless `mira.yaml` names a model for it under `agents`).
 
 **Errors:**
 
@@ -285,7 +285,7 @@ why by `essensplan_einkauf`'s answer.
 1. **Reading and entering** (built 2026-12-01): `essensplan`, `essensplan_eintragen` (`internal/mealplan`), the meal plan calendar in
    the test HA's seed (`cmd/testha`). EP-01 to EP-08.
 2. **Searching recipes** (built 2026-12-01): the skill `essensplan` with `rezepte_suchen` in Starlark. EP-09, EP-10.
-3. **The shopping list**: the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.
+3. **The shopping list** (built 2026-12-01): the agent `essensplan.zutaten`, the background reading and its cache, `essensplan_einkauf`.
    EP-11 to EP-17.
 4. **The skill's prose and the job template `vorbereitung`.** EP-18, EP-19.
 5. **The run on the test HA**: the example dialogues through Mira's conversation API with the fake Show's device;

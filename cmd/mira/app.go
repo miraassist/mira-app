@@ -563,9 +563,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Threads: lateThreads{a}, Create: a.todo.Create, Act: a.callAction})
 	internal = append(internal, a.deadlines.Tools()...)
 	// The meal plan (docs/spec/meal-plan.md): the skill essensplan's tools
-	// over the calendar named Essensplan.
-	internal = append(internal, mealplan.New(mealplan.Options{Lang: a.lang, Clock: a.clock, Logger: a.log,
-		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent}).Tools()...)
+	// over the calendar named Essensplan; its recipes are read in the
+	// background for the service's lifetime (ctx), not the turn's.
+	internal = append(internal, mealplan.New(mealplan.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Base: ctx,
+		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent,
+		ReadRecipe: a.readRecipe, Lists: a.todoLists, Items: a.todoItems, Act: a.callAction,
+		ListName: func() string { return a.skillValue("rewe", "liste") }}).Tools()...)
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)

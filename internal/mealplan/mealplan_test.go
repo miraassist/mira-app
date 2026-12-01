@@ -13,6 +13,7 @@ import (
 	"github.com/miraassist/mira-app/internal/calendar"
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/todo"
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
@@ -76,6 +77,9 @@ func (h *fakeHA) Create(_ context.Context, e calendar.NewEvent) (calendar.Create
 }
 
 func (h *fakeHA) add(entity string, day time.Time, title, desc string) {
+	if h.events == nil {
+		h.events = map[string][]calendar.Event{}
+	}
 	h.next++
 	h.events[entity] = append(h.events[entity], calendar.Event{Start: day, End: day.AddDate(0, 0, 1), AllDay: true,
 		Summary: title, Description: desc, UID: fmt.Sprintf("uid-%d", h.next)})
@@ -93,20 +97,73 @@ func (h *fakeHA) dishes(entity string, day time.Time) []string {
 	return out
 }
 
-type fakeReader struct {
-	mu     sync.Mutex
-	starts []string
+// fakeAgent is the agent essensplan.zutaten: it answers per recipe, and a
+// recipe in hold waits until its channel is closed.
+type fakeAgent struct {
+	mu      sync.Mutex
+	answers map[string]string
+	errs    map[string]error
+	hold    map[string]chan struct{}
+	calls   []string
+	started chan string
 }
 
-func (r *fakeReader) Start(recipe string, portions int) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.starts = append(r.starts, fmt.Sprintf("%s %d", recipe, portions))
+func (a *fakeAgent) ReadRecipe(ctx context.Context, recipe string, portions int) (string, error) {
+	a.mu.Lock()
+	a.calls = append(a.calls, fmt.Sprintf("%s %d", recipe, portions))
+	hold, answer, err := a.hold[recipe], a.answers[recipe], a.errs[recipe]
+	a.mu.Unlock()
+	if a.started != nil {
+		a.started <- fmt.Sprintf("%s %d", recipe, portions)
+	}
+	if hold != nil {
+		select {
+		case <-hold:
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	return answer, err
+}
+
+func (a *fakeAgent) callList() []string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return append([]string(nil), a.calls...)
+}
+
+// fakeList is the shopping list "Einkaufsliste" and Home Assistant's
+// todo.add_item on it.
+type fakeList struct {
+	mu    sync.Mutex
+	name  string
+	open  []todo.Item
+	added []string
+}
+
+func (l *fakeList) Lists(context.Context) ([]todo.List, error) {
+	return []todo.List{{Entity: "todo.familie", Name: "Familie"}, {Entity: "todo.einkauf", Name: l.name}}, nil
+}
+
+func (l *fakeList) Items(context.Context, string) ([]todo.Item, error) { return l.open, nil }
+
+func (l *fakeList) Act(_ context.Context, domain, service string, data map[string]any) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if domain != "todo" || service != "add_item" || data["entity_id"] != "todo.einkauf" {
+		return fmt.Errorf("unexpected %s.%s %v", domain, service, data)
+	}
+	l.added = append(l.added, data["item"].(string))
+	return nil
 }
 
 const plan = "calendar.essensplan"
 
-func newPlan(t *testing.T, h *fakeHA, r Reader) *Plan {
+func newPlan(t *testing.T, h *fakeHA, ag *fakeAgent) *Plan {
+	return newPlanWith(t, h, ag, &fakeList{name: "Einkaufsliste"}, "", clock.NewFake(at(0).Add(9*time.Hour)))
+}
+
+func newPlanWith(t *testing.T, h *fakeHA, ag *fakeAgent, l *fakeList, rewe string, clk *clock.Fake) *Plan {
 	t.Helper()
 	if h.events == nil {
 		h.events = map[string][]calendar.Event{}
@@ -115,8 +172,15 @@ func newPlan(t *testing.T, h *fakeHA, r Reader) *Plan {
 		h.cals = []calendar.Info{{Entity: "calendar.familie", Name: "Familie", Writable: true},
 			{Entity: plan, Name: "essensplan", Writable: true, Deletable: true}}
 	}
-	return New(Options{Lang: i18n.DE, Location: loc, Clock: clock.NewFake(at(0).Add(9 * time.Hour)),
-		Calendars: h.Calendars, Events: h.Events, Create: h.Create, Delete: h.Delete, Reader: r})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	opts := Options{Lang: i18n.DE, Location: loc, Clock: clk, Base: ctx,
+		Calendars: h.Calendars, Events: h.Events, Create: h.Create, Delete: h.Delete,
+		Lists: l.Lists, Items: l.Items, Act: l.Act, ListName: func() string { return rewe }}
+	if ag != nil {
+		opts.ReadRecipe = ag.ReadRecipe
+	}
+	return New(opts)
 }
 
 func run(t *testing.T, p *Plan, name string, args any) (string, error) {
@@ -293,9 +357,12 @@ func TestEP07_ADayHomeAssistantRefusesDoesNotStopTheOthers(t *testing.T) {
 
 func TestEP08_EnteringStartsReadingTheRecipesAndDoesNotWaitForIt(t *testing.T) {
 	h := &fakeHA{}
-	r := &fakeReader{}
-	p := newPlan(t, h, r)
-	// The fake reader's reads never end: the tool answers all the same.
+	never := make(chan struct{})
+	defer close(never)
+	ag := &fakeAgent{hold: map[string]chan struct{}{"https://example.org/lachs": never, "https://example.org/curry": never,
+		"https://example.org/suppe": never}, started: make(chan string, 4)}
+	p := newPlan(t, h, ag)
+	// The agent's reads do not end: the tool answers all the same.
 	_, err := run(t, p, ToolEnter, map[string]any{"tage": []Day{
 		{Date: "2026-12-07", Dish: "Lachs", Recipe: "https://example.org/lachs", Portions: 2},
 		{Date: "2026-12-08", Dish: "Curry", Recipe: "https://example.org/curry", Portions: 4},
@@ -304,8 +371,13 @@ func TestEP08_EnteringStartsReadingTheRecipesAndDoesNotWaitForIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"https://example.org/lachs 2", "https://example.org/curry 4", "https://example.org/suppe 3"}
-	if strings.Join(r.starts, "|") != strings.Join(want, "|") {
-		t.Fatalf("reads started %v, want %v", r.starts, want)
+	got := map[string]bool{}
+	for range 3 {
+		got[<-ag.started] = true
+	}
+	for _, w := range []string{"https://example.org/lachs 2", "https://example.org/curry 4", "https://example.org/suppe 3"} {
+		if !got[w] {
+			t.Errorf("read %q not started: %v", w, got)
+		}
 	}
 }

@@ -1,6 +1,6 @@
 ---
 name: essensplan
-description: "Das Essen für die Woche planen („Lass uns das Essen für die Woche planen“, „Was gibt's am Donnerstag?“, „Schieb die Pfannkuchen auf Freitag“, „Lösch das Essen am Freitag“). Mira schlägt je Tag ein Gericht vor, zuerst Gerichte, die es schon gab, trägt den Plan in den Kalender „Essensplan“ in Home Assistant ein und sucht für neue Gerichte ein Rezept auf chefkoch.de."
+description: "Das Essen für die Woche planen („Lass uns das Essen für die Woche planen“, „Was gibt's am Donnerstag?“, „Schieb die Pfannkuchen auf Freitag“, „Lösch das Essen am Freitag“, „Setz die Zutaten auf die Einkaufsliste“). Mira schlägt je Tag ein Gericht vor, zuerst Gerichte, die es schon gab, trägt den Plan in den Kalender „Essensplan“ in Home Assistant ein, sucht für neue Gerichte ein Rezept auf chefkoch.de und setzt die Zutaten auf die Einkaufsliste."
 license: MIT
 metadata:
   mira:
@@ -9,6 +9,47 @@ metadata:
     api:
       - url: https://api.chefkoch.de/
         methods: [GET]
+    agents:
+      essensplan.zutaten:
+        description: Liest die Zutaten eines Rezepts für eine Zahl von Portionen.
+        context: background
+        tools: [web_page]
+        rights: [web]
+        max_rounds: 3
+        input:
+          type: object
+          properties:
+            adresse: { type: string }
+            portionen: { type: integer }
+          required: [adresse]
+        instructions: |-
+          Du bekommst die Adresse eines Rezepts und manchmal eine Zahl von Portionen.
+          Lies die Seite mit web_page. Ist eine Zahl genannt und die Seite auf
+          chefkoch.de, hänge ?portionen=N an die Adresse, dann rechnet die Seite die
+          Mengen um; sonst rechne die Mengen selbst auf N Portionen um.
+          Schreib jede Zutat einzeln: name (wie auf einem Einkaufszettel, in der
+          Mehrzahl, wenn man mehrere kauft: „Zwiebeln“, „Möhren“, „Kartoffeln“; ohne
+          Zubereitung wie „gehackt“), menge als Zahl (leer, wenn keine genannt ist,
+          etwa „etwas Salz“), einheit („g“, „ml“, „EL“, „Dose“; leer bei Stück).
+          grundzutat ist true für das, was man meist im Haus hat: Salz, Pfeffer, Öl,
+          Mehl, Zucker, Gewürze, getrocknete Kräuter, Brühe aus dem Glas, Wasser.
+          Lässt sich die Seite nicht lesen oder ist es kein Rezept, lass zutaten leer
+          und schreib in fehler in einem Satz, woran es lag.
+        output:
+          type: object
+          properties:
+            zutaten:
+              type: array
+              items:
+                type: object
+                properties:
+                  name: { type: string }
+                  menge: { type: number }
+                  einheit: { type: string }
+                  grundzutat: { type: boolean }
+                required: [name, grundzutat]
+            fehler: { type: string }
+          required: [zutaten]
 ---
 # Essensplan
 
@@ -39,6 +80,15 @@ wie sie ihn anlegt, so wie es in der Antwort steht, und plane nicht weiter.
 7. Erst bei einem Ja („Gut so“, „Passt“): `essensplan_eintragen` mit allen Tagen,
    je mit `gericht`, `rezept` (die Adresse, sonst leer) und `portionen`. Sag danach,
    dass der Plan im Kalender steht.
+
+## Einkaufen
+
+Nach dem Eintragen frag, ob die Zutaten auf die Einkaufsliste sollen. Bei einem Ja:
+`essensplan_einkauf` mit denselben Tagen (`from`, `to`). Sag danach kurz, wie viele
+Sachen dazukamen, und nenn, was als Grundzutat wegblieb („Salz und Öl habt ihr ja“)
+und was schon auf der Liste stand. Lies nicht alles vor; auf Nachfrage schon. Fehlt ein
+Rezept oder ließ es sich nicht lesen, nenn das Gericht. Sagt die Person, was fehlt
+(„Mehl ist alle“), setz es selbst auf die Liste.
 
 ## Während der Woche
 

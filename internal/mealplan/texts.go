@@ -9,18 +9,20 @@ import (
 
 type texts struct {
 	// The tools' descriptions and parameters.
-	readDesc, pFrom, pTo, pKnown                     string
-	enterDesc, pDate, pDish, pRecipe, pPortions      string
-	recipeLabel, portionsLabel                       string
-	badArgs, badDate, toBeforeFrom, tooManyDays      string
-	noCalendars, howToMake, twoCalendars, unreadable string
-	planHead, planEmpty, portions, withRecipe        string
-	withoutRecipe, knownHead, knownNone, knownLine   string
-	knownMore, knownRecent                           string
-	noDays, tooManyEntries, badField, wantDate, past string
-	twice, dishTooLong, noAddress, badPortions       string
-	enteredHead, clearedLine, failedHead, failedLine string
-	weekdays                                         [7]string
+	readDesc, pFrom, pTo, pKnown                                                          string
+	enterDesc, pDate, pDish, pRecipe, pPortions                                           string
+	recipeLabel, portionsLabel                                                            string
+	badArgs, badDate, toBeforeFrom, tooManyDays                                           string
+	noCalendars, howToMake, twoCalendars, unreadable                                      string
+	planHead, planEmpty, portions, withRecipe                                             string
+	withoutRecipe, knownHead, knownNone, knownLine                                        string
+	knownMore, knownRecent                                                                string
+	noDays, tooManyEntries, badField, wantDate, past                                      string
+	twice, dishTooLong, noAddress, badPortions                                            string
+	enteredHead, clearedLine, failedHead, failedLine                                      string
+	shopDesc, notInTime, shopNoPlan, listUnreadable, listsUnreadable, noList, defaultList string
+	addedNone, addedHead, stapleHead, alreadyHead, unreadHead, withoutHead, refusedHead   string
+	weekdays                                                                              [7]string
 }
 
 func textsFor(l i18n.Lang) texts { return i18n.Pick(catalog, l) }
@@ -80,7 +82,22 @@ var catalog = map[i18n.Lang]texts{
 		clearedLine: "%s: geleert",
 		failedHead:  "Nicht geändert (Home Assistant hat abgelehnt):",
 		failedLine:  "%s: %s",
-		weekdays:    [7]string{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"},
+		shopDesc: "Die Zutaten des Essensplans auf die Einkaufsliste setzen (Skill essensplan), für die Tage from bis to. Mira liest die Rezepte, zählt gleiche Zutaten zusammen und lässt Grundzutaten (Salz, Öl, Mehl, Gewürze …) und was schon offen auf der Liste steht weg. " +
+			"Die Antwort sagt, was dazukam, was als Grundzutat oder weil es schon draufsteht wegblieb, welche Rezepte nicht zu lesen waren und welche Gerichte kein Rezept haben. Kann bis zu anderthalb Minuten dauern.",
+		notInTime:       "nicht rechtzeitig gelesen",
+		shopNoPlan:      "Von %s bis %s steht nichts im Essensplan; nichts eingekauft.",
+		listUnreadable:  "Ich kann die Liste %s gerade nicht lesen; nichts hinzugefügt: %v",
+		listsUnreadable: "Ich kann die Listen gerade nicht lesen; nichts hinzugefügt: %v",
+		noList:          "Es gibt keine Liste „%s“, die für Assist freigegeben ist; nichts hinzugefügt. Sag der Person, sie soll sie anlegen oder freigeben, oder beim Skill rewe die Liste einstellen.",
+		defaultList:     "Einkaufsliste",
+		addedNone:       "Auf die Liste %s kam nichts dazu.",
+		addedHead:       "Auf die Liste %s gesetzt (%d):",
+		stapleHead:      "Weggelassen als Grundzutat:",
+		alreadyHead:     "Steht schon auf der Liste:",
+		unreadHead:      "Rezept nicht gelesen, Zutaten fehlen:",
+		withoutHead:     "Ohne Rezept, nichts dafür eingekauft:",
+		refusedHead:     "Nicht hinzugefügt (Home Assistant hat abgelehnt):",
+		weekdays:        [7]string{"So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"},
 	},
 	i18n.EN: {
 		readDesc: "Read the meal plan (skill essensplan): per day with an entry the dish, its portions and its recipe (address) or \"without recipe\". " +
@@ -132,6 +149,21 @@ var catalog = map[i18n.Lang]texts{
 		clearedLine: "%s: cleared",
 		failedHead:  "Not changed (Home Assistant refused):",
 		failedLine:  "%s: %s",
-		weekdays:    [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
+		shopDesc: "Put the meal plan's ingredients on the shopping list (skill essensplan), for the days from to to. Mira reads the recipes, adds up equal ingredients and leaves out staples (salt, oil, flour, spices …) and what is already open on the list. " +
+			"The answer says what was added, what was left out as a staple or as already on the list, which recipes could not be read and which dishes have no recipe. May take up to a minute and a half.",
+		notInTime:       "not read in time",
+		shopNoPlan:      "From %s to %s the meal plan has nothing; nothing bought.",
+		listUnreadable:  "I cannot read the list %s right now; nothing added: %v",
+		listsUnreadable: "I cannot read the lists right now; nothing added: %v",
+		noList:          "There is no list \"%s\" exposed to Assist; nothing added. Tell the person to make or expose it, or to set the list at the skill rewe.",
+		defaultList:     "Shopping list",
+		addedNone:       "Nothing was added to the list %s.",
+		addedHead:       "Put on the list %s (%d):",
+		stapleHead:      "Left out as staples:",
+		alreadyHead:     "Already on the list:",
+		unreadHead:      "Recipe not read, ingredients missing:",
+		withoutHead:     "Without a recipe, nothing bought for it:",
+		refusedHead:     "Not added (Home Assistant refused):",
+		weekdays:        [7]string{"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"},
 	},
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/miraassist/mira-app/internal/calendar"
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/todo"
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
@@ -54,12 +55,6 @@ var (
 	portionsLabels = []string{"Portionen", "Portions"}
 )
 
-// Reader reads a recipe's ingredients in the background (decision 11,
-// built in step 3). Start must not block.
-type Reader interface {
-	Start(recipe string, portions int)
-}
-
 // Options is what the meal plan needs of the service.
 type Options struct {
 	Lang     i18n.Lang
@@ -74,14 +69,27 @@ type Options struct {
 	Create func(ctx context.Context, e calendar.NewEvent) (calendar.Created, error)
 	// Delete is the building block calendar.delete (by uid).
 	Delete func(ctx context.Context, entity, uid, recurrenceID string) error
-	// Reader starts reading the entered recipes; nil reads nothing.
-	Reader Reader
+	// ReadRecipe is the agent essensplan.zutaten: it reads a recipe page
+	// for the portions (0: as the recipe is) and answers its JSON; nil
+	// reads nothing.
+	ReadRecipe func(ctx context.Context, recipe string, portions int) (string, error)
+	// Base is the context of the reads in the background: they outlive the
+	// turn that starts them and end with the service.
+	Base context.Context
+	// Lists are the to-do lists exposed to Assist; Items a list's open
+	// to-dos; Act a Home Assistant action (todo.add_item).
+	Lists func(ctx context.Context) ([]todo.List, error)
+	Items func(ctx context.Context, entity string) ([]todo.Item, error)
+	Act   func(ctx context.Context, domain, service string, data map[string]any) error
+	// ListName is the setting liste of the skill rewe ("" when not set).
+	ListName func() string
 }
 
 // Plan is the meal plan's tools.
 type Plan struct {
-	opts Options
-	log  *slog.Logger
+	opts  Options
+	log   *slog.Logger
+	reads *reads
 }
 
 func New(opts Options) *Plan {
@@ -92,7 +100,12 @@ func New(opts Options) *Plan {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
-	return &Plan{opts: opts, log: opts.Logger.With("component", "mealplan")}
+	if opts.Base == nil {
+		opts.Base = context.Background()
+	}
+	p := &Plan{opts: opts, log: opts.Logger.With("component", "mealplan")}
+	p.reads = newReads(p)
+	return p
 }
 
 func (p *Plan) lang(ctx context.Context) i18n.Lang {
@@ -120,6 +133,7 @@ func (p *Plan) Tools() []tools.InternalTool {
 				tx.pDate, tx.pDish, tx.pRecipe, tx.pPortions),
 			Run: p.enter,
 		},
+		p.shopTool(tx),
 	}
 }
 
@@ -253,27 +267,9 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 			return "", fmt.Errorf(tx.badArgs, ToolRead, err)
 		}
 	}
-	from, to := p.today(), time.Time{}
-	if in.From != "" {
-		d, err := time.ParseInLocation(time.DateOnly, in.From, p.opts.Location)
-		if err != nil {
-			return "", fmt.Errorf(tx.badDate, "from", in.From)
-		}
-		from = d
-	}
-	to = from.AddDate(0, 0, 6)
-	if in.To != "" {
-		d, err := time.ParseInLocation(time.DateOnly, in.To, p.opts.Location)
-		if err != nil {
-			return "", fmt.Errorf(tx.badDate, "to", in.To)
-		}
-		to = d
-	}
-	if to.Before(from) {
-		return "", fmt.Errorf(tx.toBeforeFrom, in.To, from.Format(time.DateOnly))
-	}
-	if days(from, to) > maxDays {
-		return "", fmt.Errorf(tx.tooManyDays, from.Format(time.DateOnly), to.Format(time.DateOnly), maxDays)
+	from, to, err := p.window(tx, in.From, in.To)
+	if err != nil {
+		return "", err
 	}
 	cal, answer, err := p.find(ctx)
 	if err != nil || answer != "" {
@@ -301,6 +297,34 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 		b.WriteString(knownLines(tx, Known(past), from.AddDate(0, 0, -recentDays)))
 	}
 	return b.String(), nil
+}
+
+// window is the days from to to (YYYY-MM-DD; empty: today, six days
+// later), at most 14.
+func (p *Plan) window(tx texts, fromS, toS string) (time.Time, time.Time, error) {
+	from := p.today()
+	if fromS != "" {
+		d, err := time.ParseInLocation(time.DateOnly, fromS, p.opts.Location)
+		if err != nil {
+			return from, from, fmt.Errorf(tx.badDate, "from", fromS)
+		}
+		from = d
+	}
+	to := from.AddDate(0, 0, 6)
+	if toS != "" {
+		d, err := time.ParseInLocation(time.DateOnly, toS, p.opts.Location)
+		if err != nil {
+			return from, to, fmt.Errorf(tx.badDate, "to", toS)
+		}
+		to = d
+	}
+	if to.Before(from) {
+		return from, to, fmt.Errorf(tx.toBeforeFrom, toS, from.Format(time.DateOnly))
+	}
+	if days(from, to) > maxDays {
+		return from, to, fmt.Errorf(tx.tooManyDays, from.Format(time.DateOnly), to.Format(time.DateOnly), maxDays)
+	}
+	return from, to, nil
 }
 
 // days counts the days from to to, both included.
@@ -497,11 +521,9 @@ func (p *Plan) enter(ctx context.Context, inv tools.Invocation) (string, error) 
 		entered = append(entered, d)
 	}
 	// The recipes are read while the conversation goes on (decision 11).
-	if p.opts.Reader != nil {
-		for _, d := range entered {
-			if d.Recipe != "" {
-				p.opts.Reader.Start(d.Recipe, d.Portions)
-			}
+	for _, d := range entered {
+		if d.Recipe != "" {
+			p.reads.get(d.Recipe, d.Portions)
 		}
 	}
 	p.log.Info("meal plan entered", "calendar", cal.Entity, "days", len(done), "failed", len(failed))
