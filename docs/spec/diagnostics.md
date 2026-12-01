@@ -1,6 +1,7 @@
 # Diagnostics – spec
 
-Status 2026-12-01: specified, not built. Scenarios: [diagnostics.feature](diagnostics.feature).
+Status 2026-12-01: built, steps 1 to 4; run on the test HA (the file from the service and from Home Assistant's
+"Download diagnostics", the tab's parts). Scenarios: [diagnostics.feature](diagnostics.feature).
 
 ## Goal
 
@@ -109,9 +110,10 @@ warnings from memory). Nothing grows but with the rows shown.
   (`light.[entity]`); an absolute path of two parts or more (`/home/…/skills`) → `[path]`. Square brackets, not angle brackets: JSON would write `<` as `\u003c`. The message of a log line is Mira's own
   fixed text and stays; the fields not listed are left out, so a text, a title or a name in another field never
   comes along.
-- **The integration's part** ("Download diagnostics"): `{"integration": {"version", "min_service", "options"
-  (cleaned by Home Assistant's `async_redact_data`: tokens, URLs)}, "music_assistant": "<version>", "service": <the
-  service's file>}`.
+- **The integration's part** ("Download diagnostics"): `{"integration": {"version", "min_service", "data", "options",
+  "state"}, "music_assistant": "<version>", "service": <the service's file>}`. Of the entry's data and options only
+  the names of the keys (built 2026-12-01: the options hold a character's text and names, which no redaction list
+  knows in advance); Music Assistant's server version from its loaded entry, `null` without it.
 
 What it costs: one request; the service reads the runs (one query, at most 200 rows), the ring, the configuration in
 memory and the counts (one query each). Nothing is written.
