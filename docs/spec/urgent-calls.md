@@ -8,18 +8,24 @@ A water leak or a smoke alarm must reach someone. Today an urgent message (impor
 every satellite and sent to everyone privately (Telegram, the companion app), and then nothing more happens, also
 when nobody heard it. With Mira FRITZ!Box's phone line (`mira_fritz.call`, since its 0.4) Mira can phone: when
 nobody acknowledged an urgent message after 5 minutes, she calls the household's persons one after the other and
-tells them; the one who answers can talk with her ("Was ist los?") and says that they take care of it.
+tells them; the one who answers can talk with her ("Was ist los?") and says that they take care of it. Mira
+FRITZ!Box 0.6.0 reports the end of every call (`call_ended`), so Mira moves on when a call is over, not after a
+fixed time.
 
 ## The concept it hangs on
 
 - **The urgent message** ([Messages](messages.md), kind `urgent`, decision 17): importance 3, delivered at once
   (`notifier.urgent`), acknowledged by `message_ack` or on the page. The call is one more step of its delivery, in
   the notifier; it is no new kind and no tool for the model.
-- **Mira FRITZ!Box's line** (miraassist/mira-fritz, its spec of the line, "Calling out"): `mira_fritz.call` with
-  `number`, `message` (the words said when the callee answers), `conversation: true` (the line listens on, as on a
-  call taken, with Mira as the conversation agent); it answers `answered`, `not_reached` (30 s without answer, busy,
-  refused) or `line_busy` (a call is on the line), not at the call's end. It calls only numbers of the box's phone
-  book.
+- **Mira FRITZ!Box's line** (miraassist/mira-fritz 0.6.0, its spec of the line, "Calling out" and "The end of a
+  call", decisions 34 to 39; asked for by this spec): `mira_fritz.call` with `number`, `message` (the words said when
+  the callee answers), `conversation: true` (the line listens on, with Mira as the conversation agent). It answers
+  as soon as the call is dialed: `{"result": "dialing", "call_id", "conversation_id"}`, or `{"result": "line_busy"}`
+  when a call is on the line (nothing dialed). Every call dialed or taken ends with exactly one event `call_ended` of
+  the event entity "Anrufe" at the device "Phone for Assist" (found by platform `mira_fritz` and unique id
+  `<entry_id>_line-calls`), with `call_id`, `direction` (`out`, `in`), `reason` (`not_reached`, `hung_up`,
+  `silence`, `done`, `failed`, `stopped`) and `seconds`; no number, no name. `conversation_id` is the conversation
+  every turn of the call carries. It calls only numbers of the box's phone book.
 - **The phone book** (`get_phonebook`, as the skill `telefon` reads it, [Phone](phone.md)) and its matching of a
   name to contacts (`phone.match`).
 
@@ -27,8 +33,7 @@ Departures, with the reason:
 
 - `docs/spec/messages.md` says of `urgent`: "escalated until heard"; the code delivers it once. This spec makes the
   call that escalation; the line of messages.md is changed to name it.
-- The wait after an answered call is a time, not a signal: the line reports no end of a call (its spec has none), so
-  Mira cannot see when the callee hung up. Decision 7 names it; an end event of the line would replace it.
+- None besides: the call's end is a signal of the line (`call_ended`); a time only as a safety net (decision 7).
 
 ## Decided (2026-12-01, the maintainer)
 
@@ -43,12 +48,12 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 
 | # | Question | Decision |
 |---|---|---|
-| 5 | When it is on | When Home Assistant has the action `mira_fritz.call` (Mira FRITZ!Box 0.4 or newer with its line set up). No setting |
+| 5 | When it is on | When Home Assistant has the action `mira_fritz.call` and the entity registry the event entity of the line's calls (Mira FRITZ!Box 0.6.0 or newer with its line set up). No setting. An older Mira FRITZ!Box (the action without the entity): no calls, a line in the log at the start |
 | 6 | What is said | Mira's own words, made by the model that words announcements (`notify.compose`) from the message, beginning with who calls: "Hier ist Mira mit einer dringenden Nachricht: Im Keller ist Wasser ausgetreten." In the person's language |
-| 7 | How long after an answered call | 3 minutes for the callee to say they take care of it; then the next person. A time, as the line reports no end of a call (above) |
-| 8 | The line busy | The same person again after 1 minute, at most 3 times; then the next |
+| 7 | When the next is called | When the call's `call_ended` comes (any reason) and the message is still open; a safety net of 15 minutes when no event comes (the event lost, Home Assistant restarting), then the same |
+| 8 | The line busy | Mira waits for the next `call_ended` of the line (the call on it is over), at most 5 minutes, and calls the same person again; 3 times at most, then the next |
 | 9 | Nobody took care of it | After the last person, nothing more: the message stays open, the log says that nobody was reached. No second round |
-| 10 | What the model is told in the call | A turn from the line while an urgent call is open gets, in its extra context: whom Mira called and why, the message's id, and to acknowledge it with `message_ack` when the person says they take care of it; not when they only listened. The same for a call into the line while the message is open |
+| 10 | What the model is told in the call | A turn whose `conversation_id` is the call's (from the response, until its `call_ended`) gets, in its extra context: whom Mira called and why, the message's id, and to acknowledge it with `message_ack` when the person says they take care of it; not when they only listened. No other turn gets it, a later call into the line neither |
 | 11 | Mira stops while calling | The calls end; at her start an urgent message delivered and open is called again after its 5 minutes, counted from its delivery: when they passed, at once |
 
 ## What it does
@@ -58,9 +63,9 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 2. **Due**: Mira reads the message again. Acknowledged, expired or gone: nothing. Else she makes the list of whom to
    call (decision 2) and the words to say (decision 6), once.
 3. **A call**: `mira_fritz.call` with the person's number, the words, `conversation: true`.
-   - `answered`: while the call goes on, turns from the line carry the note of decision 10. After 3 minutes
-     (decision 7) Mira reads the message: acknowledged: done; else the next person.
-   - `not_reached`: the next person at once.
+   - `dialing`: Mira keeps `call_id` and `conversation_id`; turns with that conversation carry the note of decision
+     10. At the call's `call_ended` (or the safety net, decision 7) Mira reads the message: acknowledged: done; else
+     the next person. The reason is logged (`not_reached`: nobody answered; the others: answered).
    - `line_busy`: decision 8.
    - an error of the action: the log, the next person.
 4. **The end**: someone acknowledged it (in the call or elsewhere, on the page, by voice): no more calls; checked
@@ -87,16 +92,16 @@ when the persons change.
 
 | # | Transition | Trigger | Signal | How Mira learns it | Checked |
 |---|---|---|---|---|---|
-| 1 | The call is answered | `mira_fritz.call` | the action answers `answered` | its response | on a real box by Mira FRITZ!Box (line.md, "Callee answers", 2026-12-01); the fake line answers the same (2026-12-01) |
-| 2 | Not answered in 30 s, busy, refused | the action | `not_reached` | its response | the fake only (2026-12-01); line.md's row "Not reached" is not checked on a real box |
-| 3 | The line has a call | the action | `line_busy` | its response | the fake only (2026-12-01); line.md names it (Calling out), no row of its table |
-| 4 | The callee speaks | the line | a turn from the line's device (its `assist_satellite` of the platform `mira_fritz`) | the turn at Mira's conversation API | not checked |
-| 5 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | not checked |
-| 6 | The callee hangs up | the callee | none: the line reports no end | not known; decision 7 | — |
+| 1 | Dialed | `mira_fritz.call` | `result: dialing` with `call_id` and `conversation_id` | its response | not checked |
+| 2 | The line has a call | the action | `result: line_busy` | its response | not checked |
+| 3 | The callee speaks | the line | a turn with the call's `conversation_id` | the turn at Mira's conversation API | not checked |
+| 4 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | not checked |
+| 5 | The call is over (hung up, silence, failed, stopped) | the callee, the line | `call_ended` with the `call_id` | a subscription to the state of the line's event entity, filtered to it | not checked; line.md: "hung up by the callee" and "ends in silence" not checked on a real box yet |
+| 6 | Not reached (30 s, busy, refused) | the box | `call_ended` with `not_reached` | as row 5 | not checked; line.md's "Not reached" not checked on a real box |
 | 7 | Acknowledged elsewhere | the page, a satellite | the message's state `acked` | read before each call | not checked |
 
 Interrupting: acknowledging the message anywhere ends the calls (row 7); a person who answers and hangs up without a
-word makes the line hang up (line.md, decision 29), and the next is called after decision 7's time.
+word makes the line hang up (line.md, decision 29: `call_ended` with `silence`), and the next is called.
 
 ## Errors
 
@@ -112,9 +117,11 @@ word makes the line hang up (line.md, decision 29), and the next is called after
 
 ## Steps
 
-1. **Try on the test HA**: the fake Mira FRITZ!Box gets `call` (answers per number: answered, not reached, line
-   busy; records what was asked) and a line device with an `assist_satellite`; rows 1 to 5 and 7 of the state table
-   with it. A real call only with the maintainer's yes (it rings a real phone). Fill in the table.
+1. **Try on the test HA**: the fake Mira FRITZ!Box as 0.6.0: `call` answers `dialing` with the ids or `line_busy`,
+   the event entity "Anrufe" at the device "Phone for Assist" fires `call_ended` (not reached at once; an answered
+   call when a test ends it, `mira_fritz.fake_end_call`), the line's `assist_satellite`; every row of the state table
+   with it. A real call only with the maintainer's yes (it rings a real phone). Fill in the table. Built 2026-12-01
+   with the interface before 0.6.0; to be brought to 0.6.0.
 2. **The calls** in the service: the note at delivery, the due check, the list, the words, the calls and their
    answers, the note in the line's turns, the repair, `GET /v1/ui/urgent_calls`; messages.md's line. UC-01 to UC-08.
 3. **The page and the guide**: the line at each person; the guide (both languages) in "Nachrichten" and Mira
