@@ -1,0 +1,123 @@
+# Days and calculating – spec
+
+Status 2026-12-01: decision 1 by the maintainer; 2 to 12 taken while writing, to be confirmed. Not built.
+Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
+(day expression, time expression, calculator).
+
+## Goal
+
+The model gets arithmetic wrong, and dates most of all: "morgen" one day off, a weekday that does not fit its date, a
+dish from five days ago taken as two weeks old, 17 % of 230. Seen on the test HA on 2026-12-01 (the meal plan's eval
+`essensplan-einkaufen`: "Für morgen steht noch nichts im Essensplan" with tomorrow's dish in the calendar) and before
+(the job of X that searched "the last 14 hours" worked out by the model, [Scheduled jobs](scheduled-jobs.md),
+decision 14; the deadlines, [Deadlines](deadlines.md)).
+
+Two things:
+
+1. **Tools take a day as it was said.** A tool with a day as a parameter takes "morgen", "Freitag" or "+3"; the code
+   works out the date. The model no longer converts words into dates in between.
+2. **A calculator for the person's questions.** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent
+   von 230?", "Welcher Wochentag ist der 3. März?": the arithmetic is the answer, and a tool makes it right.
+
+## Concepts it hangs on
+
+- **Deterministic is code** ([Deadlines](deadlines.md): the last day worked out by `frist_anlegen`, a day without a
+  year taken as the next one; [Scheduled jobs](scheduled-jobs.md): `{{since_utc}}` instead of the model converting
+  a time). The building block makes this one rule for every tool with a day, instead of each tool parsing its own.
+- **A tool of the conversation** ([Threads](threads.md), Tools and context): the calculator is a tool of Mira's own,
+  always offered, read-only, as `calendar_events`.
+- **The clock** ([Tests](tests.md)): the building block takes "now" from the caller's clock and the house's time zone;
+  a test passes a fixed date.
+- **Starlark** ([API tools in Starlark](api-tools.md)): its expression evaluator, already a dependency, works out the
+  calculator's arithmetic; no new library.
+
+Departures: none.
+
+## Decided
+
+### By the maintainer (2026-12-01)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | A calculator the model may call, or code in the tools | Both (A): a building block for days in the code, used by every tool with a day; and a calculator tool for the person's questions. Not chosen: only the building block (B); one general calculator the model also calls in between for other tools (C) |
+
+### Taken while writing (2026-12-01, to be confirmed)
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 2 | What a day expression is | `YYYY-MM-DD`; `MM-DD` (the next such day, today included); `heute`, `morgen`, `übermorgen`, `gestern`, `vorgestern` and `today`, `tomorrow`, `yesterday`, `day after tomorrow`, `day before yesterday`; `+N` and `-N` (days from today); a weekday (`Montag`, `Mo`, `Monday`, `Mon`, also with `nächsten`/`kommenden`/`next`): the next one from tomorrow on, 1 to 7 days ahead. Letter case and spaces do not matter; both languages always | What people say, as the model writes it down; "in drei Tagen" is `+3` for the model, an easy step. Fewer forms, each with one meaning |
+| 3 | A weekday on its own day | "Montag" said on a Monday is next Monday; today is `heute` | One meaning; "am Montag" on a Monday means next week more often than today |
+| 4 | "nächsten Montag" | The same as "Montag" | Its meaning differs between people; Mira's answer names the date, and the person corrects it |
+| 5 | What a time expression is | A day expression, or none (today), with a time `HH:MM` (`morgen 07:30`, `Freitag 18:00`, `07:30`); or `+Nm`, `+Nh` from now. A time today that has passed is not moved to tomorrow: the tool decides what a past time means | Reminders take a time ([Reminders](messages.md)); `+20m` is what "in 20 Minuten" becomes |
+| 6 | What the building block gives back | The date (a time for a time expression) in the house's time zone, and on failure an error that names the input and the allowed forms | The tool passes the error to the model, which writes it again |
+| 7 | Where the building block lives | `internal/when`: `Day(expr, now, loc)` and `Moment(expr, now, loc)` | One place; every tool with a day uses it |
+| 8 | Which tools take it now | The meal plan's (`essensplan`, `essensplan_eintragen`, `essensplan_einkauf`) and `reminder_set` (`at`). The other tools with a day (`calendar.create`'s fields, `todo_due`, `frist_anlegen`, the alarm, `state_history`) when they are next changed, each named in its spec then | One flow at a time; the meal plan and reminders are where the error was seen and where it is most common |
+| 9 | The calculator's name and kinds | One tool `calculate` with two kinds: `expression` (arithmetic) and `days` (dates) | One tool for one need, the person's question |
+| 10 | Arithmetic | Numbers (point or comma as the decimal mark), `+ - * / %` (`%` is the remainder, as in code; a percentage is written `230 * 17 / 100`), `**`, parentheses; nothing else (no names, no functions). Evaluated by Starlark with no predeclared names and a bound of 10,000 steps; the result rounded to 10 significant digits and given with a comma in German | Safe by construction: an expression with a name does not parse |
+| 11 | Dates | `days` with `from` (a day expression, default today) and one of: `to` (a day expression: the days between, also as weeks and days), `add` (a number of days, may be negative: the day it gives). The answer always names each day with its weekday | The three questions people ask: how long until, which day is N days after, which weekday is a date (`from` alone) |
+| 12 | The model is told | The tool's description: for every question whose answer is a calculation or a date, never in the head. The descriptions of the tools that take day expressions name the forms instead of `YYYY-MM-DD` | What the code models, the model is told |
+
+## What it does
+
+### The building block `internal/when`
+
+`Day(expr string, now time.Time, loc *time.Location) (time.Time, error)`: trims, lowercases, then tries the forms of
+decision 2 in turn. `Moment(expr, now, loc)`: `+Nm`/`+Nh` from `now`; else splits off a trailing `HH:MM`, reads the
+rest as a day expression (empty: today) and joins them.
+
+**What it costs:** nothing outside the process.
+
+**Errors:**
+
+| What fails | What happens | Who learns of it |
+|---|---|---|
+| An expression that fits no form (also `MM-DD` like `02-30`) | no date | the caller's error: `day "<input>" not understood; allowed: …` in the turn's language; the tool passes it on, the model writes it again; the conversation logs the tool's error |
+
+### The tools that take day expressions
+
+The meal plan: `from`, `to` (`essensplan`, `essensplan_einkauf`) and `datum` (`essensplan_eintragen`) take a day
+expression. The checks stay the tools' (no day before today when entering, at most 14 days). The answers keep naming
+each day as weekday and `YYYY-MM-DD`, so the model and the person see which day was meant.
+
+`reminder_set`: `at` takes a time expression besides `YYYY-MM-DD HH:MM`; `in_minutes` stays.
+
+### The calculator `calculate`
+
+Parameters: `kind` (`expression` or `days`); `expression`; `from`, `to`, `add`.
+
+Step by step: `expression`: the check of decision 10, then Starlark's evaluation; the answer is the expression and its
+result (`230 * 17 / 100 = 39,1`). `days`: `from` and `to` through `when.Day`; the answer is the days between
+(`2026-12-01 (Dienstag) bis 2026-12-24 (Donnerstag): 23 Tage, 3 Wochen und 2 Tage`), the day `add` days on, or the
+weekday of `from`.
+
+**What it costs:** one tool call, no call outside the process; one model round of the turn.
+
+**Errors:**
+
+| What fails | What happens | Who learns of it |
+|---|---|---|
+| A sign that is not allowed, or an expression that does not parse | no result | the tool's error naming the expression and what is allowed |
+| Division by zero, a result too large, the step bound | no result | the tool's error naming the expression and Starlark's error |
+| A day expression not understood | no result | the tool's error from `when` |
+| `days` with both `to` and `add` | no result | the tool's error |
+
+## Deliberately not
+
+- **Units** (Kilometer in Meilen, Tassen in Gramm): another tool if ever.
+- **Times between** ("wie lange noch bis 18 Uhr"): a time expression in `days` is not taken; later if asked for.
+- **Holidays and named days** ("Weihnachten", "Ostern"): the model writes `12-24`; Easter is a later question.
+
+## Steps
+
+1. **The building block** `internal/when`, `Day` and `Moment`. RC-01 to RC-07.
+2. **The meal plan takes day expressions** (`internal/mealplan`, its tool descriptions). RC-08. The meal plan's eval
+   `essensplan-einkaufen` runs again.
+3. **`reminder_set` takes a time expression.** RC-09.
+4. **The calculator `calculate`.** RC-10 to RC-14.
+5. **Evals:** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent von 230?", "Welcher Wochentag ist
+   der 3. März?", "Erinner mich morgen um halb acht an den Müll".
+
+## Later
+
+- The other tools with a day (decision 8), each when it is next changed.
+- Easter and other movable days, if the evals show the need.
