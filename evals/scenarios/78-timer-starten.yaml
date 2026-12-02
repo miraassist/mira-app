@@ -1,0 +1,9 @@
+name: timer-starten
+description: "Ein Countdown-Timer am Satelliten: Mira startet ihn mit Home Assistants Timer-Werkzeug (Home Assistant 2026.12 hat die Sprach-Timer umgebaut)"
+steps:
+  - say: Stell einen Timer auf 10 Minuten.
+    expect:
+      behaviour:
+        must: ["tool:ha__intent__HassStartTimer"]
+      answer:
+        contains: ["10|zehn"]
