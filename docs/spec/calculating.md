@@ -50,7 +50,7 @@ Departures: none.
 | 2 | What a day expression is | `YYYY-MM-DD`; `MM-DD` (the next such day, today included); `heute`, `morgen`, `übermorgen`, `gestern`, `vorgestern` and `today`, `tomorrow`, `yesterday`, `day after tomorrow`, `day before yesterday`; `+N` and `-N` (days from today); a weekday (`Montag`, `Mo`, `Monday`, `Mon`, also with `nächsten`/`kommenden`/`next`): the next one from tomorrow on, 1 to 7 days ahead. Letter case and spaces do not matter; both languages always | What people say, as the model writes it down; "in drei Tagen" is `+3` for the model, an easy step. Fewer forms, each with one meaning |
 | 3 | A weekday on its own day | "Montag" said on a Monday is next Monday; today is `heute` | One meaning; "am Montag" on a Monday means next week more often than today |
 | 4 | "nächsten Montag" | The same as "Montag" | Its meaning differs between people; Mira's answer names the date, and the person corrects it |
-| 5 | What a time expression is | A day expression, or none (today), with a time `HH:MM` (`morgen 07:30`, `Freitag 18:00`, `07:30`); or `+Nm`, `+Nh` from now. A time today that has passed is not moved to tomorrow: the tool decides what a past time means | Reminders take a time ([Reminders](messages.md)); `+20m` is what "in 20 Minuten" becomes |
+| 5 | What a time expression is | A day expression with a time `HH:MM` (`morgen 07:30`, `Freitag 18:00`, `heute 07:30`); a time alone (`07:30`), the next time the clock shows it: today, or tomorrow when it is not after now, as the alarm reads a time; or `+Nm`, `+Nh` from now. A time with a day that has passed stays on that day: the tool decides what a past time means. Changed by the maintainer 2026-12-02 (A): first a time alone was today, also when it had passed | Reminders take a time ([Reminders](messages.md)); `+20m` is what "in 20 Minuten" becomes. "Um halb acht" said in the evening means the next morning, for a reminder as for the alarm |
 | 6 | What the building block gives back | The date (a time for a time expression) in the house's time zone, and on failure an error that names the input and the allowed forms | The tool passes the error to the model, which writes it again |
 | 7 | Where the building block lives | `internal/when`: `Day(expr, now, loc)` and `Moment(expr, now, loc)` | One place; every tool with a day uses it |
 | 8 | Which tools take it now | The meal plan's (`essensplan`, `essensplan_eintragen`, `essensplan_einkauf`) and `reminder_set` (`at`). The other tools with a day (`calendar.create`'s fields, `todo_due`, `frist_anlegen`, the alarm, `state_history`) when they are next changed, each named in its spec then | One flow at a time; the meal plan and reminders are where the error was seen and where it is most common |
@@ -65,7 +65,7 @@ Departures: none.
 
 `Day(expr string, now time.Time, loc *time.Location) (time.Time, error)`: trims, lowercases, then tries the forms of
 decision 2 in turn. `Moment(expr, now, loc)`: `+Nm`/`+Nh` from `now`; else splits off a trailing `HH:MM`, reads the
-rest as a day expression (empty: today) and joins them.
+rest as a day expression and joins them; with no rest, today's time, or tomorrow's when it is not after `now`.
 
 **What it costs:** nothing outside the process.
 
@@ -83,7 +83,8 @@ each day as weekday and `YYYY-MM-DD`, so the model and the person see which day 
 
 `reminder_set`: `at` takes a time expression besides `YYYY-MM-DD HH:MM` (also with `T` and seconds, as before);
 `in_minutes` stays. `message_send`'s `at` (a message sent later) shares the parameter and its description, so it
-takes the same. A time today that has passed is refused as past, as before.
+takes the same. A time alone is the next such time (decision 5); a time with a day that has passed is refused as
+past, as before.
 
 ### The calculator `calculate`
 
@@ -94,7 +95,8 @@ result (`230 * 17 / 100 = 39,1`). `days`: `from` and `to` through `when.Day`; th
 (`2026-12-01 (Dienstag) bis 2026-12-24 (Donnerstag): 23 Tage, 3 Wochen und 2 Tage`), the day `add` days on, or the
 weekday of `from`. With a time expression in `from` or `to`: both through `when.Moment` (`from` empty: now), the answer
 the hours and minutes between (`jetzt (15:25) bis heute 18:00: 2 Stunden und 35 Minuten`); `to` before `from` is
-answered as passed (`heute 18:00 ist seit 1 Stunde und 10 Minuten vorbei`). A time expression with `add` is an error.
+answered as passed (`heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei`); a time alone is the next such time
+(decision 5), so `14:15` at 15:25 is tomorrow's. A time expression with `add` is an error.
 
 **What it costs:** one tool call, no call outside the process; one model round of the turn.
 

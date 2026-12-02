@@ -41,14 +41,14 @@ var catalog = map[i18n.Lang]texts{
 		time: "Zeitangabe %q nicht verstanden; erlaubt: %s, wobei der Tag eine dieser Formen ist: %s",
 		dayForms: "JJJJ-MM-TT, MM-TT (der nächste solche Tag), heute, morgen, übermorgen, gestern, vorgestern, " +
 			"+N oder -N (Tage ab heute), ein Wochentag (Montag oder Mo, auch \"nächsten Montag\": der nächste ab morgen)",
-		timeForms: "ein Tag mit Uhrzeit HH:MM (\"morgen 07:30\"), eine Uhrzeit allein (heute), +Nm oder +Nh (ab jetzt)",
+		timeForms: "ein Tag mit Uhrzeit HH:MM (\"morgen 07:30\"), eine Uhrzeit allein (das nächste Mal, heute oder morgen), +Nm oder +Nh (ab jetzt)",
 	},
 	i18n.EN: {
 		day:  "day %q not understood; allowed: %s",
 		time: "time %q not understood; allowed: %s, where the day is one of: %s",
 		dayForms: "YYYY-MM-DD, MM-DD (the next such day), today, tomorrow, day after tomorrow, yesterday, " +
 			"day before yesterday, +N or -N (days from today), a weekday (Monday or Mon, also \"next Monday\": the next one from tomorrow on)",
-		timeForms: "a day with a time HH:MM (\"tomorrow 07:30\"), a time alone (today), +Nm or +Nh (from now)",
+		timeForms: "a day with a time HH:MM (\"tomorrow 07:30\"), a time alone (the next time, today or tomorrow), +Nm or +Nh (from now)",
 	},
 }
 
@@ -86,9 +86,10 @@ func Day(expr string, now time.Time, loc *time.Location) (time.Time, error) {
 	return time.Time{}, &Error{Input: expr}
 }
 
-// Moment is the time of a time expression in loc: a day expression (or
-// none: today) with HH:MM, or +Nm / +Nh from now. A time today that has
-// passed stays today (decision 5).
+// Moment is the time of a time expression in loc: a day expression with
+// HH:MM, a time alone, or +Nm / +Nh from now. A time alone is the next time
+// the clock shows it, today or tomorrow, as the alarm reads a time; a time
+// with a day stays on that day, also when it has passed (decision 5).
 func Moment(expr string, now time.Time, loc *time.Location) (time.Time, error) {
 	s := normal(expr)
 	now = now.In(loc)
@@ -103,12 +104,17 @@ func Moment(expr string, now time.Time, loc *time.Location) (time.Time, error) {
 	if m := reClock.FindStringSubmatch(s); m != nil {
 		h, _ := strconv.Atoi(m[2])
 		mi, _ := strconv.Atoi(m[3])
-		rest := "heute"
-		if m[1] != "" {
-			rest = m[1]
-		}
-		if d, ok := day(rest, now, loc); ok && h < 24 && mi < 60 {
-			return time.Date(d.Year(), d.Month(), d.Day(), h, mi, 0, 0, loc), nil
+		if h < 24 && mi < 60 {
+			if m[1] == "" {
+				t := time.Date(now.Year(), now.Month(), now.Day(), h, mi, 0, 0, loc)
+				if !t.After(now) {
+					t = t.AddDate(0, 0, 1)
+				}
+				return t, nil
+			}
+			if d, ok := day(m[1], now, loc); ok {
+				return time.Date(d.Year(), d.Month(), d.Day(), h, mi, 0, 0, loc), nil
+			}
 		}
 	}
 	return time.Time{}, &Error{Input: expr, Time: true}

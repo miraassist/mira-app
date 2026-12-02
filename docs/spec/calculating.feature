@@ -32,7 +32,9 @@ Feature: RC Days and calculating
   @step1
   Scenario: RC-06 A time expression
     Given now is Tuesday 2026-12-01 21:10 in Europe/Berlin
-    Then "morgen 07:30" is 2026-12-02 07:30, "07:30" is 2026-12-01 07:30, "+20m" is 21:30 and "+2h" is 23:10
+    Then "morgen 07:30" is 2026-12-02 07:30, "+20m" is 21:30 and "+2h" is 23:10
+    And "07:30" alone is the next such time, 2026-12-02 07:30; "22:00" alone is 2026-12-01 22:00
+    And "heute 07:30" stays 2026-12-01 07:30
 
   @step1
   Scenario: RC-07 A day across the change to summer time stays a calendar day
@@ -48,8 +50,9 @@ Feature: RC Days and calculating
   @step3
   Scenario: RC-09 reminder_set takes a time expression
     Given now is Tuesday 2026-12-01 21:10
-    When reminder_set gets at "morgen 07:30"
+    When reminder_set gets at "morgen 07:30" or "07:30"
     Then the reminder is at 2026-12-02 07:30
+    And at "heute 07:30" is refused as past
 
   @step4
   Scenario: RC-10 An expression is worked out
@@ -80,5 +83,6 @@ Feature: RC Days and calculating
     Given now is Tuesday 2026-12-01 15:25
     Then calculate days to "18:00" answers 2 hours and 35 minutes
     And calculate days to "morgen 07:30" answers 16 hours and 5 minutes
-    And calculate days to "14:15" answers that 14:15 has passed by 1 hour and 10 minutes
+    And calculate days to "heute 14:15" answers that it has passed by 1 hour and 10 minutes
+    And calculate days to "14:15" answers 22 hours and 50 minutes, tomorrow's
     And calculate days with to "18:00" and add 1 is an error
