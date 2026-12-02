@@ -1125,6 +1125,19 @@ Mira cooks with you, step by step, even when a step takes half an hour.
 
 Mira needs her web search for this; it is built in and on unless you switch it off.
 
+## Planning the week's meals
+
+"Let's plan the meals for the week." Mira suggests a dish for each day, puts the plan into a calendar in Home Assistant and puts the ingredients on the shopping list. On the day itself she cooks the dish with you.
+
+**What you need:** a calendar named **Meal plan** in Home Assistant. Create it under Settings → Devices & services → **Add integration** → **Local Calendar**, name "Meal plan", and expose it to Assist (Settings → Voice assistants → Expose entities). If it is missing, Mira tells you so and how to create it. Then switch it on: Mira's page → Capabilities → Skills → essensplan → **Switch on**.
+
+- **Planning:** "Let's plan the meals for the week." Mira asks for which days and for how many, unless she already remembers. She suggests dishes you have had before first, but none from the last week, and adds one to three new ones with a recipe from chefkoch.de. What she remembers about you ("Ben doesn't eat mushrooms") she takes into account.
+- **Changing it before it is fixed:** "Rather something with fish instead of the curry." – "On Friday we're at Grandma's." Mira changes only those days and asks again. Only at "That's fine" does she enter the plan: one entry per day, with recipe and portions. You see it in any calendar card and can change it there yourself.
+- **Shopping:** Then Mira asks whether the ingredients should go on the shopping list. She scales the amounts to your portions and adds up the same ingredients over the week. What you usually have at home (salt, oil, flour, spices) and what is already on the list she leaves out, and tells you what that was. "We're out of flour" adds it. The list is the shopping list in Home Assistant; if you use the skill rewe, the list it orders. "Order that from REWE" then carries on straight away (see "Shopping at REWE").
+- **During the week:** "What are we having today?" – "What's for dinner on Thursday?" – "Move the pancakes to Friday." – "Friday is off."
+- **Cooking:** "Let's cook today's meal." Mira takes the recipe from the plan, without searching again, for your portions, and cooks with you step by step (see "Cooking and baking").
+- **The evening before, at 6 pm,** Mira checks whether tomorrow's meal needs something done beforehand, and then says so: "Tomorrow it's chickpea stew: remember to soak the chickpeas tonight." If it needs nothing, she says nothing. You change the time under Capabilities → **Schedules**.
+
 ## Calendars and lists
 
 ▶ [Explainer video: To-dos with a due date (0:58)](https://mira-assist.com/videos/erklaer/todos-en.mp4)

@@ -1129,6 +1129,19 @@ Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stund
 
 Mira braucht dafür ihre Internetsuche; sie ist eingebaut und an, solange du sie nicht ausschaltest.
 
+## Essen für die Woche planen
+
+„Lass uns das Essen für die Woche planen.“ Mira schlägt für jeden Tag ein Gericht vor, trägt den Plan in einen Kalender in Home Assistant ein und setzt die Zutaten auf die Einkaufsliste. Am Tag selbst kocht sie das Gericht mit dir.
+
+**Was du brauchst:** einen Kalender namens **Essensplan** in Home Assistant. Lege ihn an unter Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **Lokaler Kalender**, Name „Essensplan“, und gib ihn für Assist frei (Einstellungen → Sprachassistenten → Entitäten freigeben). Fehlt er, sagt Mira dir das und wie du ihn anlegst. Dann einschalten: Miras Seite → Fähigkeiten → Skills → essensplan → **Einschalten**.
+
+- **Planen:** „Lass uns das Essen für die Woche planen.“ Mira fragt, für welche Tage und für wie viele, wenn sie es sich nicht schon gemerkt hat. Sie schlägt zuerst Gerichte vor, die es bei euch schon gab, aber keins aus der letzten Woche, und dazu ein bis drei neue mit einem Rezept von chefkoch.de. Was sie sich über euch gemerkt hat („Ben isst keine Pilze“), beachtet sie dabei.
+- **Ändern, bevor es feststeht:** „Statt Curry lieber was mit Fisch.“ – „Freitag sind wir bei Oma.“ Mira ändert nur diese Tage und fragt wieder. Erst bei „Gut so“ trägt sie den Plan ein: ein Eintrag pro Tag, mit Rezept und Portionen. Du siehst ihn in jeder Kalenderkarte und kannst ihn dort auch selbst ändern.
+- **Einkaufen:** Danach fragt Mira, ob die Zutaten auf die Einkaufsliste sollen. Sie rechnet die Mengen auf eure Portionen um und fasst gleiche Zutaten über die Woche zusammen. Was ihr meist im Haus habt (Salz, Öl, Mehl, Gewürze) und was schon auf der Liste steht, lässt sie weg und sagt dir, was das war. „Mehl ist alle“ setzt es dazu. Die Liste ist die Einkaufsliste in Home Assistant; nutzt du den Skill rewe, die Liste, die er bestellt. „Bestell das bei REWE“ geht dann gleich weiter (siehe „Einkaufen bei REWE“).
+- **Während der Woche:** „Was gibt's heute?“ – „Was essen wir am Donnerstag?“ – „Schieb die Pfannkuchen auf Freitag.“ – „Freitag fällt weg.“
+- **Kochen:** „Lass uns das Essen von heute kochen.“ Mira nimmt das Rezept aus dem Plan, ohne neu zu suchen, für eure Portionen, und kocht Schritt für Schritt mit dir (siehe „Kochen und Backen“).
+- **Am Vorabend um 18 Uhr** sieht Mira nach, ob das Essen von morgen etwas vorher braucht, und sagt es dann: „Morgen gibt's Kichererbseneintopf: Denk dran, heute Abend die Kichererbsen einzuweichen.“ Braucht es nichts, sagt sie nichts. Die Uhrzeit änderst du unter Fähigkeiten → **Zeitplan**.
+
 ## Kalender und Listen
 
 ▶ [Erklärvideo: To-dos mit Fälligkeit (1:00)](https://mira-assist.com/videos/erklaer/todos.mp4)

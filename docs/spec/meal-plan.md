@@ -1,7 +1,7 @@
 # Meal plan for the week – spec
 
 Status 2026-12-01: decisions 1 to 3 by the maintainer; 4 to 16 taken while writing, confirmed. Steps 1 to 5 built (reading, entering, searching
-recipes, the shopping list, the job the day before, the hand-over to `kochen`, the evals); step 6 (the guide) not yet.
+recipes, the shopping list, the job the day before, the hand-over to `kochen`, the evals); step 6 (the guide) written 2026-12-02.
 Scenarios: [meal-plan.feature](meal-plan.feature) (`EP-…`). Terms: [Glossary](../glossary.md), Calendars and lists
 (meal plan, meal plan calendar, staple).
 
@@ -301,7 +301,8 @@ why by `essensplan_einkauf`'s answer.
    jobs): a dish that needs soaking (`essensplan-vorbereitung`) and one that needs nothing
    (`essensplan-vorbereitung-nichts`). Not an eval: the house without the meal plan calendar (the tool's answer is
    EP-02).
-6. **The guide**: (de/en) "Essen für die Woche planen" under "Essen und Einkaufen".
+6. **The guide** (written 2026-12-02): "Essen für die Woche planen" / "Planning the week's meals", beside "Kochen und
+   Backen".
 
 ## Later
 
