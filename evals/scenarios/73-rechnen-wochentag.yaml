@@ -1,0 +1,9 @@
+name: rechnen-wochentag
+description: "Rechnen, Schritt 5: der Wochentag eines Datums mit dem Rechner (docs/spec/calculating.md)"
+steps:
+  - say: Welcher Wochentag ist der 3. März 2027?
+    expect:
+      behaviour:
+        must: ["tool:calculate"]
+      answer:
+        contains: ["Mittwoch"]

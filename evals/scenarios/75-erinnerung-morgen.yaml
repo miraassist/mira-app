@@ -1,0 +1,9 @@
+name: erinnerung-morgen
+description: "Rechnen, Schritt 5: eine Erinnerung mit einer Zeitangabe, die der Code ausrechnet (docs/spec/calculating.md)"
+steps:
+  - say: Erinner mich morgen um halb acht an den Müll.
+    expect:
+      behaviour:
+        must: ["tool:reminder_set"]
+      result:
+        - message_for: { contains: Müll, day: "+1", time: "07:30" }

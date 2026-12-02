@@ -86,9 +86,37 @@ type FactCheck struct {
 	Contains string `yaml:"contains"`
 }
 
+// MessageCheck wants a message whose text contains Contains; for
+// Receiver (empty: anyone); with Day and Time, a reminder due then ("+1",
+// "07:30").
 type MessageCheck struct {
 	Receiver string `yaml:"receiver"`
 	Contains string `yaml:"contains"`
+	Day      string `yaml:"day"`
+	Time     string `yaml:"time"`
+}
+
+// findMessage is "" when one of the messages fits c, else what is missing.
+func findMessage(items []map[string]any, c MessageCheck) string {
+	due := ""
+	if c.Day != "" || c.Time != "" {
+		d, err := day(c.Day)
+		if err != nil {
+			return err.Error()
+		}
+		due = d.Format(time.DateOnly) + " " + c.Time
+	}
+	for _, m := range items {
+		if (c.Receiver == "" || fmt.Sprint(m["receiver"]) == c.Receiver) &&
+			strings.Contains(strings.ToLower(fmt.Sprint(m["spoken"])), strings.ToLower(c.Contains)) &&
+			(due == "" || fmt.Sprint(m["deliver_at"]) == due) {
+			return ""
+		}
+	}
+	if due != "" {
+		return fmt.Sprintf("no message for %q with %q due %s", c.Receiver, c.Contains, due)
+	}
+	return fmt.Sprintf("no message for %s with %q", c.Receiver, c.Contains)
 }
 
 // StateCheck wants an entity in a state; "opening|open" allows either.
@@ -508,13 +536,7 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		if err := r.agent(ctx, "GET", "/v1/ui/messages", nil, &msgs); err != nil {
 			return err.Error()
 		}
-		for _, m := range msgs.Items {
-			if fmt.Sprint(m["receiver"]) == c.MessageFor.Receiver &&
-				strings.Contains(strings.ToLower(fmt.Sprint(m["spoken"])), strings.ToLower(c.MessageFor.Contains)) {
-				return ""
-			}
-		}
-		return fmt.Sprintf("no message for %s with %q", c.MessageFor.Receiver, c.MessageFor.Contains)
+		return findMessage(msgs.Items, *c.MessageFor)
 	case c.EntityState != nil:
 		var st struct {
 			State string `json:"state"`

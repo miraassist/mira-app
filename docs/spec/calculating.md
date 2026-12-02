@@ -1,7 +1,7 @@
 # Days and calculating – spec
 
-Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 to 4
-built (`internal/when`, the meal plan, reminders, `internal/calc`); step 5 not yet.
+Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 to 5
+built (`internal/when`, the meal plan, reminders, `internal/calc`, the evals).
 Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
 (day expression, time expression, calculator).
 
@@ -128,6 +128,9 @@ answered as passed (`heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei`); a ti
 4. **The calculator `calculate`.** RC-10 to RC-15. Built 2026-12-02 (`internal/calc`), offered always, read-only.
 5. **Evals:** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent von 230?", "Welcher Wochentag ist
    der 3. März?", "Wie lange ist es noch bis 18 Uhr?", "Erinner mich morgen um halb acht an den Müll".
+   Built 2026-12-02: `rechnen-weihnachten`, `rechnen-prozent`, `rechnen-wochentag`, `rechnen-uhrzeit`,
+   `erinnerung-morgen` (the reminder's due time checked by `message_for` with `day` and `time`); one run each with
+   Gemini Flash Lite passed.
 
 ## Later
 

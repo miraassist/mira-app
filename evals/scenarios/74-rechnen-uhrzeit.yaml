@@ -1,0 +1,9 @@
+name: rechnen-uhrzeit
+description: "Rechnen, Schritt 5: wie lange bis zu einer Uhrzeit, mit dem Rechner (docs/spec/calculating.md)"
+steps:
+  - say: Wie lange ist es noch bis 18 Uhr?
+    expect:
+      behaviour:
+        must: ["tool:calculate"]
+      answer:
+        contains: ["Stunde|Minute"]
