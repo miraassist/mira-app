@@ -13,6 +13,7 @@ import (
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/when"
 )
 
 const (
@@ -105,7 +106,7 @@ func Reminders(o ReminderOptions) []InternalTool {
 					OriginArea: inv.Area, OriginDevice: inv.DeviceID, ExpiresAt: o.Clock().Add(7 * 24 * time.Hour)}
 				if a.At != "" || a.InMinutes != 0 {
 					now := o.Clock().In(o.Location)
-					due, err := dueTime(now, a.At, a.InMinutes, o.Location)
+					due, err := dueTime(now, a.At, a.InMinutes, o.Location, o.Lang)
 					if err != nil {
 						return "", fmt.Errorf(t.reminderBadTime, err)
 					}
@@ -141,7 +142,7 @@ func Reminders(o ReminderOptions) []InternalTool {
 					return "", errors.New(t.textMissing)
 				}
 				now := o.Clock().In(o.Location)
-				due, err := dueTime(now, a.At, a.InMinutes, o.Location)
+				due, err := dueTime(now, a.At, a.InMinutes, o.Location, o.Lang)
 				if err != nil {
 					return "", fmt.Errorf(t.reminderBadTime, err)
 				}
@@ -234,7 +235,11 @@ func Reminders(o ReminderOptions) []InternalTool {
 }
 
 // dueTime reads "at" as a local date and time, or adds in_minutes to now.
-func dueTime(now time.Time, at string, inMinutes int, loc *time.Location) (time.Time, error) {
+// dueTime is when a reminder or a message is due: at as a time expression
+// (docs/spec/calculating.md; also YYYY-MM-DDTHH:MM and with seconds, as
+// before), or in_minutes from now. A time today that has passed stays today;
+// the caller refuses it as past.
+func dueTime(now time.Time, at string, inMinutes int, loc *time.Location, l i18n.Lang) (time.Time, error) {
 	at = strings.TrimSpace(at)
 	switch {
 	case at != "" && inMinutes != 0:
@@ -250,7 +255,12 @@ func dueTime(now time.Time, at string, inMinutes int, loc *time.Location) (time.
 			return t, nil
 		}
 	}
-	return time.Time{}, fmt.Errorf("%q is not YYYY-MM-DD HH:MM", at)
+	t, err := when.Moment(at, now, loc)
+	var e *when.Error
+	if errors.As(err, &e) {
+		return t, errors.New(e.Message(l))
+	}
+	return t, err
 }
 
 // ReceiverFor is the person a request is for: the one named, else the

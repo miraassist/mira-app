@@ -1,7 +1,7 @@
 # Days and calculating – spec
 
-Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 and 2
-built (`internal/when`, the meal plan); steps 3 to 5 not yet.
+Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 to 3
+built (`internal/when`, the meal plan, reminders); steps 4 and 5 not yet.
 Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
 (day expression, time expression, calculator).
 
@@ -81,7 +81,9 @@ The meal plan: `from`, `to` (`essensplan`, `essensplan_einkauf`) and `datum` (`e
 expression. The checks stay the tools' (no day before today when entering, at most 14 days). The answers keep naming
 each day as weekday and `YYYY-MM-DD`, so the model and the person see which day was meant.
 
-`reminder_set`: `at` takes a time expression besides `YYYY-MM-DD HH:MM`; `in_minutes` stays.
+`reminder_set`: `at` takes a time expression besides `YYYY-MM-DD HH:MM` (also with `T` and seconds, as before);
+`in_minutes` stays. `message_send`'s `at` (a message sent later) shares the parameter and its description, so it
+takes the same. A time today that has passed is refused as past, as before.
 
 ### The calculator `calculate`
 
@@ -121,7 +123,8 @@ answered as passed (`heute 18:00 ist seit 1 Stunde und 10 Minuten vorbei`). A ti
 2. **The meal plan takes day expressions** (`internal/mealplan`, its tool descriptions). RC-08 Built 2026-12-02; a day entered
    twice under two names (`morgen` and its date) is refused as twice. The meal plan's eval
    `essensplan-einkaufen` runs again.
-3. **`reminder_set` takes a time expression.** RC-09.
+3. **`reminder_set` takes a time expression.** RC-09. Built 2026-12-02, with `message_send`'s `at`, which
+   shares the parameter.
 4. **The calculator `calculate`.** RC-10 to RC-15.
 5. **Evals:** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent von 230?", "Welcher Wochentag ist
    der 3. März?", "Wie lange ist es noch bis 18 Uhr?", "Erinner mich morgen um halb acht an den Müll".

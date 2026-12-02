@@ -170,3 +170,50 @@ func TestMessageSend(t *testing.T) {
 		t.Errorf("scheduled: %+v", scheduled)
 	}
 }
+
+// RC-09 (docs/spec/calculating.md): reminder_set takes a time expression;
+// the code works out the time.
+func TestRC09_ReminderSetTakesATimeExpression(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 1, 21, 10, 0, 0, loc) // Tuesday
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	tl := map[string]InternalTool{}
+	for _, it := range Reminders(ReminderOptions{Lang: i18n.DE, Store: st, Clock: func() time.Time { return now }, Location: loc}) {
+		tl[it.Name] = it
+	}
+	set, inv := tl[ToolReminderSet], Invocation{Channel: config.ChannelTelegram, SessionKey: "telegram:42"}
+	for at, want := range map[string]string{
+		"morgen 07:30": "2026-12-02 07:30", "Freitag 18:00": "2026-12-04 18:00", "+20m": "2026-12-01 21:30",
+		"2026-12-24 18:00": "2026-12-24 18:00", "2026-12-24T18:00:00": "2026-12-24 18:00",
+	} {
+		out, err := run(t, set, inv, `{"text":"Müll","at":"`+at+`"}`)
+		if err != nil {
+			t.Errorf("at %q: %v", at, err)
+			continue
+		}
+		list, _ := st.ScheduledMessages(context.Background(), time.Time{})
+		got := list[len(list)-1]
+		if s := got.DeliverAt.In(loc).Format("2006-01-02 15:04"); s != want {
+			t.Errorf("at %q is due %s, want %s (%s)", at, s, want, out)
+		}
+		if err := st.CancelScheduled(context.Background(), got.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A time today that has passed stays today and is refused as past.
+	if _, err := run(t, set, inv, `{"text":"Müll","at":"07:30"}`); err == nil || !strings.Contains(err.Error(), "Vergangenheit") {
+		t.Errorf("at 07:30 at 21:10: %v, want refused as past", err)
+	}
+	// Not understood: the error names the input and the forms.
+	_, err = run(t, set, inv, `{"text":"Müll","at":"morgen früh"}`)
+	if err == nil || !strings.Contains(err.Error(), `Zeitangabe "morgen früh" nicht verstanden`) || !strings.Contains(err.Error(), "+Nm") {
+		t.Errorf("at \"morgen früh\": %v", err)
+	}
+}
