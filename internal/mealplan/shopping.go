@@ -51,7 +51,7 @@ type agentAnswer struct {
 func parseIngredients(text string) ([]Ingredient, error) {
 	var a agentAnswer
 	if err := json.Unmarshal([]byte(strings.TrimSpace(text)), &a); err != nil {
-		return nil, fmt.Errorf("the agent's answer is no ingredient list (%v), it starts %q", err, cut(text, 120))
+		return nil, fmt.Errorf("the agent's answer is no ingredient list (%w), it starts %q", err, cut(text, 120))
 	}
 	if a.Error != "" {
 		return nil, fmt.Errorf("the agent could not read the recipe: %s", cut(a.Error, 200))

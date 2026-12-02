@@ -100,7 +100,7 @@ func (p *Plan) fetchChefkoch(ctx context.Context, id string) (chefkochRecipe, st
 		return r, u, fmt.Errorf("GET %s: HTTP %d %s", u, resp.StatusCode, cut(string(body), 80))
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
-		return r, u, fmt.Errorf("GET %s: no recipe JSON (%v), it starts %q", u, err, cut(string(body), 80))
+		return r, u, fmt.Errorf("GET %s: no recipe JSON (%w), it starts %q", u, err, cut(string(body), 80))
 	}
 	return r, u, nil
 }

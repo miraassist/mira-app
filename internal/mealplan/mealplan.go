@@ -22,8 +22,8 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/todo"
-	"github.com/miraassist/mira-app/internal/when"
 	"github.com/miraassist/mira-app/internal/tools"
+	"github.com/miraassist/mira-app/internal/when"
 )
 
 // Skill is the skill the tools come with.

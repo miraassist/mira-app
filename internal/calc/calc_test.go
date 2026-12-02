@@ -3,6 +3,7 @@ package calc
 import (
 	"context"
 	"encoding/json"
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -75,7 +76,7 @@ func TestRC10_AnExpressionIsWorkedOut(t *testing.T) {
 			t.Errorf("Eval(%q) = %v, %v; want %v", expr, got, err, res)
 		}
 	}
-	for v, s := range map[float64]string{100.0 / 3: "33,33333333", 2.0000000000000004: "2", 1e20: "100000000000000000000", -0.0: "0", 0.1 + 0.2: "0,3"} {
+	for v, s := range map[float64]string{100.0 / 3: "33,33333333", 2.0000000000000004: "2", 1e20: "100000000000000000000", math.Copysign(0, -1): "0", 0.1 + 0.2: "0,3"} {
 		if got := Format(v, true); got != s {
 			t.Errorf("Format(%v) = %q, want %q", v, got, s)
 		}

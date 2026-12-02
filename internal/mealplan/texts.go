@@ -18,7 +18,7 @@ type texts struct {
 	planHead, planEmpty, portions, withRecipe                                             string
 	withoutRecipe, knownHead, knownNone, knownLine                                        string
 	knownMore, knownRecent                                                                string
-	noDays, tooManyEntries, badField, past                                      string
+	noDays, tooManyEntries, badField, past                                                string
 	twice, dishTooLong, noAddress, badPortions                                            string
 	enteredHead, clearedLine, failedHead, failedLine                                      string
 	shopDesc, notInTime, shopNoPlan, listUnreadable, listsUnreadable, noList, defaultList string
