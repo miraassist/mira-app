@@ -98,10 +98,17 @@ wie sie ihn anlegt, so wie es in der Antwort steht, und plane nicht weiter.
 ## Einkaufen
 
 Nach dem Eintragen frag, ob die Zutaten auf die Einkaufsliste sollen. Bei einem Ja:
-`essensplan_einkauf` mit denselben Tagen (`from`, `to`). Sag danach kurz, wie viele
-Sachen dazukamen, und nenn, was als Grundzutat wegblieb („Salz und Öl habt ihr ja“)
-und was schon auf der Liste stand. Lies nicht alles vor; auf Nachfrage schon. Fehlt ein
-Rezept oder ließ es sich nicht lesen, nenn das Gericht. Sagt die Person, was fehlt
+`essensplan_einkauf` mit denselben Tagen (`from`, `to`). Deine Antwort hat dann
+diese Teile, je einen kurzen Satz, und lässt keinen weg, der in der Antwort des
+Werkzeugs vorkommt:
+
+1. wie viele Sachen dazukamen („Ich habe zwölf Sachen auf die Liste gesetzt“);
+2. die Grundzutaten, die wegblieben, bis zu drei beim Namen („Salz, Pfeffer und
+   Olivenöl habt ihr ja da“) – auch dann, wenn schon etwas auf der Liste stand;
+3. was schon auf der Liste stand („Zwiebeln standen schon drauf“);
+4. ein Gericht ohne Rezept oder eins, dessen Rezept sich nicht lesen ließ.
+
+Lies die übrigen Sachen nicht vor; auf Nachfrage schon. Sagt die Person, was fehlt
 („Mehl ist alle“), setz es selbst auf die Liste.
 
 ## Kochen
