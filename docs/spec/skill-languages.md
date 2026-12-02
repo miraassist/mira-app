@@ -3,7 +3,8 @@
 Status 2026-10-26: first step built: a translation's description and guide, in `skill_open`, `thread_start` and a
 thread's context; question 1 decided (A). Settings, fields, schedules and agents in a translation, the skills view,
 `languages` and questions 2–4 are open. First translation: `quiz`. See also [Language](language.md) (which language Mira speaks when)
-and the guide, "Eigenen Skill erstellen".
+and the guide, "Eigenen Skill erstellen"; every place where Mira depends on the language: [Language](language.md),
+Where Mira depends on the language.
 
 ## Goal
 
