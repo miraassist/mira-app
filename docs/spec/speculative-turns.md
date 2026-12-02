@@ -1,6 +1,6 @@
 # Speculative turns
 
-Status 2026-11-25: decisions 1 to 7 decided; steps 1 to 3 built (the subscription, the runs, taking over); step 4 (through Mira on the test HA) open. Optional: without
+Status 2026-11-25: decisions 1 to 7 decided; steps 1 to 3 built (the subscription, the runs, taking over); decision 8 (the conversation Home Assistant keeps) decided and built 2026-12-02; step 4 (through Mira on the test HA) open. Optional: without
 `speculation.events_url` in `mira.yaml` nothing changes. Scenarios: [speculative-turns.feature](speculative-turns.feature).
 
 ## Goal
@@ -55,6 +55,7 @@ helper with a job of its own; it writes no run row and has no result of its own.
 | 5 | Turns that take something | No run while the conversation has a confirmation waiting, a note of an interrupted answer waiting, a thread the turn would run in, or a history long enough to be compacted: a run cannot build their request without taking or changing them |
 | 6 | The model's places | A run takes a place only when one is free, never waits for one. A turn that waits for a place ends the runs on its model that hold one |
 | 7 | Setting | `speculation.events_url` in `mira.yaml`; off without it. Not on Mira's page: it is for a few setups with such a speech service |
+| 8 | The conversation a run builds on (2026-12-02, the maintainer, A) | The conversation of the satellite's last turn while that turn ended at most five minutes ago, else a new one, whether the answer left the satellite listening or not. Home Assistant does the same: a satellite keeps its conversation id and sends it with the next run while the conversation was used less than five minutes ago (`homeassistant/helpers/chat_session.py`, `CONVERSATION_TIMEOUT`; `assist_satellite/entity.py`). Until then a run built on that conversation only after an answer that left the satellite listening: on the live system on 2026-12-02 every next turn after an answer that ended (music started, `stay_silent`, a phone call's first answer) differed in its messages (`speculation request differed … where=messages`) and was never taken. The five minutes are Home Assistant's rule, not a wait of Mira's; a guess wrong at the edge costs a model round, never a wrong answer (decision 2) |
 
 ## What it does
 
@@ -83,8 +84,8 @@ At most one run per side-channel turn at a time.
 Built as `Handle` and `turn` build a turn, with what Home Assistant will most likely send:
 
 - **Device:** the satellite of decision 1. **Text:** the reading's.
-- **Conversation id:** the one Mira's last answer at this satellite left listening (a follow-up), else a new one.
-  An anonymous new turn's history is empty either way.
+- **Conversation id:** the one of the satellite's last turn while it ended at most five minutes ago, as Home Assistant
+  keeps it (decision 8), else a new one. An anonymous new turn's history is empty either way.
 - **Language:** the one Home Assistant sent with this satellite's last turn (Mira notes it per device, in memory);
   the language rule reads it without remembering it.
 - **Person:** decision 1; Mira notes per device the person the voice named in its last turn, in memory.
@@ -172,7 +173,8 @@ as a turn that read it a second earlier.
    the side-channel turn with its satellite; a fake side channel in the tests (a recorded stream of the reference
    server). SC-01 to SC-05 (built 2026-11-25).
 2. **The run** (`conversation`): building a turn's request without changing state, the rounds with read-only tools,
-   the end of a run. SC-06, SC-08 to SC-11, SC-18, SC-20, SC-21 (built 2026-11-25).
+   the end of a run. SC-06, SC-08 to SC-11, SC-18, SC-20, SC-21 (built 2026-11-25); SC-22, the conversation Home
+   Assistant keeps (decision 8, built 2026-12-02).
 3. **Taking over** in `turn`, round by round, with waiting for a round on its way and the model's places. SC-12 to
    SC-17, SC-19 (built 2026-11-25).
 4. **Through Mira on the test HA**: a fake side channel in `testenv` driven together with `techo5_fake.say`, every

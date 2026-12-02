@@ -90,22 +90,30 @@ type speculation struct {
 	// final is the final text of the side-channel turns that sent one.
 	final map[string]string
 	// voice, lang and conv are per device: the person the voice named in its
-	// last turn, the language Home Assistant sent with it, and the
-	// conversation its answer left listening.
+	// last turn, the language Home Assistant sent with it, and its
+	// conversation; convAt is when that turn ended.
 	voice, lang, conv map[string]string
+	convAt            map[string]time.Time
 }
+
+// haConversationTimeout is how long Home Assistant keeps a satellite's
+// conversation: the next pipeline run there carries its id while the
+// conversation was used less than this ago, whether the answer left the
+// satellite listening or not (homeassistant/helpers/chat_session.py,
+// CONVERSATION_TIMEOUT; docs/spec/speculative-turns.md, decision 8).
+const haConversationTimeout = 5 * time.Minute
 
 func (e *Engine) spec() *speculation {
 	e.specOnce.Do(func() {
 		e.specs = &speculation{runs: map[string]*specRun{}, final: map[string]string{},
-			voice: map[string]string{}, lang: map[string]string{}, conv: map[string]string{}}
+			voice: map[string]string{}, lang: map[string]string{}, conv: map[string]string{}, convAt: map[string]time.Time{}}
 	})
 	return e.specs
 }
 
 // noteForSpeculation remembers of a satellite's turn what the next run
 // there builds on (decision 1).
-func (e *Engine) noteForSpeculation(ctx context.Context, req Request, person, by string, listening bool) {
+func (e *Engine) noteForSpeculation(ctx context.Context, req Request, person, by string) {
 	if req.Channel != config.ChannelVoice || req.DeviceID == "" || req.Speculative {
 		return
 	}
@@ -125,11 +133,7 @@ func (e *Engine) noteForSpeculation(ctx context.Context, req Request, person, by
 	}
 	now.Lang = req.Language
 	s.voice[req.DeviceID], s.lang[req.DeviceID] = now.Voice, now.Lang
-	if listening {
-		s.conv[req.DeviceID] = req.ConversationID
-	} else {
-		delete(s.conv, req.DeviceID)
-	}
+	s.conv[req.DeviceID], s.convAt[req.DeviceID] = req.ConversationID, e.clock()
 	s.mu.Unlock()
 	// Kept across a restart (docs/database.md): else the first run at each
 	// satellite after it guesses nobody.
@@ -369,6 +373,9 @@ func (e *Engine) runRounds(ctx context.Context, r *specRun) error {
 	s := e.spec()
 	s.mu.Lock()
 	voice, lang, conv := s.voice[r.device], s.lang[r.device], s.conv[r.device]
+	if e.clock().Sub(s.convAt[r.device]) > haConversationTimeout {
+		conv = "" // Home Assistant starts a new conversation (decision 8)
+	}
 	_, known := s.lang[r.device]
 	s.mu.Unlock()
 	if !known {

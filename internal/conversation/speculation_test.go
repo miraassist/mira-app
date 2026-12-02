@@ -36,13 +36,16 @@ func atSatellite(t *testing.T, h *harness, conv, text string, stream func(conver
 	return resp
 }
 
-// warm is an earlier turn at the satellite: the language Home Assistant
-// sends there is known from it (decision 1).
+// warm is an earlier turn at the satellite, longer ago than Home
+// Assistant keeps its conversation: the language Home Assistant sends there
+// is known from it (decision 1), and the next turn is a new conversation
+// (decision 8).
 func warm(t *testing.T, h *harness) {
 	t.Helper()
 	h.llm.Push(fakellm.Step{Content: "Gern."})
 	atSatellite(t, h, "c0", "Danke", nil)
 	h.llm.Forget()
+	h.clock.Advance(6 * time.Minute)
 }
 
 func requestsWith(h *harness, text string) int {
@@ -341,4 +344,59 @@ func TestSC21_TheSatellitesVoiceIsKeptAcrossARestart(t *testing.T) {
 	if err != nil || got != `{"voice":"ben","lang":"de"}` {
 		t.Fatalf("kept %q (%v)", got, err)
 	}
+}
+
+// A turn whose answer did not leave the satellite listening, and the next
+// turn there within Home Assistant's five minutes: Home Assistant sends it in
+// the same conversation, so the run builds on that conversation's history
+// and is taken. More than five minutes on, a new conversation.
+func TestSC22_ARunBuildsOnTheConversationHomeAssistantKeeps(t *testing.T) {
+	h := newHarness(t)
+	h.llm.Push(fakellm.Step{Content: "Läuft."})
+	if atSatellite(t, h, "c0", "Spiel SWR drei", nil).ContinueConversation {
+		t.Fatal("the answer left the satellite listening")
+	}
+	h.llm.Forget()
+	h.clock.Advance(16 * time.Second)
+
+	h.llm.Push(fakellm.Step{Content: "Läuft schon."})
+	ready := h.logs.Await("speculative run ready")
+	h.engine.Speculate(reading("s1", 1, "Spiel SWR drei", 0.8), sat)
+	<-ready
+	taken := h.logs.Await("speculation", "ended=taken", "rounds_taken=1")
+	if resp := atSatellite(t, h, "c0", "Spiel SWR drei", nil); resp.Text != "Läuft schon." {
+		t.Fatalf("answer %q", resp.Text)
+	}
+	if n := len(h.llm.Requests()); n != 1 {
+		t.Fatalf("%d model requests, want only the run's", n)
+	}
+	<-taken
+	if got := requestsWith(h, "Spiel SWR drei"); got != 1 {
+		t.Fatalf("%d requests end with the text", got)
+	}
+	if msgs := h.llm.Requests()[0].Request.Messages; !hasContent(msgs, "Läuft.") {
+		t.Fatal("the run's request lacks the conversation's first answer")
+	}
+
+	h.llm.Forget()
+	h.clock.Advance(5*time.Minute + time.Second)
+	h.llm.Push(fakellm.Step{Content: "Es ist 7:18 Uhr."})
+	ready = h.logs.Await("speculative run ready")
+	h.engine.Speculate(reading("s2", 1, "Wie spät ist es?", 0.8), sat)
+	<-ready
+	taken = h.logs.Await("speculation", "ended=taken", "rounds_taken=1")
+	atSatellite(t, h, "c1", "Wie spät ist es?", nil)
+	<-taken
+	if msgs := h.llm.Requests()[0].Request.Messages; hasContent(msgs, "Läuft.") {
+		t.Fatal("more than five minutes on, the run still built on the old conversation")
+	}
+}
+
+func hasContent(msgs []llm.Message, text string) bool {
+	for _, m := range msgs {
+		if strings.Contains(m.Content, text) {
+			return true
+		}
+	}
+	return false
 }

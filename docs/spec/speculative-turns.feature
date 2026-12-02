@@ -125,3 +125,10 @@ Feature: SC Speculative turns
     Given anna's voice was the last one at the kitchen satellite, and Mira started again
     When a reading comes there
     Then the run is anna's, in the language Home Assistant sent last
+
+  @step2
+  Scenario: SC-22 A run builds on the conversation Home Assistant keeps
+    Given a turn at the kitchen satellite whose answer did not leave it listening
+    When the next reading comes 16 seconds later and Home Assistant sends the turn in the same conversation
+    Then the run's request has that conversation's history and the turn takes the run's round
+    And a reading more than five minutes after the last turn builds on a new conversation
