@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/llm"
 )
 
@@ -90,7 +91,10 @@ type Options struct {
 	Model   Model
 	Matcher Model
 	// Apps returns the mail applications by skill name (lower case).
-	Apps     func() map[string]App
+	Apps func() map[string]App
+	// Lang is the house's language: the prompts' and the entries' texts
+	// (docs/spec/mail-calendar.md, section 3).
+	Lang     i18n.Lang
 	Location *time.Location
 	Clock    func() time.Time
 	// Waits is what the hourly cleanup waits on; nil is the real one.
@@ -109,6 +113,7 @@ type App struct {
 
 type Service struct {
 	o     Options
+	t     texts
 	log   *slog.Logger
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
@@ -127,7 +132,7 @@ func New(o Options) *Service {
 	if o.Matcher == nil {
 		o.Matcher = o.Model
 	}
-	return &Service{o: o, log: o.Logger.With("component", "mailcal"), locks: map[string]*sync.Mutex{}}
+	return &Service{o: o, t: i18n.Pick(catalog, o.Lang), log: o.Logger.With("component", "mailcal"), locks: map[string]*sync.Mutex{}}
 }
 
 // AppNames lists the mail applications, for /v1/status: the integration

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/miraassist/mira-app/internal/i18n"
 )
 
 type fakeCal struct {
@@ -56,11 +58,13 @@ type fakeModel struct {
 	items        []item
 	same         int
 	instructions []string
+	systems      []string
 }
 
 func (f *fakeModel) Ask(_ context.Context, system, instruction string, _ json.RawMessage) (string, error) {
 	f.instructions = append(f.instructions, instruction)
-	if system == matchSystem {
+	f.systems = append(f.systems, system)
+	if system == catalog[i18n.DE].matchSystem || system == catalog[i18n.EN].matchSystem {
 		return fmt.Sprintf(`{"same":%d}`, f.same), nil
 	}
 	it := f.items[0]
@@ -311,5 +315,50 @@ func TestFB08_AMailWhenTheCalendarsCannotBeReadIsAnError(t *testing.T) {
 	out, err := s.Handle(context.Background(), mail("Pakete", now.Add(-time.Hour)))
 	if err == nil || !strings.Contains(err.Error(), "home assistant does not answer") || out.Action == "ignored" {
 		t.Errorf("outcome %+v, %v", out, err)
+	}
+}
+
+// In an English house the reading and the matching are asked in English,
+// and the entry's texts are asked for in English (section 3).
+func TestPromptsInTheHouseLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		lang                                 i18n.Lang
+		extract, instruction, writeIn, match string
+	}{
+		{i18n.DE, "Du liest eine Mail", "Anleitung für diesen Kalender:", "auf Deutsch", "Du entscheidest"},
+		{i18n.EN, "You read a mail", "Instructions for this calendar:", "in English", "You decide"},
+	} {
+		m := &fakeModel{items: []item{
+			{Relevant: true, Title: "Paket", Status: statusScheduled, Day: "2026-10-21"},
+			{Relevant: true, Title: "Paket 2", Status: statusScheduled, Day: "2026-10-22"},
+		}}
+		cal := &fakeCal{events: map[string]Event{}}
+		s := New(Options{Calendar: cal, Model: m, Location: berlin, Clock: func() time.Time { return now }, Lang: tc.lang,
+			Apps: func() map[string]App { return map[string]App{"pakete": {Extract: "Pakete lesen."}} }})
+		ctx := context.Background()
+		if _, err := s.Handle(ctx, mail("Pakete", now)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.Handle(ctx, mail("Pakete", now.Add(time.Hour))); err != nil {
+			t.Fatal(err)
+		}
+		if len(m.systems) != 3 {
+			t.Fatalf("%s: %d model calls, want reading, reading, matching", tc.lang, len(m.systems))
+		}
+		if !strings.HasPrefix(m.systems[0], tc.extract) || !strings.Contains(m.systems[0], tc.writeIn) {
+			t.Errorf("%s: reading's prompt %q", tc.lang, m.systems[0])
+		}
+		if !strings.HasPrefix(m.instructions[0], tc.instruction) {
+			t.Errorf("%s: reading's instruction %q", tc.lang, m.instructions[0])
+		}
+		if !strings.HasPrefix(m.systems[2], tc.match) {
+			t.Errorf("%s: matching's prompt %q", tc.lang, m.systems[2])
+		}
+	}
+}
+
+func TestTextsAreComplete(t *testing.T) {
+	if m := i18n.Missing(catalog); len(m) > 0 {
+		t.Fatal(m)
 	}
 }

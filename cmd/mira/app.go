@@ -648,7 +648,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// (docs/spec/mail-calendar.md); the mail skills say what to read.
 	if apps := mailApps(loaded); len(apps) > 0 {
 		a.mail = mailcal.New(mailcal.Options{Calendar: mailCalendar{a}, Model: a.mailRead(), Matcher: a.mailMatch(),
-			Apps: func() map[string]mailcal.App { return apps }, Logger: a.log})
+			Apps: func() map[string]mailcal.App { return apps }, Lang: a.lang, Logger: a.log})
 		a.log.Info("mail calendar on", "apps", a.mail.AppNames())
 	}
 	// Mira's own web search (docs/spec/web-search.md); switched in the

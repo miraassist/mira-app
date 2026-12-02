@@ -86,6 +86,11 @@ IMAP entry with device "Pakete" (search)
   date of the mail; times valid, `end` after `start` (otherwise without `end`); each key only letters, digits
   and hyphen (at most 40), at most 8; title (80) and location (100) shortened, details at most 6 lines of
   100 characters. What does not fit is dropped.
+- **Language** (2026-12-02): the prompts of the reading and of the matching and their instructions exist in German
+  and English and follow the house's language ([Language](language.md), What only the model reads). The reading's
+  prompt asks for `title`, `location` and `details` in that language, also for a mail in another one; names and
+  identifiers stay as written. The marks in an entry's description (section 4) stay the same in every language: the
+  code reads them back.
 - **Without title or day there is no entry**, until a mail names the day (a shipping mail without a delivery day
   enters nothing). A cancellation needs no day: It deletes the entry it finds via a key.
 

@@ -384,3 +384,10 @@ Feature: IN Mira's inbox in Paperless
     When the agent's proposals arrive
     Then Anna is asked privately with them and their buttons
     And when the agent fails, the thread tells Anna as its message and the log names it
+
+  @step14
+  Scenario: IN-67 The reading is asked in the house's language
+    Given the house speaks English
+    When a document is read
+    Then the reading's prompt and instruction are in English
+    And the prompt asks for summary, line and the fields' texts in English

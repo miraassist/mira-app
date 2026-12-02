@@ -135,10 +135,11 @@ type fakeModel struct {
 	answer      string
 	err         error
 	instruction string
+	system      string
 }
 
-func (m *fakeModel) Ask(_ context.Context, _, instruction string, _ json.RawMessage) (string, error) {
-	m.instruction = instruction
+func (m *fakeModel) Ask(_ context.Context, system, instruction string, _ json.RawMessage) (string, error) {
+	m.instruction, m.system = instruction, system
 	return m.answer, m.err
 }
 
@@ -844,5 +845,34 @@ func TestIN60_ATakingSkillWithoutInstructionsOfItsOwnIsReadAsBefore(t *testing.T
 	// And a skill's own paragraph comes only for a kind that is offered now
 	if !strings.Contains(b.model.instruction, "Arten: appointment\n") || strings.Contains(b.model.instruction, "Art ") {
 		t.Fatalf("instruction:\n%s", b.model.instruction)
+	}
+}
+
+func TestIN67_TheReadingIsAskedInTheHouseLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		lang                                i18n.Lang
+		system, writeIn, instruction, kinds string
+	}{
+		{i18n.DE, "Du wertest ein Dokument", "auf Deutsch", "Anleitung:\nNimm jeden Termin.", "Arten: appointment, todo\nHeute: "},
+		{i18n.EN, "You evaluate a document", "in English", "Instructions:\nNimm jeden Termin.", "Kinds: appointment, todo\nToday: "},
+	} {
+		b := newBed(t)
+		o := b.s.o
+		o.Lang = tc.lang
+		b.s = New(o)
+		b.answer("Elternbrief der Grundschule", "Elternabend")
+		b.s.Read(context.Background(), 5444, "anna")
+		if !strings.HasPrefix(b.model.system, tc.system) || !strings.Contains(b.model.system, tc.writeIn) {
+			t.Errorf("%s: prompt %q", tc.lang, b.model.system)
+		}
+		if !strings.HasPrefix(b.model.instruction, tc.instruction) || !strings.Contains(b.model.instruction, tc.kinds) {
+			t.Errorf("%s: instruction %q", tc.lang, b.model.instruction)
+		}
+	}
+}
+
+func TestTextsAreComplete(t *testing.T) {
+	if m := i18n.Missing(catalog); len(m) > 0 {
+		t.Fatal(m)
 	}
 }
