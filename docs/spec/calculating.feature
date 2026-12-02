@@ -74,3 +74,11 @@ Feature: RC Days and calculating
     Given today is Tuesday 2026-12-01
     Then calculate days from "03-03" with add 100 answers 2027-06-11 (Freitag)
     And calculate days from "2027-03-03" alone answers Mittwoch
+
+  @step4
+  Scenario: RC-15 Hours and minutes until a time, and a time passed
+    Given now is Tuesday 2026-12-01 15:25
+    Then calculate days to "18:00" answers 2 hours and 35 minutes
+    And calculate days to "morgen 07:30" answers 16 hours and 5 minutes
+    And calculate days to "14:15" answers that 14:15 has passed by 1 hour and 10 minutes
+    And calculate days with to "18:00" and add 1 is an error
