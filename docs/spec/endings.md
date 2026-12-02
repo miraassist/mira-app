@@ -25,6 +25,7 @@ the remaining places.
 | EN-06 | The stop of the Mira service (`app.close`) | The store closed while turns still ran: their answers were not stored ("database is closed") | The stop waits for the running turns, then closes the store. Its limit (10 s) is the stop's safety net only; past it a warning names it |
 | EN-07 | A Starlark tool's run (`internal/startools`, [API tools](api-tools.md)) | A tool whose caller ended was cancelled with "the tool took longer than 30s" | Its own limit and its caller's end say each its own reason |
 | EN-08 | The agents' cancels (`agent.Runtime`) | Two runs under one id: the first to end removed the second's cancel, so the second could not be cancelled any more | A run removes only its own cancel |
+| EN-09 | A thread's work and its end ([Threads](threads.md); found 2026-12-02 by the release run of 0.45.0 on GitHub's runner) | A thread ended before its work began as a job: the runtime held no cancel for it yet, so the cancel found nothing, and the work then ran to its end; only its result was dropped. What a work does on its way happened all the same | The end is saved before the work is cancelled, and a work reads its thread when it begins: ended, it does not run (a log line `thread work not started: its thread ended before`). Ended after that read, the job is registered already and the cancel reaches it |
 
 **Fails:** nothing new fails; each place logs as before, now only for its own reasons. **Cost:** nothing new: no call,
 no wait in a turn; the stop of the service waits for its turns at most 10 s.

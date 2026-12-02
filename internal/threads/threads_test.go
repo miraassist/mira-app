@@ -290,10 +290,12 @@ func TestWorkRunsAsAJobAndEndsWithTheThread(t *testing.T) {
 	t.Cleanup(e.fin.release) // the held work ends with the test
 	var mu sync.Mutex
 	var ran, cancelled []string
+	started := make(chan struct{})
 	e.m.opts.Run = func(ctx context.Context, id, name string, work func(context.Context) error) error {
 		mu.Lock()
 		ran = append(ran, id+" "+name)
 		mu.Unlock()
+		close(started)
 		return work(ctx)
 	}
 	e.m.opts.Cancel = func(id string) bool {
@@ -310,6 +312,7 @@ func TestWorkRunsAsAJobAndEndsWithTheThread(t *testing.T) {
 	if err != nil || th.State != store.ThreadWorking {
 		t.Fatalf("thread %+v, %v", th, err)
 	}
+	<-started // the work runs as a job; the cancel finds it (EN-09 is the other order)
 	if _, err := e.m.Cancel(ctx, inv); err != nil {
 		t.Fatal(err)
 	}

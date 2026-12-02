@@ -856,6 +856,21 @@ func (m *Manager) work(ctx context.Context, inv tools.Invocation, th store.Threa
 func (m *Manager) runWork(ctx context.Context, fin Finisher, th store.Thread) Result {
 	var res Result
 	work := func(ctx context.Context) error {
+		// Ended before the work began: the runtime holds the job's cancel
+		// only from here on, so an ending before missed it (docs/spec/endings.md,
+		// EN-09). endHow saves the end before it cancels: an ending after
+		// this read cancels the job.
+		if m.opts.Store != nil {
+			cur, err := m.opts.Store.GetThread(ctx, th.ID)
+			switch {
+			case err != nil:
+				m.log.Warn("a thread's work cannot read its thread before it starts; it starts all the same",
+					"thread", th.ID, "error", err)
+			case cur.State != store.ThreadWorking:
+				m.log.Info("thread work not started: its thread ended before", "thread", th.ID, "state", cur.State)
+				return ErrWorkCancelled
+			}
+		}
 		var err error
 		res, err = fin.Work(ctx, th)
 		return err
@@ -1167,17 +1182,20 @@ func (m *Manager) end(ctx context.Context, th store.Thread, state string) {
 // endHow is end with how the summary names the end ("undone" for a thread
 // taken back).
 func (m *Manager) endHow(ctx context.Context, th store.Thread, state, how string) {
-	// Its background work, if any, is no longer wanted, nor its agents.
-	if th.State == store.ThreadWorking && m.opts.Cancel != nil {
-		m.opts.Cancel(th.ID)
-	}
-	m.cancelAgents(th)
+	// The end is saved first, then its background work is cancelled: a
+	// work that has not begun yet reads the end when it begins, one that
+	// has is cancelled (EN-09).
 	if _, err := m.change(ctx, th.ID, func(now *store.Thread) error {
 		now.State = state
 		return nil
 	}); err != nil {
 		m.log.Error("could not end a thread", "thread", th.ID, "error", err)
 	}
+	// Its background work, if any, is no longer wanted, nor its agents.
+	if th.State == store.ThreadWorking && m.opts.Cancel != nil {
+		m.opts.Cancel(th.ID)
+	}
+	m.cancelAgents(th)
 	if n, err := m.opts.Store.WithdrawThreadMessages(ctx, th.ID); err == nil && n > 0 {
 		m.log.Info("thread messages withdrawn", "thread", th.ID, "messages", n)
 	}

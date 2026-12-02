@@ -2,6 +2,7 @@ package threads
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -63,5 +64,53 @@ func TestEN04_AThreadsWorkCancelledWithItsThreadIsNoFailure(t *testing.T) {
 	}
 	if lines.Line("thread work failed") != "" || lines.Line("thread work cancelled with its thread", "thread=th1") == "" {
 		t.Errorf("log:\n%s", lines.String())
+	}
+}
+
+// EN-09: the thread ends before its work began, so the runtime does not
+// hold the job's cancel yet. The work reads the end when it begins and does
+// not run; the order is forced: the job begins only after the cancel.
+func TestEN09_AWorkWhoseThreadEndedBeforeItBeganDoesNotRun(t *testing.T) {
+	lines := logcap.Default(t)
+	e := setup(t)
+	entered, begin := make(chan struct{}), make(chan struct{})
+	var mu sync.Mutex
+	var cancels int
+	e.m.opts.Run = func(ctx context.Context, _, _ string, work func(context.Context) error) error {
+		close(entered)
+		<-begin // the job is not registered yet: a cancel now finds nothing
+		return work(ctx)
+	}
+	e.m.opts.Cancel = func(string) bool {
+		mu.Lock()
+		cancels++
+		mu.Unlock()
+		return false // no job under that id yet
+	}
+	ctx := context.Background()
+	inv, _ := e.turn(t, "voice:a")
+	e.m.Start(ctx, inv, "aufgabe", "Licht melden")
+	e.clk.Drive(func() { e.m.Fill(ctx, inv, map[string]string{"watch": "licht im flur", "measure": "nachts"}) })
+	<-entered
+	if _, err := e.m.Cancel(ctx, inv); err != nil {
+		t.Fatal(err)
+	}
+	notStarted := lines.Await("thread work not started: its thread ended before")
+	cancelled := lines.Await("thread work cancelled with its thread")
+	close(begin)
+	<-notStarted
+	<-cancelled
+	e.fin.mu.Lock()
+	defer e.fin.mu.Unlock()
+	if len(e.fin.works) != 0 {
+		t.Fatalf("the work ran %d times after its thread ended", len(e.fin.works))
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if cancels != 1 {
+		t.Fatalf("%d cancels", cancels)
+	}
+	if lines.Line("thread work failed") != "" {
+		t.Fatalf("log:\n%s", lines.String())
 	}
 }

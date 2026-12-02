@@ -50,3 +50,9 @@ Feature: EN When something ends while others still use it
     Given two runs under one id
     When the first ends
     Then the second can still be cancelled
+
+  @step1
+  Scenario: EN-09 A work whose thread ended before it began does not run
+    Given a thread's work is about to begin as a job, its cancel not yet held by the runtime
+    When the thread is cancelled
+    Then the work reads the end when it begins and does not run, and nothing logs a failure
