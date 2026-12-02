@@ -24,6 +24,7 @@ import (
 	"github.com/miraassist/mira-app/internal/alarm"
 	"github.com/miraassist/mira-app/internal/announce"
 	"github.com/miraassist/mira-app/internal/backup"
+	"github.com/miraassist/mira-app/internal/calc"
 	"github.com/miraassist/mira-app/internal/calendar"
 	"github.com/miraassist/mira-app/internal/channels/haconv"
 	"github.com/miraassist/mira-app/internal/clip"
@@ -520,6 +521,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return id
 		},
 	})...)
+	// The calculator (docs/spec/calculating.md): arithmetic and dates of a
+	// person's question, worked out in code.
+	internal = append(internal, calc.New(calc.Options{Lang: a.lang, Clock: a.clock}).Tool())
 	// The answering machine at the satellite (docs/spec/voicemail.md).
 	a.voicemail = a.newVoicemail()
 	internal = append(internal, a.voicemail.Tools()...)

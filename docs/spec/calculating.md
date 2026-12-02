@@ -1,7 +1,7 @@
 # Days and calculating – spec
 
-Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 to 3
-built (`internal/when`, the meal plan, reminders); steps 4 and 5 not yet.
+Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 to 4
+built (`internal/when`, the meal plan, reminders, `internal/calc`); step 5 not yet.
 Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
 (day expression, time expression, calculator).
 
@@ -29,10 +29,8 @@ Two things:
   always offered, read-only, as `calendar_events`.
 - **The clock** ([Tests](tests.md)): the building block takes "now" from the caller's clock and the house's time zone;
   a test passes a fixed date.
-- **Starlark** ([API tools in Starlark](api-tools.md)): its expression evaluator, already a dependency, works out the
-  calculator's arithmetic; no new library.
-
-Departures: none.
+Departures: the arithmetic is read by an evaluator of its own, not by Starlark ([API tools in Starlark](api-tools.md)):
+Starlark has no `**`, and for numbers and five signs a whole language, switched down, is more than needed (decision 10).
 
 ## Decided
 
@@ -55,7 +53,7 @@ Departures: none.
 | 7 | Where the building block lives | `internal/when`: `Day(expr, now, loc)` and `Moment(expr, now, loc)` | One place; every tool with a day uses it |
 | 8 | Which tools take it now | The meal plan's (`essensplan`, `essensplan_eintragen`, `essensplan_einkauf`) and `reminder_set` (`at`). The other tools with a day (`calendar.create`'s fields, `todo_due`, `frist_anlegen`, the alarm, `state_history`) when they are next changed, each named in its spec then | One flow at a time; the meal plan and reminders are where the error was seen and where it is most common |
 | 9 | The calculator's name and kinds | One tool `calculate` with two kinds: `expression` (arithmetic) and `days` (dates) | One tool for one need, the person's question |
-| 10 | Arithmetic | Numbers (point or comma as the decimal mark), `+ - * / %` (`%` is the remainder, as in code; a percentage is written `230 * 17 / 100`), `**`, parentheses; nothing else (no names, no functions). Evaluated by Starlark with no predeclared names and a bound of 10,000 steps; the result rounded to 10 significant digits and given with a comma in German | Safe by construction: an expression with a name does not parse |
+| 10 | Arithmetic | Numbers (point or comma as the decimal mark), `+ - * / %` (`%` is the remainder, as in code; a percentage is written `230 * 17 / 100`), `**`, parentheses; nothing else (no names, no functions). Evaluated by a small evaluator of Mira's own (`internal/calc`) that reads only these signs, at most 500 characters; the result rounded to 10 significant digits and given with a comma in German. Changed by the maintainer 2026-12-02 (A): first Starlark, which has no `**` (a power only as `math.pow`, a name) | Safe by construction: the evaluator cannot read a name |
 | 11 | Dates | `days` with `from` (a day expression, default today) and one of: `to` (a day expression: the days between, also as weeks and days), `add` (a number of days, may be negative: the day it gives). The answer always names each day with its weekday. When `from` or `to` is a time expression (decision 13), `from` defaults to now and the answer is the hours and minutes between; a time that has passed is answered as passed, by how long | The questions people ask: how long until, which day is N days after, which weekday is a date (`from` alone), how long until a time today or tomorrow |
 | 12 | The model is told | The tool's description: for every question whose answer is a calculation or a date, never in the head. The descriptions of the tools that take day expressions name the forms instead of `YYYY-MM-DD` | What the code models, the model is told |
 
@@ -90,7 +88,7 @@ past, as before.
 
 Parameters: `kind` (`expression` or `days`); `expression`; `from`, `to`, `add`.
 
-Step by step: `expression`: the check of decision 10, then Starlark's evaluation; the answer is the expression and its
+Step by step: `expression`: the evaluator of decision 10; the answer is the expression and its
 result (`230 * 17 / 100 = 39,1`). `days`: `from` and `to` through `when.Day`; the answer is the days between
 (`2026-12-01 (Dienstag) bis 2026-12-24 (Donnerstag): 23 Tage, 3 Wochen und 2 Tage`), the day `add` days on, or the
 weekday of `from`. With a time expression in `from` or `to`: both through `when.Moment` (`from` empty: now), the answer
@@ -105,7 +103,7 @@ answered as passed (`heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei`); a ti
 | What fails | What happens | Who learns of it |
 |---|---|---|
 | A sign that is not allowed, or an expression that does not parse | no result | the tool's error naming the expression and what is allowed |
-| Division by zero, a result too large, the step bound | no result | the tool's error naming the expression and Starlark's error |
+| Division by zero, a result too large or not a number (`(-8) ** 0,5`), more than 500 characters | no result | the tool's error naming the expression and why |
 | A day expression not understood | no result | the tool's error from `when` |
 | `days` with both `to` and `add`, or a time expression with `add` | no result | the tool's error |
 
@@ -127,7 +125,7 @@ answered as passed (`heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei`); a ti
    `essensplan-einkaufen` runs again.
 3. **`reminder_set` takes a time expression.** RC-09. Built 2026-12-02, with `message_send`'s `at`, which
    shares the parameter.
-4. **The calculator `calculate`.** RC-10 to RC-15.
+4. **The calculator `calculate`.** RC-10 to RC-15. Built 2026-12-02 (`internal/calc`), offered always, read-only.
 5. **Evals:** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent von 230?", "Welcher Wochentag ist
    der 3. März?", "Wie lange ist es noch bis 18 Uhr?", "Erinner mich morgen um halb acht an den Müll".
 
