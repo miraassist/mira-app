@@ -235,6 +235,22 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 			}
 			continue
 		}
+		if step.Job != nil {
+			started := time.Now()
+			err := r.runJob(ctx, *step.Job)
+			res.Steps = append(res.Steps, StepResult{Say: "Aufgabe: " + step.Job.Skill + "/" + step.Job.Name,
+				Seconds: time.Since(started).Seconds()})
+			if err != nil {
+				fail("step %d: %v", i+1, err)
+				break
+			}
+			for _, c := range step.Expect.Result {
+				if f := r.checkResult(ctx, c); f != "" {
+					fail("step %d: %s", i+1, f)
+				}
+			}
+			continue
+		}
 		if step.Mail != nil {
 			started := time.Now()
 			err := r.sendMail(ctx, *step.Mail)

@@ -297,8 +297,10 @@ why by `essensplan_einkauf`'s answer.
 5. **Evals** (written 2026-12-01): what the model decides, as eval scenarios: planning (dialogue 1,
    `essensplan-planen`), moving a dish (dialogue 2, `essensplan-verschieben`), the shopping list (dialogue 3,
    `essensplan-einkaufen`), cooking today's dish (dialogue 5, `essensplan-kochen`). The rest is the unit tests' (EP-01 to
-   EP-22). Not an eval yet: the job `vorbereitung` (the eval runner cannot start a job) and the house without the meal
-   plan calendar (the tool's answer is EP-02).
+   EP-22). The job `vorbereitung` (added 2026-12-02, a step `job:` of the eval runner, [Evals](evals.md), Scheduled
+   jobs): a dish that needs soaking (`essensplan-vorbereitung`) and one that needs nothing
+   (`essensplan-vorbereitung-nichts`). Not an eval: the house without the meal plan calendar (the tool's answer is
+   EP-02).
 6. **The guide**: (de/en) "Essen für die Woche planen" under "Essen und Einkaufen".
 
 ## Later

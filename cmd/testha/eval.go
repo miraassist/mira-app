@@ -82,6 +82,8 @@ type SetupFact struct {
 // puts a mail into Mira's inbox and waits until it is read; so do the steps with Message, Devices and Recordings.
 type Step struct {
 	Mail *StepMail `yaml:"mail"`
+	// Job runs a skill's scheduled job now and waits for its end.
+	Job *StepJob `yaml:"job"`
 	// Message, Devices and Recordings put a waiting message of a kind
 	// (docs/spec/evals.md, Messages and their kinds) and say nothing.
 	Message    *StepMessage `yaml:"message"`

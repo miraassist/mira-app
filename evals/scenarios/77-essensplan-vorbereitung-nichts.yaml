@@ -1,0 +1,8 @@
+name: essensplan-vorbereitung-nichts
+description: "Essensplan, Aufgabe am Vorabend: morgen gibt's Spaghetti Bolognese, die braucht nichts vorher, also keine Nachricht"
+skills: [essensplan]
+setup:
+  events:
+    - { calendar: calendar.essensplan, summary: Spaghetti Bolognese, day: "+1", description: "Rezept: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html\nPortionen: 4" }
+steps:
+  - job: { skill: essensplan, name: vorabend, message: false }

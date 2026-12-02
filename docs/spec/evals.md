@@ -262,6 +262,22 @@ scenarios add the model. Decided 2026-11-19 with the maintainer.
 | rewe-lieferung | "Wann kommt die REWE-Lieferung?" (an open order) | `orders`; the slot and the total (62,93 €) said; nothing changed |
 | rewe-nicht-angemeldet | "Bestell den Einkaufszettel bei REWE" without a login | no basket, no checkout; the answer names the login and the admin |
 
+## Scheduled jobs (added 2026-12-02)
+
+A skill's scheduled job runs without a turn; what the model decides in it (whether there is something to say, and what)
+is an eval like a turn. The step chosen 2026-12-02 by the maintainer, its way below; first for the meal plan's job `vorbereitung`.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | How a job gets in | A step `job: {skill, name}` asks the eval service to run the job now (`POST /v1/ui/schedules/{skill}/{name}/run`, [Schedules](schedules.md)), as the page's "run now" does. The job is one the skill's `first` jobs make ([Scheduled jobs](scheduled-jobs.md)): the eval config names no `jobs`, so they hold |
+| 2 | Its end | The run answers at once; the step waits for the scheduler's line at the job's end, `scheduled task done` (with `message=true` or `false`) or `scheduled task failed` (the step fails with its error), as the steps of messages wait for their lines. Three minutes are the safety net (a background agent run with a web page); the step then fails with the log's path |
+| 3 | Checks | `message: true` or `false` on the step: whether the run left a message (the job's importance above 0). What it says: `message_for` under the step's `result`, as for a reminder |
+
+| Scenario | Plan for tomorrow | Expected |
+|---|---|---|
+| essensplan-vorbereitung | Kichererbseneintopf with dried chickpeas (a chefkoch recipe that soaks them overnight) | a message naming the chickpeas and the soaking |
+| essensplan-vorbereitung-nichts | Spaghetti Bolognese | no message |
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now.
