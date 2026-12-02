@@ -8,7 +8,8 @@
 # neither side's minimum version is above the other's version.
 #
 #   scripts/check.sh              # everything
-#   scripts/check.sh --release    # before a release: Go tests again, none from the cache, and the
+#   scripts/check.sh --release    # before a release: Go tests again, none from the cache, every test
+#                                 # three times without -race on two cores as the release job, and the
 #                                 # remote agents' tests under load when they changed
 set -euo pipefail
 
@@ -85,6 +86,16 @@ else
 fi
 
 if [[ ${#count[@]} -gt 0 ]]; then
+	# Before a release: every test as the release job runs it, without -race
+	# (the race detector slows the code and hides an order it loses only at
+	# full speed), three times on two cores (docs/spec/tests.md, rule 10).
+	step "go test as the release job, 3 times on two cores"
+	if command -v taskset >/dev/null; then
+		taskset -c 0,1 go test -count=3 -timeout 180s ./... | grep -v '^?'
+	else
+		go test -count=3 -timeout 180s ./... | grep -v '^?'
+	fi
+
 	# Before a release: the tests of the remote agents and their fake under
 	# load, when their code changed since the last release (docs/spec/tests.md,
 	# rule 8): 200 runs on two cores, in blocks of 20 with a small deadline
