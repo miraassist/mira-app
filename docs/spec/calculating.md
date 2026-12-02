@@ -1,6 +1,7 @@
 # Days and calculating – spec
 
-Status 2026-12-02: decisions 1 and 13 by the maintainer; 2 to 12 taken while writing, to be confirmed. Not built.
+Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Step 1 built
+(`internal/when`); steps 2 to 5 not yet.
 Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
 (day expression, time expression, calculator).
 
@@ -42,7 +43,7 @@ Departures: none.
 | 1 | A calculator the model may call, or code in the tools (2026-12-01) | Both (A): a building block for days in the code, used by every tool with a day; and a calculator tool for the person's questions. Not chosen: only the building block (B); one general calculator the model also calls in between for other tools (C) |
 | 13 | Times between, units, holidays (2026-12-02) | Times between are in (A): `days` also takes time expressions and answers in hours and minutes. Units and holidays stay out, for the reasons under Deliberately not. Not chosen: Easter worked out in the building block as well (B); all three out (C) |
 
-### Taken while writing (2026-12-01, to be confirmed)
+### Taken while writing (2026-12-01, confirmed by the maintainer 2026-12-02)
 
 | # | Question | Decision | Reason |
 |---|---|---|---|
@@ -115,7 +116,8 @@ answered as passed (`heute 18:00 ist seit 1 Stunde und 10 Minuten vorbei`). A ti
 
 ## Steps
 
-1. **The building block** `internal/when`, `Day` and `Moment`. RC-01 to RC-07.
+1. **The building block** `internal/when`, `Day` and `Moment`. RC-01 to RC-07 Built 2026-12-02; the error is `when.Error`, its
+   `Message` in the turn's language.
 2. **The meal plan takes day expressions** (`internal/mealplan`, its tool descriptions). RC-08. The meal plan's eval
    `essensplan-einkaufen` runs again.
 3. **`reminder_set` takes a time expression.** RC-09.
