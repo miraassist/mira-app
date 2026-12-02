@@ -219,7 +219,7 @@ Mehrere Nachrichten fasst Mira zu einer Ansage zusammen, das Wichtigste zuerst u
 |---|---|---|
 | 1 | nebenbei | wartet auf die nächste Gelegenheit |
 | 2 | heute wichtig | geht morgens nach 9 Uhr privat raus, wenn bis dahin niemand sie gehört hat |
-| 3 | dringend | sofort, auch nachts: angesagt auf allen Satelliten und privat an alle; quittiert sie niemand, ruft Mira an |
+| 3 | dringend | sofort, auch nachts: angesagt auf allen Satelliten und privat an alle; quittiert sie niemand, ruft Mira an (mit Mira FRITZ!Box) |
 
 **Anruf bei Dringendem:** Mit [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) ab 0.6.0 und ihrer Telefonleitung ruft Mira an, wenn eine dringende Nachricht (ein Wassermelder, ein Rauchmelder) nach 5 Minuten noch niemand quittiert hat: zuerst den Empfänger, dann alle anderen nach Namen, bis einer am Telefon sagt, dass er sich kümmert. Im Gespräch kannst du nachfragen („Was ist passiert?“). Wer nur abnimmt und auflegt, zählt nicht: Dann ruft Mira den Nächsten an. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person, das Handy zuerst; wen sie unter welchem Kontakt anruft, steht auf Miras Seite unter Einrichtung → **Personen**. Fehlt jemand im Telefonbuch oder passen mehrere Kontakte, meldet Home Assistant das unter **Reparaturen**. Einstellen musst du nichts.
 
@@ -1459,6 +1459,8 @@ Aufwendige Fragen – Erklärungen, Vergleiche, Abwägungen („Erklär mir, wie
 ▶ [Einen Wecker stellen, ändern und wieder löschen](https://mira-assist.com/videos/mira-chat-de.mp4#t=139,194)
 
 Zur gewählten Zeit sagt Mira die Erinnerung in dem Raum an, in dem du sie gestellt hast – auch in der Ruhezeit, denn die Zeit hast du gewählt. Per Telegram oder in der Companion App gestellte Erinnerungen kommen privat über deine Kanäle.
+
+**Rechnen und Daten**: „Was sind 17 Prozent von 230?“ – „Wie viele Tage sind es noch bis Weihnachten?“ – „Welcher Wochentag ist der 3. März?“ – „Wie lange ist es noch bis 18 Uhr?“ Mira rechnet so etwas mit einem eingebauten Rechner aus, nicht im Kopf, und verrechnet sich deshalb nicht. Eine Uhrzeit allein ist das nächste Mal, dass die Uhr sie zeigt: „bis 7 Uhr“ am Abend gesagt meint morgen früh.
 
 ▶ [Erklärvideo: Der Wecker (0:57)](https://mira-assist.com/videos/erklaer/wecker.mp4)
 

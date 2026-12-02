@@ -217,7 +217,7 @@ Several messages become one announcement, the most important first and with time
 |---|---|---|
 | 1 | in passing | waits for the next opportunity |
 | 2 | important today | goes out privately after 9 am if nobody has heard it by then |
-| 3 | urgent | at once, even at night: announced on all satellites and privately to everyone; if nobody acknowledges it, Mira phones |
+| 3 | urgent | at once, even at night: announced on all satellites and privately to everyone; if nobody acknowledges it, Mira phones (with Mira FRITZ!Box) |
 
 **A call for something urgent:** With [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) 0.6.0 or newer and its phone line, Mira phones when nobody has acknowledged an urgent message (a water leak sensor, a smoke alarm) after 5 minutes: first its receiver, then everyone else by name, until one says on the phone that they take care of it. On the call you can ask ("What happened?"). Just answering and hanging up does not count: then Mira calls the next person. She finds the number in the FRITZ!Box's phone book by the person's name, the mobile first; whom she calls by which contact is shown on Mira's page under Setup → **People**. If someone is missing from the phone book or several contacts fit, Home Assistant says so under **Repairs**. There is nothing to set up.
 
@@ -1439,6 +1439,8 @@ Elaborate questions – explanations, comparisons, weighing options ("Explain to
 - "Which reminders do I have?" – "Delete the laundry reminder."
 
 At the time you chose, Mira speaks the reminder in the room where you asked for it – even during quiet hours, since you picked the time. Reminders set on Telegram or in the companion app come to you privately over your channels.
+
+**Calculating and dates**: "What is 17 percent of 230?" – "How many days until Christmas?" – "Which weekday is 3 March?" – "How long until 6 pm?" Mira works such things out with a built-in calculator, not in her head, so she does not miscalculate. A time alone is the next time the clock shows it: "until 7" said in the evening means tomorrow morning.
 
 ▶ [Explainer video: The alarm (1:01)](https://mira-assist.com/videos/erklaer/wecker-en.mp4)
 

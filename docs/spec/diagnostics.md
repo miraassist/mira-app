@@ -139,7 +139,7 @@ new minimum version.
 
 1. **The service**: the ring of warnings and errors (a log handler beside the output), the file
    (`GET /v1/diagnostics`, `GET /v1/ui/diagnostics`) with the cleaning; the parts the view reads
-   (`GET /v1/ui/diagnose/{part}`). DG-01 to DG-06.
+   (`GET /v1/ui/diagnose`). DG-01 to DG-06.
 2. **The page**: the tab "Diagnose" under Help with its cards and the button "Diagnose herunterladen". DG-07.
 3. **The integration**: `diagnostics.py` with its part and the service's file; Music Assistant's version. DG-08 and
    DG-09 (in the integration's repository).

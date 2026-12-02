@@ -3,6 +3,18 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.45.0
+
+- **Plan the week's meals** (skill `essensplan`): a dish for each day in a calendar named "Meal plan", the
+  ingredients on the shopping list, a reminder the evening before, and cooking it on the day.
+- **Mira calculates instead of guessing:** percentages, days until a date, weekdays, how long until a time; a time
+  alone is its next time ("at 7" in the evening means tomorrow morning).
+- **A call for something urgent** with Mira FRITZ!Box 0.6.0: when nobody acknowledges an urgent message within 5
+  minutes, Mira phones the household until someone takes care of it.
+- **The tab Diagnose** under Help, with a diagnostics file for bug reports.
+- **Alarm volume** as a setting (Setup → Satellites → Alarm); an alarm with a radio station no longer plays at full
+  volume.
+
 ## 0.44.0
 
 - **A picture to the bedtime story** (skill `geschichte`): Mira draws one with Home Assistant's AI task and shows it
