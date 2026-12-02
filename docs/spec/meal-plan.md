@@ -159,7 +159,7 @@ Departures, with the reason:
 
 ### Reading: `essensplan`
 
-Parameters: `from`, `to` (`YYYY-MM-DD`; default today to 6 days later), `known` (also the known dishes; default no),
+Parameters: `from`, `to` (day expressions, [Days and calculating](calculating.md); default today to 6 days later), `known` (also the known dishes; default no),
 `schritte` (for a chefkoch recipe also its resting time and steps, from its JSON: 1 GET per recipe, the steps cut at
 3000 characters; a GET that fails is named in the entry's line and logged; for the job `vorbereitung`).
 
@@ -203,7 +203,7 @@ request leaves a log line, as every Starlark request does.
 Parameter: `tage`, a list of `{datum, gericht, rezept, portionen}`; `gericht` empty clears the day (decision 6).
 
 Step by step:
-1. Check: dates as `YYYY-MM-DD`, at most 14 days, none twice, none before today; a dish at most 80 characters;
+1. Check: days as day expressions ([Days and calculating](calculating.md)), at most 14 days, none twice, none before today; a dish at most 80 characters;
    `rezept` empty or an `http(s)` address; `portionen` 1 to 20. Anything wrong: nothing is entered, the tool's error
    names the day and the field.
 2. Per day: read the day's entries (taken from one `calendar.get_events` over the whole range), take each off

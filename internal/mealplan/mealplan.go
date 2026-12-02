@@ -22,6 +22,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/todo"
+	"github.com/miraassist/mira-app/internal/when"
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
@@ -263,6 +264,17 @@ func (p *Plan) day(t time.Time) time.Time {
 
 func (p *Plan) today() time.Time { return p.day(p.opts.Clock.Now()) }
 
+// dayOf is a day expression's day (docs/spec/calculating.md); its error is
+// in the turn's language, naming the input and the forms.
+func (p *Plan) dayOf(ctx context.Context, expr string) (time.Time, error) {
+	d, err := when.Day(expr, p.opts.Clock.Now(), p.opts.Location)
+	var e *when.Error
+	if errors.As(err, &e) {
+		return d, errors.New(e.Message(p.lang(ctx)))
+	}
+	return d, err
+}
+
 // readInput is essensplan's parameters.
 type readInput struct {
 	From  string `json:"from"`
@@ -280,7 +292,7 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 			return "", fmt.Errorf(tx.badArgs, ToolRead, err)
 		}
 	}
-	from, to, err := p.window(tx, in.From, in.To)
+	from, to, err := p.window(ctx, tx, in.From, in.To)
 	if err != nil {
 		return "", err
 	}
@@ -315,22 +327,22 @@ func (p *Plan) read(ctx context.Context, inv tools.Invocation) (string, error) {
 	return b.String(), nil
 }
 
-// window is the days from to to (YYYY-MM-DD; empty: today, six days
-// later), at most 14.
-func (p *Plan) window(tx texts, fromS, toS string) (time.Time, time.Time, error) {
+// window is the days from to to (day expressions, docs/spec/calculating.md;
+// empty: today, six days later), at most 14.
+func (p *Plan) window(ctx context.Context, tx texts, fromS, toS string) (time.Time, time.Time, error) {
 	from := p.today()
-	if fromS != "" {
-		d, err := time.ParseInLocation(time.DateOnly, fromS, p.opts.Location)
+	if strings.TrimSpace(fromS) != "" {
+		d, err := p.dayOf(ctx, fromS)
 		if err != nil {
-			return from, from, fmt.Errorf(tx.badDate, "from", fromS)
+			return from, from, fmt.Errorf(tx.badDate, "from", err)
 		}
 		from = d
 	}
 	to := from.AddDate(0, 0, 6)
-	if toS != "" {
-		d, err := time.ParseInLocation(time.DateOnly, toS, p.opts.Location)
+	if strings.TrimSpace(toS) != "" {
+		d, err := p.dayOf(ctx, toS)
 		if err != nil {
-			return from, to, fmt.Errorf(tx.badDate, "to", toS)
+			return from, to, fmt.Errorf(tx.badDate, "to", err)
 		}
 		to = d
 	}
@@ -451,7 +463,7 @@ type checked struct {
 }
 
 // check is step 1 of Entering: anything wrong enters nothing.
-func (p *Plan) check(tx texts, in []Day) ([]checked, error) {
+func (p *Plan) check(ctx context.Context, tx texts, in []Day) ([]checked, error) {
 	if len(in) == 0 {
 		return nil, errors.New(tx.noDays)
 	}
@@ -463,10 +475,13 @@ func (p *Plan) check(tx texts, in []Day) ([]checked, error) {
 	out := make([]checked, 0, len(in))
 	for _, d := range in {
 		d.Date, d.Dish, d.Recipe = strings.TrimSpace(d.Date), strings.TrimSpace(d.Dish), strings.TrimSpace(d.Recipe)
-		day, err := time.ParseInLocation(time.DateOnly, d.Date, p.opts.Location)
+		day, err := p.dayOf(ctx, d.Date)
+		if err == nil {
+			d.Date = day.Format(time.DateOnly) // the day as it is, from here on
+		}
 		switch {
 		case err != nil:
-			return nil, fmt.Errorf(tx.badField, d.Date, "datum", tx.wantDate)
+			return nil, fmt.Errorf(tx.badField, d.Date, "datum", err)
 		case day.Before(today):
 			return nil, fmt.Errorf(tx.badField, d.Date, "datum", fmt.Sprintf(tx.past, today.Format(time.DateOnly)))
 		case seen[d.Date]:
@@ -492,7 +507,7 @@ func (p *Plan) enter(ctx context.Context, inv tools.Invocation) (string, error) 
 	if err := json.Unmarshal(inv.Args, &in); err != nil {
 		return "", fmt.Errorf(tx.badArgs, ToolEnter, err)
 	}
-	want, err := p.check(tx, in.Days)
+	want, err := p.check(ctx, tx, in.Days)
 	if err != nil {
 		p.log.Info("essensplan_eintragen refused", "why", err.Error())
 		return "", err

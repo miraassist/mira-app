@@ -1,7 +1,7 @@
 # Days and calculating – spec
 
-Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Step 1 built
-(`internal/when`); steps 2 to 5 not yet.
+Status 2026-12-02: decisions 1 and 13 by the maintainer, 2 to 12 confirmed by the maintainer the same day. Steps 1 and 2
+built (`internal/when`, the meal plan); steps 3 to 5 not yet.
 Scenarios: [calculating.feature](calculating.feature) (`RC-…`). Terms: [Glossary](../glossary.md), Capabilities
 (day expression, time expression, calculator).
 
@@ -118,7 +118,8 @@ answered as passed (`heute 18:00 ist seit 1 Stunde und 10 Minuten vorbei`). A ti
 
 1. **The building block** `internal/when`, `Day` and `Moment`. RC-01 to RC-07 Built 2026-12-02; the error is `when.Error`, its
    `Message` in the turn's language.
-2. **The meal plan takes day expressions** (`internal/mealplan`, its tool descriptions). RC-08. The meal plan's eval
+2. **The meal plan takes day expressions** (`internal/mealplan`, its tool descriptions). RC-08 Built 2026-12-02; a day entered
+   twice under two names (`morgen` and its date) is refused as twice. The meal plan's eval
    `essensplan-einkaufen` runs again.
 3. **`reminder_set` takes a time expression.** RC-09.
 4. **The calculator `calculate`.** RC-10 to RC-15.

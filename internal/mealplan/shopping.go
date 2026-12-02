@@ -189,7 +189,7 @@ func (p *Plan) shop(ctx context.Context, inv tools.Invocation) (string, error) {
 			return "", fmt.Errorf(tx.badArgs, ToolShop, err)
 		}
 	}
-	from, to, err := p.window(tx, in.From, in.To)
+	from, to, err := p.window(ctx, tx, in.From, in.To)
 	if err != nil {
 		return "", err
 	}
