@@ -3,6 +3,12 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.45.2
+
+- **Claude models newer than 4.6 work again.** With Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and the other Claude
+  models from 4.7 on, every answer failed with "`temperature` is deprecated for this model": these models take no
+  temperature, and Mira sent one. Now she leaves it out for them.
+
 ## 0.45.1
 
 - **Messages were lost at a satellite that was off.** When one of a room's satellites was unavailable, Mira could
