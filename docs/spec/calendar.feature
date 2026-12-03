@@ -97,3 +97,10 @@ Feature: Calendars – one building block for entering an event
     When the skill termin enters "Zahnarzt" on Friday at 15:00 in "Familie"
     Then it is entered
     And a log line names the calendar, the title and the error, and the answer says conflicts were not checked
+
+  @step4
+  Scenario: CA-16 Home Assistant's calendar__get_events is hidden from the model
+    Given Home Assistant's MCP server offers calendar__get_events
+    When the model's tools are listed
+    Then calendar_events is among them and calendar__get_events is not
+    And a call of calendar__get_events is an unknown tool

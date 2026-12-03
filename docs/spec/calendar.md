@@ -139,6 +139,7 @@ core may name a **concern** about an action before it is called (below); the cal
 | 3 | Whole days | An all-day event already there is no conflict (birthdays, holidays, waste collection); a new all-day event is not checked |
 | 4 | An appointment from the mail with several proposals | Checked only when entering, as every event; reading out the proposals does not check |
 | 5 | Parcels the mail calendar enters | Not checked: nobody is asked there |
+| 6 | Home Assistant's `calendar__get_events` (2026-12-03, the maintainer, A; issue 7) | Hidden from the model, as Home Assistant's volume tools are ([Music players](music-players.md), decision 55): `registry.Hide`, so it is not listed and a call of it is an unknown tool. Its dates come without a weekday; asked "what is collected next week", a model worked the weekday out itself and said "Monday 8 December" for a Tuesday (Gemini 3.5 Flash Lite, Mira 0.44.0). `calendar_events` reads the same calendars through Home Assistant's action and writes the weekday in code (`timeline.dayLabel`). Before, "Deliberately not" said Mira did not use it, but the model saw it |
 
 **What it does, step by step** (skill `termin`, its finish `calendar.create`, in the thread's `Work` after the hooks):
 
@@ -215,7 +216,7 @@ The test HA has a local calendar "Familie" (`calendar.familie`, writable) and a 
 
 ## Deliberately not
 
-- **HA's `calendar_get_events`**: too much and too raw.
+- **HA's `calendar__get_events`**: too much and too raw, and without weekdays; hidden from the model (decision 6).
 - **Changing events**: for now cancel and add again.
 - **A setting for the default calendar or list**: that is in memory.
 
@@ -231,3 +232,5 @@ Before 2026-11-12 this spec had no steps; what it describes above was built in 0
    appointments go through the skill `termin`'s thread; CA-01 to CA-07 test the building block directly.
 3. **Conflicts when adding** (decided 2026-11-18): the concern of a core building block before its action, the check
    of `calendar.create`, the proposal, the skill `termin`'s prose. CA-10 to CA-15. Built 2026-11-18, not released.
+4. **Home Assistant's `calendar__get_events` hidden** (decision 6). CA-16; the eval `abfall-naechste-woche`. Built
+   2026-12-03.

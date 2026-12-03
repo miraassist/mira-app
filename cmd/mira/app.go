@@ -1029,6 +1029,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		// (docs/spec/music-players.md, decision 55).
 		registry.Hide(hiddenVolumeTool)
 	}
+	// calendar_events, with the weekday written by the code, replaces Home
+	// Assistant's raw calendar__get_events (docs/spec/calendar.md, decision 6).
+	registry.Hide(hiddenCalendarTool)
 	// "Welche Timer habe ich?" names the sleep timers too
 	// (docs/spec/scheduled-actions.md).
 	if t := a.timers.Load(); t != nil {
@@ -2431,6 +2434,15 @@ func (a *app) allProblems() []haconv.Problem {
 		out = append(out, haconv.Problem{Source: "skill", Name: st.Skill, Text: p.Text(a.lang)})
 	}
 	return out
+}
+
+// hiddenCalendarTool is Home Assistant's calendar__get_events: its dates come
+// without weekday, and a model that works one out itself said "Monday" for a
+// Tuesday (issue 7); calendar_events writes it (docs/spec/calendar.md,
+// decision 6).
+func hiddenCalendarTool(qualified string) bool {
+	server, name := prompt.SplitQualifiedName(qualified)
+	return server == haServer && name == "calendar__get_events"
 }
 
 // calendarTools are calendar_events for every turn and calendar_create, the
