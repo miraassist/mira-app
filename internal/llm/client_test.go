@@ -455,3 +455,37 @@ func TestCause(t *testing.T) {
 		}
 	}
 }
+
+// MO-63: Claude 4.7 and later (and Mythos Preview) get no temperature;
+// older Claude models and other models still do (docs/spec/models.md,
+// decision 10).
+func TestMO63_AClaudeModelOf47OrLaterGetsNoTemperature(t *testing.T) {
+	for model, takes := range map[string]bool{
+		"claude-haiku-5-5": false, "claude-sonnet-5-5": false, "claude-opus-5-5": false, "claude-opus-5": false,
+		"claude-sonnet-5": false, "claude-opus-4-8": false, "claude-opus-4-7": false, "claude-fable-5-2": false,
+		"claude-fable-5-1": false, "claude-fable-5": false, "claude-mythos-5-2": false, "claude-mythos-preview": false,
+		"anthropic/claude-haiku-5-5": false,
+		"claude-sonnet-4-6":          true, "claude-opus-4-6": true, "claude-haiku-4-5-20251001": true, "claude-haiku-4-5": true,
+		"claude-opus-4-20250514": true, "claude-3-7-sonnet-20250219": true,
+		"gemini-2.5-flash": true, "gpt-4.1": true, "qwen3-30b-a3b": true,
+	} {
+		if got := llm.TakesTemperature(model); got != takes {
+			t.Errorf("TakesTemperature(%q) = %v, want %v", model, got, takes)
+		}
+	}
+	temp := 0.3
+	for model, sent := range map[string]bool{"claude-haiku-5-5": false, "gemini-2.5-flash": true} {
+		srv := fakellm.New(fakellm.Step{Content: "ok"})
+		c := llm.New(llm.Options{BaseURL: srv.BaseURL(), Model: model})
+		if _, err := c.Chat(context.Background(), llm.ChatRequest{
+			Messages: []llm.Message{{Role: llm.RoleUser, Content: "Hallo"}}, Temperature: &temp}); err != nil {
+			t.Fatal(err)
+		}
+		var body map[string]any
+		json.Unmarshal(srv.Last().RawBody, &body)
+		if _, has := body["temperature"]; has != sent {
+			t.Errorf("%s: temperature in the request %v, want %v (%s)", model, has, sent, srv.Last().RawBody)
+		}
+		srv.Close()
+	}
+}

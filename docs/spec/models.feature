@@ -205,3 +205,10 @@ Feature: MO Models
     Given a cloud model on the page "Models"
     When it is saved with "Vorwärmen" on
     Then neither warmup setting is written
+
+  @step8
+  Scenario: MO-63 A Claude model of 4.7 or later gets no temperature
+    Given the model claude-haiku-5-5 with temperature 0.3
+    When Mira asks it
+    Then the request has no temperature
+    And claude-sonnet-4-6, claude-haiku-4-5-20251001 and a Gemini model still get it

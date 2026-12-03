@@ -215,6 +215,8 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
    - it applies after Mira's restart, as every change on the page. A failed warmup is logged as before
      (`warmup failed`); the turn then reads the prompt itself.
    MO-60 to MO-62.
+8. **No `temperature` for Claude 4.7 and later** (decision 10): in the model client, for every request. MO-63.
+   Built 2026-12-03.
 
 ## Decided
 
@@ -227,3 +229,13 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
 7. The integration's model becomes `main` (written into mira.yaml since 2026-11-24, [The main model in mira.yaml](main-in-file.md)).
 8. A model that fails for its key or its address is said in the turn and shown as a repair (2026-11-07).
 9. A local model is warmed up by a switch on the page "Models", not by itself (2026-11-08).
+10. **No `temperature` for Claude 4.7 and later** (2026-12-03, the maintainer): Mira leaves `temperature` out of every
+    request to a Claude model of version 4.7 or later, and to Claude Mythos Preview, whatever `mira.yaml` says. The
+    source: Anthropic's OpenAI SDK compatibility (platform.claude.com/docs/en/api/openai-sdk.md): "On Claude 4.7 and
+    later models and Claude Mythos Preview, any value below 1 returns a 400 error, so omit it"; the same for the
+    Messages API ("Sampling parameters", build-with-claude/thinking.md). The version comes from the model's id
+    (`claude-<family>-<major>[-<minor>]`, a date suffix is no minor: `claude-haiku-4-5-20251001` is 4.5,
+    `claude-opus-4-20250514` is 4.0), so a later Claude model is covered without a list. Older Claude models
+    (Sonnet 4.6, Opus 4.6, Haiku 4.5) and every other model get it as before. Seen 2026-12-03 at a user with Claude
+    Haiku 5.5: every turn failed with "`temperature` is deprecated for this model". A log line at the client's start
+    names the model whose temperature is left out.

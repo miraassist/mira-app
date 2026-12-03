@@ -145,6 +145,9 @@ func New(opts Options) *Client {
 	if opts.Log == nil {
 		opts.Log = slog.Default()
 	}
+	if !TakesTemperature(opts.Model) {
+		opts.Log.Info("temperature not sent: Claude 4.7 and later reject it", "model", opts.Model)
+	}
 	return &Client{
 		baseURL: strings.TrimRight(opts.BaseURL, "/"),
 		apiKey:  opts.APIKey,
@@ -177,6 +180,9 @@ func (c *Client) ChatStream(ctx context.Context, req ChatRequest, onText func(st
 func (c *Client) chat(ctx context.Context, req ChatRequest, onText func(string)) (*ChatResponse, error) {
 	if req.Model == "" {
 		req.Model = c.model
+	}
+	if !TakesTemperature(req.Model) {
+		req.Temperature = nil // Claude 4.7 and later reject it (docs/spec/models.md, decision 10)
 	}
 
 	ctx, span := c.tel.Tracer.Start(ctx, "chat "+req.Model, trace.WithSpanKind(trace.SpanKindClient))
@@ -414,3 +420,28 @@ func truncate(s string, n int) string {
 // IntPtr and BoolPtr build the optional llama.cpp fields.
 func IntPtr(v int) *int    { return &v }
 func BoolPtr(v bool) *bool { return &v }
+
+// claudeVersion reads a Claude model id: claude-<family>-<major>[-<minor>],
+// a one- or two-digit minor; a date suffix is no minor.
+var claudeVersion = regexp.MustCompile(`claude-(?:opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d{1,2}))?(?:\D|$)`)
+
+// TakesTemperature is false for the models that reject temperature:
+// Claude 4.7 and later and Claude Mythos Preview (Anthropic's OpenAI SDK
+// compatibility: "any value below 1 returns a 400 error, so omit it";
+// docs/spec/models.md, decision 10). Every other model takes it.
+func TakesTemperature(model string) bool {
+	id := strings.ToLower(model)
+	if strings.Contains(id, "claude-mythos-preview") {
+		return false
+	}
+	m := claudeVersion.FindStringSubmatch(id)
+	if m == nil {
+		return true
+	}
+	major, _ := strconv.Atoi(m[1])
+	minor := 0
+	if m[2] != "" {
+		minor, _ = strconv.Atoi(m[2])
+	}
+	return major < 4 || (major == 4 && minor < 7)
+}
