@@ -9,6 +9,12 @@ entities, tools from `security.confirm_*`, the label "Mira: nachfragen"), but no
 a household wants beyond that ("an unknown voice does not unlock", "the garage door without asking at the garage's
 satellite") had no place, and its own rules were Go code nobody outside reads.
 
+Why hooks matter more than anything else here: a model can mishear or be wrong, and what it calls happens in the
+house. Hooks are code, not part of the model; they judge every single call before it runs, and the model cannot talk
+them round. Home Assistant's own AI pipeline has exposure (which entities the model sees and controls) but no layer
+that judges each call; this is what Mira adds. The case that shows it: "Schalte das Tischlicht ein" heard as "Schalte
+die Schicht ein" switched on the whole living room, and `system/whole_area.star` (The built-in hooks) refuses it now.
+
 Instead:
 
 - **One concept, hooks**, replaces the guard's decisions completely. A hook is a small script that Mira calls before
@@ -47,7 +53,8 @@ Mira says. "Hook" is the technical word: in this spec, the code, the log and the
 
 - **System hooks** carry the protection against injected instructions and against acting without anyone who could
   answer: an agent run acts only with its rights, in the background nothing changes the house without them, after
-  web content nothing critical, no question when nobody can answer.
+  web content nothing critical, no question when nobody can answer, and never a whole room or floor switched without
+  naming what (`whole_area.star`).
 - **The default hook** `critical.star` says what needs a yes: locks, the alarm, and everything with the label "Mira:
   nachfragen" in Home Assistant (e.g. a garage door: as a cover it cannot be told apart from a shutter, so it gets the
   label). A household that wants the garage door without a question at the garage's satellite replaces it with its
@@ -265,6 +272,29 @@ def pre_tool(call, verdict):
 ```
 
 ```python
+# system/whole_area.star (2026-12-03, the maintainer: "das darf gar nie passieren")
+DESCRIPTION = "Never switch a whole room or floor without naming what."
+
+TOOLS = ["HassTurnOn", "HassTurnOff"]
+
+def pre_tool(call, verdict):
+    if call.tool.server != "ha" or call.tool.name.split("__")[-1] not in TOOLS:
+        return None
+    a = call.args
+    if (a.get("area") or a.get("floor")) and not (a.get("name") or a.get("domain") or a.get("device_class")):
+        return deny(text("whole_area"))
+```
+
+Why: Home Assistant's `HassTurnOn` and `HassTurnOff` with only an area (or a floor) switch every entity there, of
+every domain. On the live system on 2026-12-03 "Schalte das Tischlicht ein" was heard as "Schalte die Schicht ein";
+the model called `HassTurnOn` without a name, and the living room's lights, both shutters, the air conditioning, the
+receiver and several plugs went on (the logbook, 06:41:53 to :55). The arguments were not logged; that the call named
+only the area is an assumption the logbook fits. The refusal tells the model to ask what to switch and to call the
+tool again with `name` or `domain`. The tool's name comes as Home Assistant's MCP server gives it (`intent__HassTurnOn`
+since 2026.11), so the hook compares its last part. Only these two tools (decided 2026-12-03); other switching tools
+are not covered.
+
+```python
 # system/ask.star
 DESCRIPTION = "Ask only when someone can answer."
 
@@ -354,6 +384,8 @@ model; until 2026-10-28 nothing checked it. Now the action passes the hooks as a
 2. **Skill actions** (built): a skill's action passes the hooks as a call of its own (see Skill actions).
 3. **Writing rules on request** (built): `ACTIVE`, reloading without a restart, `system/self.star`, the skill `regel`
    ([hooks-writing.md](hooks-writing.md)).
+4. **Never a whole room switched** (built 2026-12-03): `system/whole_area.star`, after `background.star`, protected
+   like the other system hooks. HK-85, HK-86; the eval `licht-schicht`.
 
 ## Later
 

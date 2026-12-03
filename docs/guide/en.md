@@ -1683,6 +1683,10 @@ This works only with a **llama.cpp** server of your own, not with LM Studio and 
 
 Before Mira uses a tool, small rules decide whether she may: run it, ask first or refuse. Mira brings her own, such as "locks only with a yes" and "nothing critical after a web search". You see them on Mira's page under **Capabilities → Rules**, with their code.
 
+**Why this matters so much.** A language model understands a lot, but it can mishear or be wrong, and what it then calls really happens in your house. The rules are fixed code, not part of the model: they check every single call before it runs, and the model can neither talk them round nor get past them. An example from everyday life: "Turn on the table lamp" arrived as something meaningless. The model found no device by that name and called "turn on" with only the room; Home Assistant then turns on everything in the room – lights, shutters, air conditioning, TV. Since then Mira has a fixed rule against it: switching on or off with only a room or floor, without saying what, she never runs, but asks: "What shall I turn on in the living room?"
+
+This is what sets Mira apart from Home Assistant's own AI pipeline: there you choose which devices the AI may see and control, but there is no place where rules check each single command of the model before it runs. Mira adds that layer – with her own rules, which always hold, and yours, which you write on top.
+
 ![The page "Rules" under "Capabilities": a rule of your own opened, Mira's own below](img/mira-hooks-en.png)
 
 **A rule on request.** Just tell Mira what should hold: "Remember a rule: when you don't know who is speaking, you unlock nothing." A helper writes the rule, Mira tells you in one sentence what it does and asks whether to switch it on. After your yes it applies at once. Mira has not tested it, so try it once. Likewise "Which rules are there?", "Switch the music rule off for tonight" and on again, or "Delete the rule …". Anyone Mira knows can change rules, always with a yes, and never right after she read something from the web or a mail. Mira's own rules cannot be changed this way.

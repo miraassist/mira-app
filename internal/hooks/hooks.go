@@ -40,7 +40,7 @@ const (
 
 // systemOrder is the fixed order of the system hooks: ask comes last, as it
 // judges the questions the others asked for.
-var systemOrder = []string{"rights.star", "background.star", "web.star", "self.star", "ask.star"}
+var systemOrder = []string{"rights.star", "background.star", "whole_area.star", "web.star", "self.star", "ask.star"}
 
 // maxSteps bounds a hook's work; more counts as a failure.
 const maxSteps = 100_000

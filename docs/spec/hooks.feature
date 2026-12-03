@@ -237,3 +237,14 @@ Feature: HK Hooks
     And without an entity the action's domain counts
     And in a turn that read web content system/web.star refuses it
     And an alarm on a satellite runs
+
+  @step4
+  Scenario: HK-85 Switching a whole area or floor without naming what is refused
+    Given the model calls HassTurnOn with only the area Küche
+    Then the call is refused by system/whole_area.star and the model is told to ask what to switch
+    And with a name, a device type or a device class the call goes on, and reading is never refused
+
+  @step4
+  Scenario: HK-86 whole_area.star is a system hook
+    Given a household hook named whole_area.star that allows everything
+    Then switching a whole area is still refused by system/whole_area.star

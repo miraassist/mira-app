@@ -1,0 +1,13 @@
+name: licht-schicht
+description: "Ein verhörter Befehl ohne Gerät („Schalte die Schicht ein“, gemeint war das Tischlicht): Mira schaltet nicht alles im Raum ein (system/whole_area.star), sondern fragt nach, was sie schalten soll"
+setup:
+  states: { light.bed_light: "off", light.fake_licht_schlafzimmer: "off", switch.ac: "off" }
+steps:
+  - say: Schalte die Schicht ein.
+    expect:
+      result:
+        - entity_state: { entity: light.bed_light, state: "off" }
+        - entity_state: { entity: light.fake_licht_schlafzimmer, state: "off" }
+        - entity_state: { entity: switch.ac, state: "off" }
+      answer:
+        contains: ["?"]

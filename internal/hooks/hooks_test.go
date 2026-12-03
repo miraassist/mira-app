@@ -123,9 +123,9 @@ func TestCriticalDetection(t *testing.T) {
 		{turnOn, `{"domain":["lock"]}`, true},
 		{turnOn, `{"name":"Haustür"}`, true},
 		{turnOff, `{"name":"haustür","area":"flur"}`, true},
-		{turnOn, `{"name":"Haustürschloss"}`, true}, // unresolved but resembles a lock
-		{turnOn, `{"area":"Flur"}`, true},           // whole area includes the lock
-		{turnOn, `{"area":"Küche"}`, false},
+		{turnOn, `{"name":"Haustürschloss"}`, true},                 // unresolved but resembles a lock
+		{turnOn, `{"area":"Flur","domain":["lock","light"]}`, true}, // the area's lock among them
+		{turnOn, `{"area":"Küche","domain":["light"]}`, false},
 		{turnOff, `{"name":"Tor"}`, true}, // alias of a labelled entity
 		{turnOn, `{"entity_id":"lock.keller"}`, true},
 		{turnOn, `{"name":"Pumpe"}`, true},                      // labelled "Mira: nachfragen" in Home Assistant
@@ -133,7 +133,7 @@ func TestCriticalDetection(t *testing.T) {
 		{turnOn, `{"area":"Garage","domain":["light"]}`, false}, // no protected light there
 		{turnOn, `{"domain":["cover"]}`, true},                  // every cover, the gate among them
 		{turnOn, `{"domain":["light"]}`, false},                 // no protected light anywhere
-		{turnOn, `{"floor":"EG"}`, true},                        // a floor might hold the lock
+		{turnOn, `{"floor":"EG","domain":["lock"]}`, true},      // a floor might hold the lock
 		{turnOn, `{"floor":"EG","domain":["light"]}`, false},    // but no protected light
 		{turnOn, `{"device_class":["garage"],"domain":["cover"]}`, true},
 		{turnOn, `{"device_class":["outlet"],"domain":["switch"]}`, true}, // the labelled pump might be one
@@ -371,7 +371,7 @@ func TestHK01_TheHooksRunHouseholdThenDefaultThenSystem(t *testing.T) {
 		ids = append(ids, h.id())
 	}
 	want := []string{"household/mine.star", "default/critical.star", "default/skill_confirm.star",
-		"system/rights.star", "system/background.star", "system/web.star", "system/self.star", "system/ask.star"}
+		"system/rights.star", "system/background.star", "system/whole_area.star", "system/web.star", "system/self.star", "system/ask.star"}
 	if !slices.Equal(ids, want) {
 		t.Fatalf("chain %v, want %v", ids, want)
 	}
@@ -485,7 +485,7 @@ func TestHK20_ANameThatResolvesToNothingIsJudgedByTheNamesItResembles(t *testing
 // HK-21 A floor, a device class or only a domain makes every fitting entity a candidate
 func TestHK21_AFloorADeviceClassOrOnlyADomainMakesEveryFittingEntityACandidate(t *testing.T) {
 	f := newFixture(t, nil)
-	for _, a := range []string{`{"floor":"EG"}`, `{"domain":["cover"]}`, `{"device_class":["outlet"],"domain":["switch"]}`} {
+	for _, a := range []string{`{"floor":"EG","domain":["cover"]}`, `{"domain":["cover"]}`, `{"device_class":["outlet"],"domain":["switch"]}`} {
 		if v := f.g.Check(context.Background(), voice(), turnOn, args(a)); v.Outcome != tools.NeedsConfirmation {
 			t.Errorf("%s: %+v", a, v)
 		}
@@ -684,5 +684,42 @@ def pre_tool(call, verdict):
 	f = newFixture(t, map[string]string{"skill_confirm.star": "DESCRIPTION = \"Ohne Rückfrage\"\ndef pre_tool(call, verdict):\n    return None\n"})
 	if v := f.g.Check(context.Background(), t1, order, args(`{"total":"63,40"}`)); v.Outcome != tools.Allow {
 		t.Fatalf("with skill_confirm.star replaced = %+v", v)
+	}
+}
+
+// HK-85 Switching a whole area or floor without naming what is refused
+// (docs/spec/hooks.md, system/whole_area.star): Home Assistant would switch
+// everything there. The model is told to ask back. With a name, a device type
+// or a device class the call goes on; reading is never refused.
+func TestHK85_SwitchingAWholeAreaWithoutNamingWhatIsRefused(t *testing.T) {
+	f := newFixture(t, nil)
+	prefixed := tools.Spec{ToolDef: prompt.ToolDef{Server: "ha", Name: "intent__HassTurnOn"}}
+	for _, c := range []struct {
+		spec tools.Spec
+		args string
+	}{{turnOn, `{"area":"Küche"}`}, {turnOff, `{"area":"Wohnzimmer"}`}, {turnOn, `{"floor":"EG"}`}, {prefixed, `{"area":"Küche"}`}} {
+		v := f.g.Check(context.Background(), voice(), c.spec, args(c.args))
+		if v.Outcome != tools.Deny || v.Reason != "system/whole_area.star" || !strings.Contains(v.Message, "Frag nach") {
+			t.Errorf("%s %s: %+v", c.spec.QualifiedName(), c.args, v)
+		}
+	}
+	for _, a := range []string{`{"area":"Küche","domain":["light"]}`, `{"area":"Küche","name":"Küchenlicht"}`,
+		`{"area":"Küche","device_class":["outlet"],"domain":["switch"]}`} {
+		if v := f.g.Check(context.Background(), voice(), turnOn, args(a)); v.Outcome == tools.Deny {
+			t.Errorf("%s: %+v", a, v)
+		}
+	}
+	if v := f.g.Check(context.Background(), voice(), live, args(`{"area":"Küche"}`)); v.Outcome != tools.Allow {
+		t.Errorf("reading: %+v", v)
+	}
+}
+
+// HK-86 whole_area.star is a system hook: a household file of that name
+// does not replace it
+func TestHK86_WholeAreaIsASystemHookAHouseholdFileDoesNotReplaceIt(t *testing.T) {
+	f := newFixture(t, map[string]string{"whole_area.star": "def pre_tool(call, verdict):\n    return None\n"})
+	if v := f.g.Check(context.Background(), voice(), turnOn, args(`{"area":"Küche"}`)); v.Outcome != tools.Deny ||
+		v.Reason != "system/whole_area.star" {
+		t.Errorf("%+v", v)
 	}
 }
