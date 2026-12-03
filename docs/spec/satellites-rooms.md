@@ -1,6 +1,6 @@
 # Satellites and rooms – spec
 
-Status 2026-10-31: built (steps 1–4), released in 0.15.0. Scenarios: [satellites-rooms.feature](satellites-rooms.feature).
+Status 2026-10-31: built (steps 1–4), released in 0.15.0. Step 5 (a satellite that is not there) built 2026-12-03. Scenarios: [satellites-rooms.feature](satellites-rooms.feature).
 Builds on [Mira in Home Assistant](ha-integration.md), "Rooms are satellites"; it replaces the rule "one satellite per
 area" there.
 
@@ -30,6 +30,8 @@ Both become visible, and a room may have several satellites.
 | 7 | Urgent announcements "everywhere" | One satellite per room, the primary |
 | 8 | The satellite's area in Mira | As in the integration: the entity's area, else its device's (before, Mira took only the device's) |
 | 9 | Mira without the integration | Not a case any more; `satellites` in `mira.yaml` is not extended |
+| 10 | A satellite that is not there (2026-12-03, the maintainer, A) | The satellite chosen by "Who speaks" speaks only when Home Assistant has it (its state is neither `unavailable` nor `unknown`); else the next one of the room that is there, the primary first; when none is, nothing is said and the messages keep waiting (the rings stay on), with a log line. Why: Home Assistant leaves an entity that is not available out of an action call without an error (`helpers/service.py`, `entity_candidates = [e for e in entity_candidates if e.available]`), so an announcement at a satellite that was off "succeeded" and its messages counted as said. Seen on the live system 2026-12-03 06:40: two messages announced at a room's satellite that had been unavailable for hours, while two others in the room were there; asked a moment later, Mira had nothing waiting |
+| 11 | An announcement the satellite did not speak (2026-12-03, the maintainer, A) | `start_conversation` counts as spoken only when the satellite was seen `responding` during the call (the watch that row 10 of [Silent fallbacks](fallbacks.md) uses at the deadline); a call that returns without it puts the messages back to waiting, with a log line, as a failed call does |
 
 ## What it does
 
@@ -69,6 +71,15 @@ Both become visible, and a room may have several satellites.
   | an answer and its afterword in a turn | the satellite of the turn (as before, Home Assistant speaks it) |
   | everything else: a message to the room, from Telegram, a task, an urgent announcement | the primary |
 
+- **A satellite that is not there** (decisions 10, 11): before an announcement Mira reads the states of the room's
+  satellites in one call (filtered to them) and takes the chosen one if it is there, else the next one that is, the
+  primary first, with a log line `the chosen satellite cannot speak; another one of the room speaks` (area, both
+  satellites). None there: `no satellite in the room can speak; the messages wait` (area, each satellite with its
+  state); the messages stay waiting, a reminder goes privately as when speaking fails ([Silent fallbacks](fallbacks.md),
+  row 11). The states cannot be read: the chosen satellite, as before, with a warning (the method's own read fails
+  the same way, row 9). After `start_conversation`, a satellite never seen `responding`: `start_conversation on <sat>
+  returned without the satellite speaking`, the messages wait again. **Cost:** one read of the room's states per
+  announcement, which the choice of the method made already for one satellite.
 - **Rings and screens:** each satellite's indicator (its ring, found, or the light set) and each screen in the room
   shows what waits for the room, and glows while Mira speaks in it. They act as one: the room's state, shown on
   every one of them. A satellite whose own ring is one of the room's indicators gets no screen hint on top (as
@@ -121,3 +132,5 @@ is the rule of the table above, not a guess.
    options and the page without "both are set up for area". Scenarios SR-10 to SR-14, tested in pytest.
 4. **Service: several satellites per room.** The rooms with `others`, the choice of the satellite per occasion,
    every ring and screen of a room, the device kept with deliveries. Scenarios SR-20 to SR-29.
+5. **Service: a satellite that is not there** (decisions 10, 11): the choice of an available satellite of the room,
+   and an announcement not spoken waits again. Scenarios SR-30, SR-31. Built 2026-12-03.

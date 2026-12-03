@@ -352,7 +352,10 @@ func newEnv(t *testing.T, mutate func(*config.Config)) *env {
 		mutate(&cfg)
 	}
 	e := &env{log: &syncBuffer{}, cfg: cfg, t: t, clk: clock.NewFake(at("03:00")), tg: &fakePrivate{sent: map[string][]string{}}}
-	e.ha = &fakeHA{states: map[string]haws.State{}, private: e.tg, clk: e.clk, blocked: map[string]int{}, waiting: map[string]int{}, returned: map[string]int{}}
+	// A satellite that is there speaks what start_conversation gives it; a test
+	// of a silent one says so (docs/spec/satellites-rooms.md, decision 11).
+	e.ha = &fakeHA{states: map[string]haws.State{}, private: e.tg, clk: e.clk, blocked: map[string]int{}, waiting: map[string]int{}, returned: map[string]int{},
+		speaks: true}
 	e.ha.set("assist_satellite.bad", "idle", map[string]any{"supported_features": float64(3)})
 	e.ha.set("assist_satellite.kueche", "idle", map[string]any{"supported_features": float64(1)})
 	e.ha.set("person.ben", "home", nil)
@@ -430,6 +433,7 @@ func (e *env) tick() []string {
 }
 
 func (e *env) state(id string) string {
+	e.t.Helper()
 	n, err := e.st.GetMessage(context.Background(), id)
 	if err != nil {
 		e.t.Fatal(err)
@@ -583,6 +587,7 @@ func TestMediaPlayerSatelliteUsesTTS(t *testing.T) {
 		c.Satellites["bad"] = config.Entities{"media_player.echo_bad"}
 		c.Notifier.TTSEntity = "tts.piper"
 	})
+	e.ha.set("media_player.echo_bad", "idle", nil) // there: it speaks (decision 10)
 	e.message("n1", 2, nil)
 	e.clk.Set(at("08:00"))
 	e.presence("bad")

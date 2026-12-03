@@ -175,3 +175,61 @@ func TestSR28_AnUrgentAnnouncementComesOncePerRoom(t *testing.T) {
 		t.Errorf("spoken at %v", got)
 	}
 }
+
+// SR-30: the primary is unavailable, so the other satellite of the room
+// speaks; with none there, nothing is said and the messages keep waiting.
+func TestSR30_ASatelliteThatIsNotThereDoesNotSpeakAnotherOfTheRoomDoes(t *testing.T) {
+	e := roomsEnv(t)
+	e.ha.set("assist_satellite.bad", "unavailable", map[string]any{"supported_features": float64(3)})
+	e.message("n1", 2, nil)
+	if _, err := e.n.OnPresence(context.Background(), "bad"); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.spokenAt(); strings.Join(got, ",") != "assist_satellite.essen" {
+		t.Fatalf("spoken at %v", got)
+	}
+	if e.state("n1") != store.MessageDelivered {
+		t.Fatalf("state %s", e.state("n1"))
+	}
+	if !strings.Contains(e.logged(), "another one of the room speaks") {
+		t.Errorf("log:\n%s", e.logged())
+	}
+
+	e = roomsEnv(t)
+	e.ha.set("assist_satellite.bad", "unavailable", map[string]any{"supported_features": float64(3)})
+	e.ha.set("assist_satellite.essen", "unknown", map[string]any{"supported_features": float64(3)})
+	e.message("n1", 2, nil)
+	_, err := e.n.OnPresence(context.Background(), "bad")
+	if err == nil || !strings.Contains(err.Error(), "no satellite there can speak") {
+		t.Fatalf("error %v", err)
+	}
+	if got := e.spokenAt(); len(got) != 0 {
+		t.Fatalf("spoken at %v", got)
+	}
+	if e.state("n1") != store.MessagePending {
+		t.Fatalf("state %s", e.state("n1"))
+	}
+	if !strings.Contains(e.logged(), "no satellite in the room can speak; the messages wait") ||
+		!strings.Contains(e.logged(), "assist_satellite.bad=unavailable") {
+		t.Errorf("log:\n%s", e.logged())
+	}
+}
+
+// SR-31: start_conversation returns, but the satellite never responded:
+// the message was not said and waits again.
+func TestSR31_AnAnnouncementTheSatelliteDidNotSpeakWaitsAgain(t *testing.T) {
+	e := newEnv(t, nil)
+	e.ha.speaks = false
+	e.message("n1", 2, nil)
+	e.clk.Set(at("08:00"))
+	_, err := e.n.OnPresence(context.Background(), "bad")
+	if err == nil || !strings.Contains(err.Error(), "start_conversation on assist_satellite.bad returned without the satellite speaking") {
+		t.Fatalf("error %v", err)
+	}
+	if got := e.ha.servicesCalled(); len(got) != 1 || got[0] != "assist_satellite.start_conversation" {
+		t.Fatalf("services %v", got)
+	}
+	if e.state("n1") != store.MessagePending {
+		t.Fatalf("state %s", e.state("n1"))
+	}
+}

@@ -135,3 +135,16 @@ Feature: SR Satellites and rooms
     Given a thread begun at the satellite of a room that is not primary
     When the thread tells its result later
     Then it is spoken at that satellite
+
+  @step5
+  Scenario: SR-30 A satellite that is not there does not speak; another of the room does
+    Given the bath's primary satellite is unavailable and its other satellite is idle
+    When a message is announced in the bath
+    Then the other satellite speaks it and it counts as said
+    And when no satellite of the bath is there, nothing is said, the messages keep waiting and the log says why
+
+  @step5
+  Scenario: SR-31 An announcement the satellite did not speak waits again
+    Given a satellite that takes start_conversation
+    When the call returns without the satellite ever responding
+    Then the messages are waiting again and the log names the satellite

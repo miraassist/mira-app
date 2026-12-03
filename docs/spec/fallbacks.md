@@ -88,7 +88,7 @@ Found 2026-11-05, not changed yet. "Spec" says whether a spec decides the case.
 | 7 | `mailcal` | the calendar list fails: a parcel or appointment mail is "ignored, no calendar" for good | no |
 | 8 | `language` | an unsupported language from Home Assistant falls to the person's last one, an unreadable server language to German | partly |
 | 9 | `notifier` (`satelliteMethod`) | the satellite's state cannot be read: `announce` instead of `start_conversation`, the satellite does not listen | no |
-| 10 | `notifier` | `start_conversation` runs into its deadline: the message counts as spoken | no |
+| 10 | `notifier` | `start_conversation` runs into its deadline: the message counts as spoken when the satellite was responding; a call that returns without it counts as not spoken ([Satellites and rooms](satellites-rooms.md), decision 11) | partly |
 | 11 | `notifier/remind.go` | speaking a reminder at the satellite fails: it is sent privately instead | no |
 | 12 | `notifier/remind.go` | the satellite is still busy after the wait: delivered anyway, cutting the answer off | partly (satellite.md: once idle) |
 | 13 | `tasks/assess.go` (cooldown) | the past assessments cannot be read: no cooldown, it notifies again | no |

@@ -651,6 +651,10 @@ func sentence(s string) string {
 // for in that room does without it. sat is the satellite of the room that
 // speaks (docs/spec/satellites-rooms.md, Who speaks).
 func (n *Notifier) announce(ctx context.Context, area, sat string, messages []store.Message, preannounce bool) error {
+	sat, err := n.present(ctx, area, sat)
+	if err != nil {
+		return err
+	}
 	ctx = speakingAt(n.inArea(ctx, area), sat)
 	method, err := n.method(ctx, sat)
 	if err != nil {
@@ -702,6 +706,48 @@ func (n *Notifier) announce(ctx context.Context, area, sat string, messages []st
 	n.tel.RecordMessageDelivery(ctx, "voice", len(ids))
 	n.log.Info("announced", "area", area, "satellite", sat, "method", method, "messages", len(ids))
 	return nil
+}
+
+// present is the satellite that speaks in area: sat when Home Assistant has
+// it, else the next satellite of the room that is there, the primary first
+// (docs/spec/satellites-rooms.md, decision 10). Home Assistant leaves an
+// entity that is not available out of an action call without an error, so
+// an announcement there would count as said. None there: an error, the
+// messages wait. The states cannot be read: sat, as before.
+func (n *Notifier) present(ctx context.Context, area, sat string) (string, error) {
+	candidates := []string{sat}
+	for _, s := range n.sats[area] {
+		if s != sat {
+			candidates = append(candidates, s)
+		}
+	}
+	states, err := n.ha.GetStates(ctx, haws.StateFilter{EntityIDs: candidates})
+	if err != nil {
+		n.log.Warn("the states of the room's satellites cannot be read; the chosen one speaks",
+			"area", area, "satellite", sat, "error", err)
+		return sat, nil
+	}
+	have := map[string]string{}
+	for _, st := range states {
+		have[st.EntityID] = st.State
+	}
+	seen := make([]string, 0, len(candidates))
+	for _, c := range candidates {
+		state, ok := have[c]
+		if ok && state != "unavailable" && state != "unknown" {
+			if c != sat {
+				n.log.Info("the chosen satellite cannot speak; another one of the room speaks",
+					"area", area, "chosen", sat, "state", have[sat], "speaks", c)
+			}
+			return c, nil
+		}
+		if !ok {
+			state = "missing"
+		}
+		seen = append(seen, c+"="+state)
+	}
+	n.log.Warn("no satellite in the room can speak; the messages wait", "area", area, "satellites", strings.Join(seen, ", "))
+	return "", fmt.Errorf("announce in %s: no satellite there can speak (%s)", area, strings.Join(seen, ", "))
 }
 
 // announceable are the messages whose kind can be announced: a kind with a
@@ -808,6 +854,11 @@ func (n *Notifier) deliver(ctx context.Context, sat, method, text string, preann
 				return nil
 			}
 			return fmt.Errorf("start_conversation on %s ran out of time and the satellite did not speak: %w", sat, err)
+		}
+		if err == nil && !spoke {
+			// Returned without the satellite speaking: not said
+			// (docs/spec/satellites-rooms.md, decision 11).
+			return fmt.Errorf("start_conversation on %s returned without the satellite speaking", sat)
 		}
 		return err
 	default:
