@@ -31,7 +31,7 @@ The image `ghcr.io/miraassist/mira` (or one built with the `Dockerfile`: a stati
 | `/etc/mira` | `mira.yaml`, skills of your own, and what skills bring along: their programs (`programs/`) and each skill's own folder (`skill-data/<skill>`, a login, say) |
 | `/var/lib/mira` | Mira's data: the database (`mira.db`, `MIRA_DATA`), the secrets file |
 
-The [compose.yaml in the README](../README.md#install-the-mira-service) maps both to folders beside it. Mount the folder
+The [compose.yaml](../compose.yaml) maps both to folders beside it. Mount the folder
 `/etc/mira`, not the single file `mira.yaml`: Mira's page saves `mira.yaml` through a temporary file in the same
 folder, which does not work on a file mounted on its own; the setup writes the AI model into it too, so a read-only
 `mira.yaml` makes **Start using Mira** fail with the file and the cause. Skills of your own go into a folder inside it (say

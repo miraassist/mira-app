@@ -1755,7 +1755,7 @@ Eine Config-Datei brauchst du nicht. Drei Schritte:
 
 **2. Mira starten.** Mit Home Assistant OS als App: Einstellungen → Apps → App-Store → Repositories → `https://github.com/miraassist/mira-app` hinzufügen, dann **Mira** installieren und starten. In Schritt 3 steht Mira dann nicht unter **Entdeckt**: **Integration hinzufügen** → **Mira**, als Adresse `http://localhost:8787`.
 
-Sonst auf dem Docker-Rechner: In einem leeren Ordner die Datei `compose.yaml` anlegen und `docker compose up -d` aufrufen:
+Sonst auf dem Docker-Rechner: In einem leeren Ordner die [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) speichern und `docker compose up -d` aufrufen. Sie enthält:
 
 ```yaml
 services:

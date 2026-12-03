@@ -1731,7 +1731,7 @@ You need no config file. Three steps:
 
 **2. Start Mira.** With Home Assistant OS as an app: Settings → Apps → App store → Repositories → add `https://github.com/miraassist/mira-app`, then install and start **Mira**. In step 3 Mira is then not under **Discovered**: **Add integration** → **Mira**, with the address `http://localhost:8787`.
 
-Otherwise on the Docker machine: in an empty folder create the file `compose.yaml` and run `docker compose up -d`:
+Otherwise on the Docker machine: in an empty folder save the [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) and run `docker compose up -d`. It holds:
 
 ```yaml
 services:

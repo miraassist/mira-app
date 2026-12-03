@@ -23,7 +23,8 @@ service, one of:
   or Settings → Apps → App store → Repositories → `https://github.com/miraassist/mira-app`, then install and start
   **Mira**. In the integration's setup: Add integration → Mira, address
   `http://localhost:8787`.
-- **Docker** on a machine in your home network: a `compose.yaml` in an empty folder, then `docker compose up -d`.
+- **Docker** on a machine in your home network: the [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) in an empty folder, then
+  `docker compose up -d`.
   Home Assistant then finds Mira under **Discovered**.
   ```yaml
   services:
