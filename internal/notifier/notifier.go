@@ -46,6 +46,10 @@ type HA interface {
 	// WaitState waits until ok accepts an entity's state, for at most
 	// limit, watching that entity rather than asking again and again.
 	WaitState(ctx context.Context, entity string, limit time.Duration, ok func(state string) bool) bool
+	// WatchState calls fn with an entity's state now and on every change;
+	// it returns once Home Assistant took the subscription. fn must not
+	// block.
+	WatchState(ctx context.Context, entity string, fn func(state string)) (func(), error)
 }
 
 type Options struct {
@@ -833,29 +837,43 @@ func (n *Notifier) deliver(ctx context.Context, sat, method, text string, preann
 	case "start_conversation":
 		// The satellite listens afterwards; the reply comes back through the
 		// integration and finds the messages through the announcement record.
-		// Whether the satellite speaks is watched during the call (its state
-		// responding), so that a call that runs out of time is decided by it.
-		watch, stop := context.WithCancel(ctx)
-		said := make(chan bool, 1)
-		go func() {
-			said <- n.ha.WaitState(watch, sat, time.Hour, func(state string) bool { return state == "responding" })
-		}()
+		// Whether the satellite speaks (its state responding) is watched from
+		// before the call: the subscription is taken first, so the change is
+		// never missed (docs/spec/satellites-rooms.md, decision 11).
+		var mu sync.Mutex
+		spoke, watched := false, true
+		stopWatch, werr := n.ha.WatchState(ctx, sat, func(state string) {
+			if state == "responding" {
+				mu.Lock()
+				spoke = true
+				mu.Unlock()
+			}
+		})
+		if werr != nil {
+			watched = false
+			n.log.Warn("cannot watch whether the satellite speaks; a call that succeeds counts as spoken",
+				"satellite", sat, "error", werr)
+		}
 		err := n.ha.CallService(ctx, "assist_satellite", "start_conversation",
 			map[string]any{"start_message": text, "preannounce": preannounce}, target)
-		stop()
-		spoke := <-said
+		if stopWatch != nil {
+			stopWatch()
+		}
+		mu.Lock()
+		said := spoke || (!watched && err == nil)
+		mu.Unlock()
 		// The call returns only once the satellite has stopped listening,
 		// after the reply. At its deadline the satellite's state decides:
 		// it spoke when it was responding, else nothing was said
 		// (docs/spec/fallbacks.md, row 10).
 		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
-			if spoke {
+			if said {
 				n.log.Info("start_conversation still listening after speaking, counted as spoken", "satellite", sat)
 				return nil
 			}
 			return fmt.Errorf("start_conversation on %s ran out of time and the satellite did not speak: %w", sat, err)
 		}
-		if err == nil && !spoke {
+		if err == nil && !said {
 			// Returned without the satellite speaking: not said
 			// (docs/spec/satellites-rooms.md, decision 11).
 			return fmt.Errorf("start_conversation on %s returned without the satellite speaking", sat)

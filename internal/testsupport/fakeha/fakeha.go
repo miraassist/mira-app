@@ -348,6 +348,39 @@ func (s *Server) PushEvent(eventType string, data any) int {
 	return sent
 }
 
+// speak turns each targeted satellite that is there responding and returns
+// the states to go back to.
+func (s *Server) speak(target map[string]any) map[string]string {
+	var ids []string
+	switch v := target["entity_id"].(type) {
+	case string:
+		ids = []string{v}
+	case []any:
+		for _, x := range v {
+			if id, ok := x.(string); ok {
+				ids = append(ids, id)
+			}
+		}
+	}
+	out := map[string]string{}
+	for _, id := range ids {
+		s.mu.Lock()
+		before, there := "", false
+		for _, st := range s.states {
+			if st.EntityID == id {
+				before, there = st.State, true
+			}
+		}
+		s.mu.Unlock()
+		if !there || before == "unavailable" || before == "unknown" {
+			continue
+		}
+		s.SetState(id, "responding", nil)
+		out[id] = before
+	}
+	return out
+}
+
 // SetState changes one entity's state and sends the change to every
 // subscribe_entities subscription watching it, in Home Assistant's compressed
 // diff form. It returns how many subscriptions got it.
@@ -572,11 +605,23 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 			fail(refused.code, refused.message)
 			return
 		}
+		// A satellite that is there speaks what start_conversation gives
+		// it, as a device does: responding while the call runs, its state
+		// before afterwards; an unavailable one is left out without an
+		// error, as Home Assistant does (docs/spec/satellites-rooms.md,
+		// decisions 10, 11).
+		var spoke map[string]string
+		if call.Domain == "assist_satellite" && call.Service == "start_conversation" {
+			spoke = s.speak(call.Target)
+		}
 		result := map[string]any{"context": map[string]any{"id": "ctx"}}
 		if want, _ := cmd["return_response"].(bool); want && hasResponse {
 			result["response"] = response
 		}
 		reply(result)
+		for entity, before := range spoke {
+			s.SetState(entity, before, nil)
+		}
 	case haws.CmdSubscribeEvents:
 		eventType, _ := cmd["event_type"].(string)
 		cs.mu.Lock()

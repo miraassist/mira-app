@@ -57,6 +57,9 @@ type fakeHA struct {
 	// returned. Tests await them and the calls through await.
 	blocked, waiting, returned map[string]int
 	watchers                   []watcher
+	// subs are the WatchState subscriptions per entity, by a number.
+	subs    map[string]map[int]func(string)
+	nextSub int
 }
 
 // watcher is a test waiting for the fake to reach a state.
@@ -227,7 +230,37 @@ func (f *fakeHA) set(entity, state string, attrs map[string]any) {
 		close(f.changed)
 		f.changed = nil
 	}
+	fns := make([]func(string), 0, len(f.subs[entity]))
+	for _, fn := range f.subs[entity] {
+		fns = append(fns, fn)
+	}
 	f.mu.Unlock()
+	for _, fn := range fns { // as Home Assistant's events, in order, before the call returns
+		fn(state)
+	}
+}
+
+// WatchState is subscribe_entities for one entity, faked: fn gets the state
+// now and every set of it, from the moment it returns.
+func (f *fakeHA) WatchState(_ context.Context, entity string, fn func(string)) (func(), error) {
+	f.mu.Lock()
+	if f.subs == nil {
+		f.subs = map[string]map[int]func(string){}
+	}
+	if f.subs[entity] == nil {
+		f.subs[entity] = map[int]func(string){}
+	}
+	f.nextSub++
+	id := f.nextSub
+	f.subs[entity][id] = fn
+	state := f.states[entity].State
+	f.mu.Unlock()
+	fn(state)
+	return func() {
+		f.mu.Lock()
+		delete(f.subs[entity], id)
+		f.mu.Unlock()
+	}, nil
 }
 
 // WaitState is Home Assistant's subscription, faked: every set wakes it;

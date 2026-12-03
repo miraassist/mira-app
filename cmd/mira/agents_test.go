@@ -44,6 +44,10 @@ func (quietHA) EntityEntry(context.Context, string) (haws.Entity, error) { retur
 func (quietHA) WaitState(context.Context, string, time.Duration, func(string) bool) bool {
 	return true
 }
+func (quietHA) WatchState(_ context.Context, _ string, fn func(string)) (func(), error) {
+	fn("responding") // as WaitState: what is waited for is there
+	return func() {}, nil
+}
 
 // deliveryApp is the part of the app that delivers runs: Home Assistant,
 // the agents with notify.compose on a scripted model, and the notifier.
