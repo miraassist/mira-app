@@ -3,6 +3,12 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.45.1
+
+- **Messages were lost at a satellite that was off.** When one of a room's satellites was unavailable, Mira could
+  announce waiting messages there and count them as said, though nobody heard them. Now she speaks at a satellite of
+  the room that is on, and when none is, the messages keep waiting.
+
 ## 0.45.0
 
 - **Plan the week's meals** (skill `essensplan`): a dish for each day in a calendar named "Meal plan", the
