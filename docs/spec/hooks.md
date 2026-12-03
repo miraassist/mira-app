@@ -385,7 +385,7 @@ model; until 2026-10-28 nothing checked it. Now the action passes the hooks as a
 3. **Writing rules on request** (built): `ACTIVE`, reloading without a restart, `system/self.star`, the skill `regel`
    ([hooks-writing.md](hooks-writing.md)).
 4. **Never a whole room switched** (built 2026-12-03): `system/whole_area.star`, after `background.star`, protected
-   like the other system hooks. HK-85, HK-86; the eval `licht-schicht`.
+   like the other system hooks. HK-85, HK-86.
 
 ## Later
 
