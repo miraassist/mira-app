@@ -1,0 +1,11 @@
+# Claude Haiku 5.5 (cloud) through Anthropic's OpenAI SDK compatibility, for
+# every agent. The key comes from the environment. Claude 4.7 and later take no
+# temperature (docs/spec/models.md, decision 10).
+models:
+  main:
+    endpoint: "https://api.anthropic.com/v1"
+    token: ${ANTHROPIC_API_KEY}
+    model: "claude-haiku-5-5"
+    context_tokens: 1000000   # max_input_tokens from the Models API, asked 2026-12-03
+    privacy: cloud
+    timeout: 2m
