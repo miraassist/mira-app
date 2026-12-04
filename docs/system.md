@@ -478,6 +478,6 @@ fails, the update comes at the next regular check.
 directions. Different versions are fine; a repair says which one to update only when one is below the other's
 minimum ([Versions](spec/versions.md)).
 
-**Before a tag** (CLAUDE.md, Releasing): the version raised (here `cmd/mira/main.go`; `app/config.yaml` follows by
-itself), the guide updated, the changelog and the release notes written, `scripts/check.sh` passed, pushed to
+**Before a tag** (CLAUDE.md, Releasing): the version raised with `scripts/version.sh X.Y.Z` (it sets
+`cmd/mira/main.go` and regenerates `docs/openapi.yaml`; `app/config.yaml` follows by itself), the guide updated, the changelog and the release notes written, `scripts/check.sh` passed, pushed to
 `origin`.
