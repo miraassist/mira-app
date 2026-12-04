@@ -129,7 +129,8 @@ func (p *Plan) lang(ctx context.Context) i18n.Lang {
 
 func (p *Plan) texts(ctx context.Context) texts { return textsFor(p.lang(ctx)) }
 
-// Tools are essensplan and essensplan_eintragen.
+// Tools are essensplan, essensplan_eintragen, the shopping tool, and the
+// skill kochen's rezept (docs/spec/cooking.md).
 func (p *Plan) Tools() []tools.InternalTool {
 	tx := textsFor(p.opts.Lang)
 	return []tools.InternalTool{
@@ -147,6 +148,7 @@ func (p *Plan) Tools() []tools.InternalTool {
 			Run: p.enter,
 		},
 		p.shopTool(tx),
+		p.cookTool(),
 	}
 }
 

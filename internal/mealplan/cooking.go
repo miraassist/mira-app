@@ -1,0 +1,125 @@
+package mealplan
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/tools"
+)
+
+// The skill kochen's tool rezept (docs/spec/cooking.md): a chefkoch recipe
+// read from its JSON as the meal plan reads it, the amounts scaled by the
+// code; the model only splits the instructions into steps.
+
+// CookSkill is the skill the tool comes with; ToolRecipe its name.
+const (
+	CookSkill  = "kochen"
+	ToolRecipe = "rezept"
+)
+
+type cookTexts struct {
+	desc, pAddress, pPortions                       string
+	head, portionsSame, portionsScaled, ingredients string
+	resting, instructions                           string
+	badArgs, notChefkoch, badPortions               string
+}
+
+var cookCatalog = map[i18n.Lang]cookTexts{
+	i18n.DE: {
+		desc: "Liest ein Rezept von chefkoch.de: Zutaten mit Mengen, für die gewünschten Portionen schon umgerechnet, " +
+			"dazu Ruhezeit und Anleitung. Die Mengen der Zutaten übernimmst du so, wie sie sind; die Anleitung gilt für " +
+			"die Portionen des Rezepts, ihre Mengen sind nicht umgerechnet. Für eine andere Zahl von Portionen ruf das " +
+			"Werkzeug erneut auf, rechne nie selbst.",
+		pAddress:       "die Adresse des Rezepts auf chefkoch.de (https://www.chefkoch.de/rezepte/…)",
+		pPortions:      "für wie viele Portionen (1 bis 20); ohne: so viele, wie das Rezept angibt",
+		head:           "Rezept: %s\n",
+		portionsSame:   "Portionen: %d\n",
+		portionsScaled: "Portionen: %d (das Rezept ist für %d; die Mengen unten sind umgerechnet)\n",
+		ingredients:    "Zutaten:\n",
+		resting:        "Ruhezeit: %d Minuten\n",
+		instructions:   "Anleitung (für %d Portionen; ihre Mengen sind nicht umgerechnet, nimm die Mengen aus den Zutaten): %s",
+		badArgs:        "rezept: die Angaben sind kein gültiges JSON: %v",
+		notChefkoch:    "rezept: %q ist keine Adresse eines Rezepts auf chefkoch.de (https://www.chefkoch.de/rezepte/…); nur solche kann ich lesen",
+		badPortions:    "rezept: %d Portionen gehen nicht; es sind 1 bis %d",
+	},
+	i18n.EN: {
+		desc: "Reads a recipe on chefkoch.de: the ingredients with amounts, already scaled to the portions asked, and " +
+			"the resting time and the instructions. Take the ingredients' amounts as they are; the instructions are for " +
+			"the recipe's portions, their amounts are not scaled. For another number of portions call the tool again; " +
+			"never work out amounts yourself.",
+		pAddress:       "the recipe's address on chefkoch.de (https://www.chefkoch.de/rezepte/…)",
+		pPortions:      "for how many portions (1 to 20); without: as many as the recipe says",
+		head:           "Recipe: %s\n",
+		portionsSame:   "Portions: %d\n",
+		portionsScaled: "Portions: %d (the recipe is for %d; the amounts below are scaled)\n",
+		ingredients:    "Ingredients:\n",
+		resting:        "Resting time: %d minutes\n",
+		instructions:   "Instructions (for %d portions; their amounts are not scaled, take the amounts from the ingredients): %s",
+		badArgs:        "rezept: the arguments are not valid JSON: %v",
+		notChefkoch:    "rezept: %q is not the address of a recipe on chefkoch.de (https://www.chefkoch.de/rezepte/…); only those can be read",
+		badPortions:    "rezept: %d portions cannot be; it is 1 to %d",
+	},
+}
+
+func (p *Plan) cookTexts(ctx context.Context) cookTexts { return i18n.Pick(cookCatalog, p.lang(ctx)) }
+
+// cookTool is rezept: it only reads, and its answer is third-party text.
+func (p *Plan) cookTool() tools.InternalTool {
+	tx := i18n.Pick(cookCatalog, p.opts.Lang)
+	return tools.InternalTool{
+		Name: ToolRecipe, Description: tx.desc, Skill: CookSkill, ReadOnly: true, WebContent: true,
+		Schema: fmt.Sprintf(`{"type":"object","properties":{"adresse":{"type":"string","description":%q},"portionen":{"type":"integer","description":%q}},"required":["adresse"]}`,
+			tx.pAddress, tx.pPortions),
+		Run: p.recipe,
+	}
+}
+
+func (p *Plan) recipe(ctx context.Context, inv tools.Invocation) (string, error) {
+	tx := p.cookTexts(ctx)
+	var in struct {
+		Address  string `json:"adresse"`
+		Portions int    `json:"portionen"`
+	}
+	if err := json.Unmarshal(inv.Args, &in); err != nil {
+		return "", fmt.Errorf(tx.badArgs, err)
+	}
+	id := chefkochID(strings.TrimSpace(in.Address))
+	if id == "" {
+		return "", fmt.Errorf(tx.notChefkoch, in.Address)
+	}
+	if in.Portions < 0 || in.Portions > maxPortions {
+		return "", fmt.Errorf(tx.badPortions, in.Portions, maxPortions)
+	}
+	r, u, err := p.fetchChefkoch(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	items, err := ingredientsOf(r, u, in.Portions)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, tx.head, strings.TrimSpace(r.Title))
+	switch {
+	case in.Portions > 0 && r.Servings > 0 && in.Portions != r.Servings:
+		fmt.Fprintf(&b, tx.portionsScaled, in.Portions, r.Servings)
+	case r.Servings > 0:
+		fmt.Fprintf(&b, tx.portionsSame, r.Servings)
+	}
+	b.WriteString(tx.ingredients)
+	for _, ing := range items {
+		it := &item{name: ing.Name, unit: ing.Unit, one: ing.one, unitOne: ing.unitOne}
+		if ing.Amount != nil {
+			it.amount, it.hasAmount = *ing.Amount, true
+		}
+		fmt.Fprintf(&b, "- %s\n", itemText(p.lang(ctx), it))
+	}
+	if r.RestingTime > 0 {
+		fmt.Fprintf(&b, tx.resting, r.RestingTime)
+	}
+	fmt.Fprintf(&b, tx.instructions, r.Servings, cut(strings.Join(strings.Fields(r.Instructions), " "), maxSteps))
+	return b.String(), nil
+}

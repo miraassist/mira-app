@@ -1,11 +1,11 @@
 # Eval gemini-flash – 2026-11-05 22:20
 
-Mira 0.16.0 · 3 runs per scenario · **12 of 12 scenarios passed**
+Mira 0.16.0 · 3 runs per scenario · **14 of 14 scenarios passed**
 
 Models:
 - main: gemini-flash-latest
 
-Measured again on their own: termin-absagen (2026-11-05 22:34, Mira 0.16.0, 3 runs); wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs)
+Measured again on their own: termin-absagen (2026-11-05 22:34, Mira 0.16.0, 3 runs); wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs); kochen-portionen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-portionen (2026-12-04 11:09, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -23,6 +23,8 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | nachricht |  | ✓ | 3/3 | 3/3 | 3.5 / 3.8 s, 3.5 s (brauchbar) | 81059 |
 | licht | yes | ✓ | 3/3 | 2/3 | 3.6 / 3.8 s, 3.5 s (brauchbar)<br>3.7 / 4.3 s, 3.6 s (brauchbar) | 166905 |
 | garagentor | yes | ✓ | 3/3 | 3/3 | 7.3 / 12.5 s, 7.3 s (brauchbar)<br>3.7 / 3.8 s, 3.7 s (brauchbar) | 168136 |
+| kochen-portionen |  | ✓ | 1/1 | 1/1 | 20.3 / 20.3 s, 11.3 s (slow)<br>10.8 / 10.8 s, 10.8 s (slow) | 153911 |
+| kochen-umrechnen |  | ✓ | 1/1 | 1/1 | 15.6 / 15.6 s, 8.4 s (slow)<br>7.4 / 7.4 s, 7.4 s (usable)<br>13.7 / 13.7 s, 13.7 s (slow) | 260950 |
 
 ## Findings
 

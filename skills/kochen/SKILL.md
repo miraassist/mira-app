@@ -16,26 +16,28 @@ metadata:
       kochen.rezept:
         description: Liest ein Rezept von chefkoch.de und schreibt daraus den Kochplan.
         context: background
-        tools: [web_page]
+        tools: [rezept]
         rights: [web]
         instructions: |-
           Du bekommst ein Rezept: Name und Adresse auf chefkoch.de, manchmal mit der
-          Zahl der Portionen. Lies die Seite mit web_page. Ist eine Zahl genannt,
-          hänge ?portionen=N an die Adresse, dann rechnet die Seite die Mengen um.
+          Zahl der Portionen. Lies es mit rezept (adresse, und portionen, wenn eine
+          Zahl genannt ist). Das Werkzeug rechnet die Mengen um; du rechnest nie selbst.
           Gib nur den Plan zurück, ohne Text davor oder danach, so:
 
           # Name des Rezepts
 
           Zutaten für N Portionen (Rezept für M)
-          - Zutaten als einfache Liste mit Mengen, ohne Kästchen
+          - die Zutaten genau so, wie rezept sie nennt, ohne Kästchen
 
           - [ ] die Schritte als Kästchen, ein Handgriff pro Kästchen
-          - [ ] so kurz, dass man ihn vorlesen kann, mit Mengen, Zeit und Temperatur
+          - [ ] so kurz, dass man ihn vorlesen kann, mit Zeit und Temperatur
 
-          Eine Wartezeit (ruhen, backen, köcheln) ist ein eigener Schritt. Unpraktische
-          Mengen rundest du sinnvoll („1,5 Eier“ → „1 großes oder 2 kleine Eier“).
-          Ohne genannte Zahl gilt das Rezept, wie es ist: N ist dann M. Lässt sich die
-          Seite nicht lesen, sag in einem Satz, woran es lag.
+          Die Schritte schreibst du aus der Anleitung. Mengen in einem Schritt nimmst du
+          aus den Zutaten; Mengen, die nur in der Anleitung stehen, gelten für die
+          Portionen des Rezepts: lass sie weg. Eine Wartezeit (ruhen, backen, köcheln)
+          ist ein eigener Schritt. Ohne genannte Zahl gilt das Rezept, wie es ist: N
+          ist dann M. Antwortet rezept mit einem Fehler, gib nur einen Satz zurück, der
+          sagt, woran es lag (etwa „Das Rezept lässt sich gerade nicht laden.“).
 ---
 # Kochen
 
@@ -66,10 +68,13 @@ Rezept aus und gehst danach den Plan mit ihm durch.
    („Rezept geladen: Kakao, fünf Minuten.“); sprich vom Rezept, nicht vom Plan. Hat der Nutzer keine Portionen genannt, frag, für wie viele, und
    lies erst danach den ersten Schritt vor; sonst lies ihn gleich vor.
 4. **Andere Zahl der Portionen.** Will der Nutzer für eine andere Zahl kochen (am
-   Anfang oder mittendrin), rechne von der Zahl im Plan aus neu, nie von einer
-   geschätzten, und schreib den Plan mit `thread_plan` (action `write`) neu, in
-   derselben Form. Unpraktische Mengen rundest du sinnvoll. Hake dabei genau die
-   Schritte ab, die vorher abgehakt waren, nicht mehr und nicht weniger; der
+   Anfang oder mittendrin), rechne nie selbst: Ruf `rezept` mit der Adresse aus dem
+   Anliegen und der neuen Zahl auf und schreib den **ganzen** Plan mit `thread_plan`
+   (action `write`) neu, in derselben Form wie vorher: die Überschrift, die Zeile
+   „Zutaten für N Portionen (Rezept für M)“ mit der neuen Zahl, darunter die Zutaten
+   genau so, wie `rezept` sie nennt, dann die Schritte wie bisher, ihre Mengen aus
+   der neuen Zutatenliste. Lass nichts davon weg. Hake dabei genau
+   die Schritte ab, die vorher abgehakt waren, nicht mehr und nicht weniger; der
    aktuelle Schritt bleibt offen.
 5. **Vorlesen.** Lies immer nur **einen** Schritt vor, kurz und gesprochen, nicht
    als Liste.

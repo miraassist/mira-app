@@ -123,7 +123,7 @@ into every participant's own history ([The thread's history](thread-history.md),
 A turn that belongs to a thread, or is shown one waiting (3c), has the thread's target skill open, as if it had
 called `skill_open`: it gets the skill's tools. A skill with a target that Mira binds tools to can also be opened
 with `skill_open` before any thread runs: its tools start the thread themselves (`voicemail_list`). Targets without
-tools of their own (`kochen`) are not offered there.
+tools of their own are not offered there (`kochen` is, since its tool `rezept`, docs/spec/cooking.md).
 
 A target may be bound to **the house** (`bound: house`, decided 2026-11-12): its threads are the house's wherever
 they are taken up (the answering machine). A thread of a room-bound target that Mira's code started at the house moves

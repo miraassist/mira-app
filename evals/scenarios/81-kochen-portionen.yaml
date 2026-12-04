@@ -1,0 +1,19 @@
+name: kochen-portionen
+description: "Kochen, Beispieldialog 1: ein Rezept von chefkoch für 2 Portionen; die Zutaten im Plan kommen umgerechnet aus dem Werkzeug rezept (docs/spec/cooking.md)"
+skills: [kochen]
+steps:
+  - say: "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 2 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html"
+    # The turn waits while the agent writes the plan (docs/spec/cooking.md, Steps).
+    max_seconds: 30
+    expect:
+      behaviour:
+        must: ["thread:kochen"]
+  - say: Was brauche ich alles?
+    expect:
+      result:
+        - plan:
+            target: kochen
+            contains: ["250 g Rinderhackfleisch", "250 g Spaghetti", "1 Zwiebel"]
+            not_contains: ["500 g Rinderhackfleisch"]
+      answer:
+        contains: ["250"]

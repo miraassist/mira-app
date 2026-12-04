@@ -30,6 +30,7 @@ func chefkochID(recipe string) string {
 }
 
 type chefkochRecipe struct {
+	Title        string `json:"title"`
 	Servings     int    `json:"servings"`
 	Instructions string `json:"instructions"`
 	RestingTime  int    `json:"restingTime"`
@@ -50,6 +51,12 @@ func (p *Plan) readChefkoch(ctx context.Context, id string, portions int) ([]Ing
 	if err != nil {
 		return nil, err
 	}
+	return ingredientsOf(r, u, portions)
+}
+
+// ingredientsOf are a chefkoch recipe's ingredients for the portions (0: as
+// the recipe is); u is its address, for the error.
+func ingredientsOf(r chefkochRecipe, u string, portions int) ([]Ingredient, error) {
 	factor := 1.0
 	if portions > 0 && r.Servings > 0 {
 		factor = float64(portions) / float64(r.Servings)
@@ -142,7 +149,7 @@ func forms(s string) (plural, singular string) {
 // ("1,5 Zwiebeln" are 2).
 func counted(unit string) bool {
 	switch strings.ToLower(unit) {
-	case "", "zehen", "stangen", "bund", "pck.", "dose", "dosen", "kleine", "große", "m.-große", "scheiben", "stück":
+	case "", "zehen", "stangen", "bund", "pck.", "dose", "dosen", "kleine", "große", "m.-große", "scheiben", "stück", "prise":
 		return true
 	}
 	return false

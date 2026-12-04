@@ -1363,6 +1363,162 @@
           ]
         }
       ]
+    },
+    {
+      "name": "kochen-portionen",
+      "description": "Kochen, Beispieldialog 1: ein Rezept von chefkoch für 2 Portionen; die Zutaten im Plan kommen umgerechnet aus dem Werkzeug rezept (docs/spec/cooking.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 2 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html",
+          "median_seconds": 20.342615939,
+          "max_seconds": 20.342615939,
+          "model_ms_median": 11340,
+          "rating": "slow"
+        },
+        {
+          "say": "Was brauche ich alles?",
+          "median_seconds": 10.813779006,
+          "max_seconds": 10.813779006,
+          "model_ms_median": 10790,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 153911,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 2 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html",
+              "text": "Rezept geladen: Spaghetti Bolognese für zwei Portionen. Erster Schritt: Schäl Zwiebel, Knoblauch und Möhre und würfle alles fein.",
+              "seconds": 20.342615939,
+              "model_ms": 11340,
+              "rounds": 4,
+              "tokens": 82185,
+              "trace": [
+                "round:main:2333ms",
+                "tool:skill_open:kochen",
+                "round:main:2046ms",
+                "tool:thread_start",
+                "thread:kochen:started",
+                "round:main:1835ms",
+                "tool:keep_listening",
+                "round:main:5126ms"
+              ]
+            },
+            {
+              "say": "Was brauche ich alles?",
+              "text": "Du brauchst eine Zwiebel, eine Zehe Knoblauch, eine Möhre, eine Stange Sellerie, 250 Gramm Rinderhackfleisch und Salz und Pfeffer. Dazu kommen 100 Milliliter Gemüsebrühe, 35 Gramm Tomatenmark, ein halber Teelöffel Oregano, 200 Gramm stückige Tomaten, ein Esslöffel Ketchup, 50 Milliliter Milch und 250 Gramm Spaghetti.",
+              "seconds": 10.813779006,
+              "model_ms": 10790,
+              "rounds": 3,
+              "tokens": 71726,
+              "trace": [
+                "round:main:2831ms",
+                "tool:thread_plan",
+                "round:main:2303ms",
+                "tool:keep_listening",
+                "round:main:5656ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kochen-umrechnen",
+      "description": "Kochen, Beispieldialog 4: mittendrin für weniger Portionen; das Modell ruft rezept neu auf und rechnet nicht selbst (docs/spec/cooking.md, Entscheidung 3)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 4 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html",
+          "median_seconds": 15.612080494,
+          "max_seconds": 15.612080494,
+          "model_ms_median": 8388,
+          "rating": "slow"
+        },
+        {
+          "say": "Wie viel Hackfleisch brauche ich?",
+          "median_seconds": 7.375944582,
+          "max_seconds": 7.375944582,
+          "model_ms_median": 7354,
+          "rating": "usable"
+        },
+        {
+          "say": "Wir sind doch nur zu zweit.",
+          "median_seconds": 13.729466443,
+          "max_seconds": 13.729466443,
+          "model_ms_median": 13684,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 260950,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 4 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html",
+              "text": "Rezept geladen für vier Portionen. Erster Schritt: Schäle eine Zwiebel, eine Knoblauchzehe und eine Möhre und schneide alles in feine Würfel.",
+              "seconds": 15.612080494,
+              "model_ms": 8388,
+              "rounds": 4,
+              "tokens": 82212,
+              "trace": [
+                "round:main:1877ms",
+                "tool:skill_open:kochen",
+                "round:main:2486ms",
+                "tool:thread_start",
+                "thread:kochen:started",
+                "round:main:1922ms",
+                "tool:keep_listening",
+                "round:main:2103ms"
+              ]
+            },
+            {
+              "say": "Wie viel Hackfleisch brauche ich?",
+              "text": "Du brauchst 500 Gramm Rinderhackfleisch.",
+              "seconds": 7.375944582,
+              "model_ms": 7354,
+              "rounds": 3,
+              "tokens": 71771,
+              "trace": [
+                "round:main:2094ms",
+                "tool:thread_plan",
+                "round:main:3401ms",
+                "tool:keep_listening",
+                "round:main:1859ms"
+              ]
+            },
+            {
+              "say": "Wir sind doch nur zu zweit.",
+              "text": "Alles klar, auf zwei Portionen angepasst. Dann brauchst du jetzt 250 Gramm Hackfleisch. Erster Schritt bleibt: Zwiebel, Knoblauchzehe und Möhre schälen und fein würfeln.",
+              "seconds": 13.729466443,
+              "model_ms": 13684,
+              "rounds": 4,
+              "tokens": 106967,
+              "trace": [
+                "round:main:2062ms",
+                "tool:rezept",
+                "round:main:5915ms",
+                "tool:thread_plan",
+                "round:main:3424ms",
+                "tool:keep_listening",
+                "round:main:2283ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -1370,6 +1526,10 @@
   ],
   "again": [
     "termin-absagen (2026-11-05 22:34, Mira 0.16.0, 3 runs)",
-    "wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs)"
+    "wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs)",
+    "kochen-portionen (2026-12-04 11:08, Mira 0.45.2, 1 runs)",
+    "kochen-umrechnen (2026-12-04 11:08, Mira 0.45.2, 1 runs)",
+    "kochen-portionen (2026-12-04 11:09, Mira 0.45.2, 1 runs)",
+    "kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs)"
   ]
 }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -142,11 +143,41 @@ func waitLog(ctx context.Context, clk clock.Clock, path string, from int64, wait
 }
 
 // PlanCheck wants a running plan of a target (a thread with a plan), or
-// none with Not; Finished wants it finished.
+// none with Not; Finished wants it finished. Contains and NotContains are
+// texts the plan has or has not (letter case aside; "a|b" is either).
 type PlanCheck struct {
-	Target   string `yaml:"target"`
-	Finished bool   `yaml:"finished"`
-	Not      bool   `yaml:"not"`
+	Target      string   `yaml:"target"`
+	Finished    bool     `yaml:"finished"`
+	Not         bool     `yaml:"not"`
+	Contains    []string `yaml:"contains"`
+	NotContains []string `yaml:"not_contains"`
+}
+
+// planText is what the plan's text misses of c ("" when nothing).
+func planText(c PlanCheck, text string) string {
+	low := strings.ToLower(text)
+	var miss []string
+	for _, want := range c.Contains {
+		if !slices.ContainsFunc(strings.Split(want, "|"), func(w string) bool { return strings.Contains(low, strings.ToLower(w)) }) {
+			miss = append(miss, fmt.Sprintf("without %q", want))
+		}
+	}
+	for _, not := range c.NotContains {
+		if strings.Contains(low, strings.ToLower(not)) {
+			miss = append(miss, fmt.Sprintf("with %q", not))
+		}
+	}
+	if len(miss) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("the plan of %s is %s: %q", c.Target, strings.Join(miss, ", "), cutPlan(text))
+}
+
+func cutPlan(s string) string {
+	if r := []rune(s); len(r) > 400 {
+		return string(r[:400]) + "…"
+	}
+	return s
 }
 
 func (r *evalRun) checkPlan(ctx context.Context, c PlanCheck) string {
@@ -156,6 +187,7 @@ func (r *evalRun) checkPlan(ctx context.Context, c PlanCheck) string {
 			Finished bool   `json:"finished"`
 			Done     int    `json:"done"`
 			Steps    int    `json:"steps"`
+			Plan     string `json:"plan"`
 		} `json:"plans"`
 	}
 	if err := r.agent(ctx, "GET", "/v1/ui/plans", nil, &out); err != nil {
@@ -170,7 +202,7 @@ func (r *evalRun) checkPlan(ctx context.Context, c PlanCheck) string {
 			return fmt.Sprintf("a plan of %s is running (%d of %d done)", c.Target, p.Done, p.Steps)
 		}
 		if !c.Not && (!c.Finished || p.Finished) {
-			return ""
+			return planText(c, p.Plan)
 		}
 		found = append(found, fmt.Sprintf("%d of %d done", p.Done, p.Steps))
 	}

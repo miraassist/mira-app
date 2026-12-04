@@ -13,7 +13,7 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 |---|---|---|---|---|---|
 | chatgpt-luna | main: gpt-6-luna | 2026-11-08 07:07 | 0.18.0 | 9 of 12 | [chatgpt-luna.md](results/chatgpt-luna.md) |
 | deepseek-flash | main: deepseek/deepseek-v4-flash | 2026-11-05 22:08 | 0.15.2 | 8 of 12 | [deepseek-flash.md](results/deepseek-flash.md) |
-| gemini-flash | main: gemini-flash-latest | 2026-11-05 22:20 | 0.16.0 | 12 of 12 | [gemini-flash.md](results/gemini-flash.md) |
+| gemini-flash | main: gemini-flash-latest | 2026-11-05 22:20 | 0.16.0 | 14 of 14 | [gemini-flash.md](results/gemini-flash.md) |
 | gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 43 of 49 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
 | llama-gemma4-26b-a4b | main: google/gemma-4-26b-a4b | 2026-11-28 14:34 | 0.41.1 | 26 of 52 | [llama-gemma4-26b-a4b.md](results/llama-gemma4-26b-a4b.md) |
 | llama-nemotron-bolt-e4b | main: nvidia/nemotron-3.5-bolt-e4b | 2026-11-14 23:02 | 0.24.0 | 11 of 17 | [llama-nemotron-bolt-e4b.md](results/llama-nemotron-bolt-e4b.md) |

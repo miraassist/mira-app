@@ -53,3 +53,19 @@ func TestWaitLogReadsOnlyWhatCameAfter(t *testing.T) {
 		t.Fatal("no end without the line")
 	}
 }
+
+// A plan check looks into the plan's text: what it must have (one of
+// "a|b"), what it must not, letter case aside.
+func TestPlanCheckLooksIntoThePlan(t *testing.T) {
+	plan := "# Spaghetti Bolognese\n\nZutaten für 2 Portionen (Rezept für 4)\n- 250 g Rinderhackfleisch\n- [ ] Zwiebel schälen"
+	if got := planText(PlanCheck{Target: "kochen", Contains: []string{"250 g Rinderhackfleisch", "2 portionen|zwei portionen"},
+		NotContains: []string{"500 g Rinderhackfleisch"}}, plan); got != "" {
+		t.Errorf("a fitting plan: %s", got)
+	}
+	got := planText(PlanCheck{Target: "kochen", Contains: []string{"125 g"}, NotContains: []string{"rinderhack"}}, plan)
+	for _, w := range []string{`without "125 g"`, `with "rinderhack"`, "Spaghetti Bolognese"} {
+		if !strings.Contains(got, w) {
+			t.Errorf("%q does not say %q", got, w)
+		}
+	}
+}

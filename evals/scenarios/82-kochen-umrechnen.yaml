@@ -1,0 +1,23 @@
+name: kochen-umrechnen
+description: "Kochen, Beispieldialog 4: mittendrin für weniger Portionen; das Modell ruft rezept neu auf und rechnet nicht selbst (docs/spec/cooking.md, Entscheidung 3)"
+skills: [kochen]
+steps:
+  - say: "Lass uns die Spaghetti Bolognese von chefkoch kochen, für 4 Portionen: https://www.chefkoch.de/rezepte/393031127655461/Spaghetti-Bolognese.html"
+    # The turn waits while the agent writes the plan (docs/spec/cooking.md, Steps).
+    max_seconds: 30
+    expect:
+      behaviour:
+        must: ["thread:kochen"]
+  - say: Wie viel Hackfleisch brauche ich?
+    expect:
+      answer:
+        contains: ["500"]
+  - say: Wir sind doch nur zu zweit.
+    expect:
+      behaviour:
+        must: ["tool:rezept"]
+      result:
+        - plan:
+            target: kochen
+            contains: ["# Spaghetti Bolognese", "2 Portionen", "250 g Rinderhackfleisch", "- [ ]"]
+            not_contains: ["500 g Rinderhackfleisch"]
