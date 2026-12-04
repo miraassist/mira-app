@@ -2228,6 +2228,12 @@ paths:
                           type: string
                         text:
                           type: string
+                        kind:
+                          type: string
+                        args:
+                          type: object
+                          additionalProperties:
+                            type: string
                       required:
                         - source
                         - name

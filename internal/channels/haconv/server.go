@@ -151,7 +151,14 @@ const MailInboxApp = "postfach"
 type Problem struct {
 	Source string `json:"source"`
 	Name   string `json:"name"`
-	Text   string `json:"text"`
+	// Text is the problem in Mira's language, for an integration that does
+	// not know Kind.
+	Text string `json:"text"`
+	// Kind and Args, when set, let the integration write the problem in the
+	// user's language (docs/spec/urgent-calls.md, The repair): which case,
+	// and the words it names besides Name. Optional both ways.
+	Kind string            `json:"kind,omitempty"`
+	Args map[string]string `json:"args,omitempty"`
 }
 
 // Tasks judges for automations (package tasks).

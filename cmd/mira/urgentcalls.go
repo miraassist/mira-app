@@ -146,19 +146,31 @@ func (a *app) urgentProblems() []haconv.Problem {
 	if a.urgentCalls == nil {
 		return nil
 	}
-	t := i18n.Pick(urgentTexts, a.lang)
 	var out []haconv.Problem
 	for _, p := range a.urgentCalls.Problems() {
-		var text string
-		switch p.Number.Problem {
-		case phone.NoContact:
-			text = fmt.Sprintf(t.noContact, p.Person.Name)
-		case phone.Several:
-			text = fmt.Sprintf(t.several, p.Person.Name, strings.Join(p.Number.Names, ", "))
-		default:
-			text = fmt.Sprintf(t.noNumber, p.Person.Name, p.Number.Contact)
-		}
-		out = append(out, haconv.Problem{Source: "urgent_call", Name: p.Person.Name, Text: text})
+		out = append(out, urgentProblem(p, a.lang))
+	}
+	return out
+}
+
+// urgentProblem is the repair of a person Mira cannot phone: the text in
+// Mira's language for an older integration, and the case with its words, so
+// the integration writes it in the user's language (docs/spec/urgent-calls.md,
+// The repair).
+func urgentProblem(p urgentcall.PersonProblem, lang i18n.Lang) haconv.Problem {
+	t := i18n.Pick(urgentTexts, lang)
+	out := haconv.Problem{Source: "urgent_call", Name: p.Person.Name, Kind: p.Number.Problem}
+	switch p.Number.Problem {
+	case phone.NoContact:
+		out.Text = fmt.Sprintf(t.noContact, p.Person.Name)
+	case phone.Several:
+		names := strings.Join(p.Number.Names, ", ")
+		out.Text = fmt.Sprintf(t.several, p.Person.Name, names)
+		out.Args = map[string]string{"names": names}
+	default:
+		out.Kind = phone.NoNumber
+		out.Text = fmt.Sprintf(t.noNumber, p.Person.Name, p.Number.Contact)
+		out.Args = map[string]string{"contact": p.Number.Contact}
 	}
 	return out
 }

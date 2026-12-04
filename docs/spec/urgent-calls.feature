@@ -56,3 +56,25 @@ Feature: UC Calls for urgent messages
     Given the line and the persons Stefan (a contact with a mobile) and Ben (no contact)
     When an admin opens the persons
     Then Stefan shows "Notruf: Stefan Rinke, Handy" and Ben "Notruf: kein Kontakt im Telefonbuch"
+
+  @step4
+  Scenario: UC-10 The repair carries its case and its words
+    Given Elke has no contact, Anna several, and Ben's contact no number
+    Then each problem has source urgent_call, the person, the kind no_contact, several or no_number and its words
+    And the text in Mira's language stays for an older integration
+
+  @step4
+  Scenario: UC-11 The integration writes the repair in the user's language
+    Given a problem urgent_call for Elke of the kind no_contact
+    Then the repair is titled "Mira cannot phone Elke for urgent messages" in the user's language, without the service's text
+
+  @step4
+  Scenario: UC-12 The repair goes away when it is fixed
+    Given the repair for Elke is shown
+    When the next status has no problem for Elke
+    Then the repair is taken away
+
+  @step4
+  Scenario: UC-13 An unknown source is shown neutrally
+    Given a problem of a source the integration does not know
+    Then the repair is "Mira reports a problem" with the service's text, and a warning names the source

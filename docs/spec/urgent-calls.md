@@ -85,9 +85,22 @@ book per opening of the page.
 
 ## The repair
 
-With the line, a person without a contact or with more than one is a problem in Mira's status (a repair in Home
-Assistant): "Für einen Notruf findet Mira <name> nicht im Telefonbuch der FRITZ!Box …". Checked at Mira's start and
-when the persons change.
+With the line, a person without a contact, with more than one, or whose contact has no number to call is a problem
+in Mira's status (a repair in Home Assistant). Checked at Mira's start and when the persons change.
+
+Decided 2026-12-04 (the maintainer: "1 und A"), after the live repair read "The skill Elke is not running" with a
+German sentence inside an English text:
+
+- **Its own repair, in the user's language.** The problem carries `source: urgent_call`, the case as `kind`
+  (`no_contact`, `several`, `no_number`) and its words in `args` (`names` for several, `contact` for no number);
+  `name` is the person. The integration writes title and text from its own translations: "Mira cannot phone Elke
+  for urgent messages" / "Mira kann Elke bei dringenden Nachrichten nicht anrufen", and what to do in the FRITZ!Box's
+  phone book. `text` stays, in Mira's language, for an integration before this; both new fields are optional both
+  ways.
+- **Taken away when it is fixed**, like every problem of Mira's status.
+- **An unknown source or case** (a newer service): the integration shows a neutral repair "Mira reports a problem:
+  <name>" with `text`, and writes a warning naming the source and kind; never another kind's title. An urgent call
+  without a known `kind` gets its own title with `text`.
 
 ## State table
 
@@ -127,3 +140,5 @@ word makes the line hang up (line.md, decision 29: `call_ended` with `silence`),
    answers, the note in the line's turns, the repair, `GET /v1/ui/urgent_calls`; messages.md's line. UC-01 to UC-08.
 3. **The page and the guide**: the line at each person; the guide (both languages) in "Nachrichten" and Mira
    FRITZ!Box's chapter. UC-09.
+4. **The repair in the user's language** (built 2026-12-04): `kind` and `args` in the service, the integration's
+   translations and its handling of unknown sources. UC-10 in Go, UC-11 to UC-13 in pytest.
