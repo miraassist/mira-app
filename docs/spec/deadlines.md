@@ -81,7 +81,7 @@ follow-up) and left the rest to Claude; each decision below is to be confirmed.
 | 16 | Bounds | `what` at most 80 characters (a to-do's item); the last day at most 5 years ahead; the lead time at most a year (366 days); the notice period at most 5 years | A larger value is a mishearing more often than a wish |
 | 17 | Whose the deadline is | The turn's owner (Assignment 2): the person when recognised, else the satellite's room, else the chat. The reminders go to the person, else to the house (spoken in the room). A turn with none of them (no person, no room, no chat) is refused | The rule every thread follows; no second rule for deadlines |
 | 18 | Where it is spoken | As a reminder: in the room it was set up in, at the satellite asked; set up in a chat or the companion app, sent privately | The building block's rule; no setting |
-| 19 | Mira's inbox and deadlines | The inbox hands nothing to `fristen`: a deadline in a mail stays a to-do of the skill `todo` (Later) | Kept small: the inbox's things are proposals of a field target started by code; the deadline thread is a plan started by the tool. A contract's deadline in a mail would need its own reading rule and a field target |
+| 19 | Mira's inbox and deadlines | The inbox hands nothing to `fristen`: a deadline in a mail stays a to-do of the skill `todo`; confirmed 2026-12-04 (the maintainer, A), no longer Later | Kept small: the inbox's things are proposals of a field target started by code; the deadline thread is a plan started by the tool. A contract's deadline in a mail would need its own reading rule, a second target of `fristen` for the finding and a way to set up a deadline without a turn (`frist_anlegen` takes the owner and the room from the turn): more change in the core than reminders on such a to-do are worth |
 | 20 | Several deadlines | Each has its own thread, its own to-do and its own reminders | |
 | 22 | Always on or switched on | Switched on on the page like the other skills, not one of the built-in targets (`builtinTargets`) | Not every household needs it; it brings threads and messages of its own |
 | 23 | A date without a year ("läuft bis Ende September") | The model leaves the year out (`MM-DD`, `MM`); the code takes the next such day on or after today, for the end (not the last day: a contract ending in January whose notice period has passed is said to have passed, not moved a year) and for the last day. A passed date given with a year is refused with the hint to call again without one, if no year was said |  Seen on the test HA 2026-11-28: Flash Lite wrote 2026-09 for "Ende September" in November, and the deadline counted as passed. Choosing the year is date work, so code (decision 2) |
@@ -257,6 +257,5 @@ prose (`fristen` lists what is not in the context); the plan's single box by the
 
 - **Automatic renewal**: after the end, when not done, the deadline moves to the next term ("verlängert sich um ein
   Jahr").
-- **The inbox's contract deadlines** as deadline threads (decision 19).
 - **A to-do ticked in Home Assistant** ends its deadline thread (a subscription to the list's changes).
 - **"Zum Quartalsende"** and other ends than a month's.
