@@ -1119,6 +1119,7 @@ Mira cooks with you, step by step, even when a step takes half an hour.
 - "Next", "again", "back": also minutes later, in a new conversation in the same room. Mira knows where you are. After a quick step ("add a pinch of salt") the satellite listens a little longer, so "next" needs no wake word.
 - **On the screen** of an Echo Show with TECHO5 each step comes as a card with the recipe's picture, "Schritt 2 von 8" and the step in a few words. A tap closes it.
 - "How much milk do I need?" Mira answers from the recipe.
+- "There are only three of us after all." Mira works out the amounts of all ingredients for the new number and goes on where you are. She rounds eggs and garlic cloves up to whole ones.
 - When something has to wait, she offers a timer: "Shall I set a timer for 30 minutes?"
 - The **Plans** tab on Mira's page shows the recipe with all its steps; the ones done are ticked off.
 - "Stop cooking" ends it. Otherwise it ends by itself half an hour after the last step, or after an hour without "next".

@@ -3,6 +3,18 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.46.0
+
+- **Home Assistant finds the app by itself:** with the Mira app, Mira now shows up in Home Assistant under
+  Settings → Devices & services → **Discovered**. The app's page says that the Mira integration is needed too. Needs
+  the integration 0.46.0; with an older one you enter the address `http://localhost:8787` as before.
+- **Other portions while cooking:** "There are only three of us after all." Mira works out the amounts of all
+  ingredients for the new number herself, from the recipe on chefkoch.de, and rounds eggs and garlic cloves up.
+- **Never everything in a room by mistake:** when Mira misheard a device and would switch on or off a whole room or
+  floor without saying what, she asks instead ("What should I switch on in the living room?").
+- **Waste collection on the right weekday:** Mira could name the wrong weekday for a date in a calendar. Now every
+  date she reads from a calendar comes with its weekday already written out.
+
 ## 0.45.2
 
 - **Claude models newer than 4.6 work again.** With Claude Haiku 5.5, Sonnet 5.5, Opus 5.5 and the other Claude

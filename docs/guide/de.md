@@ -1123,6 +1123,7 @@ Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stund
 - „Weiter“, „nochmal“, „zurück“: auch Minuten später, in einem neuen Gespräch im selben Raum. Mira weiß, wo ihr seid. Nach einem kurzen Handgriff („eine Prise Salz dazu“) hört der Satellit noch kurz weiter, sodass ein „weiter“ ohne Aktivierungswort reicht.
 - **Auf dem Bildschirm** eines Echo Show mit TECHO5 steht zu jedem Schritt eine Karte mit dem Bild des Rezepts, „Schritt 2 von 8“ und dem Schritt in Stichworten. Antippen schließt sie.
 - „Wie viel Milch brauche ich?“ Mira antwortet aus dem Rezept.
+- „Wir sind doch nur zu dritt.“ Mira rechnet die Mengen aller Zutaten für die neue Zahl um und macht dort weiter, wo ihr seid. Eier und Knoblauchzehen rundet sie auf ganze auf.
 - Bei Wartezeiten bietet sie einen Timer an: „Soll ich einen Timer auf 30 Minuten stellen?“
 - Im Reiter **Pläne** auf Miras Seite siehst du das Rezept mit allen Schritten; die erledigten sind abgehakt.
 - „Hör auf mit dem Kochen“ beendet es. Sonst endet es von selbst eine halbe Stunde nach dem letzten Schritt, oder nach einer Stunde ohne „weiter“.
