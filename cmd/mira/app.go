@@ -1529,12 +1529,29 @@ func (a *app) announce(ctx context.Context) {
 		a.log.Warn("no instance id, not announcing", "error", err)
 		return
 	}
+	opts := announce.Options{Instance: a.cfg.Server.Name, ID: id, Version: version, Listen: a.cfg.Server.Listen, Logger: a.log}
 	go func() {
-		err := announce.Run(ctx, announce.Options{
-			Instance: a.cfg.Server.Name, ID: id, Version: version, Listen: a.cfg.Server.Listen, Logger: a.log,
-		})
+		err := announce.Run(ctx, opts)
 		if err != nil && ctx.Err() == nil {
 			a.log.Warn("mdns announcement failed", "error", err)
+		}
+	}()
+	toSupervisor(ctx, a.log, opts)
+}
+
+// toSupervisor announces the service to the Supervisor when it runs as an
+// app (docs/spec/app.md, Found by Home Assistant), beside the start. A
+// failure only costs "Discovered"; the warning says how to add Mira instead.
+func toSupervisor(ctx context.Context, log *slog.Logger, opts announce.Options) {
+	sv := announce.SupervisorFromEnv(true)
+	if sv == nil {
+		return
+	}
+	sv.Logger = log
+	go func() {
+		if err := sv.Announce(ctx, opts); err != nil && ctx.Err() == nil {
+			log.Warn("not announced to the Supervisor: Mira is not under Discovered in Home Assistant; "+
+				"add her there with the address http://localhost:8787", "component", "announce", "error", err)
 		}
 	}()
 }

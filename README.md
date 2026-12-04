@@ -21,8 +21,8 @@ service, one of:
 
 - **Home Assistant OS:** [![Add the app repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmiraassist%2Fmira-app)
   or Settings → Apps → App store → Repositories → `https://github.com/miraassist/mira-app`, then install and start
-  **Mira**. In the integration's setup: Add integration → Mira, address
-  `http://localhost:8787`.
+  **Mira**. Once the integration is installed, Home Assistant finds Mira under **Discovered** (else: Add
+  integration → Mira, address `http://localhost:8787`).
 - **Docker** on a machine in your home network: the [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) in an empty folder, then
   `docker compose up -d`.
   Home Assistant then finds Mira under **Discovered**.

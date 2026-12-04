@@ -23,6 +23,7 @@ var builtSteps = map[string][]int{
 	"AT": {1, 2, 3, 5},                                          // docs/spec/access-tokens.md, Steps; step 4 is the guide
 	"BS": {1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 19}, // docs/spec/companions.md, Steps; step 3 on the test HA (step 5); step 13 in pytest
 	"BE": {2, 4},                                                // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
+	"AP": {1},                                                   // docs/spec/app.md, Found by Home Assistant; step 2 in pytest (AP-05 to 07)
 	"HK": {1, 2, 4},
 	"HW": {1, 2, 3},                                    // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                    // docs/spec/kurioses.md; step 5 is the eval

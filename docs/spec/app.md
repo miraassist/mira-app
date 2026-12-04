@@ -46,9 +46,9 @@ with the repair from [Versions](versions.md) when the two drift apart.
 - **Home Assistant from inside:** the service keeps the token from the integration's setup, as today: since 0.18 the
   owner's, given with an admin's consent ([HACS default catalog](hacs-default.md)). Not the app's Supervisor token:
   that one reaches the Supervisor too, which Mira does not need.
-- **Finding it:** for now the address is typed once: **Add integration** → **Mira**, `http://localhost:8787`
-  (the app's port is published on the host). Later the app could announce itself through Supervisor's discovery
-  (service `mira`), so the integration offers "Mira found" (see Not for now).
+- **Finding it:** since 2026-12-04 the app announces itself through Supervisor's discovery, and Home Assistant
+  lists Mira under **Discovered** (see Found by Home Assistant). Typing `http://localhost:8787` still works (the
+  app's port is published on the host).
 - **Not in it:** local models (LM Studio), the speaker-id service, Music Assistant: services of their own, as
   today.
 
@@ -86,8 +86,67 @@ volumes on `/data` and `/config` and the app's environment starts, answers `/v1/
 - Release workflow: the job "App version" after the images, which commits the tag's version to `main`.
 - README and guide: the app as the way on Home Assistant OS, `--user nonroot` in the container examples.
 
+## Found by Home Assistant (2026-12-04)
+
+Some users installed only the app and did not get further: that Mira is two parts (the app and the integration) was
+not said where they looked, and with the app Mira was never under **Discovered**. The mDNS announcement does not
+leave the app's network (the app has no `host_network`), so the address had to be typed.
+
+### Decisions (2026-12-04, the maintainer: "A und C")
+
+1. **The app's page says it needs the integration.** The description (shown in the app store and above the app's
+   page) names the integration from the Marketplace; the app's link (`url`) leads to the guide's setup, not to the
+   source code. The app cannot install the integration itself: copying files into `custom_components` would go round
+   the Marketplace and its updates.
+2. **The app announces itself through Supervisor's discovery**, service `mira`: Home Assistant then offers "Mira
+   found" under **Discovered** once the integration is installed. No new building block: the integration's dialog
+   for a found Mira is the one for mDNS (a confirm, then the overview), with the same rules for a Mira it knows.
+3. **The address in the announcement is the app's host name on the Supervisor's network** (the container's host
+   name; the Supervisor sets it to the app's slug with `-` for `_` and registers it in its DNS, `supervisor/docker/
+   app.py`, read 2026-12-04) and the port of `server.listen` inside the container. It does not depend on the port
+   published on the host, which the user may change. A Mira already set up with `http://localhost:8787` keeps that
+   address while it answers, as for mDNS.
+4. **The same switch as mDNS:** `server.announce` (default on) also turns this announcement on and off; nothing new
+   to set.
+
+### What happens
+
+- **At the start of the service** (setup mode and the full start alike), when `SUPERVISOR_TOKEN` is set (only in an
+  app): one `POST http://supervisor/discovery` with `{"service": "mira", "config": {"host": <host name>, "port":
+  <port>, "id": <instance id>}}`. It runs beside the start and holds nothing up. Cost: one call per start; the
+  Supervisor keeps the message, passes it to Home Assistant (now and at every start of Home Assistant) and ignores
+  the same message sent again. The Supervisor accepts only a service the app lists under `discovery` in its
+  `config.yaml` (`supervisor/api/discovery.py`, read 2026-12-04); `app/config.yaml` lists `mira`.
+- **Home Assistant** starts the integration's dialog with source `hassio` for the domain `mira`
+  (`homeassistant/components/hassio/discovery.py`, read 2026-12-04, any integration's domain). The integration takes
+  `http://<host>:<port>` and the `id` and goes on as for a Mira found by mDNS.
+- **Where it fails, and who learns of it:**
+  - No host name, no port in `server.listen`, no instance id: nothing is sent; a log line says what is missing and
+    that Mira is added by address.
+  - The Supervisor not reached, a timeout or a 5xx (it may be restarting): tried again, at most 5 attempts, waiting
+    2 s, doubling up to 30 s ([Retries](retry.md)). On giving up a warning in the app's log: Mira is not under
+    Discovered, add her with `http://localhost:8787`.
+  - A 4xx (the service not listed in `config.yaml`, a refused token, a wrong request): no retry; the same warning
+    with the Supervisor's answer.
+  - An announcement without `id`, `host` or `port` reaching the integration: the dialog ends with "Mira announced
+    herself without her id or address; update Mira" (the reason of mDNS without an id, its text widened), and a
+    warning in Home Assistant's log names what came.
+  - An older integration (without the `hassio` step): Home Assistant's default opens the dialog for the address
+    under Discovered; the user types it as before. Nothing breaks.
+
+### Steps
+
+1. **Service and app** (built 2026-12-04): the announcement to the Supervisor in `internal/announce`, called at both
+   starts; `discovery: [mira]`, the description and the link in `app/config.yaml`. AP-01 to AP-04.
+2. **Integration** (built 2026-12-04): `async_step_hassio`, sharing the mDNS step's rules. AP-05 to AP-07 in
+   pytest.
+3. **Texts** (2026-12-04): the app's `DOCS.md`, README and the guide in both languages: with the app Mira is under
+   Discovered.
+
+The real run is on a Home Assistant OS install, which the test house does not have (see Testing): it is left for the
+maintainer.
+
 ## Not for now (2026-10-26)
 
-- **Discovery:** the address is typed once, as for a container.
 - **Options in the app's page:** none.
 - **A Home Assistant OS VM for testing:** not set up yet.

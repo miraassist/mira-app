@@ -1,7 +1,7 @@
 # Mira
 
 Mira is a voice assistant for Home Assistant: conversations, tasks she keeps an eye on, memory and skills.
-This app runs the Mira service; the **Mira integration** (from the Marketplace, before Home Assistant 2026.11 from
+**This app alone is not enough.** It runs the Mira service; the **Mira integration** (from the Marketplace, before Home Assistant 2026.11 from
 HACS) connects Home Assistant to it. Each has its own version; if one is too old for the other, Settings → Repairs
 says which to update.
 
@@ -10,8 +10,9 @@ says which to update.
 1. Install and start this app.
 2. Install the **Mira** integration and restart Home Assistant: Settings → Marketplace, search for **Mira**,
    **Install** (before Home Assistant 2026.11: HACS, search for **Mira**, **Download**).
-3. Settings → Devices & services → **Add integration** → **Mira**. As the address enter
-   `http://localhost:8787`. The setup then asks for the AI model and the assistants Mira answers in.
+3. Settings → Devices & services: Mira is under **Discovered** → **Add**. If she is not there: **Add
+   integration** → **Mira**, as the address `http://localhost:8787`. The setup then asks for the AI model and the
+   assistants Mira answers in.
 
 No config file is needed. The AI model from the setup is in `mira.yaml` as `main`; change it on Mira's page under
 **Models** or under Configure → **AI model (LLM)**. For what goes beyond the setup (more models, skills with settings), Mira's `mira.yaml`

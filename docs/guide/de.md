@@ -1757,7 +1757,7 @@ Eine Config-Datei brauchst du nicht. Drei Schritte:
 
 **1. Die Integration installieren.** In Home Assistant: Einstellungen → Marketplace, nach **Mira** suchen, öffnen, **Installieren**, Home Assistant neu starten. Beim ersten Mal fragt der Marketplace nach einer Verbindung mit GitHub: dem Link folgen, den angezeigten Code eingeben, bestätigen. (Vor Home Assistant 2026.11 über HACS: dort nach **Mira** suchen, **Herunterladen**, Home Assistant neu starten.)
 
-**2. Mira starten.** Mit Home Assistant OS als App: Einstellungen → Apps → App-Store → Repositories → `https://github.com/miraassist/mira-app` hinzufügen, dann **Mira** installieren und starten. In Schritt 3 steht Mira dann nicht unter **Entdeckt**: **Integration hinzufügen** → **Mira**, als Adresse `http://localhost:8787`.
+**2. Mira starten.** Mit Home Assistant OS als App: Einstellungen → Apps → App-Store → Repositories → `https://github.com/miraassist/mira-app` hinzufügen, dann **Mira** installieren und starten. Die App allein reicht nicht: Ohne die Integration aus Schritt 1 geht es nicht weiter.
 
 Sonst auf dem Docker-Rechner: In einem leeren Ordner die [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) speichern und `docker compose up -d` aufrufen. Sie enthält:
 
@@ -1788,7 +1788,7 @@ Docker legt die Ordner `config` und `data` neben der `compose.yaml` an. In `conf
 
 Schließt du den Dialog zwischendurch, geht es beim nächsten Öffnen in der Übersicht weiter.
 
-Steht Mira nicht unter „Entdeckt“: **Integration hinzufügen** → Mira, und die Adresse eingeben, etwa `http://192.168.1.20:8787`.
+Steht Mira nicht unter „Entdeckt“: **Integration hinzufügen** → Mira, und die Adresse eingeben, etwa `http://192.168.1.20:8787`, bei der App `http://localhost:8787`.
 
 Dabei richtet die Integration alles Übrige in Home Assistant selbst ein:
 - den **MCP-Server** von Home Assistant, falls er noch fehlt;

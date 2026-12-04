@@ -1733,7 +1733,7 @@ You need no config file. Three steps:
 
 **1. Install the integration.** In Home Assistant: Settings → Marketplace, search for **Mira**, open it, **Install**, restart Home Assistant. The first time, the Marketplace asks to connect GitHub: follow the link, enter the code shown, approve. (Before Home Assistant 2026.11 through HACS: search for **Mira** there, **Download**, restart Home Assistant.)
 
-**2. Start Mira.** With Home Assistant OS as an app: Settings → Apps → App store → Repositories → add `https://github.com/miraassist/mira-app`, then install and start **Mira**. In step 3 Mira is then not under **Discovered**: **Add integration** → **Mira**, with the address `http://localhost:8787`.
+**2. Start Mira.** With Home Assistant OS as an app: Settings → Apps → App store → Repositories → add `https://github.com/miraassist/mira-app`, then install and start **Mira**. The app alone is not enough: without the integration from step 1 nothing goes on.
 
 Otherwise on the Docker machine: in an empty folder save the [`compose.yaml`](https://raw.githubusercontent.com/miraassist/mira-app/main/compose.yaml) and run `docker compose up -d`. It holds:
 
@@ -1764,7 +1764,7 @@ Docker creates the folders `config` and `data` next to `compose.yaml`. In `confi
 
 If you close the dialog in between, opening it again goes on at the overview.
 
-If Mira is not under "Discovered": **Add integration** → Mira, and enter its address, such as `http://192.168.1.20:8787`.
+If Mira is not under "Discovered": **Add integration** → Mira, and enter its address, such as `http://192.168.1.20:8787`, with the app `http://localhost:8787`.
 
 Then the integration sets up the rest in Home Assistant by itself:
 - Home Assistant's **MCP server**, if it is missing;

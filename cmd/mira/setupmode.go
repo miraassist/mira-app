@@ -226,12 +226,13 @@ func runSetupMode(ctx context.Context, p prepared) error {
 		closeLogged(log, "the HTTP server", srv)
 	}()
 	if p.cfg.Server.Announce && !announce.Loopback(p.cfg.Server.Listen) {
+		opts := announce.Options{Instance: p.cfg.Server.Name, ID: id, Version: version, Listen: p.cfg.Server.Listen, Logger: log}
 		go func() {
-			if err := announce.Run(ctx, announce.Options{Instance: p.cfg.Server.Name, ID: id, Version: version,
-				Listen: p.cfg.Server.Listen, Logger: log}); err != nil && ctx.Err() == nil {
+			if err := announce.Run(ctx, opts); err != nil && ctx.Err() == nil {
 				log.Warn("mdns announcement failed", "error", err)
 			}
 		}()
+		toSupervisor(ctx, log, opts)
 	}
 	if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err

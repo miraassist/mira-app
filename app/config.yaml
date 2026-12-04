@@ -4,8 +4,11 @@
 name: Mira
 version: "0.45.2"
 slug: mira
-description: The voice assistant service behind the Mira integration.
-url: https://github.com/miraassist/mira-app
+# The description and the link are what people see first: the app alone
+# does nothing without the integration (docs/spec/app.md, Found by Home
+# Assistant, decision 1).
+description: "Mira's service. Needs the Mira integration too: Settings → Marketplace → Mira."
+url: https://github.com/miraassist/mira-app/blob/main/docs/guide/en.md#setup
 arch:
   - amd64
   - aarch64
@@ -22,6 +25,10 @@ ports_description:
 # smallest role that may use /network is "manager".
 hassio_api: true
 hassio_role: manager
+# Announced to the Supervisor, so Home Assistant lists Mira under
+# Discovered (docs/spec/app.md, Found by Home Assistant).
+discovery:
+  - mira
 map:
   - addon_config:rw
 environment:
