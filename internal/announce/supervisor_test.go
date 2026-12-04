@@ -112,10 +112,10 @@ func TestAP01_NothingIsSentWithoutHostPortOrID(t *testing.T) {
 	}
 }
 
-// AP-02: a Supervisor that answers 503 (restarting) is tried again after the
-// policy's wait.
+// AP-02: a Supervisor that answers 500 or 503 (restarting) is tried again
+// after the policy's wait.
 func TestAP02_ASupervisorNotReachedIsTriedAgain(t *testing.T) {
-	sv, fake, clk := supervisorFor(t, http.StatusServiceUnavailable, http.StatusServiceUnavailable, http.StatusOK)
+	sv, fake, clk := supervisorFor(t, http.StatusInternalServerError, http.StatusServiceUnavailable, http.StatusOK)
 	var err error
 	start := clk.Now()
 	clk.Drive(func() { err = sv.Announce(context.Background(), appOptions) })
@@ -152,6 +152,18 @@ func TestAP02_ARefusalIsNotTriedAgain(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "403") || !strings.Contains(err.Error(), "must list services") ||
 		!strings.Contains(err.Error(), "/discovery") {
 		t.Fatalf("err = %v, want the 403 with its answer and the URL", err)
+	}
+	if fake.calls() != 1 {
+		t.Errorf("calls = %d, want 1", fake.calls())
+	}
+}
+
+// AP-02: an answer of 300 is no success either, and not tried again.
+func TestAP02_AnAnswerOf300IsNoSuccess(t *testing.T) {
+	sv, fake, _ := supervisorFor(t, http.StatusMultipleChoices)
+	err := sv.Announce(context.Background(), appOptions)
+	if err == nil || !strings.Contains(err.Error(), "300") {
+		t.Fatalf("err = %v, want the 300", err)
 	}
 	if fake.calls() != 1 {
 		t.Errorf("calls = %d, want 1", fake.calls())

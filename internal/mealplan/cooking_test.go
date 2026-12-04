@@ -3,6 +3,7 @@ package mealplan
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -121,6 +122,29 @@ func TestKO04_PortionsOutOfBoundsAreRefused(t *testing.T) {
 	}
 	if len(*asked) != 0 {
 		t.Errorf("chefkoch asked %v", *asked)
+	}
+}
+
+// KO-04: the bounds themselves are portions.
+func TestKO04_OneAndTwentyPortionsAreRead(t *testing.T) {
+	p, _ := cookServer(t, http.StatusOK, pancakes)
+	for _, n := range []int{1, 20} {
+		out, err := callRecipe(t, p, map[string]any{"adresse": pancakesURL, "portionen": n})
+		if err != nil || !strings.Contains(out, fmt.Sprintf("Portionen: %d (", n)) {
+			t.Errorf("%d: err = %v, out:\n%s", n, err, out)
+		}
+	}
+}
+
+// KO-01: a recipe without a resting time has no line for it.
+func TestKO01_NoRestingTimeNoLine(t *testing.T) {
+	p, _ := cookServer(t, http.StatusOK, strings.Replace(pancakes, `"restingTime":30`, `"restingTime":0`, 1))
+	out, err := callRecipe(t, p, map[string]any{"adresse": pancakesURL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "Ruhezeit") {
+		t.Errorf("a resting time of 0 is named:\n%s", out)
 	}
 }
 

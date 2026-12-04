@@ -47,8 +47,8 @@ func TestUIChangesApplyWithoutRestart(t *testing.T) {
 	if err := os.WriteFile(path, []byte(editConfig+"satellites:\n  bad: assist_satellite.bad\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	lines := &logcap.Lines{}
 	start := func() (stop func()) {
-		lines := &logcap.Lines{}
 		cfg.Telemetry.LogLevel = "debug"
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan error, 1)
@@ -91,8 +91,13 @@ func TestUIChangesApplyWithoutRestart(t *testing.T) {
 		t.Fatalf("put: %d %s", code, body)
 	}
 	// Two presence sensors after the restart of the notifier: the new one is
-	// watched, the old one once, not twice.
-	<-ha.Await(func() bool { return ha.Watching("binary_sensor.flur_motion") == 1 })
+	// watched, the old one once, not twice. The notifier subscribes them one
+	// by one in no fixed order: wait until it says it watches both.
+	<-lines.Await(`msg="watching presence"`, `sensor=binary_sensor.flur_motion`)
+	<-lines.AwaitN(2, `msg="watching presence"`, `sensor=binary_sensor.bad_motion`)
+	if n := ha.Watching("binary_sensor.flur_motion"); n != 1 {
+		t.Errorf("the hall's sensor is watched %d times", n)
+	}
 	if n := ha.Watching("binary_sensor.bad_motion"); n != 1 {
 		t.Errorf("the bathroom's sensor is watched %d times", n)
 	}
