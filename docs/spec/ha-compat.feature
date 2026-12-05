@@ -37,3 +37,10 @@ Feature: Compatibility with Home Assistant (docs/spec/ha-compat.md)
     Given Home Assistant has no Thread network (the thread integration not set up, or no network known)
     When the commands of Matter over Thread are checked
     Then the check says "skip" with the reason and does not fail
+
+  @step1
+  Scenario: HC-10 The weather forecasts are read by weather_forecast
+    Given Home Assistant's weather entities (the test HA's Met.no and its demo weathers)
+    When weather.get_forecasts is asked for each, per day and hour by hour where offered
+    Then Mira's tool weather_forecast reads every answer and writes a line for tomorrow
+    And an answer it cannot read fails the check, naming the entity

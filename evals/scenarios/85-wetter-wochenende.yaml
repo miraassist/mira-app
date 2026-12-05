@@ -1,0 +1,10 @@
+name: wetter-wochenende
+description: "Wetter, Beispieldialog 3: das Wochenende ist eine Abfrage über mehrere Tage mit weather_forecast; die Antwort nennt beide Tage (docs/spec/weather.md)."
+skills: [wetter]
+steps:
+  - say: Wie wird das Wetter am Wochenende?
+    expect:
+      behaviour:
+        must: ["tool:weather_forecast"]
+      answer:
+        contains: ["Samstag", "Sonntag"]

@@ -12,11 +12,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mcp"
+	"github.com/miraassist/mira-app/internal/tools"
+	"github.com/miraassist/mira-app/internal/weather"
 )
 
 // compat checks what Mira relies on against the running test Home Assistant,
@@ -82,7 +86,7 @@ func compatCmd(ctx context.Context, dir string) error {
 	if results[0].ok {
 		results = append(results, checkTools(host.Tools()), checkPrompt(ctx, host, snap.SatelliteDevices))
 	}
-	results = append(results, ws, checkThread(ctx, c))
+	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()))
 	services, err := c.Services(ctx)
 	if err != nil {
 		results = append(results, check{id: "HC-05", what: "actions Mira calls", detail: err.Error()})
@@ -282,6 +286,61 @@ func checkThread(ctx context.Context, c caller) check {
 	}
 	r.ok = true
 	r.detail = fmt.Sprintf("%d networks, %s given to the matter server", len(list.Datasets), net.Name)
+	return r
+}
+
+// forecaster is what HC-10 needs of Home Assistant.
+type forecaster interface {
+	GetStates(ctx context.Context, f haws.StateFilter) ([]haws.State, error)
+	CallServiceResponse(ctx context.Context, domain, service string, data map[string]any) (json.RawMessage, error)
+}
+
+// checkWeather: HC-10. weather.get_forecasts of every weather entity of the
+// test HA, read by Mira's own tool (docs/spec/weather.md, step 3): per day,
+// and hour by hour where the entity offers it.
+func checkWeather(ctx context.Context, c forecaster, clk clock.Clock) check {
+	r := check{id: "HC-10", what: "weather forecasts read by weather_forecast"}
+	states, err := c.GetStates(ctx, haws.StateFilter{Domains: []string{"weather"}})
+	if err != nil {
+		r.detail = "weather states: " + err.Error()
+		return r
+	}
+	var entities []weather.Entity
+	for _, s := range states {
+		f, _ := s.Attributes["supported_features"].(float64)
+		entities = append(entities, weather.Entity{ID: s.EntityID, Name: s.FriendlyName(), State: s.State,
+			Features: int(f), Attributes: s.Attributes})
+	}
+	if len(entities) == 0 {
+		r.detail = "no weather entity"
+		return r
+	}
+	tool := weather.New(weather.Options{Lang: i18n.DE, Clock: clk, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Entities: func(context.Context) ([]weather.Entity, error) { return entities, nil },
+		Forecast: func(ctx context.Context, entity, form string) (json.RawMessage, error) {
+			return c.CallServiceResponse(ctx, "weather", "get_forecasts", map[string]any{"entity_id": entity, "type": form})
+		}}).Tool()
+	var read []string
+	for _, e := range entities {
+		forms := []bool{false}
+		if e.Features&2 != 0 {
+			forms = append(forms, true)
+		}
+		for _, hourly := range forms {
+			args, _ := json.Marshal(map[string]any{"weather": e.ID, "from": "heute", "to": "morgen", "hourly": hourly})
+			out, err := tool.Run(ctx, tools.Invocation{Args: args})
+			if err == nil && !strings.Contains(out, "(morgen)") {
+				err = fmt.Errorf("no line of tomorrow in %q", cut(out, 200))
+			}
+			if err != nil {
+				r.detail = fmt.Sprintf("%s (hourly %v): %v", e.ID, hourly, err)
+				return r
+			}
+		}
+		read = append(read, e.ID)
+	}
+	r.ok = true
+	r.detail = strings.Join(read, ", ")
 	return r
 }
 

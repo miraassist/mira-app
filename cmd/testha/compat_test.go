@@ -4,12 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
+	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/testsupport/fakemcp"
 )
@@ -165,5 +169,41 @@ func TestHC09_WithoutAThreadNetworkTheCheckOfMatterOverThreadIsSkipped(t *testin
 	}
 	if r := checkThread(context.Background(), threadHA{}); r.skipped {
 		t.Errorf("skipped with a network: %v", r)
+	}
+}
+
+// weatherHA answers one weather entity's states and its forecasts.
+type weatherHA struct {
+	features float64
+	answer   string
+	asked    []string
+}
+
+func (w *weatherHA) GetStates(context.Context, haws.StateFilter) ([]haws.State, error) {
+	return []haws.State{{EntityID: "weather.forecast_home", State: "cloudy", Attributes: map[string]any{
+		"friendly_name": "Forecast Home", "supported_features": w.features, "temperature_unit": "°C"}}}, nil
+}
+
+func (w *weatherHA) CallServiceResponse(_ context.Context, domain, service string, data map[string]any) (json.RawMessage, error) {
+	w.asked = append(w.asked, fmt.Sprintf("%s.%s %v %v", domain, service, data["entity_id"], data["type"]))
+	return json.RawMessage(w.answer), nil
+}
+
+// HC-10: the check passes with a forecast Mira's tool reads, per day and
+// hour by hour, and names the entity when it cannot read one.
+func TestHC10_WeatherForecastsReadByTheTool(t *testing.T) {
+	now := clock.NewFake(time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local))
+	tomorrow := time.Date(2026, 12, 6, 12, 0, 0, 0, time.Local).Format(time.RFC3339)
+	ha := &weatherHA{features: 3, answer: `{"weather.forecast_home":{"forecast":[{"datetime":"` + tomorrow + `","condition":"rainy","temperature":5}]}}`}
+	r := checkWeather(context.Background(), ha, now)
+	if !r.ok || r.detail != "weather.forecast_home" {
+		t.Errorf("check %v", r)
+	}
+	if len(ha.asked) != 2 || !strings.HasSuffix(ha.asked[0], "daily") || !strings.HasSuffix(ha.asked[1], "hourly") {
+		t.Errorf("asked %v, want daily and hourly", ha.asked)
+	}
+	ha = &weatherHA{features: 1, answer: `{"weather.other":{}}`}
+	if r := checkWeather(context.Background(), ha, now); r.ok || !strings.Contains(r.detail, "weather.forecast_home") {
+		t.Errorf("an answer that cannot be read passed: %v", r)
 	}
 }

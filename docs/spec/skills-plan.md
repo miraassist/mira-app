@@ -33,6 +33,8 @@ Assist already offers today:
 
 ## 2. Weather forecast
 
+Built 2026-12-05 as the skill `wetter` with its tool `weather_forecast`: [Weather](weather.md).
+
 "Brauche ich morgen einen Schirm?" – "Wie wird das Wochenende?"
 
 - `weather.get_forecasts` returns hourly or daily lists with many values.

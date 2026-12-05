@@ -1,0 +1,99 @@
+package weather
+
+import "github.com/miraassist/mira-app/internal/i18n"
+
+type texts struct {
+	desc, pFrom, pTo, pHourly, pWeather string
+
+	head, now, today, tomorrow, daytime, night  string
+	fromTo, precip, prob, probUpTo, gusts, wind string
+	hours, hourLayout, span, missing            string
+
+	badArgs, toBeforeFrom, tooManyHours                   string
+	noStates, noneExposed, several, notFound, unavailable string
+	noForm, refused, badAnswer, empty                     string
+}
+
+var catalog = map[i18n.Lang]texts{
+	i18n.DE: {
+		desc: "Die Wettervorhersage aus Home Assistant, für einen Tag oder mehrere, oder Stunde für Stunde. Jede Zeile " +
+			"ist ein Tag mit Wochentag und Datum, wie du ihn nennst; dazu das Wetter, Tiefst- bis Höchsttemperatur, " +
+			"Niederschlag, seine Wahrscheinlichkeit und Wind, nur wenn er stark ist. „Jetzt“ ist das Wetter in diesem " +
+			"Moment. Steht ein Tag nicht da, sagt eine Zeile, wie weit die Vorhersage reicht: dann sagst du das, statt " +
+			"zu schätzen. Erfinde keinen Wert.",
+		pFrom:    "der erste Tag: heute, morgen, ein Wochentag oder JJJJ-MM-TT; ohne: heute",
+		pTo:      "der letzte Tag, wie from; ohne: derselbe wie from",
+		pHourly:  "true für Stunde für Stunde (\"heute Nachmittag\", \"wann hört der Regen auf\"), für höchstens zwei Tage",
+		pWeather: "welches Wetter, Name oder Entität; nur nötig, wenn das Werkzeug sagt, dass es mehrere gibt",
+
+		head: "Wetter: %s\n", now: "Jetzt: %s\n", today: "heute", tomorrow: "morgen",
+		daytime: "tagsüber", night: "nachts",
+		fromTo: "%s bis %s", precip: "Niederschlag %s", prob: "Niederschlagswahrscheinlichkeit %s %%",
+		probUpTo: "Niederschlagswahrscheinlichkeit bis %s %%", gusts: "Böen bis %s %s", wind: "Wind bis %s %s",
+		hours: "%s–%s Uhr: %s", hourLayout: "15", span: "%s bis %s",
+		missing: "Für %s gibt es keine Vorhersage; sie reicht von %s bis %s.",
+
+		badArgs:      "weather_forecast: die Angaben sind kein gültiges JSON (%v): %s",
+		toBeforeFrom: "weather_forecast: to %q liegt vor from %q",
+		tooManyHours: "weather_forecast: stündlich von %q bis %q geht nicht; stündlich gibt es höchstens %d Tage",
+		noStates:     "weather_forecast: die Wetter-Entitäten von Home Assistant lassen sich nicht lesen: %v",
+		noneExposed: "weather_forecast: in Home Assistant ist kein Wetter für Assist freigegeben. Der Nutzer richtet unter " +
+			"Einstellungen, Geräte & Dienste eine Wetter-Integration ein und gibt ihr Wetter unter Einstellungen, " +
+			"Sprachassistenten, Entitäten freigeben für Assist frei.",
+		several:     "weather_forecast: es gibt mehrere Wetter; nenne eines in weather: %s",
+		notFound:    "weather_forecast: kein freigegebenes Wetter heißt %q; es gibt: %s",
+		unavailable: "weather_forecast: das Wetter %s ist gerade nicht verfügbar (Zustand %q)",
+		noForm:      "weather_forecast: das Wetter %s bietet keine Vorhersage der Form %s",
+		refused:     "weather_forecast: Home Assistant gibt für %s keine Vorhersage (%s): %v",
+		badAnswer:   "weather_forecast: die Vorhersage von %s (%s) lässt sich nicht lesen: %v",
+		empty:       "weather_forecast: die Vorhersage von %s (%s) hat keinen Eintrag: %s",
+	},
+	i18n.EN: {
+		desc: "The weather forecast from Home Assistant, for one day or several, or hour by hour. Each line is a day " +
+			"with its weekday and date, as you name it; with the weather, the low to the high, precipitation, its " +
+			"probability, and wind only when it is strong. \"Now\" is the weather this moment. If a day is missing, a " +
+			"line says how far the forecast reaches: say so instead of guessing. Never invent a value.",
+		pFrom:    "the first day: today, tomorrow, a weekday or YYYY-MM-DD; without: today",
+		pTo:      "the last day, as from; without: the same as from",
+		pHourly:  "true for hour by hour (\"this afternoon\", \"when does the rain stop\"), for at most two days",
+		pWeather: "which weather, name or entity; only needed when the tool says there are several",
+
+		head: "Weather: %s\n", now: "Now: %s\n", today: "today", tomorrow: "tomorrow",
+		daytime: "during the day", night: "at night",
+		fromTo: "%s to %s", precip: "precipitation %s", prob: "chance of precipitation %s %%",
+		probUpTo: "chance of precipitation up to %s %%", gusts: "gusts up to %s %s", wind: "wind up to %s %s",
+		hours: "%s–%s: %s", hourLayout: "15:04", span: "%s to %s",
+		missing: "There is no forecast for %s; it reaches from %s to %s.",
+
+		badArgs:      "weather_forecast: the arguments are not valid JSON (%v): %s",
+		toBeforeFrom: "weather_forecast: to %q lies before from %q",
+		tooManyHours: "weather_forecast: hourly from %q to %q cannot be; hourly is for at most %d days",
+		noStates:     "weather_forecast: Home Assistant's weather entities cannot be read: %v",
+		noneExposed: "weather_forecast: no weather is exposed to Assist in Home Assistant. The user adds a weather " +
+			"integration under Settings, Devices & services and exposes its weather to Assist under Settings, Voice " +
+			"assistants, Expose.",
+		several:     "weather_forecast: there are several weathers; name one in weather: %s",
+		notFound:    "weather_forecast: no exposed weather is called %q; there are: %s",
+		unavailable: "weather_forecast: the weather %s is not available now (state %q)",
+		noForm:      "weather_forecast: the weather %s offers no forecast of the form %s",
+		refused:     "weather_forecast: Home Assistant gives no forecast for %s (%s): %v",
+		badAnswer:   "weather_forecast: the forecast of %s (%s) cannot be read: %v",
+		empty:       "weather_forecast: the forecast of %s (%s) has no entry: %s",
+	},
+}
+
+// conditions are Home Assistant's weather conditions in words.
+var conditions = map[i18n.Lang]map[string]string{
+	i18n.DE: {
+		"clear-night": "klar", "cloudy": "bewölkt", "exceptional": "außergewöhnliches Wetter", "fog": "Nebel",
+		"hail": "Hagel", "lightning": "Gewitter", "lightning-rainy": "Gewitter mit Regen", "partlycloudy": "teils bewölkt",
+		"pouring": "starker Regen", "rainy": "Regen", "snowy": "Schnee", "snowy-rainy": "Schneeregen", "sunny": "sonnig",
+		"windy": "windig", "windy-variant": "windig und bewölkt",
+	},
+	i18n.EN: {
+		"clear-night": "clear", "cloudy": "cloudy", "exceptional": "exceptional weather", "fog": "fog",
+		"hail": "hail", "lightning": "thunderstorms", "lightning-rainy": "thunderstorms with rain", "partlycloudy": "partly cloudy",
+		"pouring": "heavy rain", "rainy": "rain", "snowy": "snow", "snowy-rainy": "sleet", "sunny": "sunny",
+		"windy": "windy", "windy-variant": "windy and cloudy",
+	},
+}

@@ -78,6 +78,7 @@ import (
 	"github.com/miraassist/mira-app/internal/voicemail"
 	"github.com/miraassist/mira-app/internal/waiting"
 	"github.com/miraassist/mira-app/internal/watch"
+	"github.com/miraassist/mira-app/internal/weather"
 	"github.com/miraassist/mira-app/internal/websearch"
 	"github.com/miraassist/mira-app/internal/wifi"
 	"github.com/miraassist/mira-app/internal/zigbee"
@@ -573,6 +574,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent,
 		ReadRecipe: a.readRecipe, Lists: a.todoLists, Items: a.todoItems, Act: a.callAction,
 		ListName: func() string { return a.skillValue("rewe", "liste") }}).Tools()...)
+	// The weather forecast of Home Assistant (docs/spec/weather.md): the
+	// skill wetter's tool.
+	internal = append(internal, weather.New(weather.Options{Lang: a.lang, Clock: a.clock, Logger: a.log,
+		Entities: a.weatherEntities, Forecast: a.weatherForecast}).Tool())
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)

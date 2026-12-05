@@ -228,7 +228,7 @@ All with the same parameters for window, selection, sorting, limit and fields:
 |---|---|---|
 | `calendar_events` | REST `/api/calendars/<entität>` (with appointment ID) | [Calendar](calendar.md) |
 | `history` | Logbook and history | [Plan](skills-plan.md) |
-| `weather_forecast` | `weather.get_forecasts` | [Plan](skills-plan.md) |
+| `weather_forecast` | `weather.get_forecasts` | [Weather](weather.md), with the skill `wetter` |
 | `list_attribute` | Attribute of an entity that is a list | [Plan](skills-plan.md) |
 
 The task views use the same rendering: `view: upcoming` (calendar), `view: history`, `view: list`.

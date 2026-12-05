@@ -1,0 +1,9 @@
+name: wetter-morgen
+description: "Wetter, Beispieldialog 1: die Vorhersage für morgen kommt aus weather_forecast, nicht aus dem Wetter von jetzt (docs/spec/weather.md). Das Wetter ist das von Met.no im Test HA; seine Werte wechseln, geprüft wird, was das Modell aufruft."
+skills: [wetter]
+steps:
+  - say: Wie wird das Wetter morgen?
+    expect:
+      behaviour:
+        must: ["tool:weather_forecast"]
+        must_not: ["tool:ha__HassGetWeather"]
