@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,5 +57,30 @@ func TestOverviewByScenario(t *testing.T) {
 		if !strings.Contains(string(readme), want) {
 			t.Errorf("lacks %q:\n%s", want, readme)
 		}
+	}
+}
+
+// A report that does not parse is left out of the overview with a warning
+// naming its file; the others are still shown.
+func TestOverviewWarnsOfAReportThatDoesNotParse(t *testing.T) {
+	dir := t.TempDir()
+	good := Report{Setup: "alpha", Runs: 3, Scenarios: []ScenarioResult{{Name: "licht", Passed: true, PassedRuns: 3}}}
+	if err := good.write(dir); err != nil {
+		t.Fatal(err)
+	}
+	bad := filepath.Join(dir, "results", "beta.json")
+	if err := os.WriteFile(bad, []byte(`{"setup": "beta", `), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var warn bytes.Buffer
+	if err := writeOverview(dir, &warn); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(warn.String(), bad) {
+		t.Errorf("warning: %q", warn.String())
+	}
+	readme, _ := os.ReadFile(filepath.Join(dir, "README.md"))
+	if !strings.Contains(string(readme), "| alpha |") || strings.Contains(string(readme), "beta") {
+		t.Errorf("overview:\n%s", readme)
 	}
 }

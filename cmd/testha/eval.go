@@ -174,7 +174,7 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return err
 	}
 	if *overview {
-		return writeOverview(evalsDir)
+		return writeOverview(evalsDir, os.Stderr)
 	}
 	if *setupPath == "" {
 		return fmt.Errorf("usage: testha eval --setup evals/setups/NAME.yaml [--scenario a,b] [--runs 3]")

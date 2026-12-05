@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -207,10 +208,13 @@ func (r Report) write(dir string) error {
 		return err
 	}
 	fmt.Printf("report: %s.md\n", base)
-	return writeOverview(dir)
+	return writeOverview(dir, os.Stderr)
 }
 
-func writeOverview(dir string) error {
+// writeOverview writes evals/README.md from the reports in results; a
+// report that does not parse is left out with a warning to warn that names
+// it, the others still tell the truth.
+func writeOverview(dir string, warn io.Writer) error {
 	files, err := filepath.Glob(filepath.Join(dir, "results", "*.json"))
 	if err != nil {
 		return err
@@ -223,9 +227,11 @@ func writeOverview(dir string) error {
 			return err
 		}
 		var r Report
-		if json.Unmarshal(raw, &r) == nil {
-			latest[r.Setup] = r
+		if err := json.Unmarshal(raw, &r); err != nil {
+			fmt.Fprintf(warn, "warning: %s left out of the overview: %v\n", f, err)
+			continue
 		}
+		latest[r.Setup] = r
 	}
 	var b strings.Builder
 	b.WriteString(`# Evals: what Mira is checked with
