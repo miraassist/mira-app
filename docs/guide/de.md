@@ -660,7 +660,7 @@ in einem Satz, dass der Kaffee läuft.
 - **Felder** (`fields`): `name`, `description` (danach richtet sich Mira beim Fragen), auf Wunsch `optional: true`, `enum` (nur diese Werte) und `check`, eine eingebaute Prüfung: `entities` (Geräte im Haus), `calendar_writable`, `calendar_event`, `todo_list`, `tasks.find` (eine bestehende Aufgabe), `hook.check` (eine eigene Regel).
 - **Abschluss** (`finish`): eine Aktion von Home Assistant mit `data`. In `{{ … }}` setzt Mira die Felder ein, dazu den Ort: `{{ area }}`, `{{ area_name }}`, `{{ satellite }}`, `{{ satellite.device }}` (der ESPHome-Name des Satelliten) und `{{ person }}`, falls bekannt. Leere Werte bleiben stehen; mit `omit_empty: true` fallen sie weg. Statt einer Aktion geht auch ein eingebauter Abschluss: `memory.save`, `tasks.automation`, `tasks.edit` (eine Aufgabe ändern), `calendar.create` (einen Termin eintragen), `calendar.delete`, `todo.create` (ein To-do auf die Liste der Person setzen), `alarm.set` (Miras Wecker stellen, mit `time`, `days`, `music`, `music_kind`, `light` und dem Ort), `hook.save` (eine eigene Regel speichern), `message.send` (sagt das Feld `message` als Nachricht des Vorgangs).
 - `confirm: true` lässt Mira vor der Aktion fragen. `undo` nennt eine zweite Aktion, die das Ausgeführte zurücknimmt, wenn du korrigierst („Nein, mild“). `timeout` ist, wie lange Mira auf eine Antwort wartet (Vorgabe 15 Minuten).
-- Ein Feld kann auch ein **Agent** füllen (siehe „Eigene Agenten“): `agent: wetter` und `input: { tag: "{{ datum }}" }`. Mira startet ihn, sobald die Felder da sind, die seine Eingabe nennt (`{{ request }}` ist deine Bitte), und fragt dich nicht danach. Mehrere Agenten laufen gleichzeitig; sind alle Felder da, geht es weiter wie sonst. Klappt es bei einem Agenten nicht, fragt Mira dich nach dem Feld. Am Satelliten wartet Mira bis zu 10 Sekunden auf einen Agenten, den sie zu Beginn startet; ist er schneller, geht es in derselben Antwort weiter. Sonst meldet sie sich mit dem Ergebnis an dem Satelliten, an dem du gefragt hast.
+- Ein Feld kann auch ein **Agent** füllen (siehe „Eigene Agenten“): `agent: gezeiten` und `input: { tag: "{{ datum }}" }`. Mira startet ihn, sobald die Felder da sind, die seine Eingabe nennt (`{{ request }}` ist deine Bitte), und fragt dich nicht danach. Mehrere Agenten laufen gleichzeitig; sind alle Felder da, geht es weiter wie sonst. Klappt es bei einem Agenten nicht, fragt Mira dich nach dem Feld. Am Satelliten wartet Mira bis zu 10 Sekunden auf einen Agenten, den sie zu Beginn startet; ist er schneller, geht es in derselben Antwort weiter. Sonst meldet sie sich mit dem Ergebnis an dem Satelliten, an dem du gefragt hast.
 - Was in Home Assistant nur mit Ja geschaltet wird (Schlösser, Alarm, das Label „Mira: nachfragen“), fragt auch hier nach.
 
 Die mitgelieferten Skills `wecker`, `termin` und `todo` sind weitere Beispiele.
@@ -1648,6 +1648,8 @@ Neue oder geänderte Server gelten nach einem Neustart von Mira. `mira check` pr
 
 ▶ [Erklärvideo: Lokal oder Cloud? (0:56)](https://mira-assist.com/videos/erklaer/lokal-oder-cloud.mp4)
 
+Welche Modelle wir mit Mira getestet haben und wie viele Szenarien jedes bestanden hat (ein Schritt über 15 Sekunden Antwortzeit zählt als nicht bestanden): die [Auswertung der Evals](https://github.com/miraassist/mira-app/blob/main/evals/README.md) (auf Englisch).
+
 Die Integration richtet ein Modell ein: Es heißt in Mira **`main`**, und jeder Teil von Mira nimmt es. Willst du mehr, etwa ein lokales Modell für Mails und ein Cloud-Modell für schwierige Fragen, trägst du die Modelle in `mira.yaml` unter `models` ein und sagst unter `agents`, wer welches nimmt:
 
 ```yaml
@@ -1754,6 +1756,8 @@ Das Programm `mira` hat ein paar Befehle. Im Container rufst du sie mit `docker 
 Du brauchst zwei Dinge:
 - **Einen Rechner mit Docker** in deinem Heimnetz. Das kann derselbe sein, auf dem Home Assistant läuft. Mit Home Assistant OS brauchst du keinen: Mira kommt dann als App (Schritt 2).
 - **Ein KI-Modell (LLM)**, mit dem Mira denkt. Am einfachsten ist ein Cloud-Anbieter wie Google Gemini oder OpenAI. Beim Einrichten wählst du den Anbieter und gibst seinen Schlüssel ein. Ein eigener Server (LM Studio, Ollama, llama.cpp) geht auch, braucht aber eine starke Grafikkarte.
+
+Home Assistant brauchst du ab Version 2026.10: ab 2026.11 kommt die Integration aus dem Marketplace, mit 2026.10 über HACS.
 
 Eine Config-Datei brauchst du nicht. Drei Schritte:
 

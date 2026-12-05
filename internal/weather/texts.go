@@ -71,7 +71,7 @@ var catalog = map[i18n.Lang]texts{
 		noStates:     "weather_forecast: Home Assistant's weather entities cannot be read: %v",
 		noneExposed: "weather_forecast: no weather is exposed to Assist in Home Assistant. The user adds a weather " +
 			"integration under Settings, Devices & services and exposes its weather to Assist under Settings, Voice " +
-			"assistants, Expose.",
+			"assistants, Expose entities.",
 		several:     "weather_forecast: there are several weathers; name one in weather: %s",
 		notFound:    "weather_forecast: no exposed weather is called %q; there are: %s",
 		unavailable: "weather_forecast: the weather %s is not available now (state %q)",

@@ -656,7 +656,7 @@ in one sentence that the coffee is on its way.
 - **Fields** (`fields`): `name`, `description` (Mira asks along it), optionally `optional: true`, `enum` (only these values) and `check`, a built-in check: `entities` (devices in the house), `calendar_writable`, `calendar_event`, `todo_list`, `tasks.find` (an existing task), `hook.check` (a rule of your own).
 - **Finish** (`finish`): a Home Assistant action with `data`. In `{{ … }}` Mira puts the fields, and the place: `{{ area }}`, `{{ area_name }}`, `{{ satellite }}`, `{{ satellite.device }}` (the satellite's ESPHome name) and `{{ person }}` when known. Empty values stay; with `omit_empty: true` they are left out. Instead of an action, a built-in finish works too: `memory.save`, `tasks.automation`, `tasks.edit` (change a task), `calendar.create` (enter an appointment), `calendar.delete`, `todo.create` (put a to-do on the person's list), `alarm.set` (set Mira's alarm, with `time`, `days`, `music`, `music_kind`, `light` and the place), `hook.save` (save a rule of your own), `message.send` (says the field `message` as the thread's message).
 - `confirm: true` makes Mira ask before the action. `undo` names a second action that takes back what was done when you correct it ("No, mild"). `timeout` is how long Mira waits for an answer (15 minutes by default).
-- An **agent** can fill a field too (see "Your own agents"): `agent: weather` and `input: { day: "{{ date }}" }`. Mira starts it as soon as the fields its input names are there (`{{ request }}` is what you asked for) and does not ask you for it. Several agents run at the same time; once all fields are there it goes on as usual. If an agent does not manage, Mira asks you for the field. At a satellite Mira waits up to 10 seconds for an agent she starts at the beginning; if it is quicker, it goes on in the same answer. Otherwise she comes back with the result at the satellite where you asked.
+- An **agent** can fill a field too (see "Your own agents"): `agent: tides` and `input: { day: "{{ date }}" }`. Mira starts it as soon as the fields its input names are there (`{{ request }}` is what you asked for) and does not ask you for it. Several agents run at the same time; once all fields are there it goes on as usual. If an agent does not manage, Mira asks you for the field. At a satellite Mira waits up to 10 seconds for an agent she starts at the beginning; if it is quicker, it goes on in the same answer. Otherwise she comes back with the result at the satellite where you asked.
 - What Home Assistant switches only with a yes (locks, alarm, the label "Mira: confirm first") asks here too.
 
 The bundled skills `wecker`, `termin` and `todo` are further examples.
@@ -1624,6 +1624,8 @@ New or changed servers take effect when Mira restarts. `mira check` tells whethe
 
 ▶ [Explainer video: Local or cloud? (0:54)](https://mira-assist.com/videos/erklaer/lokal-oder-cloud-en.mp4)
 
+Which models we tested with Mira and how many scenarios each passed (a step over 15 seconds of answer time counts as failed): the [eval results](https://github.com/miraassist/mira-app/blob/main/evals/README.md).
+
 The integration sets up one model: in Mira it is called **`main`**, and every part of Mira takes it. If you want more, a local model for mails and a cloud model for hard questions say, add the models to `mira.yaml` under `models` and say under `agents` which part takes which:
 
 ```yaml
@@ -1730,6 +1732,8 @@ The `mira` program has a few commands. In the container you call them with `dock
 You need two things:
 - **A machine with Docker** in your home network. It can be the one Home Assistant runs on. With Home Assistant OS you need none: Mira comes as an app then (step 2).
 - **An AI model (LLM)** Mira thinks with. Simplest is a cloud provider such as Google Gemini or OpenAI. During setup you pick the provider and enter its key. A server of your own (LM Studio, Ollama, llama.cpp) works too, but needs a strong graphics card.
+
+You need Home Assistant 2026.10 or newer: from 2026.11 the integration comes from the Marketplace, with 2026.10 through HACS.
 
 You need no config file. Three steps:
 
