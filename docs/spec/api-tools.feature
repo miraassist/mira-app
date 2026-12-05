@@ -174,3 +174,31 @@ Feature: SL API tools in Starlark
     Given a skill whose api prefix is an http address
     Then the skill loads and its tool reaches the address
     And a prefix that is empty because its setting is missing, or not a web address, is a problem of the skill naming it
+
+  @step9
+  Scenario: SL-26 A redirect inside the api section is followed
+    Given a skill whose api prefix allows GET
+    When its service answers a call with a redirect to another address below the prefix
+    Then the call gets the answer of that address
+
+  @step9
+  Scenario: SL-27 A redirect outside the api section ends the call
+    Given a skill without a login whose api prefix names a token
+    When its service redirects a call to another host, or to a path outside the prefixes
+    Then the call fails naming the status, the address and the skill
+    And nothing is sent to that address
+
+  @step9
+  Scenario: SL-28 A redirect keeps to the methods allowed
+    Given a skill whose api allows POST below one prefix and only GET below another
+    When a POST is redirected with 307 to the prefix that allows only GET
+    Then the call fails and nothing is sent there
+    And after more than 5 redirects inside the prefix the call fails too
+
+  @step9
+  Scenario: SL-29 A redirect from http to https at the same address is followed
+    Given a skill whose api prefix is an http address
+    When its service redirects to the same host, path and query over https
+    Then the call gets the answer over https
+    And a redirect to https at another path outside the prefixes ends the call
+
