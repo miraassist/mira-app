@@ -3,6 +3,15 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.47.0
+
+- **The weather forecast** (skill `wetter`): "What's the weather tomorrow?" – "Do I need an umbrella this afternoon?" –
+  "What will the weekend be like?" Mira reads the forecast of the weather in Home Assistant, day by day or hour by
+  hour, and says how far it reaches instead of guessing.
+- **A local model that was off is warmed up again.** If your model runs on a computer that sleeps or goes off now and
+  then, Mira notices when it answers again and warms it up by herself, so the first question afterwards no longer
+  runs into a timeout.
+
 ## 0.46.0
 
 - **Home Assistant finds the app by itself:** with the Mira app, Mira now shows up in Home Assistant under
