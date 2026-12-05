@@ -95,3 +95,18 @@ func TestMO54_TheFailingModelIsAProblemUntilItAnswersAgain(t *testing.T) {
 		t.Errorf("still a problem after smart answered: %+v", problems)
 	}
 }
+
+// MO-68 A turn that cannot reach the model tells the model watch
+// (docs/spec/models.md, When a local model comes back).
+func TestMO68_ATurnThatCannotReachTheModelSetsItDown(t *testing.T) {
+	e, main, _ := twoModels(t)
+	var told []string
+	e.OnUnreachable(func(model string, err error) { told = append(told, model) })
+	main.Close()
+	if _, err := failingTurn(t, e); err == nil {
+		t.Fatal("the turn did not fail")
+	}
+	if len(told) != 1 || told[0] != "main" {
+		t.Fatalf("told %v", told)
+	}
+}

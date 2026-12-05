@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 7 built (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 9 built (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -170,6 +170,65 @@ conversation (they leave their error in their run, as before).
 | 1 | The answer to Home Assistant breaks off | As today: the integration's fixed sentence, the service's log line "conversation failed" |
 | 2 | — (in memory) | |
 
+## When a local model comes back (decided 2026-12-05)
+
+Seen at a user: a local model on a computer that goes to sleep or offline now and then. Mira does not notice; the
+first turn after the model is back finds its prompt cold, reads it itself and runs into the integration's timeout.
+The turn after it works. Today a warmup runs only at the start, after a change of the prompt and (with warm slots)
+after a turn; one that fails is logged (`warmup failed`, `could not read the prompt`) and not tried again, and a
+time offline without a turn leaves no trace at all.
+
+**Decided (the maintainer, 2026-12-05, "1a, 2b"):** Mira asks a warmed local model whether it answers, and warms it
+again when it comes back. The user's server is llama.cpp. A model swapped on the server while it stays reachable is
+not caught: whoever does that knows it.
+
+**Why asking (polling):** an OpenAI-compatible server reports nothing: no event, no stream of its state. Asking is
+the last resort the design rules allow, and it is the smallest question the server answers.
+
+What it does:
+
+1. **Which models:** every model with `privacy: local` that is warmed (`warmup_on_start`, `warmup_on_prefix_change`
+   or `warm_slots`). Cloud models and local models without warming are never asked.
+2. **The question:** `GET <endpoint>/models` with its token, every 30 seconds, bounded by 5 seconds (real time: the
+   model server's answer, not Mira's clock of the house). The answer's content is not read: an HTTP answer of 200
+   is "up"; no answer, or an answer other than 200, is "down".
+3. **Down:** on the change from up (or from the start) to down, one log line `model not reachable` with the model,
+   the address and the error. Not repeated while it stays down.
+4. **Up again:** on the change from down to up, one log line `model reachable again` (model, how long it was down),
+   then the prompt is read in as at the start:
+   - with `warm_slots`: no slot counts as warm any more; the prompt is read into a slot, and until it is read a turn
+     waits, as at the start ([Warm slot](warm-slot.md), "Mira starts");
+   - else: the warmup of the channels whose agent takes the model, as at the start.
+5. **A warmup that fails after the return** is logged as every warmup (`warmup failed`, `could not read the prompt`).
+   A retryable error ([Retries](retry.md): no connection, a timeout, 429, 5xx) keeps the model "to be warmed": the
+   next question that is answered with 200 starts the warmup again. A fatal error (another 4xx) ends it until the
+   model goes down and comes back.
+6. **A turn that finds the model unreachable** (the cause "not reachable" above) sets it down at once, so its return
+   is caught by the next question, without waiting for one to fail.
+
+Not here: the start warning "not healthy", the model's problem and repair (When a model fails), both unchanged.
+
+| Transition | Trigger | Signal | How Mira learns of it | Checked |
+|---|---|---|---|---|
+| up → down | the server stops (computer asleep, process ended) | `GET /models` gets no answer (no connection) | the question every 30 s, or a turn's "not reachable" | llama.cpp (b11706) on the test machine, 2026-12-05 |
+| down → up, model loading | the server starts and loads the model | `GET /models` answers 503 while loading (as `/health` does): still down | the question | 2026-12-05: 503 from 0.5 s after the start until the model was loaded (17 s for qwen3-30b) |
+| down → up, model loaded | the model is loaded | `GET /models` answers 200; the cache is empty | the question | 2026-12-05: 200 at once after llama.cpp's "model loaded" |
+| warmed after the return | the warmup's request ends | the warmup request returns | the request itself | the warmup of today (Steps 1 and 7, [Warm slot](warm-slot.md)) |
+
+`/health` (llama.cpp, vLLM) answers the same on llama.cpp (2026-12-05); `/models` is asked because every
+OpenAI-compatible server has it.
+
+Interrupt and cancel: a turn stops a running reading with warm slots as before; Mira's end cancels the questions.
+
+**Cost:** one small GET per such model every 30 seconds (a list of the loaded models, under a kilobyte); after a
+return one warmup (qwen on llama.cpp: about 40 s of the server's time, while no turn needs it). Nothing for cloud
+models; nothing grows with the user's data.
+
+| Step | Fails | Who learns of it |
+|---|---|---|
+| 2 | no answer, another status | it is the signal: the log line of 3, once per change |
+| 4 | the warmup fails | the log (`warmup failed` / `could not read the prompt`); retried as in 5; the first turn reads the prompt itself |
+
 ## Providers
 
 Mira knows the common cloud providers with an OpenAI-compatible API, each with its address: OpenAI, Google Gemini,
@@ -217,6 +276,8 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
    MO-60 to MO-62.
 8. **No `temperature` for Claude 4.7 and later** (decision 10): in the model client, for every request. MO-63.
    Built 2026-12-03.
+9. **When a local model comes back** (decided and built 2026-12-05, `internal/modelwatch`): the question every 30 s, down and up, the warmup after
+   the return. MO-64 to MO-68.
 
 ## Decided
 
@@ -239,3 +300,5 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     (Sonnet 4.6, Opus 4.6, Haiku 4.5) and every other model get it as before. Seen 2026-12-03 at a user with Claude
     Haiku 5.5: every turn failed with "`temperature` is deprecated for this model". A log line at the client's start
     names the model whose temperature is left out.
+11. **A warmed local model is asked whether it answers** (2026-12-05, the maintainer): every 30 s `GET /models`; on
+    its return it is warmed again as at the start. A model swapped on a reachable server is not caught.

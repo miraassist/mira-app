@@ -29,7 +29,7 @@ var builtSteps = map[string][]int{
 	"HK": {1, 2, 4},
 	"HW": {1, 2, 3},                                    // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                    // docs/spec/kurioses.md; step 5 is the eval
-	"MO": {1, 2, 3, 4, 5, 7, 8},                        // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)
+	"MO": {1, 2, 3, 4, 5, 7, 8, 9},                     // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)
 	"SC": {1, 2, 3},                                    // docs/spec/speculative-turns.md
 	"SM": {1, 2, 3, 4},                                 // docs/spec/skill-mcp.md
 	"MX": {1, 2},                                       // docs/spec/mcp-connections.md

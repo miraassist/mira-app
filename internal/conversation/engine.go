@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/oklog/ulid/v2"
@@ -216,6 +217,8 @@ type Engine struct {
 	// failed are the models that failed for their key or address (modelfail.go).
 	failMu sync.Mutex
 	failed map[string]modelFailure
+	// unreachable is told of a model a turn could not reach (OnUnreachable).
+	unreachable atomic.Pointer[func(model string, err error)]
 
 	cfg         config.Config
 	models      map[string]Chatter

@@ -1687,7 +1687,7 @@ Mira gibt eine gesprochene Antwort schon weiter, während sie sie schreibt: Eine
 
 Bevor Mira antwortet, liest das Modell ihre Anweisungen: wer sie ist, was es im Haus gibt, welche Werkzeuge sie hat. Das sind viele Seiten. Ein lokales Modell merkt sich das Gelesene, dann geht jede weitere Frage schnell. Ändert sich aber etwas im Haus (ein neues Gerät, ein umbenanntes Licht, ein Neustart von Home Assistant), muss es alles neu lesen. Mit einem lokalen Modell wie Qwen 30B dauert das etwa eine halbe Minute, und wer in dieser Zeit fragt, wartet.
 
-Mit **Vorwärmen** (unter **Modelle**, beim Modell) lässt Mira das Modell beim Start und nach jeder Änderung schon lesen, bevor jemand fragt. Wer genau in dieser halben Minute fragt, wartet trotzdem. Das geht mit jedem lokalen Modell, auch mit LM Studio.
+Mit **Vorwärmen** (unter **Modelle**, beim Modell) lässt Mira das Modell beim Start und nach jeder Änderung schon lesen, bevor jemand fragt. Wer genau in dieser halben Minute fragt, wartet trotzdem. Das geht mit jedem lokalen Modell, auch mit LM Studio. Läuft das Modell auf einem Rechner, der manchmal schläft oder ausgeht, merkt Mira, wenn es wieder antwortet, und wärmt es dann von selbst wieder vor.
 
 Mit **Immer einen warmen Slot halten** (unter **Modelle**, beim Modell; in `mira.yaml` `warm_slots: true`) hat das Modell zwei Plätze zum Merken. Auf dem einen liegt die bisherige Fassung bereit, und Mira antwortet von dort. Auf dem anderen liest das Modell die neue Fassung, wenn es gerade nichts zu tun hat. Ist es fertig, tauschen die beiden Plätze. So wartet niemand eine halbe Minute. Vorgewärmt wird dabei von selbst, auch beim Start.
 

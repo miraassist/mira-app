@@ -49,20 +49,27 @@ func (e *Engine) servedPrefix(model string, w *agent.WarmSlots, fresh prompt.Pre
 // waits and the model is free; once read, the spare slot is the warm one.
 // The other channels share all of it but their short end (decision 9).
 func (e *Engine) readWarm(model string) {
+	_ = e.readWarmErr(model)
+}
+
+// readWarmErr is readWarm with the reading's error, nil when none started
+// or a turn stopped it (it starts again once the model is free). Its
+// failure is logged here.
+func (e *Engine) readWarmErr(model string) error {
 	w := e.agents.Warm(model)
 	if w == nil {
-		return
+		return nil
 	}
 	ctx, spare, ok := w.BeginReading(context.Background())
 	if !ok {
-		return
+		return nil
 	}
 	read := false
 	defer func() { w.EndReading(ctx, read) }()
 	prefix, err := e.Prefix(ctx, config.ChannelVoice)
 	if err != nil {
 		e.log.Warn("could not build the prompt to read", "model", model, "error", err)
-		return
+		return err
 	}
 	built := prompt.WarmupRequest(prefix)
 	req := e.chatRequestOn(model, config.ChannelVoice, built.Messages, built)
@@ -70,7 +77,7 @@ func (e *Engine) readWarm(model string) {
 	client, m, _ := e.modelFor(model)
 	release, err := e.agents.Acquire(ctx, model, m)
 	if err != nil {
-		return
+		return nil // stopped for a turn before it began
 	}
 	started := e.clock()
 	e.log.Info("reading the prompt into a slot", "model", model, "slot", spare, "prefix_hash", prefix.Hash())
@@ -79,10 +86,10 @@ func (e *Engine) readWarm(model string) {
 	switch {
 	case ctx.Err() != nil:
 		e.log.Info("reading of the prompt stopped for a turn", "model", model, "slot", spare)
-		return
+		return nil
 	case err != nil:
 		e.log.Warn("could not read the prompt", "model", model, "slot", spare, "error", err)
-		return
+		return err
 	}
 	e.servedMu.Lock()
 	if e.served == nil {
@@ -92,4 +99,5 @@ func (e *Engine) readWarm(model string) {
 	e.servedMu.Unlock()
 	read = true
 	e.log.Info("slot warmed", "model", model, "slot", spare, "prefix_hash", prefix.Hash(), "took", e.clock().Sub(started).Round(time.Millisecond))
+	return nil
 }

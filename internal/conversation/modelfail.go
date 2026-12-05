@@ -45,6 +45,9 @@ func (e *Engine) modelFailed(ctx context.Context, model string, err error) {
 	if cause == "" {
 		return
 	}
+	if f := e.unreachable.Load(); cause == llm.CauseUnreachable && f != nil {
+		(*f)(model, err)
+	}
 	e.failMu.Lock()
 	defer e.failMu.Unlock()
 	if e.failed == nil {
@@ -52,6 +55,13 @@ func (e *Engine) modelFailed(ctx context.Context, model string, err error) {
 	}
 	// The server's answer on one line: it is a repair's text.
 	e.failed[model] = modelFailure{cause: cause, err: strings.Join(strings.Fields(err.Error()), " ")}
+}
+
+// OnUnreachable is told of every model a turn could not reach
+// (docs/spec/models.md, When a local model comes back); f must not block.
+// It may be set while turns run.
+func (e *Engine) OnUnreachable(f func(model string, err error)) {
+	e.unreachable.Store(&f)
 }
 
 // modelAnswered forgets a model's failure.

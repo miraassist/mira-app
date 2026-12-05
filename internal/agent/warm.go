@@ -73,6 +73,14 @@ func (w *WarmSlots) Changed() {
 	}
 }
 
+// Pending notes that the prompt is to be read without starting the reading:
+// the caller reads it itself, or it starts once the model is free.
+func (w *WarmSlots) Pending() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.pending = true
+}
+
 // OnRead sets what starts a reading.
 func (w *WarmSlots) OnRead(read func()) {
 	w.mu.Lock()

@@ -50,6 +50,7 @@ import (
 	"github.com/miraassist/mira-app/internal/matter"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/mealplan"
+	"github.com/miraassist/mira-app/internal/modelwatch"
 	"github.com/miraassist/mira-app/internal/music"
 	"github.com/miraassist/mira-app/internal/notifier"
 	"github.com/miraassist/mira-app/internal/oauth"
@@ -1272,6 +1273,14 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		a.log.Warn("llm server is not answering yet", "error", err)
 	}
 	a.goRun(ctx, "warmup", a.engine.RunWarmups)
+	// A warmed local model that comes back is warmed again
+	// (docs/spec/models.md, When a local model comes back).
+	if watched := modelwatch.Watched(cfg); len(watched) > 0 {
+		mw := modelwatch.New(modelwatch.Options{Models: watched, Clock: a.clock, Logger: a.log.With("component", "modelwatch"),
+			Warm: a.engine.Rewarm})
+		a.engine.OnUnreachable(mw.Down)
+		a.goRun(ctx, "modelwatch", mw.Run)
+	}
 	// Mira's blueprints, once Home Assistant is connected (step A2 of
 	// docs/spec/device-watch.md); a failure is logged there and tried again
 	// at first use.

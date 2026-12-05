@@ -212,3 +212,34 @@ Feature: MO Models
     When Mira asks it
     Then the request has no temperature
     And claude-sonnet-4-6, claude-haiku-4-5-20251001 and a Gemini model still get it
+
+  @step9
+  Scenario: MO-64 Only warmed local models are asked
+    Given a cloud model, a local model without warming and a local model with warmup_on_prefix_change
+    Then only the last one is asked GET /models, every 30 seconds of the clock
+
+  @step9
+  Scenario: MO-65 Going down is logged once
+    Given a warmed local model that answers
+    When its server stops answering for three questions
+    Then one log line "model not reachable" names the model, the address and the error
+
+  @step9
+  Scenario: MO-66 Back again, the prompt is read in as at the start
+    Given a warmed local model that was down
+    When it answers 200 again
+    Then a log line "model reachable again" names how long it was down
+    And the warmup of its channels runs once; with warm slots no slot counts as warm and a turn waits for the reading
+
+  @step9
+  Scenario: MO-67 A warmup after the return that fails is tried again only for a retryable error
+    Given the warmup after the return fails with 503
+    Then the next question answered with 200 starts it again
+    Given it fails with 400
+    Then it is not started again until the model goes down and comes back
+
+  @step9
+  Scenario: MO-68 A turn that cannot reach the model sets it down
+    Given a warmed local model that is up
+    When a turn fails with the cause "not reachable"
+    Then the model counts as down and the next question answered with 200 warms it

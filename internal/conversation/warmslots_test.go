@@ -136,3 +136,59 @@ func TestWarmSlotsReadAtTheStartBeforeAnyTurn(t *testing.T) {
 		t.Fatalf("first turn: slot %d, cached %d", r.Slot, r.CachedTokens)
 	}
 }
+
+// MO-66 (docs/spec/models.md, When a local model comes back): with warm
+// slots no slot counts as warm after the model's return; the prompt is read
+// in again, and the next turn runs where it was read.
+func TestMO66_WithWarmSlotsTheReturnReadsThePromptAgain(t *testing.T) {
+	h := warmHarness(t)
+	h.say(t, config.ChannelVoice, "v1", "Hallo")
+	if err := h.engine.Rewarm(context.Background(), config.MainModel); err != nil {
+		t.Fatal(err)
+	}
+	rd := readings(h)
+	if len(rd) != 1 || rd[0].Slot != 1 {
+		t.Fatalf("readings %d", len(rd))
+	}
+	h.say(t, config.ChannelVoice, "v1", "Noch da?")
+	if r := lastTurn(h); r.Slot != 1 {
+		t.Fatalf("turn after the return in slot %d", r.Slot)
+	}
+}
+
+// MO-66: without warm slots the channels of the model are warmed as at the
+// start: one per pinned slot, and once without pinned slots (the channels
+// then share the prompt).
+func TestMO66_WithoutWarmSlotsTheReturnWarmsTheChannels(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		pinned bool
+		want   []int
+	}{{"pinned", true, []int{0, 1, 2}}, {"unpinned", false, nil}} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarnessWith(t, func(c *config.Config) {
+				m := c.Main()
+				if !tc.pinned {
+					m.PinSlots = nil
+				}
+				c.Models[config.MainModel] = m
+			})
+			if err := h.engine.Rewarm(context.Background(), config.MainModel); err != nil {
+				t.Fatal(err)
+			}
+			rd := readings(h)
+			want := len(tc.want)
+			if want == 0 {
+				want = 1
+			}
+			if len(rd) != want {
+				t.Fatalf("%d warmups, want %d", len(rd), want)
+			}
+			for i, slot := range tc.want {
+				if !rd[i].HasSlot || rd[i].Slot != slot {
+					t.Errorf("warmup %d in slot %d (%v), want %d", i, rd[i].Slot, rd[i].HasSlot, slot)
+				}
+			}
+		})
+	}
+}

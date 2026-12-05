@@ -2,6 +2,7 @@ package conversation
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/miraassist/mira-app/internal/config"
@@ -81,6 +82,42 @@ func (e *Engine) WarmupAll(ctx context.Context, reason string) {
 			e.log.Warn("warmup failed", "channel", ch, "reason", reason, "error", err)
 		}
 	}
+}
+
+// Rewarm reads a local model's prompt in as at the start, after the model
+// came back (docs/spec/models.md, When a local model comes back): with warm
+// slots no slot counts as warm any more and the prompt is read into one;
+// else the channels whose agent takes the model are warmed. Its error is
+// for the caller, who logs it and decides whether to try again.
+func (e *Engine) Rewarm(ctx context.Context, model string) error {
+	if w := e.warmSlots(model); w != nil {
+		e.servedMu.Lock()
+		delete(e.served, model)
+		e.servedMu.Unlock()
+		w.Pending()
+		return e.readWarmErr(model)
+	}
+	m, _ := e.cfg.Model(model)
+	if m.Privacy != config.PrivacyLocal {
+		return nil
+	}
+	var errs []error
+	for _, ch := range []config.Channel{config.ChannelVoice, config.ChannelTelegram, config.ChannelBackground} {
+		if e.cfg.ModelFor(config.ChannelAgent(ch)) != model {
+			continue
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := e.warmup(ctx, ch); err != nil {
+			errs = append(errs, err)
+		}
+		// Without pinned slots one channel covers the others (WarmupAll).
+		if len(m.PinSlots) == 0 {
+			break
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func (e *Engine) warmup(ctx context.Context, ch config.Channel) error {
