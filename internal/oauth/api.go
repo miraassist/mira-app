@@ -17,6 +17,9 @@ import (
 const (
 	apiTimeout  = 20 * time.Second
 	apiMaxBytes = 2 << 20
+	// apiRedirects is how many redirects one call follows at most
+	// (docs/spec/api-tools.md, decision 22).
+	apiRedirects = 5
 )
 
 // Request makes one request of a skill's Starlark tool
@@ -53,13 +56,16 @@ func (m *Manager) Request(ctx context.Context, skill, method, raw string, body [
 	}
 	req.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.5")
 	req.Header.Set("User-Agent", m.agent)
-	hc := m.http
+	transport := m.http.Transport
 	if m.logins[skill] != nil {
-		hc = &http.Client{Transport: m.Transport(skill, m.http.Transport)}
+		transport = m.Transport(skill, m.http.Transport)
 	} else if prefix.Token != "" {
-		// Go's client drops the header on a redirect to another host.
+		// A redirect keeps to the prefixes (below); Go's client drops the
+		// header on one to another host as well.
 		req.Header.Set("Authorization", "Bearer "+prefix.Token)
 	}
+	hc := &http.Client{Transport: transport, Jar: m.http.Jar, Timeout: m.http.Timeout,
+		CheckRedirect: func(next *http.Request, via []*http.Request) error { return m.redirect(skill, next, via) }}
 	resp, err := hc.Do(req)
 	if err != nil {
 		return 0, nil, err
@@ -93,4 +99,36 @@ func (m *Manager) allows(skill, method string, u *url.URL) (skills.APIPrefix, bo
 		}
 	}
 	return skills.APIPrefix{}, false
+}
+
+// redirect checks a redirect as the first request (docs/spec/api-tools.md,
+// decision 22): the new address must be below a prefix of the skill that
+// allows the method the request has now; a redirect from http to https at
+// the same host, path and query counts as the http address. The error ends
+// the call before anything is sent to next.
+func (m *Manager) redirect(skill string, next *http.Request, via []*http.Request) error {
+	status := 0
+	if next.Response != nil {
+		status = next.Response.StatusCode
+	}
+	if len(via) > apiRedirects {
+		return fmt.Errorf("more than %d redirects for %s, the last %d to %s", apiRedirects, skill, status, next.URL.Redacted())
+	}
+	if _, ok := m.allows(skill, next.Method, next.URL); ok {
+		return nil
+	}
+	if prev := via[len(via)-1].URL; upgrade(prev, next.URL) {
+		if _, ok := m.allows(skill, next.Method, prev); ok {
+			return nil
+		}
+	}
+	return fmt.Errorf("%d to %s is not allowed for %s: see the skill's api section", status, next.URL.Redacted(), skill)
+}
+
+// upgrade reports whether next is prev over https: the same host, path and
+// query, http before.
+func upgrade(prev, next *url.URL) bool {
+	return strings.EqualFold(prev.Scheme, "http") && strings.EqualFold(next.Scheme, "https") &&
+		strings.EqualFold(prev.Hostname(), next.Hostname()) && prev.EscapedPath() == next.EscapedPath() &&
+		prev.RawQuery == next.RawQuery
 }

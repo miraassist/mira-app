@@ -379,8 +379,8 @@ func TestCO16_NoTokenOutsideThePrefixes(t *testing.T) {
 		Skills: []skills.Skill{{Name: "dienst", OAuth: &skills.OAuth{Name: "Dienst", TokenURL: e.svc.TokenURL(),
 			TokenAuth: skills.TokenAuthBasic, ClientID: "id-1", ClientSecret: "geheim-secret",
 			API: []skills.APIPrefix{{URL: redirect.URL + "/", Methods: []string{"GET"}}}}}}})
-	// Then no request with the token is made
-	if status, _, err := m.Request(context.Background(), "dienst", "GET", redirect.URL+"/api", nil); err == nil || !strings.Contains(err.Error(), "does not go to") {
+	// Then no request with the token is made (the redirect is refused before it, docs/spec/api-tools.md, decision 22)
+	if status, _, err := m.Request(context.Background(), "dienst", "GET", redirect.URL+"/api", nil); err == nil || !strings.Contains(err.Error(), "is not allowed for dienst") {
 		t.Errorf("followed: %d %v", status, err)
 	}
 }

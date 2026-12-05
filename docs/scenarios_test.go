@@ -88,7 +88,7 @@ var builtSteps = map[string][]int{
 	"HE": {1, 2},                                       // docs/spec/ha-api.md, Steps
 	"OA": {1, 2},                                       // docs/spec/openapi.md, Steps
 	"SV": {1, 4},                                       // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
-	"SL": {1, 2, 3, 4, 7, 8},                           // docs/spec/api-tools.md, Steps
+	"SL": {1, 2, 3, 4, 7, 8, 9},                        // docs/spec/api-tools.md, Steps
 	"YT": {2},                                          // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
 	"SJ": {1, 2, 3, 4},                                 // docs/spec/scheduled-jobs.md, Steps
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12},         // docs/spec/music-players.md, Steps; step 3 is the run on live
