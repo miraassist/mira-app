@@ -1626,36 +1626,39 @@ New or changed servers take effect when Mira restarts. `mira check` tells whethe
 
 Which models we tested with Mira and how many scenarios each passed (a step over 15 seconds of answer time counts as failed): the [eval results](https://github.com/miraassist/mira-app/blob/main/evals/README.md).
 
-The integration sets up one model: in Mira it is called **`main`**, and every part of Mira takes it. If you want more, a local model for mails and a cloud model for hard questions say, add the models to `mira.yaml` under `models` and say under `agents` which part takes which:
+The integration sets up one model: in Mira it is called **`main`**, and every part of Mira takes it. If you want more, a local model for mails and a cloud model for hard questions say, you do it on Mira's page:
+
+1. **Capabilities → Models → New model:** a provider or your own server, the model, its token and **Privacy**: local (your own server, the data stays in the house) or cloud (a provider). **Check now** shows whether it answers.
+2. **Capabilities → Agents:** at the part that should take the model, **Edit** and choose the new one under **Model**. **Privacy: local only** means: this part runs only on a local model, with no fallback to the cloud either.
+
+- **Requests at once** (at the model): how many requests it gets at once; without a value 1 for local, 4 for cloud.
+- **Fallback on errors** (at the model): another model Mira takes when this one does not answer. If it is only busy, Mira waits.
+- **If a model refuses its key or cannot be reached**, Mira says so in the conversation ("My AI model refuses my key …"), and **Repairs** names the model and the server's answer until it answers again.
+- **Which part does what:** without a choice of its own every part takes `main`. The parts are: `conversation.voice` (voice), `conversation.telegram` (Telegram), `delegate` (the strongest model: hard questions in the skill Nachdenken, writing rules of your own), `skill.task` (skill schedules, briefing), `notify.compose` (announcements), `tasks.assess`, `tasks.decide`, `tasks.plan` (tasks), `mail.read`, `mail.match` (mails), `inbox.read` (Mira's inbox), `profile.compact` (memory profile).
+- **A skill can ask to run only locally.** Then Mira checks every part it uses when it starts. If something does not fit, it does not start, and Home Assistant shows under **Repairs** what to change.
+
+You change the model from the integration's setup (`main`) on Mira's page under **Models** or in the integration under **Configure** → **AI model (LLM)**; both change the same entry.
+
+For the advanced: what the page sets is in Mira's file `mira.yaml`; you need not edit it. This is the example above there:
 
 ```yaml
 models:
   main:
     endpoint: http://localhost:1234/v1   # LM Studio on this machine
     model: qwen/qwen3-30b-a3b-2507
-    privacy: local                       # the data stays in the house
+    privacy: local
   smart:
     endpoint: https://generativelanguage.googleapis.com/v1beta/openai
     model: gemini-flash-latest
-    token: ${GEMINI_API_TOKEN}           # the key comes from the environment
-    privacy: cloud                       # the data goes to the provider
-    fallback: main                       # if smart fails, Mira takes main
+    token: ${GEMINI_API_TOKEN}
+    privacy: cloud
+    fallback: main                       # fallback on errors
 
 agents:
-  conversation.telegram: { model: smart }
   delegate: { model: smart }
   mail.read: { model: main, privacy: local }
   mail.match: { model: main, privacy: local }
 ```
-
-- **`privacy`** must be there for every model: `local` (your own server) or `cloud` (a provider).
-- **`parallel`** is how many requests a model gets at once; without it 1 for `local`, 4 for `cloud`.
-- **`fallback`** names another model Mira takes when this one does not answer. If it is only busy, Mira waits.
-- **If a model refuses its key or cannot be reached**, Mira says so in the conversation ("My AI model refuses my key …"), and **Repairs** names the model and the server's answer until it answers again.
-- **Which part takes what:** without an entry under `agents` every part takes `main`. The parts are: `conversation.voice` (voice), `conversation.telegram` (Telegram), `delegate` (the strongest model: hard questions in the skill Nachdenken, writing rules of your own), `skill.task` (skill schedules, briefing), `notify.compose` (announcements), `tasks.assess`, `tasks.decide`, `tasks.plan` (tasks), `mail.read`, `mail.match` (mails), `inbox.read` (Mira's inbox), `profile.compact` (memory profile).
-- **`privacy: local`** on a part means: it runs only on a local model, with no fallback to the cloud either. A skill can ask the same (`privacy: local` under `metadata.mira`); then Mira checks every part it uses when it starts. If something does not fit, it does not start, and Home Assistant shows under **Repairs** what to change.
-
-The model you choose when setting up the integration is written into `mira.yaml` as `main`. You can change it there, on Mira's page under **Models**, or in the integration under **Configure** → **AI model (LLM)**; all three change the same entry.
 
 ### Answers that start early
 
@@ -1667,7 +1670,7 @@ Before Mira answers, the model reads her instructions: who she is, what there is
 
 With **Warm up** (under **Models**, at the model) Mira has the model read at the start and after every change, before anyone asks. Whoever asks within exactly that half minute still waits. This works with every local model, LM Studio too. If the model runs on a computer that sleeps or goes off now and then, Mira notices when it answers again and warms it up again by herself.
 
-With **Always keep a warm slot** (under **Models**, at the model; in `mira.yaml` `warm_slots: true`) the model has two places to remember. On one the previous version lies ready, and Mira answers from there. On the other the model reads the new version while it has nothing else to do. Once it is done, the two places swap. So nobody waits half a minute. Warming up happens by itself here, at the start too.
+With **Always keep a warm slot** (under **Models**, at the model) the model has two places to remember. On one the previous version lies ready, and Mira answers from there. On the other the model reads the new version while it has nothing else to do. Once it is done, the two places swap. So nobody waits half a minute. Warming up happens by itself here, at the start too.
 
 What you accept for it:
 
