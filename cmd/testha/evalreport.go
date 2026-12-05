@@ -248,5 +248,57 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d of %d | [%s.md](results/%s.md) |\n",
 			name, strings.Join(r.Models, "<br>"), r.Date, r.Mira, p, t, name, name)
 	}
+	b.WriteString(byScenario(latest))
 	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)
+}
+
+// byScenario is the table scenario × setup of the overview: per cell the
+// passed runs of the setup's last report, ✗ when the scenario did not pass,
+// – when it was not in the run; core scenarios are marked
+// (docs/spec/evals.md, Results in the repo).
+func byScenario(latest map[string]Report) string {
+	setups := keys(latest)
+	cells := map[string]map[string]string{}
+	core := map[string]bool{}
+	for _, name := range setups {
+		r := latest[name]
+		for _, s := range r.Scenarios {
+			if cells[s.Name] == nil {
+				cells[s.Name] = map[string]string{}
+			}
+			runs := len(s.Runs)
+			if runs == 0 {
+				runs = r.Runs
+			}
+			cell := fmt.Sprintf("%d/%d", s.PassedRuns, runs)
+			if !s.Passed {
+				cell += " ✗"
+			}
+			cells[s.Name][name] = cell
+			core[s.Name] = core[s.Name] || s.Core
+		}
+	}
+	if len(cells) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n## By scenario\n\nPassed runs per scenario in each setup's last run; ✗ not passed, – not in the run, " +
+		"**bold** a core scenario.\n\n| Scenario | " + strings.Join(setups, " | ") + " |\n|---|" +
+		strings.Repeat("---|", len(setups)) + "\n")
+	for _, sc := range keys(cells) {
+		label := sc
+		if core[sc] {
+			label = "**" + sc + "**"
+		}
+		b.WriteString("| " + label + " |")
+		for _, name := range setups {
+			cell, ok := cells[sc][name]
+			if !ok {
+				cell = "–"
+			}
+			b.WriteString(" " + cell + " |")
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
 }

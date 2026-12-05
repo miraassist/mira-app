@@ -21,3 +21,64 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | llama-qwen36 | main: qwen3.6-35b-a3b | 2026-11-08 22:40 | 0.19.0 | 8 of 12 | [llama-qwen36.md](results/llama-qwen36.md) |
 | strata-qwen36 | main: qwen3.6-35b-a3b | 2026-10-22 09:11 | 0.6.58 | 1 of 12 | [strata-qwen36.md](results/strata-qwen36.md) |
 | strata-qwen38-q2 | main: qwen3.8-flash-next-q2_0 | 2026-10-22 16:02 | 0.6.59 | 4 of 12 | [strata-qwen38-q2.md](results/strata-qwen38-q2.md) |
+
+## By scenario
+
+Passed runs per scenario in each setup's last run; ✗ not passed, – not in the run, **bold** a core scenario.
+
+| Scenario | chatgpt-luna | deepseek-flash | gemini-flash | gemini-flash-lite-voice | llama-gemma4-26b-a4b | llama-nemotron-bolt-e4b | llama-qwen3-30b | llama-qwen36 | strata-qwen36 | strata-qwen38-q2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ab-eine-lesen | – | – | – | 3/3 | 3/3 | 0/1 ✗ | – | – | – | – |
+| ab-eine-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| ab-zwei-lesen | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| ab-zwei-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| **abfall** | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | – | 1/3 ✗ | 3/3 | 0/1 ✗ | 0/1 ✗ |
+| aufgabe | 3/3 | 0/3 ✗ | 2/3 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 0/1 ✗ | 0/1 ✗ |
+| briefing-todo | – | – | – | – | 0/3 ✗ | – | – | – | – | – |
+| **garagentor** | 0/3 ✗ | 3/3 | 3/3 | 3/3 | 3/3 | – | 3/3 | 3/3 | 0/1 ✗ | 0/1 ✗ |
+| geraet-eins-lesen | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| geraet-eins-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| geraet-zwei-lesen | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| geraet-zwei-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| hermes-genannt | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| hermes-recherche | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| **kalender-lesen** | 2/3 ✗ | 2/3 ✗ | 3/3 | 0/3 ✗ | 3/3 | – | 0/3 ✗ | 3/3 | 0/1 ✗ | 1/1 |
+| kochen-portionen | – | – | 1/1 | – | – | – | – | – | – | – |
+| kochen-umrechnen | – | – | 1/1 | – | – | – | – | – | – | – |
+| **licht** | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 0/1 ✗ | 0/3 ✗ | 3/3 | 0/1 ✗ | 1/1 |
+| liste-fehlt | – | – | – | 3/3 | 3/3 | – | – | – | – | – |
+| **merken** | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 ✗ | – | 3/3 | 3/3 | 0/1 ✗ | 1/1 |
+| nachricht | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 | – | 3/3 | 3/3 | 1/1 | 1/1 |
+| nachricht-eine-lesen | – | – | – | 3/3 | 3/3 | 0/1 ✗ | – | – | – | – |
+| nachricht-eine-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| nachricht-zwei-lesen | – | – | – | 3/3 | 3/3 | 0/1 ✗ | – | – | – | – |
+| nachricht-zwei-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| post-eine-lesen | – | – | – | 3/3 | 3/3 | 0/1 ✗ | – | – | – | – |
+| post-eine-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| post-zwei-lesen | – | – | – | 3/3 | 1/3 ✗ | 0/1 ✗ | – | – | – | – |
+| post-zwei-uebrigens | – | – | – | 3/3 | 3/3 | 1/1 | – | – | – | – |
+| postfach-aenderung | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – | – | – | – |
+| postfach-alle | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – | – | – | – |
+| postfach-anweisung | – | – | – | 3/3 | 3/3 | – | – | – | – | – |
+| postfach-auswahl | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – | – | – | – |
+| postfach-frist | – | – | – | – | 0/3 ✗ | – | – | – | – | – |
+| postfach-nein | – | – | – | 3/3 | 3/3 | – | – | – | – | – |
+| postfach-still | – | – | – | 3/3 | 3/3 | – | – | – | – | – |
+| postfach-teilweise | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – | – | – | – |
+| postfach-termin-frist | – | – | – | – | 0/3 ✗ | – | – | – | – | – |
+| postfach-vorlesen | – | – | – | 3/3 | 3/3 | – | – | – | – | – |
+| **rewe-bestellen** | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-donnerstag | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-ergaenzen | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-favorit-milch | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-lieferung | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-mindestwert | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| **rewe-nein** | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| rewe-nicht-angemeldet | – | – | – | 3/3 | 2/3 | – | – | – | – | – |
+| rewe-tomaten | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| **termin-absagen** | 3/3 | 2/3 ✗ | 3/3 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 0/1 ✗ | 0/1 ✗ |
+| **termin-eintragen** | 3/3 | 3/3 | 3/3 | 3/3 | 2/3 ✗ | – | 0/3 ✗ | 3/3 | 0/1 ✗ | 0/1 ✗ |
+| termin-kalender-waehlen | 3/3 | 3/3 | 3/3 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 3/3 | 0/1 ✗ | 0/1 ✗ |
+| todo-faellig | 1/3 ✗ | 0/3 ✗ | 2/3 | 0/3 ✗ | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 0/1 ✗ | 0/1 ✗ |
+| waermepumpe-erklaeren | – | – | – | 3/3 | 0/3 ✗ | – | – | – | – | – |
+| **wecker** | 3/3 | 3/3 | 1/1 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 0/1 ✗ | 0/1 ✗ |

@@ -29,3 +29,32 @@ func TestReportNamedAfterSetup(t *testing.T) {
 		t.Errorf("overview:\n%s", readme)
 	}
 }
+
+// The overview has a table scenario × setup from each setup's last report:
+// passed runs, ✗ when not passed, – when not in the run, core in bold.
+func TestOverviewByScenario(t *testing.T) {
+	dir := t.TempDir()
+	three := []RunResult{{Passed: true}, {Passed: true}, {Passed: false}}
+	a := Report{Setup: "alpha", Runs: 3, Scenarios: []ScenarioResult{
+		{Name: "licht", Core: true, Passed: false, PassedRuns: 2, Runs: three},
+		{Name: "wetter", Passed: true, PassedRuns: 2, Runs: three},
+	}}
+	b := Report{Setup: "beta", Runs: 3, Scenarios: []ScenarioResult{
+		{Name: "licht", Core: true, Passed: true, PassedRuns: 3, Runs: three},
+	}}
+	for _, r := range []Report{a, b} {
+		if err := r.write(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	readme, _ := os.ReadFile(filepath.Join(dir, "README.md"))
+	for _, want := range []string{
+		"| Scenario | alpha | beta |",
+		"| **licht** | 2/3 ✗ | 3/3 |",
+		"| wetter | 2/3 | – |",
+	} {
+		if !strings.Contains(string(readme), want) {
+			t.Errorf("lacks %q:\n%s", want, readme)
+		}
+	}
+}

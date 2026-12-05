@@ -103,6 +103,9 @@ The results go into the repo, for transparency: Whoever uses Mira sees what she 
 
 - **Per setup:** `evals/results/<setup>.md`, a table scenario × rate, plus level 3, duration, tokens and costs. The content also states when the run was, the Mira version and the models (and which agents take which). Next to it `.json` with the same data. The file name is only the setup, without a date: A new run replaces the old one, earlier runs are found in the Git history.
 - **Overview:** `evals/README.md` with the latest state per setup, "tested with".
+- **By scenario** (2026-12-06): under the overview a table with the scenarios as rows and the setups as columns, from
+  each setup's last report, to compare the models per scenario. A cell holds the passed runs (`2/3`), with ✗ when the
+  scenario did not pass and – when it was not in that setup's run; a core scenario is in bold.
 - **No setup details** from a real house, no keys: only model names and providers.
 
 ## First scenario set
