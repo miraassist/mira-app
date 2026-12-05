@@ -21,6 +21,12 @@ Feature: MO Models
     And without that Mira waits for the setup and says main is missing
 
   @step1
+  Scenario: MO-69 Whether the file names main is read with its variables put in
+    Given mira.yaml names main in a flow mapping with a variable, as models: { main: { token: ${KEY}, … } }
+    When Mira loads it
+    Then main counts as named in the file, and Mira does not wait for the setup
+
+  @step1
   Scenario: MO-03 A model needs its privacy
     Given a model without privacy
     When Mira loads it

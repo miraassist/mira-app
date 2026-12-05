@@ -11,7 +11,7 @@ place, from the setup form's kind in another, and from "main is the local one" i
 
 - **A model is a named entry** with an endpoint, a model, a token and a **privacy** qualifier (`local` or `cloud`).
   How many requests it takes at once is its own setting.
-- **`main` always exists.** An agent without a model takes `main`. It is in mira.yaml or comes from the integration's setup; a file with other models but no `main` takes it from the setup, and without that Mira waits for the setup (MO-02, changed 2026-10-24 for the page's editing). Since 2026-11-24 the setup writes it into mira.yaml ([The main model in mira.yaml](main-in-file.md)).
+- **`main` always exists.** An agent without a model takes `main`. It is in mira.yaml or comes from the integration's setup; a file with other models but no `main` takes it from the setup, and without that Mira waits for the setup (MO-02, changed 2026-10-24 for the page's editing). Whether the file names `main` is read with its variables put in: a flow mapping with a variable (`{token: ${KEY}}`) is no YAML before that (MO-69, 2026-12-06: such a file left Mira waiting for the setup without a word). Since 2026-11-24 the setup writes it into mira.yaml ([The main model in mira.yaml](main-in-file.md)).
 - **Every agent names its model**, Mira's own ones too; `routing` goes.
 - **A fallback** is configured by name, never implied.
 - **Privacy is a rule:** an agent or a skill can require a local model.

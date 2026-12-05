@@ -67,6 +67,9 @@ type Config struct {
 
 	// mainMissing: the file has models but not main (LacksMain).
 	mainMissing bool
+	// fileMain: the file names main among its models, read after its
+	// variables are put in (MO-69).
+	fileMain bool
 }
 
 // Agents are the settings of Mira's agents (docs/spec/agents.md): next to
@@ -874,12 +877,14 @@ func LoadOptional(path string) (cfg Config, hasLLM bool, err error) {
 	if err != nil {
 		return Config{}, false, err
 	}
-	_, hasMain := fileModels(raw)
-	return cfg, hasMain, nil
+	return cfg, cfg.fileMain, nil
 }
 
 // fileModels says whether a config file has models, and whether main is
-// among them.
+// among them. It reads the file with its variables put in: a flow mapping
+// with a variable (`{token: ${KEY}}`) is no YAML before (MO-69). A file
+// that does not parse counts as without models here; the decode after it
+// reports the error with its line.
 func fileModels(raw []byte) (hasModels, hasMain bool) {
 	var top struct {
 		Models map[string]any `yaml:"models"`
@@ -928,6 +933,7 @@ func Parse(raw []byte, lookup Lookup) (Config, error) {
 	switch hasModels, hasMain := fileModels(expanded); {
 	case hasMain:
 		cfg.Models = nil
+		cfg.fileMain = true
 	case hasModels:
 		cfg.mainMissing = true
 	}

@@ -219,6 +219,24 @@ func TestMO02_WithoutMainInTheFileMainComesFromTheIntegration(t *testing.T) {
 	}
 }
 
+// MO-69 Whether the file names main is read with its variables put in
+func TestMO69_WhetherTheFileNamesMainIsReadWithItsVariablesPutIn(t *testing.T) {
+	// Given mira.yaml names main in a flow mapping with a variable: no YAML
+	// before the variable is put in
+	t.Setenv("MO69_KEY", "geheim")
+	path := filepath.Join(t.TempDir(), "mira.yaml")
+	raw := "models:\n  main: { endpoint: http://x, model: y, privacy: cloud, token: ${MO69_KEY} }\n"
+	if err := os.WriteFile(path, []byte(raw), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// When Mira loads it
+	cfg, hasMain, err := LoadOptional(path)
+	// Then main counts as named in the file, and Mira does not wait for the setup
+	if err != nil || !hasMain || cfg.LacksMain() || cfg.Models["main"].APIKey != "geheim" {
+		t.Errorf("has main %v, lacks main %v, err %v, main %+v", hasMain, cfg.LacksMain(), err, cfg.Models["main"])
+	}
+}
+
 // MO-03 A model needs its privacy
 func TestMO03_AModelNeedsItsPrivacy(t *testing.T) {
 	// Given a model without privacy
