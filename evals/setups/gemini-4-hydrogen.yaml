@@ -1,0 +1,10 @@
+# Everything on Gemini 4 Hydrogen (cloud). The key comes from the environment.
+models:
+  main:
+    endpoint: "https://generativelanguage.googleapis.com/v1beta/openai"
+    token: ${GEMINI_API_TOKEN}
+    model: "gemini-4-hydrogen"
+    context_tokens: 1048576   # the model endpoint inputTokenLimit, asked 2026-12-06
+    privacy: cloud
+    reasoning_effort: low
+    timeout: 2m
