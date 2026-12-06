@@ -122,8 +122,10 @@ type Options struct {
 	// Person maps a Paperless user name to a person's key; false for none.
 	Person func(owner string) (string, bool)
 	// Kinds are the kinds the reading may give, each with the fields of the
-	// thread of the skill that takes it (docs/spec/inbox.md, decision 32).
-	Kinds func() map[string][]string
+	// thread of the skill that takes it (docs/spec/inbox.md, decision 32);
+	// the reading's schema is built from them (docs/spec/schemas.md,
+	// step 2).
+	Kinds func() map[string][]KindField
 	// KindExtracts are the reading instructions of the skills that take a
 	// kind and bring their own inbox.extract, by kind (section 9, decision
 	// 38); added after Extract under the kind's name.
@@ -362,15 +364,58 @@ type item struct {
 	Fields  map[string]string `json:"fields"`
 }
 
-var readingSchema = json.RawMessage(`{"type":"object","properties":{
-"summary":{"type":"string"},
-"items":{"type":"array","items":{"type":"object","properties":{
-"kind":{"type":"string"},
-"line":{"type":"string"},
-"expires":{"type":"string"},
-"fields":{"type":"object","additionalProperties":{"type":"string"}}},
-"required":["kind","line","expires","fields"]}}},
-"required":["summary","items"]}`)
+// KindField is a field of the thread of the skill that takes a kind, as
+// the reading's schema names it.
+type KindField struct {
+	Name, Description string
+	Enum              []string
+	Optional          bool
+}
+
+// readingSchema is the reading's schema for the kinds offered now
+// (docs/spec/schemas.md, step 2): per kind one alternative with exactly
+// the taking skill's fields; without a kind the items stay empty.
+func readingSchema(kinds map[string][]KindField) json.RawMessage {
+	names := make([]string, 0, len(kinds))
+	for k := range kinds {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	alts := make([]any, 0, len(names))
+	for _, k := range names {
+		props := map[string]any{}
+		var required []string
+		for _, f := range kinds[k] {
+			p := map[string]any{"type": "string"}
+			if f.Description != "" {
+				p["description"] = f.Description
+			}
+			if len(f.Enum) > 0 {
+				p["enum"] = f.Enum
+			}
+			props[f.Name] = p
+			if !f.Optional {
+				required = append(required, f.Name)
+			}
+		}
+		fields := map[string]any{"type": "object", "additionalProperties": false, "properties": props}
+		if len(required) > 0 {
+			fields["required"] = required
+		}
+		alts = append(alts, map[string]any{"type": "object", "additionalProperties": false,
+			"properties": map[string]any{"kind": map[string]any{"const": k}, "line": map[string]any{"type": "string"},
+				"expires": map[string]any{"type": "string"}, "fields": fields},
+			"required": []string{"kind", "line", "expires", "fields"}})
+	}
+	items := map[string]any{"type": "array", "maxItems": 0}
+	if len(alts) > 0 {
+		items = map[string]any{"type": "array", "items": map[string]any{"anyOf": alts}}
+	}
+	raw, _ := json.Marshal(map[string]any{"type": "object", "additionalProperties": false,
+		"properties": map[string]any{"summary": map[string]any{"type": "string"}, "items": items},
+		"required":   []string{"summary", "items"}})
+	return raw
+}
 
 // The reading's system prompt is readSystem in texts.go, in the house's
 // language (decision 45).
@@ -499,7 +544,7 @@ func (s *Service) read(ctx context.Context, doc Doc, text string) (reading, erro
 	}
 	instruction := fmt.Sprintf(s.t.readInstruction,
 		s.extract(), strings.Join(s.kindNames(), ", "), s.o.Clock().In(loc).Format("2006-01-02 (Monday)"), created, head, text)
-	raw, err := s.o.Model.Ask(ctx, s.t.readSystem, instruction, readingSchema)
+	raw, err := s.o.Model.Ask(ctx, s.t.readSystem, instruction, readingSchema(s.kinds()))
 	if err != nil {
 		return reading{}, err
 	}
@@ -540,13 +585,19 @@ func (s *Service) extract() string {
 
 func (s *Service) kindNames() []string {
 	var out []string
-	if s.o.Kinds != nil {
-		for k := range s.o.Kinds() {
-			out = append(out, k)
-		}
+	for k := range s.kinds() {
+		out = append(out, k)
 	}
 	sort.Strings(out)
 	return out
+}
+
+// kinds are the kinds offered now with their fields; none without Kinds.
+func (s *Service) kinds() map[string][]KindField {
+	if s.o.Kinds == nil {
+		return nil
+	}
+	return s.o.Kinds()
 }
 
 // checked is an item as the code relies on it.
@@ -562,10 +613,7 @@ type checked struct {
 // now to a year ahead. The dates in the fields are not checked here: the
 // building block checks them at the yes.
 func (s *Service) check(rd reading, doc Doc) []checked {
-	kinds := map[string][]string{}
-	if s.o.Kinds != nil {
-		kinds = s.o.Kinds()
-	}
+	kinds := s.kinds()
 	items := rd.Items
 	if n := len(items); n > maxItems {
 		s.log.Info("the reading has more items than kept", "key", doc.Key, "items", n, "kept", maxItems)
@@ -582,7 +630,7 @@ func (s *Service) check(rd reading, doc Doc) []checked {
 		}
 		c := checked{kind: kind, fields: map[string]string{}}
 		for name, v := range it.Fields {
-			if !slices.Contains(fields, name) {
+			if !slices.ContainsFunc(fields, func(f KindField) bool { return f.Name == name }) {
 				s.log.Info("a field the taking skill does not know is dropped", "key", doc.Key, "kind", kind,
 					"field", name, "line", excerpt.Of(it.Line))
 				continue
@@ -597,8 +645,8 @@ func (s *Service) check(rd reading, doc Doc) []checked {
 			c.line = clip(c.line, maxLine)
 		}
 		if c.line == "" {
-			for _, name := range fields {
-				if v := c.fields[name]; v != "" {
+			for _, f := range fields {
+				if v := c.fields[f.Name]; v != "" {
 					c.line = clip(oneLine(v), maxLine)
 					break
 				}

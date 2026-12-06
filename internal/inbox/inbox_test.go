@@ -15,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/retry"
 )
@@ -136,10 +138,21 @@ type fakeModel struct {
 	err         error
 	instruction string
 	system      string
+	schema      json.RawMessage
+	asked       int
+	// check: the answer is checked against the schema as the agent
+	// runtime does (docs/spec/schemas.md, step 1).
+	check bool
 }
 
-func (m *fakeModel) Ask(_ context.Context, system, instruction string, _ json.RawMessage) (string, error) {
-	m.instruction, m.system = instruction, system
+func (m *fakeModel) Ask(_ context.Context, system, instruction string, schema json.RawMessage) (string, error) {
+	m.instruction, m.system, m.schema = instruction, system, schema
+	m.asked++
+	if m.check && m.err == nil {
+		if err := jsonschema.Check(schema, json.RawMessage(m.answer), "the answer"); err != nil {
+			return "", fmt.Errorf("the answer does not follow the output schema: %w: %q", err, excerpt.Of(m.answer))
+		}
+	}
 	return m.answer, m.err
 }
 
@@ -167,10 +180,10 @@ func newBed(t *testing.T) *bed {
 	b.pl.docs[5444] = Doc{ID: 5444, Title: "Elternbrief", Created: time.Date(2026, 11, 9, 0, 0, 0, 0, berlin), Owner: 3}
 	b.pl.texts[5444] = "Liebe Eltern, der Elternabend ist am 3. Dezember um 19:30 in der Aula."
 	b.s = New(Options{Token: "inbox-secret", Paperless: b.pl, Model: b.model, Extract: "Nimm jeden Termin.",
-		Kinds: func() map[string][]string {
-			return map[string][]string{
-				"appointment": {"title", "start", "end", "day", "day_after", "location", "description", "proposals", "calendar"},
-				"todo":        {"item", "list", "due", "description"},
+		Kinds: func() map[string][]KindField {
+			return map[string][]KindField{
+				"appointment": kf("title", "start", "end", "day", "day_after", "location", "description", "proposals", "calendar"),
+				"todo":        kf("item", "list", "due", "description"),
 			}
 		},
 		Drop: func(_ context.Context, key string) { b.dropped = append(b.dropped, key) },
@@ -783,7 +796,7 @@ func TestIN55_AFieldTheTakingSkillDoesNotKnowIsDropped(t *testing.T) {
 
 func TestIN56_TheReadingIsOfferedOnlyTheKindsASwitchedOnSkillTakes(t *testing.T) {
 	b := newBed(t)
-	b.s.o.Kinds = func() map[string][]string { return map[string][]string{"appointment": {"title", "proposals"}} }
+	b.s.o.Kinds = func() map[string][]KindField { return map[string][]KindField{"appointment": kf("title", "proposals")} }
 	b.reading(reading{Summary: "Brief", Items: []item{{Kind: "todo", Line: "Formular", Fields: map[string]string{"item": "Formular"}}}})
 	b.s.Read(context.Background(), 5444, "anna")
 	if !strings.Contains(b.model.instruction, "Arten: appointment\n") || len(b.asked) != 0 ||
@@ -816,8 +829,8 @@ func TestAnItemThatCannotBeAskedLeavesTheDocumentUnread(t *testing.T) {
 func TestIN59_ASkillsReadingInstructionsForItsKindGoIntoTheReading(t *testing.T) {
 	b := newBed(t)
 	// Given a switched-on skill takes the kind reply and brings inbox.extract
-	b.s.o.Kinds = func() map[string][]string {
-		return map[string][]string{"appointment": {"title"}, "reply": {"to", "subject", "proposals"}}
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{"appointment": kf("title"), "reply": kf("to", "subject", "proposals")}
 	}
 	b.s.o.KindExtracts = func() map[string]string {
 		return map[string]string{"reply": "Eine Mail, die nach einer Antwort fragt: bis zu drei Vorschläge."}
@@ -836,7 +849,7 @@ func TestIN59_ASkillsReadingInstructionsForItsKindGoIntoTheReading(t *testing.T)
 func TestIN60_ATakingSkillWithoutInstructionsOfItsOwnIsReadAsBefore(t *testing.T) {
 	b := newBed(t)
 	// Given a skill takes a kind and has no inbox.extract
-	b.s.o.Kinds = func() map[string][]string { return map[string][]string{"appointment": {"title"}} }
+	b.s.o.Kinds = func() map[string][]KindField { return map[string][]KindField{"appointment": kf("title")} }
 	// And a paragraph for a kind no switched-on skill takes now
 	b.s.o.KindExtracts = func() map[string]string { return map[string]string{"reply": "Antworten."} }
 	b.reading(reading{Summary: "Brief"})
@@ -874,5 +887,131 @@ func TestIN67_TheReadingIsAskedInTheHouseLanguage(t *testing.T) {
 func TestTextsAreComplete(t *testing.T) {
 	if m := i18n.Missing(catalog); len(m) > 0 {
 		t.Fatal(m)
+	}
+}
+
+// kf are optional text fields by name, for a kind of a test.
+func kf(names ...string) []KindField {
+	out := make([]KindField, len(names))
+	for i, n := range names {
+		out[i] = KindField{Name: n, Optional: true}
+	}
+	return out
+}
+
+// SH-06 The reading's schema has the kinds' own fields
+func TestSH06_TheReadingsSchemaHasTheKindsOwnFields(t *testing.T) {
+	b := newBed(t)
+	// Given the switched-on skills termin and todo taking the kinds appointment and todo
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{
+			"appointment": {{Name: "title", Description: "Titel"}, {Name: "proposals"}, {Name: "description", Optional: true}},
+			"todo":        {{Name: "item"}, {Name: "due", Optional: true}, {Name: "description", Optional: true}},
+		}
+	}
+	b.reading(reading{Summary: "Brief"})
+	// When a mail is read
+	b.s.Read(context.Background(), 5444, "anna")
+	// Then the schema's items are anyOf appointment with title, proposals, description and todo with item, due, description
+	var sc struct {
+		Properties struct {
+			Items struct {
+				Items struct {
+					AnyOf []struct {
+						Properties struct {
+							Kind   struct{ Const string }
+							Fields struct {
+								Properties map[string]struct {
+									Type, Description string
+								}
+								Required []string
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(b.model.schema, &sc); err != nil {
+		t.Fatalf("schema %s: %v", b.model.schema, err)
+	}
+	alts := sc.Properties.Items.Items.AnyOf
+	if len(alts) != 2 || alts[0].Properties.Kind.Const != "appointment" || alts[1].Properties.Kind.Const != "todo" {
+		t.Fatalf("schema %s", b.model.schema)
+	}
+	a, td := alts[0].Properties.Fields, alts[1].Properties.Fields
+	if len(a.Properties) != 3 || a.Properties["title"].Description != "Titel" || a.Properties["proposals"].Type != "string" ||
+		strings.Join(a.Required, ",") != "title,proposals" || len(td.Properties) != 3 || strings.Join(td.Required, ",") != "item" {
+		t.Errorf("fields: %+v %+v", a, td)
+	}
+	// And no object in it leaves its keys open
+	var open func(any) bool
+	open = func(v any) bool {
+		switch n := v.(type) {
+		case map[string]any:
+			if _, isObj := n["properties"]; isObj && n["additionalProperties"] != false {
+				return true
+			}
+			for _, c := range n {
+				if open(c) {
+					return true
+				}
+			}
+		case []any:
+			for _, c := range n {
+				if open(c) {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	var raw any
+	json.Unmarshal(b.model.schema, &raw)
+	if open(raw) {
+		t.Errorf("an open object in %s", b.model.schema)
+	}
+}
+
+// SH-07 A field of the wrong type does not get in
+func TestSH07_AFieldOfTheWrongTypeDoesNotGetIn(t *testing.T) {
+	b := newBed(t)
+	b.model.check = true
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{"appointment": {{Name: "title"}, {Name: "proposals"}}}
+	}
+	// Given a reading whose answer has proposals as a list
+	b.model.answer = `{"summary":"Brief","items":[{"kind":"appointment","line":"Elternabend","expires":"2026-12-14 19:30",` +
+		`"fields":{"title":"Elternabend","proposals":["2026-12-14 19:30–20:30 · Aula"]}}]}`
+	// When the answer is checked
+	b.s.Read(context.Background(), 5444, "anna")
+	// Then the mail could not be read, the log line names proposals and the answer's start, and the mail stays unread
+	line := ""
+	for _, l := range strings.Split(b.log.String(), "\n") {
+		if strings.Contains(l, "could not be read; it stays unread") {
+			line = l
+		}
+	}
+	if !strings.Contains(line, "proposals is not of type string") || !strings.Contains(line, "Elternabend") {
+		t.Errorf("log:\n%s", b.log)
+	}
+	if len(b.asked) != 0 || len(b.pl.addedTag[5444]) != 0 {
+		t.Errorf("asked %v, marked %v", b.asked, b.pl.addedTag[5444])
+	}
+}
+
+// SH-08 Without a kind the reading's items stay empty
+func TestSH08_WithoutAKindTheReadingsItemsStayEmpty(t *testing.T) {
+	b := newBed(t)
+	b.model.check = true
+	// Given no switched-on skill takes a kind
+	b.s.o.Kinds = func() map[string][]KindField { return nil }
+	b.reading(reading{Summary: "Werbung"})
+	// When a mail comes in
+	b.s.Read(context.Background(), 5444, "anna")
+	// Then it is read as before, with a schema that wants no item, and marked read with nothing to act on
+	if b.model.asked != 1 || !strings.Contains(string(b.model.schema), `"maxItems":0`) ||
+		!strings.Contains(b.log.String(), "nothing to act on") || len(b.pl.addedTag[5444]) == 0 {
+		t.Errorf("asked %d, schema %s, log:\n%s", b.model.asked, b.model.schema, b.log)
 	}
 }

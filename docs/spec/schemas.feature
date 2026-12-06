@@ -17,7 +17,7 @@ Feature: Schemas
   Scenario: SH-03 Bounds are checked by Mira
     Given an output schema with importance an integer from 0 to 3
     When the answer has importance 5
-    Then the check fails naming importance and its bound, also for a model at api.anthropic.com
+    Then the check fails naming importance, its bound and the answer's start, also for a model at api.anthropic.com
 
   @step1
   Scenario: SH-04 A wrong tool argument goes back to the model
@@ -45,10 +45,10 @@ Feature: Schemas
     Then the mail could not be read, the log line names proposals and the answer's start, and the mail stays unread
 
   @step2
-  Scenario: SH-08 Without a kind the reading is not asked
+  Scenario: SH-08 Without a kind the reading's items stay empty
     Given no switched-on skill takes a kind
     When a mail comes in
-    Then no model is asked to read it, as before
+    Then it is read as before, with a schema that wants no item, and marked read with nothing to act on
 
   @step3
   Scenario: SH-09 A draft brings its automation as YAML

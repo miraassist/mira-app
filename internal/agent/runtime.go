@@ -459,7 +459,7 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 				text = extractJSON(text)
 				if err := checkSchema(spec.Output, json.RawMessage(text)); err != nil {
 					ex.res.Text = text
-					return Failed, fmt.Errorf("%w: %w", ErrOutput, err)
+					return Failed, fmt.Errorf("%w: %w: %q", ErrOutput, err, excerpt.Of(text))
 				}
 			}
 			ex.res.Text = text

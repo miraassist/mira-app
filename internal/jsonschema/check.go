@@ -33,7 +33,8 @@ type schema struct {
 }
 
 // Check reports where a JSON value does not follow a schema; nil when it
-// does. what names the value in the error ("the answer", "the arguments").
+// does. what names the value in the error ("the answer", "the arguments");
+// the value itself is the caller's to name (its start).
 func Check(rawSchema, rawValue json.RawMessage, what string) error {
 	var s schema
 	if err := json.Unmarshal(rawSchema, &s); err != nil {
@@ -41,7 +42,7 @@ func Check(rawSchema, rawValue json.RawMessage, what string) error {
 	}
 	var v any
 	if err := json.Unmarshal(rawValue, &v); err != nil {
-		return fmt.Errorf("not JSON %q: %w", excerpt.Bytes(rawValue), err)
+		return fmt.Errorf("%s is not JSON: %w", what, err)
 	}
 	return s.check(what, "", v)
 }

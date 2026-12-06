@@ -128,8 +128,8 @@ func (a *app) calendarOwner(ctx context.Context, name string) string {
 // switched-on skill takes whose target has fields (a plan target is not
 // started from an item), each with its fields (docs/spec/inbox.md,
 // decision 32).
-func (a *app) inboxKinds() map[string][]string {
-	out := map[string][]string{}
+func (a *app) inboxKinds() map[string][]inbox.KindField {
+	out := map[string][]inbox.KindField{}
 	if a.threads == nil {
 		return out
 	}
@@ -138,9 +138,9 @@ func (a *app) inboxKinds() map[string][]string {
 		if !ok || sk.Target == nil || sk.Target.Plan {
 			continue
 		}
-		var fields []string
+		var fields []inbox.KindField
 		for _, f := range sk.Target.Fields {
-			fields = append(fields, f.Name)
+			fields = append(fields, inbox.KindField{Name: f.Name, Description: f.Description, Enum: f.Enum, Optional: f.Optional})
 		}
 		out[kind] = fields
 	}

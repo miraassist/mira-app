@@ -1119,7 +1119,8 @@ func TestSH03_TheRuntimeChecksTheBounds(t *testing.T) {
 		Output: json.RawMessage(`{"type":"object","properties":{"importance":{"type":"integer","minimum":0,"maximum":3}},"required":["importance"]}`)}
 	e.main.steps = []step{{text: `{"importance":5}`}}
 	res, err := e.rt.Call(context.Background(), spec, "x", CallContext{})
-	if !errors.Is(err, ErrOutput) || res.Status != Failed || !strings.Contains(err.Error(), "importance is 5, at most 3") {
+	if !errors.Is(err, ErrOutput) || res.Status != Failed || !strings.Contains(err.Error(), "importance is 5, at most 3") ||
+		!strings.Contains(err.Error(), `{\"importance\":5}`) {
 		t.Errorf("%+v %v", res, err)
 	}
 }

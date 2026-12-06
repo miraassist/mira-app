@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-06: step 1 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-06: steps 1 and 2 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -75,9 +75,10 @@ that take a kind): `items` holds, with `anyOf`, one alternative per kind:
 
 The fields are the taking skill's target fields (`metadata.mira.target.fields`): a field with `enum` gets it, an
 optional field is not required, every value is a text (`proposals` one line per proposal, [Inbox](inbox.md)). With no
-kind switched on there is nothing to read into: the reading is not asked, as today when no skill takes a kind. The
-check after the answer stays (a kind no skill takes any more between building and reading is dropped with its log
-line, [Inbox](inbox.md)).
+kind switched on, `items` must stay empty (`maxItems` 0): the document is read as today, its summary logged and
+nothing offered (corrected 2026-12-06 while building: an earlier version of this spec said the reading is not asked,
+which is not what Mira does). The check after the answer stays (a kind no skill takes any more between building and
+reading is dropped with its log line, [Inbox](inbox.md)).
 
 **Told to the model:** the schema carries the descriptions of the target fields, so the instruction's list of kinds
 and fields and the schema say the same; the instruction is not changed otherwise.

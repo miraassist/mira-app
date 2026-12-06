@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/store"
 )
@@ -462,7 +463,7 @@ func inputFor(spec Spec, raw json.RawMessage) (string, error) {
 		return in.Input, nil
 	}
 	if err := checkSchema(spec.Input, raw); err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %q", err, excerpt.Bytes(raw))
 	}
 	return string(raw), nil
 }
