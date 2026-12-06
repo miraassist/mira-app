@@ -57,7 +57,7 @@ func TestAScenarioMeasuredAgainGoesIntoTheLastReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p, n := got.passed(); p != 2 || n != 2 || got.Date != "2026-11-05 22:20" {
+	if p, n, _ := got.passed(); p != 2 || n != 2 || got.Date != "2026-11-05 22:20" {
 		t.Errorf("passed %d of %d, date %s", p, n, got.Date)
 	}
 	if !strings.Contains(got.markdown(), "Measured again on their own: termin-absagen (2026-11-05 23:00, Mira 0.16.0, 3 runs)") {

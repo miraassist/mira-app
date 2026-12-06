@@ -77,3 +77,15 @@ Feature: Schemas
   Scenario: SH-13 Each schema stays within Anthropic's limits for strict
     Given every blueprint offered
     Then the first schema has no optional parameter and each blueprint's fill schema fewer than 24
+
+  @step7
+  Scenario: SH-14 An answer with an output schema has room for it
+    Given a model with max_tokens 1024
+    When an agent with an output schema asks it
+    Then the request has max_tokens 4096, and a text answer keeps the model's own
+
+  @step8
+  Scenario: SH-15 A structured answer cut at the limit says so
+    Given the model's answer ends with the finish reason length
+    When the answer is checked
+    Then the agent fails saying the answer was cut at the limit of 4096 tokens, with its start

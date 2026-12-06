@@ -54,6 +54,13 @@ type model struct {
 	entered chan struct{}
 }
 
+// lastReq is the last request the model got.
+func (m *model) lastReq() llm.ChatRequest {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.reqs[len(m.reqs)-1]
+}
+
 // holding makes the model keep its calls until release.
 func (m *model) holding() *model {
 	m.mu.Lock()
@@ -1144,5 +1151,38 @@ func TestSH05_AKeywordTheCheckDoesNotKnowIsNamedOnce(t *testing.T) {
 	}
 	if line := e.logs.Line("output schema has keywords"); !strings.Contains(line, "agent=eigen") || !strings.Contains(line, "pattern") {
 		t.Errorf("line: %s", line)
+	}
+}
+
+// SH-14 An answer with an output schema has room for it
+func TestSH14_AnAnswerWithAnOutputSchemaHasRoomForIt(t *testing.T) {
+	e := setup(t)
+	spec := Spec{Name: "inbox.read", Profile: Isolated, Output: json.RawMessage(`{"type":"object"}`)}
+	e.main.steps = []step{{text: `{}`}}
+	if _, err := e.rt.Call(context.Background(), spec, "x", CallContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.main.lastReq().MaxTokens; got != OutputMaxTokens {
+		t.Errorf("max_tokens %d, want %d", got, OutputMaxTokens)
+	}
+	// A text answer keeps the model's own limit.
+	e.main.steps = []step{{text: "Hallo"}}
+	if _, err := e.rt.Call(context.Background(), Spec{Name: "text", Profile: Isolated}, "x", CallContext{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.main.lastReq().MaxTokens; got == OutputMaxTokens {
+		t.Errorf("a text answer got %d", got)
+	}
+}
+
+// SH-15 A structured answer cut at the limit says so
+func TestSH15_AStructuredAnswerCutAtTheLimitSaysSo(t *testing.T) {
+	e := setup(t)
+	spec := Spec{Name: "inbox.read", Profile: Isolated, Output: json.RawMessage(`{"type":"object"}`)}
+	e.main.steps = []step{{text: `{"summary":"Brief","items":[{"kind":"appo`, finish: "length"}}
+	res, err := e.rt.Call(context.Background(), spec, "x", CallContext{})
+	if !errors.Is(err, ErrOutput) || res.Status != Failed || !strings.Contains(err.Error(), "cut at the limit of 4096 tokens") ||
+		!strings.Contains(err.Error(), "summary") {
+		t.Errorf("%+v %v", res, err)
 	}
 }

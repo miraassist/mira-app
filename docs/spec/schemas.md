@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-06: steps 1 to 3 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-06: steps 1 to 3, 7 and 8 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -26,6 +26,8 @@ reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
 | 5 | An author's schema that leaves keys open (an agent in `mira.yaml`, a skill) | Said at the start: a log line and a repair naming the agent and the open place; the agent still runs |
 | 6 | The thread tools | **One tool per target, with fixed types**: exactly that target's fields as its parameters; no generic `thread_start` and `thread_fill` any more. A target that belongs to a skill brings its tool when the skill is opened (`skill_open`), as every tool of a skill ([Skill MCP](skill-mcp.md), decisions 2 and 3). The prompt cache this costs on a local model is accepted, as today. Rejected: a union of every target's fields and one tool with `anyOf` over all targets (both leave the model to pick from everything), and one generic tool whose schema changes with the thread (one name, different meanings in the history). Its own spec, as it changes the threads and every skill with a target |
 | 7 | The task draft's blueprints (decided 2026-12-06 after the eval run with Claude Haiku 5.5) | **Two steps**: the planner first chooses a form (draft, question, error, or one blueprint offered by its name), then fills only that blueprint's inputs with its own schema. All blueprints' inputs in one schema were 56 optional parameters; Anthropic takes at most 24 (`Schemas contains too many optional parameters (56) … (limit: 24)`, the eval service's log, every run of `aufgabe` with Haiku failed). One model round more for a blueprint draft |
+| 8 | Room for a structured answer (2026-12-06) | An answer with an output schema gets at least **4096** tokens, whatever the model's `max_tokens` (default 1024): the inbox's reading of a mail with three appointments was cut at exactly 1024 (`agent done … inbox.read … status=failed … completion_tokens=1024`, eval run with Claude Haiku 5.5). A fixed value in the code (`agent.OutputMaxTokens`), no setting; a model with a higher `max_tokens` keeps it |
+| 9 | A structured answer cut at the limit (2026-12-06) | Is the agent's error saying so ("the answer was cut at the limit of N tokens", with the answer's start), not "not JSON": the finish reason `length` tells it |
 
 ## Where Mira reads a form from a model
 
@@ -134,6 +136,10 @@ Steps 4 to 6 (decisions 4 to 6).
 4. **The thread tools** (decision 6): their own spec.
 5. **The random pick** (decision 4, the way of decision 6).
 6. **Authors' schemas** (decision 5): the check at the start, the log line and the repair.
+7. **Room for a structured answer** (decision 8), also on a fallback model. Fails: nothing new; an answer cut all the
+   same is step 8's error. SH-14.
+8. **A cut answer named** (decision 9). Fails: it is the agent's error (`ErrOutput`), handled as before by its caller
+   (the inbox: "could not be read; it stays unread"). SH-15.
 
 ## The prompt cache when a skill's tools come in (measured 2026-12-06)
 

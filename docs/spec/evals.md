@@ -90,6 +90,11 @@ although no scenario uses X). Model keys for evals (e.g. `GEMINI_API_TOKEN`) the
 go run ./cmd/testha eval --setup evals/setups/gemini-flash.yaml [--scenario termin-absagen] [--runs 3] [--evals <folder>]
 ```
 
+- **An interrupted run** (decided 2026-12-06, after a run stopped by hand had written every scenario it did not reach as
+  0 of 3 and the next partial run was merged into that): the scenario it was in and every later one are **not run**,
+  neither passed nor failed. The report says how many (`· N not run (the run was interrupted)`), its table shows them
+  as "not run", the overview's table by scenario as "–", and a run measured again on its own keeps the last report's
+  result for a scenario it did not reach.
 - `--scenario` with a report: the scenarios measured again replace theirs in the setup's last report, the others
   stay; the report notes which were measured again and when (decided 2026-11-05). `--keep` keeps the eval service's
   database and log, to look into a failure.

@@ -6,6 +6,12 @@ import (
 	"github.com/miraassist/mira-app/internal/jsonschema"
 )
 
+// OutputMaxTokens is the least room an answer with an output schema gets,
+// whatever the model's max_tokens (docs/spec/schemas.md, decision 8): the
+// inbox's reading of a mail with three appointments needed more than the
+// default of 1024 (seen 2026-12-06).
+const OutputMaxTokens = 4096
+
 // checkSchema reports where an answer or an input does not follow a
 // schema; nil when it does (docs/spec/schemas.md, decision 2).
 func checkSchema(rawSchema, rawValue json.RawMessage) error {

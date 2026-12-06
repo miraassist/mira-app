@@ -425,6 +425,7 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 		// agent that needs both takes a model that can do both.
 		if len(spec.Output) > 0 {
 			r.noteUnknownKeywords(spec.Name, spec.Output)
+			req.MaxTokens = max(req.MaxTokens, OutputMaxTokens)
 			req.ResponseFormat = map[string]any{"type": "json_schema",
 				"json_schema": map[string]any{"name": "result", "schema": spec.Output}}
 		}
@@ -432,6 +433,9 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 		for err != nil && ctx.Err() == nil && r.fallback(ex, err) {
 			// The same request with the fallback's own settings.
 			req.Temperature, req.MaxTokens, req.ReasoningEffort = ex.model.Temperature, ex.model.MaxTokens, ex.model.ReasoningEffort
+			if len(spec.Output) > 0 {
+				req.MaxTokens = max(req.MaxTokens, OutputMaxTokens)
+			}
 			req.IDSlot, req.CachePrompt = ex.slot, nil
 			if spec.Profile == Background && ex.model.CachePrompt {
 				req.CachePrompt = llm.BoolPtr(true)
@@ -454,6 +458,13 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 			if text == "" {
 				ex.saved.add(ctx, stepAnswer, msg)
 				return Failed, noAnswer(msg, raw, out.FinishReason(), ex.maxRounds)
+			}
+			if len(spec.Output) > 0 && out.FinishReason() == "length" {
+				// A structured answer cut at the limit is not JSON; the error
+				// says why (docs/spec/schemas.md, decision 9).
+				ex.res.Text = text
+				return Failed, fmt.Errorf("%w: the answer was cut at the limit of %d tokens: %q", ErrOutput,
+					max(ex.model.MaxTokens, OutputMaxTokens), excerpt.Of(text))
 			}
 			if len(spec.Output) > 0 {
 				text = extractJSON(text)

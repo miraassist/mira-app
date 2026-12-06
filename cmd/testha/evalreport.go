@@ -36,6 +36,9 @@ type ScenarioResult struct {
 	StepTimes   []StepTimes `json:"step_times"`
 	Tokens      int         `json:"tokens"`
 	Runs        []RunResult `json:"runs"`
+	// NotRun: the run was interrupted before this scenario was done
+	// (docs/spec/evals.md, decided 2026-12-06): neither passed nor failed.
+	NotRun bool `json:"not_run,omitempty"`
 }
 
 // StepTimes is a step's answer time over the runs.
@@ -115,6 +118,9 @@ func (r Report) into(dir string) (Report, error) {
 		return r, fmt.Errorf("the last report does not parse: %w (%.200q)", err, string(raw))
 	}
 	for _, s := range r.Scenarios {
+		if s.NotRun {
+			continue // an interrupted run keeps what the last report says
+		}
 		i := slices.IndexFunc(last.Scenarios, func(o ScenarioResult) bool { return o.Name == s.Name })
 		if i < 0 {
 			last.Scenarios = append(last.Scenarios, s)
@@ -126,8 +132,14 @@ func (r Report) into(dir string) (Report, error) {
 	return last, nil
 }
 
-func (r Report) passed() (passed, total int) {
+// passed counts the scenarios that ran and those that passed; notRun
+// those an interrupted run did not reach.
+func (r Report) passed() (passed, total, notRun int) {
 	for _, s := range r.Scenarios {
+		if s.NotRun {
+			notRun++
+			continue
+		}
 		total++
 		if s.Passed {
 			passed++
@@ -136,16 +148,24 @@ func (r Report) passed() (passed, total int) {
 	return
 }
 
+// notRunText is the note on scenarios an interrupted run did not reach.
+func notRunText(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(" · %d not run (the run was interrupted)", n)
+}
+
 func (r Report) print() {
-	p, t := r.passed()
-	fmt.Printf("\n%s: %d of %d scenarios passed\n", r.Setup, p, t)
+	p, t, n := r.passed()
+	fmt.Printf("\n%s: %d of %d scenarios passed%s\n", r.Setup, p, t, notRunText(n))
 }
 
 func (r Report) markdown() string {
 	var b strings.Builder
-	p, t := r.passed()
+	p, t, n := r.passed()
 	fmt.Fprintf(&b, "# Eval %s – %s\n\n", r.Setup, r.Date)
-	fmt.Fprintf(&b, "Mira %s · %d runs per scenario · **%d of %d scenarios passed**\n\n", r.Mira, r.Runs, p, t)
+	fmt.Fprintf(&b, "Mira %s · %d runs per scenario · **%d of %d scenarios passed**%s\n\n", r.Mira, r.Runs, p, t, notRunText(n))
 	b.WriteString("Models:\n")
 	for _, m := range r.Models {
 		fmt.Fprintf(&b, "- %s\n", m)
@@ -158,6 +178,14 @@ func (r Report) markdown() string {
 	}
 	b.WriteString("\n| Scenario | Core | Passed | Result + behaviour | Answer | Time per step (median / max, model) | Tokens |\n|---|---|---|---|---|---|---|\n")
 	for _, s := range r.Scenarios {
+		if s.NotRun {
+			core := ""
+			if s.Core {
+				core = "yes"
+			}
+			fmt.Fprintf(&b, "| %s | %s | – | not run | – | – | – |\n", s.Name, core)
+			continue
+		}
 		var times []string
 		for _, st := range s.StepTimes {
 			times = append(times, fmt.Sprintf("%.1f / %.1f s, %.1f s (%s)", st.Median, st.Max, float64(st.ModelMs)/1000, st.Rating))
@@ -250,9 +278,13 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 `)
 	for _, name := range keys(latest) {
 		r := latest[name]
-		p, t := r.passed()
-		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d of %d | [%s.md](results/%s.md) |\n",
-			name, strings.Join(r.Models, "<br>"), r.Date, r.Mira, p, t, name, name)
+		p, t, n := r.passed()
+		notRun := ""
+		if n > 0 {
+			notRun = fmt.Sprintf(" (%d not run)", n)
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d of %d%s | [%s.md](results/%s.md) |\n",
+			name, strings.Join(r.Models, "<br>"), r.Date, r.Mira, p, t, notRun, name, name)
 	}
 	b.WriteString(byScenario(latest))
 	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)
@@ -271,6 +303,9 @@ func byScenario(latest map[string]Report) string {
 		for _, s := range r.Scenarios {
 			if cells[s.Name] == nil {
 				cells[s.Name] = map[string]string{}
+			}
+			if s.NotRun {
+				continue // shown as not in the run
 			}
 			runs := len(s.Runs)
 			if runs == 0 {

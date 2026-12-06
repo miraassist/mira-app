@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,5 +83,49 @@ func TestOverviewWarnsOfAReportThatDoesNotParse(t *testing.T) {
 	readme, _ := os.ReadFile(filepath.Join(dir, "README.md"))
 	if !strings.Contains(string(readme), "| alpha |") || strings.Contains(string(readme), "beta") {
 		t.Errorf("overview:\n%s", readme)
+	}
+}
+
+// An interrupted run: the scenario it was in and the later ones are not
+// run, neither passed nor failed, shown as such, and a run measured again
+// on its own keeps the last report's result for them (docs/spec/evals.md,
+// decided 2026-12-06).
+func TestAnInterruptedRunMarksTheScenariosItDidNotFinishNotRun(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	scenarios := []Scenario{{Name: "a"}, {Name: "b", Core: true}, {Name: "c"}}
+	got := runAll(ctx, scenarios, 3, func(sc Scenario, i int) RunResult {
+		if sc.Name == "b" && i == 1 {
+			cancel() // interrupted in b's second run
+		}
+		return RunResult{Passed: true}
+	})
+	if len(got) != 3 || got[0].NotRun || !got[0].Passed || !got[1].NotRun || got[1].Passed || !got[2].NotRun {
+		t.Fatalf("results: %+v", got)
+	}
+	r := Report{Setup: "s", Runs: 3, Scenarios: got}
+	if p, n, notRun := r.passed(); p != 1 || n != 1 || notRun != 2 {
+		t.Errorf("passed %d of %d, not run %d", p, n, notRun)
+	}
+	md := r.markdown()
+	if !strings.Contains(md, "**1 of 1 scenarios passed** · 2 not run (the run was interrupted)") ||
+		!strings.Contains(md, "| b | yes | – | not run |") {
+		t.Errorf("markdown:\n%s", md)
+	}
+	if cell := byScenario(map[string]Report{"s": r}); strings.Contains(cell, "| c | 0/") {
+		t.Errorf("a scenario not run shows runs:\n%s", cell)
+	}
+	// Merged into the last report, a scenario not run keeps its old result.
+	dir := t.TempDir()
+	last := Report{Setup: "s", Runs: 3, Scenarios: []ScenarioResult{{Name: "b", PassedRuns: 3, Passed: true}, {Name: "c", PassedRuns: 2, Passed: true}}}
+	if err := last.write(dir); err != nil {
+		t.Fatal(err)
+	}
+	merged, err := r.into(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, n, notRun := merged.passed(); p != 3 || n != 3 || notRun != 0 {
+		t.Errorf("merged: passed %d of %d, not run %d: %+v", p, n, notRun, merged.Scenarios)
 	}
 }

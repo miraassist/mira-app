@@ -214,11 +214,9 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return err
 	}
 	report := Report{Setup: r.setupName, Models: modelsOf(r.setup), Mira: r.version, Date: time.Now().Format("2006-01-02 15:04"), Runs: *runs, LeftOut: r.leftOut}
-	for _, sc := range scenarios {
-		res := ScenarioResult{Name: sc.Name, Description: sc.Description, Core: sc.Core}
-		for i := 0; i < *runs; i++ {
-			run := r.runScenario(ctx, sc, i)
-			res.Runs = append(res.Runs, run)
+	report.Scenarios = runAll(ctx, scenarios, *runs, func(sc Scenario, i int) RunResult {
+		run := r.runScenario(ctx, sc, i)
+		if ctx.Err() == nil {
 			fmt.Printf("%-28s run %d: %s\n", sc.Name, i+1, run.summary())
 			if !run.Passed {
 				for _, st := range run.Steps {
@@ -226,9 +224,8 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 				}
 			}
 		}
-		res.finish(*runs)
-		report.Scenarios = append(report.Scenarios, res)
-	}
+		return run
+	})
 	if *only != "" {
 		// A scenario measured again goes into the setup's last report; the
 		// others stay as they were (docs/spec/evals.md).
@@ -243,6 +240,27 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return nil
 	}
 	return report.write(evalsDir)
+}
+
+// runAll runs every scenario runs times. When the run is interrupted (ctx
+// ends), the scenario it was in and every later one are not run, neither
+// passed nor failed (docs/spec/evals.md, decided 2026-12-06): a run that is
+// cut off says nothing about them.
+func runAll(ctx context.Context, scenarios []Scenario, runs int, run func(Scenario, int) RunResult) []ScenarioResult {
+	out := make([]ScenarioResult, 0, len(scenarios))
+	for _, sc := range scenarios {
+		res := ScenarioResult{Name: sc.Name, Description: sc.Description, Core: sc.Core}
+		for i := 0; i < runs && ctx.Err() == nil; i++ {
+			res.Runs = append(res.Runs, run(sc, i))
+		}
+		if ctx.Err() != nil {
+			out = append(out, ScenarioResult{Name: sc.Name, Description: sc.Description, Core: sc.Core, NotRun: true})
+			continue
+		}
+		res.finish(runs)
+		out = append(out, res)
+	}
+	return out
 }
 
 func loadScenarios(dir, only string) ([]Scenario, error) {
