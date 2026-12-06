@@ -1,0 +1,147 @@
+# Schemas – spec
+
+Status 2026-12-06: decided, not built. Scenarios: [schemas.feature](schemas.feature).
+
+## Goal
+
+Wherever a model answers in a form Mira reads (an agent's output schema, the parameters of a tool), the schema says
+exactly what is valid: every key named, every value with its type, nothing left open that Mira knows. A schema that
+cannot be described or is left too open is a problem in itself (the maintainer, 2026-12-06), not only because a
+provider refuses it: what the schema leaves open, the model fills as it likes, and Mira learns of it only when
+reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
+
+- GPT-6 Luna wrote the inbox reading's `fields.proposals` as a list where Mira reads a text: the mail could not be
+  read (`cannot unmarshal array into … fields.proposals of type string`), twice in one run.
+- Anthropic refuses an object with open keys under `strict` ([Models](models.md), decision 12): with Claude Haiku
+  5.5 every scenario of the inbox failed.
+
+## Decided (2026-12-06, the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Open keys whose valid names Mira knows at run time | The schema is built at run time with exactly those keys: per kind, plan or blueprint its own fields, as alternatives with `anyOf` where the form depends on a kind. No list of name/value pairs |
+| 2 | Mira's own check of an answer | Checks what the schemas say: also `additionalProperties`, `anyOf`, `const`, `minimum`/`maximum`, `minItems`/`maxItems`, `minLength`/`maxLength`. So a bound left out for Anthropic ([Models](models.md), decision 12) is checked by Mira again |
+| 3 | The task draft | Gets a schema: exactly one of the forms draft, question, error, blueprint. The automation is a text in Home Assistant's YAML, which is what has to come out in the end; Mira reads it and has Home Assistant check it as today |
+| 4 | The random pick's `fixed` | As the thread tools (decision 6): the same way, per random skill its own placeholders |
+| 5 | An author's schema that leaves keys open (an agent in `mira.yaml`, a skill) | Said at the start: a log line and a repair naming the agent and the open place; the agent still runs |
+| 6 | The thread tools | **One tool per target, with fixed types**: exactly that target's fields as its parameters; no generic `thread_start` and `thread_fill` any more. A target that belongs to a skill brings its tool when the skill is opened (`skill_open`), as every tool of a skill ([Skill MCP](skill-mcp.md), decisions 2 and 3). The prompt cache this costs on a local model is accepted, as today. Rejected: a union of every target's fields and one tool with `anyOf` over all targets (both leave the model to pick from everything), and one generic tool whose schema changes with the thread (one name, different meanings in the history). Its own spec, as it changes the threads and every skill with a target |
+
+## Where Mira reads a form from a model
+
+Searched 2026-12-06 (`response_format`, the `Ask` calls, tool schemas with `additionalProperties`).
+
+| Where | Agent or tool | Form today | Open | This spec |
+|---|---|---|---|---|
+| Inbox reading (`internal/inbox`) | `inbox.read` | summary, items (kind, line, expires, **fields**) | `fields`: any key with a text | step 2 |
+| Task draft (`internal/tasks`) | `tasks.plan` | **no schema**: JSON in the text, its form only in the instruction | everything | step 3 |
+| Thread tools (`internal/threads`) | `thread_fill`, `thread_confirm` | **fields**: any key with a text; a value that is no text is turned into JSON text without a word | `fields` | step 4 |
+| Random pick (`internal/skills`) | `random_pick` | **fixed**: any key with a text | `fixed` | step 5 |
+| Agents in `mira.yaml` and skills | any | the author's schema | may be | step 6 |
+| Mail calendar (`internal/mailcal`) | `mail.read`, `mail.match` | fixed keys | – | none |
+| Task judgement (`internal/tasks`) | `tasks.assess`, `tasks.decide` | fixed keys; `importance` 0 to 3 | – | step 1 checks the bound |
+| Profile (`internal/profile`) | `profile.compact` | fixed keys | – | none |
+| Announcements (`internal/notifier`) | `notify.compose` | fixed keys | – | none |
+
+## What it does
+
+### Mira's own check (decision 2)
+
+`internal/agent/schema.go` today reads `type`, `properties`, `required`, `enum`, `items` and ignores the rest
+([Agents](agents.md), decided 15). It also checks:
+
+- `additionalProperties: false`: a key the schema does not name is an error that names the key and the keys allowed;
+  `additionalProperties` as a schema checks every further key's value;
+- `anyOf`: the value follows at least one alternative; the error names the alternative that came closest (the one
+  whose `const` matched, else the first);
+- `const`; `minimum`, `maximum`; `minItems`, `maxItems`; `minLength`, `maxLength`.
+
+A keyword it does not know stays ignored, as today, and is named in a log line once per schema at the agent's first
+call (so an author's schema that relies on it is seen). Tool arguments are checked against the tool's schema the same
+way before the tool runs (today `tools.ParseArgs` only unmarshals): a wrong argument is the tool's error to the model,
+naming the key and what was expected, so the model corrects it in the next round.
+
+### The inbox reading (decision 1)
+
+The schema of `inbox.read` is built per reading from the kinds the reading may give (`Kinds`, the switched-on skills
+that take a kind): `items` holds, with `anyOf`, one alternative per kind:
+
+```json
+{"type":"object","additionalProperties":false,
+ "properties":{"kind":{"const":"appointment"},"line":{"type":"string"},"expires":{"type":"string"},
+  "fields":{"type":"object","additionalProperties":false,
+   "properties":{"title":{"type":"string"},"proposals":{"type":"string"},"description":{"type":"string"}},
+   "required":["title","proposals"]}},
+ "required":["kind","line","expires","fields"]}
+```
+
+The fields are the taking skill's target fields (`metadata.mira.target.fields`): a field with `enum` gets it, an
+optional field is not required, every value is a text (`proposals` one line per proposal, [Inbox](inbox.md)). With no
+kind switched on there is nothing to read into: the reading is not asked, as today when no skill takes a kind. The
+check after the answer stays (a kind no skill takes any more between building and reading is dropped with its log
+line, [Inbox](inbox.md)).
+
+**Told to the model:** the schema carries the descriptions of the target fields, so the instruction's list of kinds
+and fields and the schema say the same; the instruction is not changed otherwise.
+
+### The task draft (decision 3)
+
+The schema of `tasks.plan` is one object with `anyOf` over the forms:
+
+| Form | Keys |
+|---|---|
+| draft | `title`, `summary`, `automation`: the automation as Home Assistant YAML (alias, description, triggers, conditions, actions, mode) |
+| question | `question` |
+| error | `error` |
+| blueprint | `blueprint` (`const`: one of Mira's blueprints offered in this draft), `inputs` with exactly that blueprint's inputs, `exclude` for a group watch |
+
+A blueprint's `inputs` are built from the blueprint's own input definitions, which the service holds
+([Device watch](device-watch.md)): an input with a number selector is a number, with an entity selector a text (an
+entity id) or a list of them when `multiple`, a boolean selector a boolean, every other a text; an input without a
+default is required.
+
+Mira reads `automation` with a YAML parser into the map she has today and goes on as today: Home Assistant checks
+the draft, a refused one is made once more with the reason. A text that is no YAML, or YAML that is no mapping, counts
+as such a refusal: the redraft gets the parser's error and the text's start.
+
+**Told to the model:** the instruction's closing part ("answer only with a JSON object …") becomes the description
+of the forms, with the automation written as YAML as in Home Assistant's editor.
+
+### The thread tools, the random pick, authors' schemas
+
+Steps 4 to 6 (decisions 4 to 6).
+
+## Steps
+
+1. **Mira's own check** (decision 2), for answers and tool arguments. Fails: an answer that does not follow is the
+   agent's error as today (`the answer does not follow the output schema`, with the answer's start), retried as the
+   agent's limits say; a tool argument that does not follow is the tool's error to the model. [Models](models.md),
+   decision 12 is corrected: the bounds left out for Anthropic are checked again. SH-01 to SH-05.
+2. **The inbox reading's schema at run time** (decision 1). Fails: an answer that does not follow is the reading's
+   error as today (`could not be read; it stays unread`, the mail's key, the answer's start). Then the eval run with
+   Claude Haiku 5.5 again (the inbox scenarios). SH-06 to SH-08.
+3. **The task draft's schema** (decision 3), the instruction changed in the same step. Fails: YAML that does not
+   parse is a refused draft (above); the second refusal ends the draft as today ("Für die Aufgabe … habe ich keine
+   brauchbare Automation gefunden", with the reason in the log). The evals of tasks (`aufgabe`) show what the model
+   makes of it. SH-09 to SH-12.
+4. **The thread tools** (decision 6): their own spec.
+5. **The random pick** (decision 4, the way of decision 6).
+6. **Authors' schemas** (decision 5): the check at the start, the log line and the repair.
+
+## The prompt cache when a skill's tools come in (measured 2026-12-06)
+
+llama.cpp b11706 on this host (Radeon 890M), Qwen3-30B-A3B-Instruct-2507 Q4_K_M with LM Studio's chat template
+(`--chat-template-file`), one slot, `cache_prompt`; a system text of about 17,000 tokens, 15 tools, then the history;
+the new tool appended at the end of the list, as Mira appends a skill's tools (`internal/conversation/engine.go`).
+The template puts the tools after the system text and before the history, so what is computed anew is the new tool
+and the history after it, not the system text:
+
+| Case | computed | from the cache | time |
+|---|---|---|---|
+| cold | 17,978 | 0 | 96.1 s |
+| next turn, same tools | 25 | 17,978 | 0.3 s |
+| a tool added at the end, short history | 202 | 17,920 | 1.2 s |
+| a tool added at the end, history of about 2,800 tokens (12 turns) | 2,848 | 17,920 | 13.7 s |
+| a tool added in the middle of the list | 1,281 | 16,858 | 5.8 s |
+
+Where the tools stand is the chat template's, a property of the model (or of the template a server is given); a
+model whose template puts them before the system text loses nearly everything. Not measured for other models.
