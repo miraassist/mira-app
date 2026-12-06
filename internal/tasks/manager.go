@@ -223,7 +223,8 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 	t := m.texts()
 	var d Draft
 	for attempt := 0; ; attempt++ {
-		raw, err := m.opts.Planner.Ask(ctx, t.draftSystem, instruction, draftSchema(m.offered(ctx)))
+		offered := m.offered(ctx)
+		raw, err := m.opts.Planner.Ask(ctx, t.draftSystem, instruction, draftSchema(offered))
 		// An answer outside the schema is a refused draft like one Home
 		// Assistant refuses: made once more with the reason
 		// (docs/spec/schemas.md, step 3).
@@ -232,6 +233,15 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 		}
 		if err == nil {
 			d, err = readDraft(raw)
+		}
+		if err == nil && d.Blueprint != "" {
+			err = m.fillBlueprint(ctx, &d, instruction, offered)
+			if err != nil && !errors.Is(err, agent.ErrOutput) {
+				var bad errYAML
+				if !errors.As(err, &bad) {
+					return Draft{}, err
+				}
+			}
 		}
 		var bad errYAML
 		if err != nil && !errors.As(err, &bad) && !errors.Is(err, agent.ErrOutput) {
@@ -259,6 +269,36 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 		m.log.Info("draft refused, drafting again", "error", err)
 		instruction += fmt.Sprintf(t.redraft, err.Error())
 	}
+}
+
+// fillBlueprint is the draft's second step for a blueprint chosen: the
+// planner fills that blueprint's inputs with its own schema
+// (docs/spec/schemas.md, step 3).
+func (m *Manager) fillBlueprint(ctx context.Context, d *Draft, instruction string, offered []watch.Blueprint) error {
+	var bp *watch.Blueprint
+	for i := range offered {
+		if offered[i].Name == d.Blueprint {
+			bp = &offered[i]
+		}
+	}
+	if bp == nil {
+		// The first step's schema allows only the blueprints offered.
+		return fmt.Errorf("%w: the blueprint %q was not offered", agent.ErrOutput, d.Blueprint)
+	}
+	t := m.texts()
+	raw, err := m.opts.Planner.Ask(ctx, t.draftSystem, instruction+fmt.Sprintf(t.fillBlueprint, bp.Name), fillSchema(*bp))
+	if err != nil {
+		return err
+	}
+	var a draftAnswer
+	if err := json.Unmarshal([]byte(raw), &a); err != nil {
+		return fmt.Errorf("unreadable inputs of %s %q: %w", bp.Name, excerpt.Of(raw), err)
+	}
+	d.Title, d.Summary, d.Inputs, d.Exclude = a.Title, a.Summary, a.Inputs, a.Exclude
+	if d.Inputs == nil {
+		d.Inputs = map[string]any{}
+	}
+	return nil
 }
 
 // offered are the blueprints the planner is offered in its catalog; none

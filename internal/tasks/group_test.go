@@ -222,8 +222,8 @@ func TestGW05_AnExceptionSetsTheLabel(t *testing.T) {
 	e.model.instructions = nil
 	e.model.answers = []string{`{"title":"x","summary":"x","blueprint":"left_on","inputs":{},"exclude":["light.keller"]}`,
 		`{"title":"x","summary":"x","blueprint":"left_on","inputs":{}}`}
-	if _, err := e.m.DraftAutomation(context.Background(), "x", nil, Origin{}); err != nil || len(e.model.instructions) != 2 ||
-		!strings.Contains(e.model.instructions[1], "light.keller in exclude is no member") {
+	if _, err := e.m.DraftAutomation(context.Background(), "x", nil, Origin{}); err != nil || len(e.model.instructions) != 4 ||
+		!strings.Contains(e.model.instructions[2], "light.keller in exclude is no member") {
 		t.Errorf("%v %d", err, len(e.model.instructions))
 	}
 	// Taken back on the user's word: watch_exception with watch true, by name.
@@ -247,14 +247,14 @@ func TestGW06_ASelectionWithoutMembers(t *testing.T) {
 		t.Errorf("err %v", err)
 	}
 	// And nothing is saved (drafting ended at once, without a second draft)
-	if len(e.ha.automations) != 0 || len(e.model.instructions) != 1 || d.Automation != nil {
+	if len(e.ha.automations) != 0 || len(e.model.instructions) != 2 || d.Automation != nil {
 		t.Errorf("automations %v, instructions %d", e.ha.automations, len(e.model.instructions))
 	}
 	// A floor that does not exist goes back to the planner with the floors there are.
 	e.model.instructions = nil
 	e.model.answers = []string{`{"title":"x","summary":"x","blueprint":"open_too_long","inputs":{"floors":["turm"]}}`, `{"error":"Einen Turm gibt es nicht; es gibt Erdgeschoss und Dachgeschoss."}`}
 	_, err = e.m.DraftAutomation(context.Background(), "Fenster im Turm", nil, Origin{})
-	if !errors.As(err, &cannot) || !strings.Contains(e.model.instructions[1], `eine Etage "turm" gibt es nicht; die Etagen: Erdgeschoss (erdgeschoss), Dachgeschoss (dachgeschoss)`) {
+	if !errors.As(err, &cannot) || !strings.Contains(e.model.instructions[2], `eine Etage "turm" gibt es nicht; die Etagen: Erdgeschoss (erdgeschoss), Dachgeschoss (dachgeschoss)`) {
 		t.Errorf("%v %v", err, e.model.instructions)
 	}
 }

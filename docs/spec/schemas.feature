@@ -69,6 +69,11 @@ Feature: Schemas
 
   @step3
   Scenario: SH-12 A blueprint's inputs are that blueprint's
-    Given the blueprints offered in a draft, one with the inputs meter (entity) and minutes (number)
-    When the schema is built
-    Then the blueprint alternative names that blueprint as const and exactly meter and minutes as inputs
+    Given the blueprints offered in a draft, one with the inputs meter (entity), gap and duration (numbers)
+    When the planner chooses that blueprint
+    Then the first schema names the blueprints offered without inputs, and a second step fills exactly meter, gap and duration
+
+  @step3
+  Scenario: SH-13 Each schema stays within Anthropic's limits for strict
+    Given every blueprint offered
+    Then the first schema has no optional parameter and each blueprint's fill schema fewer than 24

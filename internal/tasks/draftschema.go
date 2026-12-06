@@ -11,12 +11,12 @@ import (
 
 // draftSchema is the planner's schema (docs/spec/schemas.md, decision 3):
 // exactly one of the forms draft (the automation as Home Assistant YAML),
-// question, error, or one per blueprint offered with exactly its inputs.
+// question, error, or the choice of one blueprint offered. Its inputs are
+// filled in a second step with that blueprint's own schema (fillSchema):
+// all blueprints' inputs in one schema are more optional parameters than
+// Anthropic takes (24; decided 2026-12-06).
 func draftSchema(blueprints []watch.Blueprint) json.RawMessage {
 	str := map[string]any{"type": "string"}
-	form := func(props map[string]any, required ...string) map[string]any {
-		return map[string]any{"type": "object", "additionalProperties": false, "properties": props, "required": required}
-	}
 	alts := []any{
 		form(map[string]any{"title": str, "summary": str,
 			"automation": map[string]any{"type": "string", "description": "the automation as Home Assistant YAML"}},
@@ -24,30 +24,46 @@ func draftSchema(blueprints []watch.Blueprint) json.RawMessage {
 		form(map[string]any{"question": str}, "question"),
 		form(map[string]any{"error": str}, "error"),
 	}
-	for _, bp := range blueprints {
-		inputs := map[string]any{}
-		var required []string
-		for _, in := range bp.Inputs {
-			if in.Name == watch.MessageInput {
-				continue // the code fills it
-			}
-			inputs[in.Name] = inputSchema(in)
-			if !in.HasDefault {
-				required = append(required, in.Name)
-			}
+	if len(blueprints) > 0 {
+		names := make([]string, len(blueprints))
+		for i, bp := range blueprints {
+			names[i] = bp.Name
 		}
-		in := map[string]any{"type": "object", "additionalProperties": false, "properties": inputs}
-		if len(required) > 0 {
-			in["required"] = required
-		}
-		props := map[string]any{"title": str, "summary": str, "blueprint": map[string]any{"const": bp.Name}, "inputs": in}
-		if bp.Group() {
-			props["exclude"] = map[string]any{"type": "array", "items": str}
-		}
-		alts = append(alts, form(props, "title", "summary", "blueprint", "inputs"))
+		alts = append(alts, form(map[string]any{"blueprint": map[string]any{"type": "string", "enum": names}}, "blueprint"))
 	}
 	raw, _ := json.Marshal(map[string]any{"anyOf": alts})
 	return raw
+}
+
+// fillSchema is the second step's schema for the blueprint chosen: title,
+// summary and exactly its inputs; a group watch's exclude.
+func fillSchema(bp watch.Blueprint) json.RawMessage {
+	str := map[string]any{"type": "string"}
+	inputs := map[string]any{}
+	var required []string
+	for _, in := range bp.Inputs {
+		if in.Name == watch.MessageInput {
+			continue // the code fills it
+		}
+		inputs[in.Name] = inputSchema(in)
+		if !in.HasDefault {
+			required = append(required, in.Name)
+		}
+	}
+	in := map[string]any{"type": "object", "additionalProperties": false, "properties": inputs}
+	if len(required) > 0 {
+		in["required"] = required
+	}
+	props := map[string]any{"title": str, "summary": str, "inputs": in}
+	if bp.Group() {
+		props["exclude"] = map[string]any{"type": "array", "items": str}
+	}
+	raw, _ := json.Marshal(form(props, "title", "summary", "inputs"))
+	return raw
+}
+
+func form(props map[string]any, required ...string) map[string]any {
+	return map[string]any{"type": "object", "additionalProperties": false, "properties": props, "required": required}
 }
 
 // inputSchema is a blueprint input's type by its selector.

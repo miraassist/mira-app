@@ -370,7 +370,7 @@ func TestCycleNumbersAreCheckedAgainstTheProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(e.model.instructions) != 2 || !strings.Contains(e.model.instructions[1], "max_on (15 min) muss länger sein als der längste normale Lauf von sensor.kuehlschrank_leistung (20 min)") {
+	if len(e.model.instructions) != 4 || !strings.Contains(e.model.instructions[2], "max_on (15 min) muss länger sein als der längste normale Lauf von sensor.kuehlschrank_leistung (20 min)") {
 		t.Errorf("the planner did not get the reason:\n%v", e.model.instructions)
 	}
 	if d.Blueprint != "duty_cycle" || d.Inputs["max_on"] != 60.0 {

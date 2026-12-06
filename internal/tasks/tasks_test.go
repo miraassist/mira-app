@@ -140,14 +140,34 @@ func (m *fakeModel) Ask(_ context.Context, _, instruction string, schema json.Ra
 		m.answers = m.answers[1:]
 	}
 	a = automationAsText(a)
+	choice, fill := splitBlueprint(a, schema)
 	// The answer is checked against the schema as the agent runtime does
 	// (docs/spec/schemas.md, step 1).
 	if len(schema) > 0 {
-		if err := jsonschema.Check(schema, json.RawMessage(a), "the answer"); err != nil {
+		if err := jsonschema.Check(schema, json.RawMessage(choice), "the answer"); err != nil {
 			return "", fmt.Errorf("%w: %w", agent.ErrOutput, err)
 		}
 	}
-	return a, nil
+	if fill != "" {
+		m.answers = append([]string{fill}, m.answers...)
+	}
+	return choice, nil
+}
+
+// splitBlueprint: a blueprint draft written in a test in one piece
+// ({title, summary, blueprint, inputs}) is answered as the planner does
+// in two steps (docs/spec/schemas.md, step 3): the choice to the first
+// step's schema, the rest queued for the step that fills the inputs.
+func splitBlueprint(answer string, schema json.RawMessage) (choice, fill string) {
+	var a map[string]json.RawMessage
+	if json.Unmarshal([]byte(answer), &a) != nil || a["blueprint"] == nil || len(a) == 1 ||
+		!strings.Contains(string(schema), `"anyOf"`) {
+		return answer, ""
+	}
+	c, _ := json.Marshal(map[string]json.RawMessage{"blueprint": a["blueprint"]})
+	delete(a, "blueprint")
+	f, _ := json.Marshal(a)
+	return string(c), string(f)
 }
 
 // automationAsText sends a planner's answer written in a test with the

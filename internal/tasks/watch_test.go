@@ -153,7 +153,7 @@ func TestCW07_HomeAssistantRefusesTheInputs(t *testing.T) {
 	// When the draft is checked
 	_, err := e.m.DraftAutomation(context.Background(), "Pass auf, ob Wasser dauernd läuft", nil, Origin{})
 	// Then the planner gets Home Assistant's answer once
-	if len(e.model.instructions) != 2 || !strings.Contains(e.model.instructions[1], "Missing input meter") {
+	if len(e.model.instructions) != 4 || !strings.Contains(e.model.instructions[2], "Missing input meter") {
 		t.Errorf("instructions: %d", len(e.model.instructions))
 	}
 	// And if it is refused again, the tool's error names the blueprint and the answer
@@ -182,7 +182,7 @@ func TestCW08_ABlueprintThatDoesNotExist(t *testing.T) {
 		t.Errorf("substitutes: %d", len(bp.substs))
 	}
 	// And the planner gets the reason once
-	if len(e.model.instructions) != 2 || !strings.Contains(e.model.instructions[1], `blueprint water_leak, which is none of:`) ||
+	if len(e.model.instructions) != 3 || !strings.Contains(e.model.instructions[1], `blueprint is not one of`) ||
 		!strings.Contains(e.model.instructions[1], "water_runs_on") {
 		t.Errorf("instructions: %v", e.model.instructions[1:])
 	}
@@ -193,7 +193,7 @@ func TestCW08_ABlueprintThatDoesNotExist(t *testing.T) {
 	e.model.instructions, bp.substs = nil, nil
 	e.model.answers = []string{strings.Replace(waterWatch, `"duration"`, `"minutes"`, 1), waterWatch}
 	if _, err := e.m.DraftAutomation(context.Background(), "x", nil, Origin{}); err != nil || len(bp.substs) != 1 ||
-		!strings.Contains(e.model.instructions[1], `inputs has "minutes", which is not allowed; allowed: duration, gap, meter`) {
+		!strings.Contains(e.model.instructions[2], `inputs has "minutes", which is not allowed; allowed: duration, gap, meter`) {
 		t.Errorf("unknown input: %v %d", err, len(bp.substs))
 	}
 }

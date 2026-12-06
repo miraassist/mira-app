@@ -93,43 +93,100 @@ func TestSH12_ABlueprintsInputsAreThatBlueprints(t *testing.T) {
 	e, _ := watchSetup(t)
 	// Given the blueprints offered in a draft, one with the inputs meter (entity), gap and duration (numbers)
 	e.model.answers = []string{waterWatch}
-	if _, err := e.m.DraftAutomation(context.Background(), "Pass auf, ob Wasser dauernd läuft", nil, Origin{}); err != nil {
+	d, err := e.m.DraftAutomation(context.Background(), "Pass auf, ob Wasser dauernd läuft", nil, Origin{})
+	if err != nil {
 		t.Fatal(err)
 	}
-	// When the schema is built
-	var sc struct {
+	// When the schemas are built
+	// Then the first names the blueprints offered to choose one, without inputs
+	var first struct {
 		AnyOf []struct {
-			Properties struct {
-				Blueprint *struct{ Const string }
-				Inputs    struct {
-					Properties map[string]struct {
-						Type             string
-						Minimum, Maximum *float64
-					}
-					Required             []string
-					AdditionalProperties *bool
+			Properties map[string]struct{ Enum []string }
+		}
+	}
+	json.Unmarshal(e.model.schemas[0], &first)
+	choose := first.AnyOf[len(first.AnyOf)-1].Properties
+	if len(choose) != 1 || !strings.Contains(strings.Join(choose["blueprint"].Enum, ","), "water_runs_on") {
+		t.Errorf("first schema %s", e.model.schemas[0])
+	}
+	// And the second names exactly that blueprint's inputs
+	var second struct {
+		Properties struct {
+			Inputs struct {
+				Properties map[string]struct {
+					Type             string
+					Minimum, Maximum *float64
 				}
+				Required             []string
+				AdditionalProperties *bool
 			}
 		}
 	}
-	if err := json.Unmarshal(e.model.schemas[0], &sc); err != nil {
+	if len(e.model.schemas) != 2 || json.Unmarshal(e.model.schemas[1], &second) != nil {
+		t.Fatalf("schemas: %d", len(e.model.schemas))
+	}
+	in := second.Properties.Inputs
+	if len(in.Properties) != 3 || in.Properties["meter"].Type != "string" || in.Properties["duration"].Type != "number" ||
+		in.Properties["message"].Type != "" || in.AdditionalProperties == nil || *in.AdditionalProperties ||
+		strings.Join(in.Required, ",") != "meter" {
+		t.Errorf("inputs: %+v", in)
+	}
+	if !strings.Contains(e.model.instructions[1], "Du hast den Blueprint water_runs_on gewählt") || d.Blueprint != "water_runs_on" ||
+		d.Inputs["duration"] != float64(30) || d.Title != "Wasser läuft" {
+		t.Errorf("draft %+v; instruction: %s", d, e.model.instructions[1])
+	}
+}
+
+// SH-13 Each schema stays within Anthropic's limits for strict
+func TestSH13_EachSchemaStaysWithinAnthropicsLimits(t *testing.T) {
+	e, _ := watchSetup(t)
+	e.model.answers = []string{waterWatch}
+	if _, err := e.m.DraftAutomation(context.Background(), "Pass auf, ob Wasser dauernd läuft", nil, Origin{}); err != nil {
 		t.Fatal(err)
 	}
-	// Then the blueprint alternative names that blueprint as const and exactly its inputs
-	found := false
-	for _, alt := range sc.AnyOf {
-		if alt.Properties.Blueprint == nil || alt.Properties.Blueprint.Const != "water_runs_on" {
-			continue
-		}
-		found = true
-		in := alt.Properties.Inputs
-		if len(in.Properties) != 3 || in.Properties["meter"].Type != "string" || in.Properties["duration"].Type != "number" ||
-			in.Properties["message"].Type != "" || in.AdditionalProperties == nil || *in.AdditionalProperties ||
-			strings.Join(in.Required, ",") != "meter" {
-			t.Errorf("inputs: %+v", in)
+	// The first schema has no optional parameter; the fill schema of every
+	// blueprint has fewer than 24 (Anthropic's limit, seen 2026-12-06 with 56).
+	if n := optional(e.model.schemas[0]); n != 0 {
+		t.Errorf("first schema: %d optional", n)
+	}
+	for _, bp := range e.m.offered(context.Background()) {
+		if n := optional(fillSchema(bp)); n >= 24 {
+			t.Errorf("%s: %d optional", bp.Name, n)
 		}
 	}
-	if !found || len(sc.AnyOf) < 4 {
-		t.Errorf("schema %s", e.model.schemas[0])
+}
+
+// optional counts the properties no required list names.
+func optional(raw json.RawMessage) int {
+	var v any
+	json.Unmarshal(raw, &v)
+	n := 0
+	var walk func(any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case map[string]any:
+			if props, ok := x["properties"].(map[string]any); ok {
+				req := map[string]bool{}
+				if r, ok := x["required"].([]any); ok {
+					for _, k := range r {
+						req[k.(string)] = true
+					}
+				}
+				for k := range props {
+					if !req[k] {
+						n++
+					}
+				}
+			}
+			for _, c := range x {
+				walk(c)
+			}
+		case []any:
+			for _, c := range x {
+				walk(c)
+			}
+		}
 	}
+	walk(v)
+	return n
 }

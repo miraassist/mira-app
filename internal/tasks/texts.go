@@ -20,6 +20,7 @@ type texts struct {
 	earlierDecide, earlierQuiet, earlierSaid      string
 	// Drafting.
 	draftSystem, draftIntro, draftRules, redraft                           string
+	fillBlueprint                                                          string
 	draftFields, draftArea, draftPerson                                    string
 	draftForbidden, alsoSwitches                                           string
 	conditionsAre, judgesItself, noCondition                               string
@@ -183,6 +184,7 @@ JSON-Objekt:
 		draftIntro:       "Aufgabe des Nutzers: %q\n\nEntitäten (id | Name | Bereich | device_class | state_class | Einheit | Zustand jetzt):",
 		draftRules:       draftRulesDE,
 		redraft:          "\n\nDein letzter Entwurf wurde abgelehnt: %s. Mach einen neuen, der das behebt.",
+		fillBlueprint:    "\n\nDu hast den Blueprint %s gewählt. Fülle jetzt seine Eingaben: antworte mit title (ein bis drei Wörter), summary (ein Satz an den Nutzer in der Du-Form, was du beobachtest und dass du Bescheid sagst, mit den Werten in Worten) und inputs. Lass eine Eingabe mit Standard weg, wenn der Wunsch nichts dazu sagt.",
 		draftFields:      "\n\nWas im Gespräch dazu geklärt ist (hat Vorrang vor deinen Annahmen):",
 		draftArea:        "\n\nDer Auftrag kam am Satelliten im Bereich %s (%s, Satellit %s). „Hier“ heißt dieser Bereich.",
 		draftPerson:      "\n\nGesprochen hat %s. „Ich“, „mich“ und „mir“ meinen diese Person; was Mira über sie weiß, steht oben mit.",
@@ -290,6 +292,7 @@ JSON object:
 		draftIntro:       "The user's task: %q\n\nEntities (id | name | area | device_class | state_class | unit | state now):",
 		draftRules:       draftRulesEN,
 		redraft:          "\n\nYour last draft was refused: %s. Make a new one that fixes it.",
+		fillBlueprint:    "\n\nYou chose the blueprint %s. Now fill its inputs: answer with title (one to three words), summary (one sentence to the user saying what you watch and that you tell them, with the values in words) and inputs. Leave out an input with a default when the wish says nothing about it.",
 		draftFields:      "\n\nWhat the conversation settled (takes precedence over your assumptions):",
 		draftArea:        "\n\nThe task came at the satellite in the area %s (%s, satellite %s). \"Here\" means this area.",
 		draftPerson:      "\n\n%s was speaking. \"I\", \"me\" and \"my\" mean this person; what Mira knows about them is included above.",

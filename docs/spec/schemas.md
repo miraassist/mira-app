@@ -25,6 +25,7 @@ reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
 | 4 | The random pick's `fixed` | As the thread tools (decision 6): the same way, per random skill its own placeholders |
 | 5 | An author's schema that leaves keys open (an agent in `mira.yaml`, a skill) | Said at the start: a log line and a repair naming the agent and the open place; the agent still runs |
 | 6 | The thread tools | **One tool per target, with fixed types**: exactly that target's fields as its parameters; no generic `thread_start` and `thread_fill` any more. A target that belongs to a skill brings its tool when the skill is opened (`skill_open`), as every tool of a skill ([Skill MCP](skill-mcp.md), decisions 2 and 3). The prompt cache this costs on a local model is accepted, as today. Rejected: a union of every target's fields and one tool with `anyOf` over all targets (both leave the model to pick from everything), and one generic tool whose schema changes with the thread (one name, different meanings in the history). Its own spec, as it changes the threads and every skill with a target |
+| 7 | The task draft's blueprints (decided 2026-12-06 after the eval run with Claude Haiku 5.5) | **Two steps**: the planner first chooses a form (draft, question, error, or one blueprint offered by its name), then fills only that blueprint's inputs with its own schema. All blueprints' inputs in one schema were 56 optional parameters; Anthropic takes at most 24 (`Schemas contains too many optional parameters (56) … (limit: 24)`, the eval service's log, every run of `aufgabe` with Haiku failed). One model round more for a blueprint draft |
 
 ## Where Mira reads a form from a model
 
@@ -92,12 +93,13 @@ The schema of `tasks.plan` is one object with `anyOf` over the forms:
 | draft | `title`, `summary`, `automation`: the automation as Home Assistant YAML (alias, description, triggers, conditions, actions, mode) |
 | question | `question` |
 | error | `error` |
-| blueprint | `blueprint` (`const`: one of Mira's blueprints offered in this draft), `inputs` with exactly that blueprint's inputs, `exclude` for a group watch |
+| blueprint | `blueprint`: the name of one of Mira's blueprints offered in this draft (`enum`); then a second step (decision 7) with that blueprint's own schema: `title`, `summary`, `inputs` with exactly its inputs, `exclude` for a group watch |
 
-A blueprint's `inputs` are built from the blueprint's own input definitions, which the service holds
-([Device watch](device-watch.md)): an input with a number selector is a number, with an entity selector a text (an
-entity id) or a list of them when `multiple`, a boolean selector a boolean, every other a text; an input without a
-default is required.
+The second step's instruction is the first one's with the blueprint chosen named; an answer outside its schema is a
+refused draft (below), and the next draft starts from the first step. A blueprint's `inputs` are built from the
+blueprint's own input definitions, which the service holds ([Device watch](device-watch.md)): an input with a number
+selector is a number, with an entity selector a text (an entity id) or a list of them when `multiple`, a boolean
+selector a boolean, every other a text; an input without a default is required.
 
 Mira reads `automation` with a YAML parser into the map she has today and goes on as today: Home Assistant checks the
 draft, a refused one is made once more with the reason. A text that is no YAML, or YAML that is no mapping, counts as
@@ -128,7 +130,7 @@ Steps 4 to 6 (decisions 4 to 6).
 3. **The task draft's schema** (decision 3), the instruction changed in the same step. Fails: YAML that does not
    parse is a refused draft (above); the second refusal ends the draft as today ("Für die Aufgabe … habe ich keine
    brauchbare Automation gefunden", with the reason in the log). The evals of tasks (`aufgabe`) show what the model
-   makes of it. SH-09 to SH-12.
+   makes of it. SH-09 to SH-13.
 4. **The thread tools** (decision 6): their own spec.
 5. **The random pick** (decision 4, the way of decision 6).
 6. **Authors' schemas** (decision 5): the check at the start, the log line and the repair.

@@ -27,7 +27,7 @@ type texts struct {
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
-		catalog: "\n\nBlueprints: fertige, geprüfte Wächter in Home Assistant. Passt einer zum Wunsch, nimm ihn statt einer eigenen Automation und fülle nur seine Eingaben: antworte dann nur {\"title\": ein bis drei Wörter, \"summary\": ein Satz an den Nutzer in der Du-Form, was du beobachtest und dass du Bescheid sagst, mit den Werten in Worten, \"blueprint\": der Name, \"inputs\": {Eingabe: Wert}}. Lass eine Eingabe mit Standard weg, wenn der Wunsch nichts dazu sagt. Will der Nutzer etwas, das keine Eingabe abdeckt, bau nichts drumherum: antworte {\"error\": was davon nicht geht}.",
+		catalog: "\n\nBlueprints: fertige, geprüfte Wächter in Home Assistant. Passt einer zum Wunsch, nimm ihn statt einer eigenen Automation: antworte dann nur {\"blueprint\": der Name}; seine Eingaben füllst du danach. Will der Nutzer etwas, das keine Eingabe abdeckt, bau nichts drumherum: antworte {\"error\": was davon nicht geht}.",
 		about: map[string]string{
 			"water_runs_on":            "Wasser läuft ohne Pause: der Wasserzähler ändert sich duration Minuten lang immer wieder (Pausen kürzer als gap Minuten zählen als Laufen), dann eine Meldung, einmal je Durchlauf",
 			"water_never_rests":        "Wasser ruht nie: der Wasserzähler steht in window Stunden nie rest Stunden still (tropfender Hahn, Spülung läuft nach), dann eine Meldung, solange es so bleibt alle window Stunden",
@@ -86,7 +86,7 @@ var catalog = map[i18n.Lang]texts{
 		gap:              "die Pause (gap %v min) muss kürzer sein als die Dauer (duration %v min)",
 	},
 	i18n.EN: {
-		catalog: "\n\nBlueprints: ready, checked watches in Home Assistant. If one fits the wish, take it instead of an automation of your own and fill only its inputs: then answer only {\"title\": one to three words, \"summary\": one sentence to the user saying what you watch and that you tell them, with the values in words, \"blueprint\": the name, \"inputs\": {input: value}}. Leave out an input with a default when the wish says nothing about it. If the user wants something no input covers, build nothing around it: answer {\"error\": what of it cannot be done}.",
+		catalog: "\n\nBlueprints: ready, checked watches in Home Assistant. If one fits the wish, take it instead of an automation of your own: then answer only {\"blueprint\": the name}; you fill its inputs afterwards. If the user wants something no input covers, build nothing around it: answer {\"error\": what of it cannot be done}.",
 		about: map[string]string{
 			"water_runs_on":            "water runs without a pause: the water meter keeps changing for duration minutes (pauses shorter than gap minutes count as running), then a message, once per streak",
 			"water_never_rests":        "water never rests: the water meter never stands still for rest hours within window hours (a dripping tap, a toilet that runs on), then a message, every window hours while it stays so",
