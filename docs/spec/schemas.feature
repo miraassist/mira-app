@@ -36,7 +36,7 @@ Feature: Schemas
     Given the switched-on skills termin and todo taking the kinds appointment and todo
     When a mail is read
     Then the schema's items are anyOf appointment with title, proposals, description and todo with item, due, description
-    And no object in it leaves its keys open
+    And no field is required, and no object in it leaves its keys open
 
   @step2
   Scenario: SH-07 A field of the wrong type does not get in

@@ -369,7 +369,6 @@ type item struct {
 type KindField struct {
 	Name, Description string
 	Enum              []string
-	Optional          bool
 }
 
 // readingSchema is the reading's schema for the kinds offered now
@@ -383,8 +382,9 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 	sort.Strings(names)
 	alts := make([]any, 0, len(names))
 	for _, k := range names {
+		// No field is required: the reading fills what the document says,
+		// the thread asks for the rest (docs/spec/schemas.md, step 2).
 		props := map[string]any{}
-		var required []string
 		for _, f := range kinds[k] {
 			p := map[string]any{"type": "string"}
 			if f.Description != "" {
@@ -394,14 +394,8 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 				p["enum"] = f.Enum
 			}
 			props[f.Name] = p
-			if !f.Optional {
-				required = append(required, f.Name)
-			}
 		}
 		fields := map[string]any{"type": "object", "additionalProperties": false, "properties": props}
-		if len(required) > 0 {
-			fields["required"] = required
-		}
 		alts = append(alts, map[string]any{"type": "object", "additionalProperties": false,
 			"properties": map[string]any{"kind": map[string]any{"const": k}, "line": map[string]any{"type": "string"},
 				"expires": map[string]any{"type": "string"}, "fields": fields},

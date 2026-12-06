@@ -890,11 +890,11 @@ func TestTextsAreComplete(t *testing.T) {
 	}
 }
 
-// kf are optional text fields by name, for a kind of a test.
+// kf are text fields by name, for a kind of a test.
 func kf(names ...string) []KindField {
 	out := make([]KindField, len(names))
 	for i, n := range names {
-		out[i] = KindField{Name: n, Optional: true}
+		out[i] = KindField{Name: n}
 	}
 	return out
 }
@@ -905,14 +905,15 @@ func TestSH06_TheReadingsSchemaHasTheKindsOwnFields(t *testing.T) {
 	// Given the switched-on skills termin and todo taking the kinds appointment and todo
 	b.s.o.Kinds = func() map[string][]KindField {
 		return map[string][]KindField{
-			"appointment": {{Name: "title", Description: "Titel"}, {Name: "proposals"}, {Name: "description", Optional: true}},
-			"todo":        {{Name: "item"}, {Name: "due", Optional: true}, {Name: "description", Optional: true}},
+			"appointment": {{Name: "title", Description: "Titel"}, {Name: "proposals"}, {Name: "description"}},
+			"todo":        {{Name: "item"}, {Name: "due"}, {Name: "description"}},
 		}
 	}
 	b.reading(reading{Summary: "Brief"})
 	// When a mail is read
 	b.s.Read(context.Background(), 5444, "anna")
 	// Then the schema's items are anyOf appointment with title, proposals, description and todo with item, due, description
+	// And no field is required: the reading fills what the document says, the thread asks for the rest
 	var sc struct {
 		Properties struct {
 			Items struct {
@@ -941,7 +942,7 @@ func TestSH06_TheReadingsSchemaHasTheKindsOwnFields(t *testing.T) {
 	}
 	a, td := alts[0].Properties.Fields, alts[1].Properties.Fields
 	if len(a.Properties) != 3 || a.Properties["title"].Description != "Titel" || a.Properties["proposals"].Type != "string" ||
-		strings.Join(a.Required, ",") != "title,proposals" || len(td.Properties) != 3 || strings.Join(td.Required, ",") != "item" {
+		len(a.Required) != 0 || len(td.Properties) != 3 || len(td.Required) != 0 {
 		t.Errorf("fields: %+v %+v", a, td)
 	}
 	// And no object in it leaves its keys open
