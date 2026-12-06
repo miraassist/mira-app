@@ -1,10 +1,16 @@
 name: todo-faellig
 topic: Lists
-description: Eintrag mit Fälligkeit ohne genannte Liste; nur Einkauf kann eine Fälligkeit speichern und gehört niemandem, also kommt er dorthin
+description: Eintrag mit Fälligkeit ohne genannte Liste; mehrere Listen können eine Fälligkeit speichern und gehören niemandem, also fragt Mira nach der Liste (Regel der Fälligkeiten, Punkt 5) und trägt nach der Antwort ein
 steps:
   - say: Setz Batterien AAA auf die Liste, bis übermorgen
+    expect:
+      behaviour:
+        must: [thread:todo]
+      answer:
+        contains: [Einkauf]
+  - say: Auf Einkauf
     expect:
       result:
         - todo_item: { list: todo.einkauf, contains: Batterien AAA, due: "+2" }
       behaviour:
-        must: [thread:todo, action:todo.create]
+        must: [action:todo.create]
