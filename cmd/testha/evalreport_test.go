@@ -189,3 +189,16 @@ func TestTheOverviewShowsThePictureTheVerdictAndFoldsOlderRuns(t *testing.T) {
 		t.Error("an older setup or a step without model time is in the picture")
 	}
 }
+
+// A setup whose model names no reasoning_effort is refused, naming the model
+// (docs/spec/evals.md, Model setups).
+func TestASetupWithoutReasoningEffortIsRefused(t *testing.T) {
+	ok := map[string]any{"models": map[string]any{"main": map[string]any{"model": "x", "reasoning_effort": "low"}}}
+	if err := checkReasoning(ok); err != nil {
+		t.Errorf("refused: %v", err)
+	}
+	bad := map[string]any{"models": map[string]any{"main": map[string]any{"model": "x", "reasoning_effort": "low"}, "voice": map[string]any{"model": "y"}}}
+	if err := checkReasoning(bad); err == nil || !strings.Contains(err.Error(), "voice") {
+		t.Errorf("err = %v", err)
+	}
+}

@@ -79,6 +79,12 @@ A setup is a small file in `evals/setups/` with `models` and, if needed, the age
 `mira.yaml`, without keys. It replaces the test config's models, and the test config's entries that only name a
 model.
 
+**Reasoning** (decided 2026-12-06, the maintainer): every model of a setup names its `reasoning_effort`, as a rule
+`low`, `none` for a model or server that cannot reason. Models differ in what they do without it (Qwen3.7 Flash
+reasoned at length by default, ran over the voice limit and used up its tokens before answering), so the runs would
+not compare; and most conversational scenarios need no reasoning. The runner refuses a setup whose model names none,
+with the model.
+
 **Secrets**: The runner reads only `testenv/.env`, never the `.env` of a real installation. The eval service gets only a few harmless base variables (`PATH`, `HOME`, `LANG`, `TZ`) and exactly the variables its config requires as `${…}`. If one is missing in `testenv/.env`, the runner aborts with its name; a skill whose
 settings need a missing variable is left out of the run instead, and the report names it with the variable (decided
 2026-11-05: the X skill's secret lives in the test Mira's secrets file, written by the page, and stopped the whole run

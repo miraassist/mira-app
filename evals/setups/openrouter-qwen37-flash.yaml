@@ -1,0 +1,10 @@
+# Everything on Qwen3.7 Flash (cloud) through OpenRouter. The key comes from the environment.
+models:
+  main:
+    endpoint: "https://openrouter.ai/api/v1"
+    token: ${OPEN_ROUTER_API_KEY}
+    model: "qwen/qwen3.7-flash"
+    context_tokens: 1000000   # context_length from OpenRouter's /models, asked 2026-12-06
+    privacy: cloud
+    reasoning_effort: low
+    timeout: 2m

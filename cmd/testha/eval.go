@@ -193,6 +193,9 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return fmt.Errorf("%s: %w", *setupPath, err)
 	}
 	r.setupName = strings.TrimSuffix(filepath.Base(*setupPath), filepath.Ext(*setupPath))
+	if err := checkReasoning(r.setup); err != nil {
+		return fmt.Errorf("%s: %w", *setupPath, err)
+	}
 
 	scenarios, err := loadScenarios(filepath.Join(evalsDir, "scenarios"), *only)
 	if err != nil {
@@ -302,6 +305,20 @@ func loadScenarios(dir, only string) ([]Scenario, error) {
 		return nil, fmt.Errorf("no scenarios in %s", dir)
 	}
 	return out, nil
+}
+
+// checkReasoning wants every model of a setup to name its reasoning_effort
+// (docs/spec/evals.md, Model setups, decided 2026-12-06): models differ in
+// what they do without it, and the runs would not compare.
+func checkReasoning(setup map[string]any) error {
+	models, _ := setup["models"].(map[string]any)
+	for _, name := range keys(models) {
+		m, _ := models[name].(map[string]any)
+		if v, ok := m["reasoning_effort"]; !ok || strings.TrimSpace(fmt.Sprint(v)) == "" {
+			return fmt.Errorf("the model %s names no reasoning_effort (low, or none for a model that cannot reason)", name)
+		}
+	}
+	return nil
 }
 
 func modelsOf(setup map[string]any) []string {
