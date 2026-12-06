@@ -168,7 +168,9 @@ func (s *schema) allowed() string {
 }
 
 // anyOf wants one alternative to fit; it reports the closest: the one
-// whose const property matched the value, else the first.
+// whose const property matched the value, else the one sharing the most
+// keys with it, else the first. A const that matches no alternative is
+// named with the values allowed.
 func (s *schema) anyOf(what, path, at string, v any) error {
 	var closest *schema
 	for _, alt := range s.AnyOf {
@@ -180,13 +182,57 @@ func (s *schema) anyOf(what, path, at string, v any) error {
 		}
 	}
 	if closest == nil {
-		closest = s.AnyOf[0]
+		best := -1
+		for _, alt := range s.AnyOf {
+			if n := alt.shared(v); n > best {
+				closest, best = alt, n
+			}
+		}
+	}
+	if x, ok := v.(map[string]any); ok {
+		for name, p := range closest.Properties {
+			if p.Const == nil {
+				continue
+			}
+			if got, has := x[name]; has && !closest.constMatches(v) {
+				return fmt.Errorf("%s has %s %v, which is none of: %s", at, name, got, strings.Join(s.consts(name), ", "))
+			}
+		}
 	}
 	err := closest.check(what, path, v)
 	if name := closest.constName(); name != "" {
 		return fmt.Errorf("%s follows none of the alternatives; as %s: %w", at, name, err)
 	}
-	return fmt.Errorf("%s follows none of the alternatives; as the first: %w", at, err)
+	return fmt.Errorf("%s follows none of the alternatives; as the closest: %w", at, err)
+}
+
+// shared counts the value's keys an object alternative names.
+func (s *schema) shared(v any) int {
+	x, ok := v.(map[string]any)
+	if !ok {
+		return 0
+	}
+	n := 0
+	for name := range x {
+		if _, ok := s.Properties[name]; ok {
+			n++
+		}
+	}
+	return n
+}
+
+// consts are the values the alternatives allow for a const property.
+func (s *schema) consts(name string) []string {
+	var out []string
+	for _, alt := range s.AnyOf {
+		if p, ok := alt.Properties[name]; ok && p.Const != nil {
+			var c any
+			if json.Unmarshal(*p.Const, &c) == nil {
+				out = append(out, fmt.Sprint(c))
+			}
+		}
+	}
+	return out
 }
 
 // constMatches: an object alternative one of whose const properties has

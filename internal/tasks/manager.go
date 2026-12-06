@@ -12,6 +12,7 @@ import (
 
 	"github.com/oklog/ulid/v2"
 
+	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/automation"
@@ -222,12 +223,20 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 	t := m.texts()
 	var d Draft
 	for attempt := 0; ; attempt++ {
-		raw, err := m.opts.Planner.Ask(ctx, t.draftSystem, instruction, nil)
-		if err != nil {
+		raw, err := m.opts.Planner.Ask(ctx, t.draftSystem, instruction, draftSchema(m.offered(ctx)))
+		// An answer outside the schema is a refused draft like one Home
+		// Assistant refuses: made once more with the reason
+		// (docs/spec/schemas.md, step 3).
+		if err != nil && !errors.Is(err, agent.ErrOutput) {
 			return Draft{}, err
 		}
-		d = Draft{}
-		err = json.Unmarshal([]byte(raw), &d)
+		if err == nil {
+			d, err = readDraft(raw)
+		}
+		var bad errYAML
+		if err != nil && !errors.As(err, &bad) && !errors.Is(err, agent.ErrOutput) {
+			return Draft{}, err
+		}
 		if err == nil && strings.TrimSpace(d.Error) != "" {
 			return Draft{}, ErrCannot{strings.TrimSpace(d.Error)}
 		}
@@ -250,6 +259,15 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 		m.log.Info("draft refused, drafting again", "error", err)
 		instruction += fmt.Sprintf(t.redraft, err.Error())
 	}
+}
+
+// offered are the blueprints the planner is offered in its catalog; none
+// without them.
+func (m *Manager) offered(ctx context.Context) []watch.Blueprint {
+	if m.opts.Watch == nil {
+		return nil
+	}
+	return m.opts.Watch.Available(ctx)
 }
 
 // blueprints is the catalog of Mira's blueprints for the planner; empty

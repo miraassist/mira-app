@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-06: steps 1 and 2 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-06: steps 1 to 3 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -99,9 +99,15 @@ A blueprint's `inputs` are built from the blueprint's own input definitions, whi
 entity id) or a list of them when `multiple`, a boolean selector a boolean, every other a text; an input without a
 default is required.
 
-Mira reads `automation` with a YAML parser into the map she has today and goes on as today: Home Assistant checks
-the draft, a refused one is made once more with the reason. A text that is no YAML, or YAML that is no mapping, counts
-as such a refusal: the redraft gets the parser's error and the text's start.
+Mira reads `automation` with a YAML parser into the map she has today and goes on as today: Home Assistant checks the
+draft, a refused one is made once more with the reason. A text that is no YAML, or YAML that is no mapping, counts as
+such a refusal: the redraft gets the parser's error and the text's start. An answer outside the schema (an unknown
+blueprint, an input the blueprint does not have, a mix of two forms) counts as a refusal too, not as the agent's error
+of step 1: before the schema the code refused an unknown blueprint or input and had the planner draft once more with
+the reason, and that stays (built 2026-12-06). The reason the planner gets is the check's error: for an alternative
+chosen by a fixed value (`blueprint`) the values allowed, for a key no input has the inputs allowed. Mira reads the
+YAML through its node tree: numbers become numbers as from JSON, a date stays the text it was written as, a key must
+be a text, merge keys (`<<`) are refused.
 
 **Told to the model:** the instruction's closing part ("answer only with a JSON object …") becomes the description
 of the forms, with the automation written as YAML as in Home Assistant's editor.

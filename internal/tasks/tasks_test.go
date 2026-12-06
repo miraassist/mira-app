@@ -10,10 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/store/storetest"
 )
@@ -127,15 +129,43 @@ func (h *fakeHA) DeleteAutomationConfig(_ context.Context, id string) error {
 type fakeModel struct {
 	answers      []string
 	instructions []string
+	schemas      []json.RawMessage
 }
 
-func (m *fakeModel) Ask(_ context.Context, _, instruction string, _ json.RawMessage) (string, error) {
+func (m *fakeModel) Ask(_ context.Context, _, instruction string, schema json.RawMessage) (string, error) {
 	m.instructions = append(m.instructions, instruction)
+	m.schemas = append(m.schemas, schema)
 	a := m.answers[0]
 	if len(m.answers) > 1 {
 		m.answers = m.answers[1:]
 	}
+	a = automationAsText(a)
+	// The answer is checked against the schema as the agent runtime does
+	// (docs/spec/schemas.md, step 1).
+	if len(schema) > 0 {
+		if err := jsonschema.Check(schema, json.RawMessage(a), "the answer"); err != nil {
+			return "", fmt.Errorf("%w: %w", agent.ErrOutput, err)
+		}
+	}
 	return a, nil
+}
+
+// automationAsText sends a planner's answer written in a test with the
+// automation as a JSON object the way the planner sends it: as text, which
+// JSON is valid YAML of (docs/spec/schemas.md, decision 3).
+func automationAsText(answer string) string {
+	var a map[string]json.RawMessage
+	if json.Unmarshal([]byte(answer), &a) != nil {
+		return answer
+	}
+	raw, ok := a["automation"]
+	if !ok || len(raw) == 0 || raw[0] != '{' {
+		return answer
+	}
+	text, _ := json.Marshal(string(raw))
+	a["automation"] = text
+	out, _ := json.Marshal(a)
+	return string(out)
 }
 
 var exposedInTests = map[string]bool{"sensor.wasser": true, "person.anna": true, "person.ben": true}

@@ -176,12 +176,14 @@ func TestCW08_ABlueprintThatDoesNotExist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Then the code refuses it before Home Assistant is asked
+	// Then it is refused before Home Assistant is asked: since 2026-12-06 by
+	// the planner's schema (docs/spec/schemas.md, step 3), before by the code
 	if len(bp.substs) != 1 {
 		t.Errorf("substitutes: %d", len(bp.substs))
 	}
 	// And the planner gets the reason once
-	if len(e.model.instructions) != 2 || !strings.Contains(e.model.instructions[1], `den Blueprint "water_leak" gibt es nicht`) {
+	if len(e.model.instructions) != 2 || !strings.Contains(e.model.instructions[1], `blueprint water_leak, which is none of:`) ||
+		!strings.Contains(e.model.instructions[1], "water_runs_on") {
 		t.Errorf("instructions: %v", e.model.instructions[1:])
 	}
 	if d.Blueprint != "water_runs_on" {
@@ -191,7 +193,7 @@ func TestCW08_ABlueprintThatDoesNotExist(t *testing.T) {
 	e.model.instructions, bp.substs = nil, nil
 	e.model.answers = []string{strings.Replace(waterWatch, `"duration"`, `"minutes"`, 1), waterWatch}
 	if _, err := e.m.DraftAutomation(context.Background(), "x", nil, Origin{}); err != nil || len(bp.substs) != 1 ||
-		!strings.Contains(e.model.instructions[1], `keine Eingabe "minutes"`) {
+		!strings.Contains(e.model.instructions[1], `inputs has "minutes", which is not allowed; allowed: duration, gap, meter`) {
 		t.Errorf("unknown input: %v %d", err, len(bp.substs))
 	}
 }
