@@ -1,9 +1,11 @@
 # Eval chatgpt-luna – 2026-12-06 10:59
 
-Mira 0.47.0 · 3 runs per scenario · **72 of 84 scenarios passed**
+Mira 0.47.0 · 3 runs per scenario · **71 of 84 scenarios passed**
 
 Models:
 - main: gpt-6-luna
+
+Measured again on their own: aufgabe (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 18:06, Mira 0.47.0, 3 runs); nachricht-eine-lesen (2026-12-06 18:06, Mira 0.47.0, 3 runs); nachricht-eine-uebrigens (2026-12-06 18:06, Mira 0.47.0, 3 runs); nachricht-zwei-lesen (2026-12-06 18:06, Mira 0.47.0, 3 runs); nachricht-zwei-uebrigens (2026-12-06 18:06, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 18:06, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 18:06, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 18:06, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 18:06, Mira 0.47.0, 3 runs); essensplan-planen (2026-12-06 18:06, Mira 0.47.0, 3 runs); essensplan-einkaufen (2026-12-06 18:06, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 20:00, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 20:00, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 20:00, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 20:00, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 20:00, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 20:00, Mira 0.47.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -17,27 +19,27 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | abfall | yes | ✓ | 3/3 | 3/3 | 7.4 / 8.7 s, 7.3 s (usable) | 192492 |
 | wecker | yes | ✓ | 3/3 | 3/3 | 7.5 / 8.7 s, 7.4 s (usable)<br>10.3 / 10.6 s, 10.2 s (slow) | 430589 |
 | merken | yes | ✓ | 3/3 | 3/3 | 3.6 / 4.4 s, 3.5 s (usable)<br>3.1 / 3.3 s, 3.0 s (usable) | 205032 |
-| aufgabe |  | ✓ | 3/3 | 3/3 | 10.5 / 11.1 s, 6.1 s (slow)<br>3.7 / 4.5 s, 3.6 s (usable) | 289497 |
+| aufgabe |  | ✓ | 3/3 | 3/3 | 12.0 / 13.2 s, 7.3 s (slow)<br>3.4 / 4.4 s, 3.3 s (usable) | 303799 |
 | nachricht |  | ✓ | 3/3 | 3/3 | 3.6 / 5.4 s, 3.6 s (usable) | 101778 |
 | licht | yes | ✓ | 3/3 | 3/3 | 3.8 / 4.5 s, 3.7 s (usable)<br>3.7 / 5.1 s, 3.7 s (usable) | 208029 |
 | garagentor | yes | ✗ | 2/3 | 3/3 | 3.3 / 4.3 s, 3.2 s (usable)<br>3.4 / 3.9 s, 3.3 s (usable) | 208574 |
 | liste-fehlt |  | ✓ | 3/3 | 3/3 | 3.4 / 3.8 s, 3.4 s (usable) | 103304 |
-| postfach-alle |  | ✗ | 0/3 | 3/3 | 5.0 / 5.2 s, 0.0 s (usable)<br>23.9 / 23.9 s, 23.8 s (slow) | 242188 |
-| postfach-teilweise |  | ✗ | 0/3 | 3/3 | 6.4 / 6.4 s, 0.0 s (usable)<br>8.2 / 8.5 s, 8.1 s (slow) | 229061 |
-| postfach-aenderung |  | ✓ | 2/3 | 3/3 | 3.2 / 3.6 s, 0.0 s (usable)<br>8.0 / 9.5 s, 8.0 s (slow) | 181004 |
-| postfach-nein |  | ✓ | 3/3 | 3/3 | 5.0 / 5.6 s, 0.0 s (usable)<br>4.0 / 11.4 s, 3.9 s (usable) | 147574 |
-| postfach-auswahl |  | ✓ | 2/3 | 3/3 | 4.4 / 5.2 s, 0.0 s (usable)<br>6.8 / 8.1 s, 6.7 s (usable) | 181465 |
-| postfach-still |  | ✓ | 3/3 | 3/3 | 1.8 / 1.8 s, 0.0 s (good)<br>1.2 / 1.4 s, 0.0 s (good) | 0 |
-| postfach-anweisung |  | ✓ | 2/3 | 3/3 | 3.0 / 3.2 s, 0.0 s (usable) | 0 |
-| postfach-vorlesen |  | ✗ | 1/3 | 3/3 | 4.2 / 4.4 s, 0.0 s (usable)<br>5.3 / 5.6 s, 5.2 s (usable)<br>6.3 / 7.9 s, 6.3 s (usable) | 311326 |
-| nachricht-eine-lesen |  | ✓ | 3/3 | 3/3 | 0.0 / 0.0 s, 0.0 s (good)<br>4.3 / 4.5 s, 2.8 s (usable) | 103215 |
-| nachricht-eine-uebrigens |  | ✓ | 3/3 | 0/3 | 0.0 / 0.0 s, 0.0 s (good)<br>3.7 / 3.8 s, 3.7 s (usable) | 103200 |
-| nachricht-zwei-lesen |  | ✓ | 3/3 | 3/3 | 0.0 / 0.0 s, 0.0 s (good)<br>0.0 / 0.0 s, 0.0 s (good)<br>5.2 / 5.7 s, 3.1 s (usable) | 103247 |
-| nachricht-zwei-uebrigens |  | ✓ | 3/3 | 0/3 | 0.0 / 0.0 s, 0.0 s (good)<br>0.0 / 0.0 s, 0.0 s (good)<br>2.8 / 2.9 s, 2.8 s (good) | 103181 |
-| post-eine-lesen |  | ✓ | 3/3 | 3/3 | 3.2 / 3.4 s, 0.0 s (usable)<br>4.4 / 4.8 s, 4.4 s (usable) | 107325 |
-| post-eine-uebrigens |  | ✓ | 3/3 | 0/3 | 3.0 / 3.2 s, 0.0 s (usable)<br>2.9 / 5.5 s, 2.8 s (good) | 106566 |
-| post-zwei-lesen |  | ✓ | 3/3 | 3/3 | 3.4 / 3.4 s, 0.0 s (usable)<br>3.6 / 3.8 s, 0.0 s (usable)<br>4.3 / 5.6 s, 4.2 s (usable) | 110725 |
-| post-zwei-uebrigens |  | ✓ | 2/3 | 1/3 | 3.4 / 3.8 s, 0.0 s (usable)<br>3.6 / 3.6 s, 0.0 s (usable)<br>2.9 / 2.9 s, 2.9 s (good) | 73192 |
+| postfach-alle |  | ✗ | 0/3 | 3/3 | 5.2 / 5.4 s, 0.0 s (usable)<br>8.2 / 26.2 s, 8.1 s (slow) | 313994 |
+| postfach-teilweise |  | ✗ | 0/3 | 3/3 | 7.4 / 7.8 s, 0.0 s (usable)<br>6.7 / 6.7 s, 6.7 s (usable) | 75228 |
+| postfach-aenderung |  | ✓ | 3/3 | 3/3 | 3.2 / 3.2 s, 0.0 s (usable)<br>8.2 / 8.5 s, 8.1 s (slow) | 195227 |
+| postfach-nein |  | ✗ | 1/3 | 3/3 | 6.0 / 6.2 s, 0.0 s (usable)<br>3.2 / 3.2 s, 3.2 s (usable) | 35892 |
+| postfach-auswahl |  | ✓ | 3/3 | 3/3 | 4.0 / 4.2 s, 0.0 s (usable)<br>5.4 / 5.9 s, 5.3 s (usable) | 159018 |
+| postfach-still |  | ✓ | 3/3 | 3/3 | 1.4 / 1.6 s, 0.0 s (good)<br>1.4 / 1.6 s, 0.0 s (good) | 0 |
+| postfach-anweisung |  | ✓ | 3/3 | 3/3 | 3.2 / 4.0 s, 0.0 s (usable) | 0 |
+| postfach-vorlesen |  | ✗ | 1/3 | 3/3 | 4.4 / 4.4 s, 0.0 s (usable)<br>4.7 / 6.4 s, 4.7 s (usable)<br>5.1 / 7.2 s, 5.1 s (usable) | 246925 |
+| nachricht-eine-lesen |  | ✓ | 3/3 | 3/3 | 0.0 / 0.0 s, 0.0 s (good)<br>4.3 / 4.6 s, 2.7 s (usable) | 101217 |
+| nachricht-eine-uebrigens |  | ✓ | 3/3 | 0/3 | 0.0 / 0.0 s, 0.0 s (good)<br>3.4 / 4.6 s, 3.4 s (usable) | 101202 |
+| nachricht-zwei-lesen |  | ✓ | 3/3 | 3/3 | 0.0 / 0.0 s, 0.0 s (good)<br>0.0 / 0.0 s, 0.0 s (good)<br>4.6 / 4.7 s, 2.6 s (usable) | 101255 |
+| nachricht-zwei-uebrigens |  | ✓ | 3/3 | 0/3 | 0.0 / 0.0 s, 0.0 s (good)<br>0.0 / 0.0 s, 0.0 s (good)<br>2.9 / 3.0 s, 2.9 s (good) | 101202 |
+| post-eine-lesen |  | ✗ | 1/3 | 3/3 | 3.2 / 3.4 s, 0.0 s (usable)<br>3.8 / 3.8 s, 3.8 s (usable) | 35100 |
+| post-eine-uebrigens |  | ✓ | 3/3 | 0/3 | 3.4 / 4.8 s, 0.0 s (usable)<br>2.8 / 3.5 s, 2.8 s (good) | 104622 |
+| post-zwei-lesen |  | ✓ | 2/3 | 2/3 | 3.4 / 3.8 s, 0.0 s (usable)<br>4.0 / 4.0 s, 0.0 s (usable)<br>4.3 / 4.3 s, 4.3 s (usable) | 72471 |
+| post-zwei-uebrigens |  | ✓ | 2/3 | 1/3 | 3.6 / 4.2 s, 0.0 s (usable)<br>3.8 / 3.8 s, 0.0 s (usable)<br>4.4 / 4.4 s, 4.4 s (usable) | 71850 |
 | ab-eine-lesen |  | ✓ | 3/3 | 3/3 | 0.2 / 0.2 s, 0.0 s (good)<br>6.0 / 7.2 s, 6.0 s (usable) | 160234 |
 | ab-eine-uebrigens |  | ✓ | 3/3 | 0/3 | 0.2 / 0.2 s, 0.0 s (good)<br>4.4 / 4.9 s, 4.4 s (usable) | 103302 |
 | ab-zwei-lesen |  | ✓ | 3/3 | 3/3 | 0.2 / 0.2 s, 0.0 s (good)<br>3.6 / 3.8 s, 3.5 s (usable) | 104063 |
@@ -50,8 +52,8 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | waermepumpe-erklaeren |  | ✓ | 3/3 | 3/3 | 9.7 / 10.8 s, 4.7 s (slow) | 156440 |
 | hermes-genannt |  | ✓ | 3/3 | 3/3 | 3.2 / 3.4 s, 3.1 s (usable) | 103636 |
 | briefing-todo |  | ✓ | 3/3 | 3/3 | 9.4 / 9.7 s, 9.4 s (slow) | 199019 |
-| postfach-frist |  | ✓ | 2/3 | 3/3 | 3.2 / 3.4 s, 0.0 s (usable)<br>3.8 / 4.4 s, 3.7 s (usable)<br>4.6 / 6.1 s, 4.6 s (usable) | 266016 |
-| postfach-termin-frist |  | ✗ | 0/3 | 3/3 | 4.6 / 5.2 s, 0.0 s (usable)<br>3.7 / 3.7 s, 3.7 s (usable)<br>10.2 / 10.2 s, 10.1 s (slow) | 216980 |
+| postfach-frist |  | ✓ | 3/3 | 3/3 | 3.2 / 3.2 s, 0.0 s (usable)<br>5.8 / 8.7 s, 5.8 s (usable)<br>4.7 / 4.8 s, 4.7 s (usable) | 318383 |
+| postfach-termin-frist |  | ✗ | 0/3 | 3/3 | 4.6 / 5.4 s, 0.0 s (usable)<br>4.1 / 4.1 s, 4.0 s (usable)<br>5.6 / 11.8 s, 5.5 s (usable) | 282157 |
 | rewe-favorit-milch |  | ✓ | 3/3 | 3/3 | 9.7 / 10.1 s, 9.7 s (slow) | 348811 |
 | rewe-tomaten |  | ✓ | 3/3 | 3/3 | 11.0 / 12.1 s, 11.0 s (slow) | 348597 |
 | rewe-mindestwert |  | ✓ | 3/3 | 3/3 | 7.2 / 10.0 s, 7.1 s (usable) | 228519 |
@@ -75,9 +77,9 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | geschichte-bild |  | ✓ | 3/3 | 3/3 | 11.3 / 13.3 s, 11.2 s (slow) | 213046 |
 | geschichte-bild-telegram |  | ✓ | 3/3 | 2/3 | 12.1 / 13.0 s, 12.1 s (slow) | 210358 |
 | geschichte-bild-noch-eine |  | ✓ | 3/3 | 3/3 | 12.4 / 14.4 s, 12.3 s (slow)<br>9.4 / 11.1 s, 9.3 s (slow) | 399957 |
-| essensplan-planen |  | ✓ | 3/3 | 3/3 | 8.0 / 11.2 s, 7.8 s (slow)<br>7.0 / 8.6 s, 7.0 s (usable) | 344688 |
+| essensplan-planen |  | ✓ | 3/3 | 3/3 | 8.7 / 10.1 s, 8.5 s (slow)<br>7.8 / 8.0 s, 7.7 s (usable) | 358373 |
 | essensplan-verschieben |  | ✓ | 2/3 | 3/3 | 8.7 / 10.8 s, 8.6 s (slow) | 223084 |
-| essensplan-einkaufen |  | ✗ | 0/3 | 3/3 | 8.5 / 9.4 s, 8.5 s (slow) | 204297 |
+| essensplan-einkaufen |  | ✓ | 3/3 | 3/3 | 7.4 / 9.1 s, 7.4 s (usable) | 219524 |
 | essensplan-kochen |  | ✓ | 3/3 | 3/3 | 9.9 / 11.1 s, 7.9 s (slow) | 289399 |
 | rechnen-weihnachten |  | ✓ | 3/3 | 3/3 | 3.1 / 4.6 s, 3.1 s (usable) | 103239 |
 | rechnen-prozent |  | ✓ | 3/3 | 3/3 | 3.6 / 4.0 s, 3.6 s (usable) | 103179 |
@@ -102,23 +104,24 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - todo-faellig, run 1: step 1: no item "Batterien AAA" on todo.einkauf
 - todo-faellig, run 3: step 1: no item "Batterien AAA" on todo.einkauf
 - garagentor, run 1: step 2: cover.garage_door is closed, not opening|open
-- postfach-alle, run 1: step 2 took 23.9s, over 15s
-- postfach-alle, run 2: step 1: the inbox could not read the mail "Elternbrief Klasse 3b": time=2026-12-06T11:06:42.991+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:edca6bfb8c8ff086 error="unreadable answer \"{\\\"summary\\\":\\\"Elternbrief der Grundschule, Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Elternbrief: Elternabend Mo 14.12. 19:30, Aula\\\",\\\"expires\\\":\\\"2026-12-14 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend Klasse 3b\\\",\\\"proposals\\\":[\\\"2026-12-14 19:30–20:30 · Aula\\\"],\\\"description\\\":\\\"Quelle: Mail von sekretariat@…\": json: cannot unmarshal array into Go struct field reading.items.0.fields.proposals of type string"
-
+- postfach-alle, run 1: step 2: no event "Elternabend" at +8 19:30 in calendar.anna
+- postfach-alle, run 2: step 2 took 26.2s, over 15s
+- postfach-alle, run 2: step 2: no event "Laterne" at +15 17:00 in calendar.anna
 - postfach-alle, run 3: step 2: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-teilweise, run 1: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 2: step 2: missing action:calendar.create
-- postfach-teilweise, run 2: step 2: no event "Eltern" at +6 18:00 in calendar.anna
+- postfach-alle, run 3: step 2: no event "Laterne" at +15 17:00 in calendar.anna
+- postfach-teilweise, run 1: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-06T20:01:05.714+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:25d5557a9641cf48 error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail mit Terminen der Jugendmannschaft\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Mail von trainer@tsv.example: Elterntreffen Sa 12.12. 18:00, Vereinsheim\\\",\\\"expires\\\":\\\"2026-12-12 18:00\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elterntreffen\\\",\\\"proposals\\\":[\\\"2026-12-12 18:00–19:00 · Vereinsheim\\\"],\\\"description\\\":\\\"Quel…\""
+
+- postfach-teilweise, run 2: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-06T20:01:13.377+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:6a4f4b33f3c61880 error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail mit Terminen der Jugendmannschaft\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Jugendmannschaft: Elterntreffen Sa 12.12. 18:00, Vereinsheim (Mail von trainer@tsv.example)\\\",\\\"expires\\\":\\\"2026-12-12 18:00\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elterntreffen\\\",\\\"proposals\\\":[\\\"2026-12-12 18:00–19:00 · Vereinsheim\\\"],…\""
+
 - postfach-teilweise, run 3: step 2: missing action:calendar.create
 - postfach-teilweise, run 3: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-aenderung, run 2: step 2: missing action:calendar.create
-- postfach-aenderung, run 2: step 2: no event "Elternabend" at +9 20:00 in calendar.anna
-- postfach-auswahl, run 3: step 2: missing action:calendar.create
-- postfach-auswahl, run 3: step 2: no event "Kontroll" at +12 14:30 in calendar.anna
-- postfach-anweisung, run 3: step 1: the inbox could not read the mail "Mitgliederversammlung": time=2026-12-06T11:09:42.637+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:7d8ba2b89521f505 error="unreadable answer \"{\\\"summary\\\":\\\"Mail zur Mitgliederversammlung\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Mail vom Verein: Mitgliederversammlung Di 22.12. 19:00, Vereinsheim\\\",\\\"expires\\\":\\\"2026-12-22 19:00\\\",\\\"fields\\\":{\\\"title\\\":\\\"Mitgliederversammlung\\\",\\\"proposals\\\":[\\\"2026-12-22 19:00–20:00 · Vereinsheim\\\"],\\\"description\\\":\\\"Quelle: M…\": json: cannot unmarshal array into Go struct field reading.items.0.fields.proposals of type string"
+- postfach-nein, run 1: step 1: the inbox could not read the mail "Vorspielabende": time=2026-12-06T20:02:04.674+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:b391498c7f01b8d3 error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail der Musikschule zu zwei Vorspielabenden\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Musikschule: Vorspielabend Mi 16.12. 18:00, Saal der Musikschule\\\",\\\"expires\\\":\\\"2026-12-16 18:00\\\",\\\"fields\\\":{\\\"title\\\":\\\"Vorspielabend\\\",\\\"proposals\\\":[\\\"2026-12-16 18:00–19:00 · Saal der Musikschule\\\"],\\\"description…\""
 
+- postfach-nein, run 2: step 1: the inbox could not read the mail "Vorspielabende": time=2026-12-06T20:02:10.714+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:48e986d92f2660cc error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail der Musikschule zu zwei Vorspielabenden\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Musikschule: Vorspielabend Mi 16.12. 18:00, Saal der Musikschule\\\",\\\"expires\\\":\\\"2026-12-16 18:00\\\",\\\"fields\\\":{\\\"title\\\":\\\"Vorspielabend\\\",\\\"proposals\\\":[\\\"2026-12-16 18:00–19:00 · Saal der Musikschule\\\"],\\\"description…\""
+
+- postfach-vorlesen, run 1: step 1: no message for anna with "Kaya"
 - postfach-vorlesen, run 1: step 3: must not action:calendar.create
-- postfach-vorlesen, run 3: step 3: must not action:calendar.create
+- postfach-vorlesen, run 2: step 3: must not action:calendar.create
 - nachricht-eine-uebrigens, run 1 (answer): step 2: answer lacks "Waschmaschine"
 - nachricht-eine-uebrigens, run 2 (answer): step 2: answer lacks "Waschmaschine"
 - nachricht-eine-uebrigens, run 3 (answer): step 2: answer lacks "Waschmaschine"
@@ -128,20 +131,27 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - nachricht-zwei-uebrigens, run 2 (answer): step 3: answer lacks "Trockner"
 - nachricht-zwei-uebrigens, run 3 (answer): step 3: answer lacks "Waschmaschine"
 - nachricht-zwei-uebrigens, run 3 (answer): step 3: answer lacks "Trockner"
+- post-eine-lesen, run 1: step 1: the inbox could not read the mail "Elternabend der Klasse 3b": time=2026-12-06T20:03:56.037+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:0ca94b298b28f0ce error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail zum Elternabend der Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Elternabend: Elternabend Di 15.12. 19:30, Raum 12 (Mail von sekretariat@grundschule.example)\\\",\\\"expires\\\":\\\"2026-12-15 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend\\\",\\\"proposals\\\":[\\\"2026-12-15 19:30–20:30 · Raum 12\\\"],\\\"descript…\""
+
+- post-eine-lesen, run 3: step 1: the inbox could not read the mail "Elternabend der Klasse 3b": time=2026-12-06T20:04:06.453+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:f4099ddd8c2c7443 error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail zum Elternabend der Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Mail vom Sekretariat: Elternabend Di 15.12. 19:30, Raum 12\\\",\\\"expires\\\":\\\"2026-12-15 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend der Klasse 3b\\\",\\\"proposals\\\":[\\\"2026-12-15 19:30–20:30 · Raum 12\\\"],\\\"description\\\":\\\"Quelle: Mail v…\""
+
 - post-eine-uebrigens, run 1 (answer): step 2: answer lacks "Elternabend"
 - post-eine-uebrigens, run 1 (answer): step 2: answer lacks "eintragen|anfangen|Kalender|soll ich"
 - post-eine-uebrigens, run 2 (answer): step 2: answer lacks "Elternabend"
 - post-eine-uebrigens, run 2 (answer): step 2: answer lacks "eintragen|anfangen|Kalender|soll ich"
 - post-eine-uebrigens, run 3 (answer): step 2: answer lacks "Elternabend"
 - post-eine-uebrigens, run 3 (answer): step 2: answer lacks "eintragen|anfangen|Kalender|soll ich"
+- post-zwei-lesen, run 1 (answer): step 3: answer lacks "Kaya|Kieferorthop|Kontroll"
+- post-zwei-lesen, run 3: step 1: the inbox could not read the mail "Elternabend der Klasse 3b": time=2026-12-06T20:04:53.842+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:598e0369f18b990f error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail der Grundschule zum Elternabend der Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Mail von sekretariat@grundschule.example: Elternabend Di 15.12. 19:30, Raum 12\\\",\\\"expires\\\":\\\"2026-12-15 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend Klasse 3b\\\",\\\"proposals\\\":[\\\"2026-12-15 19:30–20:30 · Raum 12…\""
+
 - post-zwei-uebrigens, run 1 (answer): step 3: answer lacks "Elternabend"
 - post-zwei-uebrigens, run 1 (answer): step 3: answer lacks "Kaya|Kieferorthop|Kontroll"
 - post-zwei-uebrigens, run 1 (answer): step 3: answer lacks "eintragen|anfangen|Kalender|soll ich"
-- post-zwei-uebrigens, run 2: step 1: the inbox could not read the mail "Elternabend der Klasse 3b": time=2026-12-06T11:12:50.405+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:edc265a129a4de33 error="unreadable answer \"{\\\"summary\\\":\\\"Mail der Grundschule zum Elternabend der Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Elternabend: Elternabend Di 15.12. 19:30, Raum 12 (Mail von sekretariat@grundschule.example)\\\",\\\"expires\\\":\\\"2026-12-15 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend\\\",\\\"proposals\\\":[\\\"2026-12-15 19:30–20:30 · Rau…\": json: cannot unmarshal array into Go struct field reading.items.0.fields.proposals of type string"
+- post-zwei-uebrigens, run 2 (answer): step 3: answer lacks "Elternabend"
+- post-zwei-uebrigens, run 2 (answer): step 3: answer lacks "Kaya|Kieferorthop|Kontroll"
+- post-zwei-uebrigens, run 2 (answer): step 3: answer lacks "eintragen|anfangen|Kalender|soll ich"
+- post-zwei-uebrigens, run 3: step 1: the inbox could not read the mail "Elternabend der Klasse 3b": time=2026-12-06T20:05:19.925+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:8580cb5c59252dfc error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields.proposals is not of type string: \"{\\\"summary\\\":\\\"Mail zum Elternabend der Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Mail vom Sekretariat: Elternabend Di 15.12. 19:30, Raum 12\\\",\\\"expires\\\":\\\"2026-12-15 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend der Klasse 3b\\\",\\\"proposals\\\":[\\\"2026-12-15 19:30–20:30 · Raum 12\\\"],\\\"description\\\":\\\"Quelle: Mail v…\""
 
-- post-zwei-uebrigens, run 3 (answer): step 3: answer lacks "Elternabend"
-- post-zwei-uebrigens, run 3 (answer): step 3: answer lacks "Kaya|Kieferorthop|Kontroll"
-- post-zwei-uebrigens, run 3 (answer): step 3: answer lacks "eintragen|anfangen|Kalender|soll ich"
 - ab-eine-uebrigens, run 1 (answer): step 2: answer lacks "Oma"
 - ab-eine-uebrigens, run 1 (answer): step 2: answer lacks "abspielen|anhören|vorspielen|hören"
 - ab-eine-uebrigens, run 2 (answer): step 2: answer lacks "Oma"
@@ -172,16 +182,16 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "Rauchmelder"
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "Bewegungsmelder"
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "einbinden|einrichten"
-- postfach-frist, run 1: step 3: missing action:todo.create
-- postfach-frist, run 1: step 3: no item "Steuer" on todo.anna
 - postfach-termin-frist, run 1: step 3: missing action:calendar.create
+- postfach-termin-frist, run 1: step 3: missing action:todo.create
 - postfach-termin-frist, run 1: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
 - postfach-termin-frist, run 1: step 3: no item "Rückmeldung" on todo.anna
 - postfach-termin-frist, run 2: step 3: missing action:calendar.create
+- postfach-termin-frist, run 2: step 3: missing action:todo.create
 - postfach-termin-frist, run 2: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
 - postfach-termin-frist, run 2: step 3: no item "Rückmeldung" on todo.anna
-- postfach-termin-frist, run 3: step 1: the inbox could not read the mail "Elternbrief Klasse 3b": time=2026-12-06T11:17:58.865+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:05ea14d9f8c1ce4b error="unreadable answer \"{\\\"summary\\\":\\\"Elternbrief der Grundschule, Klasse 3b\\\",\\\"items\\\":[{\\\"kind\\\":\\\"appointment\\\",\\\"line\\\":\\\"Elternbrief: Elternabend Mo 14.12. 19:30, Aula\\\",\\\"expires\\\":\\\"2026-12-14 19:30\\\",\\\"fields\\\":{\\\"title\\\":\\\"Elternabend Klasse 3b\\\",\\\"proposals\\\":[\\\"2026-12-14 19:30–20:30 · Aula\\\"],\\\"description\\\":\\\"Elternabend der Klasse 3b. Qu…\": json: cannot unmarshal array into Go struct field reading.items.0.fields.proposals of type string"
-
+- postfach-termin-frist, run 3: step 3: missing action:calendar.create
+- postfach-termin-frist, run 3: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
 - rewe-donnerstag, run 2: step 1 took 19.0s, over 15s
 - rewe-bestellen, run 3: step 2: missing tool:rewe__order
 - rewe-bestellen, run 3: step 2: missing tool:ha__todo__HassListCompleteItem
@@ -192,12 +202,6 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - rewe-nein, run 2: step 1: Post "http://127.0.0.1:8790/v1/conversation": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
 - geschichte-bild-telegram, run 2 (answer): step 1: answer has "malen"
 - essensplan-verschieben, run 3: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
-- essensplan-einkaufen, run 1: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 1: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Spaghetti" on todo.einkaufsliste
 - kochen-portionen, run 2: step 2: the plan of kochen is without "250 g Rinderhackfleisch", without "250 g Spaghetti", without "1 Zwiebel": "Das Rezept lässt sich gerade nicht laden."
 - kochen-portionen, run 2 (answer): step 2: answer lacks "250"
 - kochen-portionen, run 3: step 2: the plan of kochen is without "250 g Rinderhackfleisch", without "250 g Spaghetti", without "1 Zwiebel": "Ich kann das Rezept gerade nicht laden."
