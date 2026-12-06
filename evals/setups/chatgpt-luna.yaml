@@ -10,3 +10,4 @@ models:
     reasoning_effort: low
     temperature: 1
     timeout: 2m
+    context_tokens: 922000   # max_input_tokens from the proxy's /model/info, asked 2026-12-06
