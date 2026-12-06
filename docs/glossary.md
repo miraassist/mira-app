@@ -32,6 +32,7 @@ is used in a spec; a term that is not here is not a term yet.
 | participant | Beteiligter | Whoever spoke in a thread, recorded by their own history's key | `threads.participants` (new) | member |
 | thread's summary | Ergebnis des Vorgangs | Mira's record of an ended thread in each participant's own history: target, request, end, fields or plan, her last sentence | written by the code at the thread's end (new) | recap, protocol |
 | target | — | The kind of thread a skill defines: its fields, checks and how it ends | `Thread.Target`, a skill's `metadata.mira.target` | type |
+| target tool | Vorgangswerkzeug | The tool of one target, built by Mira from the target: its parameters are the target's fields; it starts the target's thread or fills the open one; offered with its skill ([Target tools](spec/target-tools.md), decided 2026-12-06) | built in `internal/threads` (new) | thread_fill (it goes); thread_start (for plan targets only) |
 | owner | Besitzer | Whom a thread belongs to: a person, a room or a chat; whom a fact of the memory belongs to: the house or a person | threads: still `place` in the code (`Thread.Place`, `threads.place`: `person:<id>`, `area:<id>`, …), kept on purpose; memory: `memory_facts.owner` | place (in prose) |
 | plan | Plan | A thread's list of steps worked through, with a current one | `thread_plan`, `threads.content` | recipe, checklist |
 | finisher | — | The code step that ends a thread of a target (saves, sends, creates) | e.g. `tasks.automation` | handler |
