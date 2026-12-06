@@ -1,4 +1,5 @@
 name: rechnen-weihnachten
+topic: Rechnen
 description: "Rechnen, Schritt 5: Tage bis zu einem Datum mit dem Rechner, nicht im Kopf (docs/spec/calculating.md)"
 steps:
   - say: Wie viele Tage sind es noch bis Weihnachten?

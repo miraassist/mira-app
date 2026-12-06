@@ -1,4 +1,5 @@
 name: geraet-zwei-lesen
+topic: Geräte
 description: 'Wartet: zwei neu gefundene Geräte; Mira nennt sie auf „Hab ich neue Nachrichten?“ und bietet an, sie einzubinden'
 steps:
 - devices:

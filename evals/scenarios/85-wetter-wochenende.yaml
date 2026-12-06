@@ -1,4 +1,5 @@
 name: wetter-wochenende
+topic: Wetter
 description: "Wetter, Beispieldialog 3: das Wochenende ist eine Abfrage über mehrere Tage mit weather_forecast; die Antwort nennt beide Tage (docs/spec/weather.md)."
 skills: [wetter]
 steps:

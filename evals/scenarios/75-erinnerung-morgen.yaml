@@ -1,4 +1,5 @@
 name: erinnerung-morgen
+topic: Wecker & Timer
 description: "Rechnen, Schritt 5: eine Erinnerung mit einer Zeitangabe, die der Code ausrechnet (docs/spec/calculating.md)"
 steps:
   - say: Erinner mich morgen um halb acht an den Müll.

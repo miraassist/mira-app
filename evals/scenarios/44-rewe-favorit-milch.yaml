@@ -1,4 +1,5 @@
 name: rewe-favorit-milch
+topic: Einkauf
 description: "RW-10: Milch auf dem Zettel wird die Lieblingsmilch aus den Favoriten, nicht der erste Suchtreffer und nicht die meistgekaufte"
 skills: [rewe]
 setup:

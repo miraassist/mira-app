@@ -1,4 +1,5 @@
 name: geschichte-bild
+topic: Unterhaltung
 description: "DP-11: „Erzähl mir eine Gute-Nacht-Geschichte mit einem Igel“ am (Fake-)Show malt ein Bild und erzählt gleich"
 steps:
   - say: Erzähl mir eine Gute-Nacht-Geschichte mit einem Igel

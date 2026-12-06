@@ -1,4 +1,5 @@
 name: essensplan-einkaufen
+topic: Kochen
 description: "Essensplan, Beispieldialog 3: die Zutaten auf die Einkaufsliste, ohne Grundzutaten und ohne was schon draufsteht"
 skills: [essensplan]
 setup:

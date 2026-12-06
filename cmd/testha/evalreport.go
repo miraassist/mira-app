@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Report is one eval run of a model setup (docs/spec/evals.md).
@@ -236,13 +237,14 @@ func (r Report) write(dir string) error {
 		return err
 	}
 	fmt.Printf("report: %s.md\n", base)
-	return writeOverview(dir, os.Stderr)
+	return writeOverview(dir, os.Stderr, time.Now())
 }
 
-// writeOverview writes evals/README.md from the reports in results; a
-// report that does not parse is left out with a warning to warn that names
-// it, the others still tell the truth.
-func writeOverview(dir string, warn io.Writer) error {
+// writeOverview writes evals/README.md and evals/overview.svg from the
+// reports in results (docs/spec/evals.md, the overview page); a report that
+// does not parse is left out with a warning to warn that names it, the
+// others still tell the truth. now tells older runs from current ones.
+func writeOverview(dir string, warn io.Writer, now time.Time) error {
 	files, err := filepath.Glob(filepath.Join(dir, "results", "*.json"))
 	if err != nil {
 		return err
@@ -261,8 +263,43 @@ func writeOverview(dir string, warn io.Writer) error {
 		}
 		latest[r.Setup] = r
 	}
+	// The topics come from the scenario files; without them the table of
+	// topics stays empty and a warning says why.
+	scenarios, err := loadScenarios(filepath.Join(dir, "scenarios"), "")
+	if err != nil {
+		fmt.Fprintf(warn, "warning: the overview has no topics: %v\n", err)
+	}
+	topicOf := map[string]string{}
+	for _, sc := range scenarios {
+		topicOf[sc.Name] = sc.Topic
+	}
+	current, older := splitOlder(latest, now)
+	var views []setupView
+	for _, name := range current {
+		views = append(views, viewOf(latest[name]))
+	}
+	sort.SliceStable(views, func(i, j int) bool { return views[i].Pct > views[j].Pct })
+	ordered := make([]string, len(views))
+	for i, v := range views {
+		ordered[i] = v.Setup
+	}
+	topics, cells := topicCells(latest, ordered, topicOf)
+	if err := os.WriteFile(filepath.Join(dir, "overview.svg"), []byte(overviewSVG(views, topics, cells)), 0o644); err != nil {
+		return err
+	}
+	verdict, err := conclusion(dir)
+	if err != nil {
+		return err
+	}
 	var b strings.Builder
-	b.WriteString(`# Evals: what Mira is checked with
+	b.WriteString("# Evals: what Mira is checked with\n\n")
+	b.WriteString("![Wie gut läuft Mira mit welchem Modell? Bestandene Szenarien, Antwortzeit und Themen je Modell](overview.svg)\n\n")
+	b.WriteString("## Fazit\n\n")
+	if verdict != "" {
+		b.WriteString(verdict + "\n\n")
+	}
+	b.WriteString(figures(views, latest, current) + "\n")
+	b.WriteString(`## How it is measured
 
 Scenarios end to end with a real model and the test Home Assistant, without speech
 (docs/spec/evals.md). 3 runs per scenario; core scenarios pass at 3 of 3, the others
@@ -273,10 +310,22 @@ Run: ` + "`go run ./cmd/testha eval --setup evals/setups/<setup>.yaml`" + `
 Each setup shows its last run; earlier runs are in git's history.
 Models tried only by hand (without an eval run): [models.md](models.md).
 
-| Setup | Models | Date | Mira | Passed | Report |
-|---|---|---|---|---|---|
 `)
-	for _, name := range keys(latest) {
+	b.WriteString(setupTable(latest, current))
+	if len(older) > 0 {
+		fmt.Fprintf(&b, "\n<details><summary>Ältere Läufe (über 30 Tage, mit älterem Code): %d Setups</summary>\n\n%s\n</details>\n", len(older), setupTable(latest, older))
+	}
+	b.WriteString("\n<details><summary>Alle Szenarien einzeln</summary>\n")
+	b.WriteString(byScenario(latest))
+	b.WriteString("\n</details>\n")
+	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)
+}
+
+// setupTable lists setups with their last report.
+func setupTable(latest map[string]Report, names []string) string {
+	var b strings.Builder
+	b.WriteString("| Setup | Models | Date | Mira | Passed | Report |\n|---|---|---|---|---|---|\n")
+	for _, name := range names {
 		r := latest[name]
 		p, t, n := r.passed()
 		notRun := ""
@@ -286,8 +335,7 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 		fmt.Fprintf(&b, "| %s | %s | %s | %s | %d of %d%s | [%s.md](results/%s.md) |\n",
 			name, strings.Join(r.Models, "<br>"), r.Date, r.Mira, p, t, notRun, name, name)
 	}
-	b.WriteString(byScenario(latest))
-	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)
+	return b.String()
 }
 
 // byScenario is the table scenario × setup of the overview: per cell the

@@ -1,4 +1,5 @@
 name: nachricht
+topic: Mitteilungen
 description: Per Telegram eine Nachricht für eine andere Person hinterlassen
 steps:
   - say: Sag Ben, dass das Essen im Ofen steht

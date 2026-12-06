@@ -1,4 +1,5 @@
 name: postfach-frist
+topic: Post & Mails
 description: Mail mit nur einer Frist ins Postfach; Mira bietet an, sie auf Annas Liste zu setzen, und tut es auf das Ja
 steps:
   - mail:

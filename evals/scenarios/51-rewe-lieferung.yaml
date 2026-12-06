@@ -1,4 +1,5 @@
 name: rewe-lieferung
+topic: Einkauf
 description: "RW-17: Wann die Lieferung kommt: Lieferfenster und Betrag der offenen Bestellung"
 skills: [rewe]
 setup:

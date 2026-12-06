@@ -1,4 +1,5 @@
 name: termin-eintragen
+topic: Kalender
 description: Termin eintragen, der Standard-Kalender steht im Gedächtnis
 core: true
 setup:

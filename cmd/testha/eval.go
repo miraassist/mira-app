@@ -30,6 +30,9 @@ import (
 type Scenario struct {
 	Name        string `yaml:"name"`
 	Description string `yaml:"description"`
+	// Topic is what the scenario is about, for the overview's table of
+	// topics (docs/spec/evals.md, the overview page); required.
+	Topic string `yaml:"topic"`
 	// Core scenarios pass at 3 of 3 runs, the others at 2 of 3.
 	Core  bool          `yaml:"core"`
 	Setup ScenarioSetup `yaml:"setup"`
@@ -174,7 +177,7 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return err
 	}
 	if *overview {
-		return writeOverview(evalsDir, os.Stderr)
+		return writeOverview(evalsDir, os.Stderr, time.Now())
 	}
 	if *setupPath == "" {
 		return fmt.Errorf("usage: testha eval --setup evals/setups/NAME.yaml [--scenario a,b] [--runs 3]")
@@ -286,6 +289,9 @@ func loadScenarios(dir, only string) ([]Scenario, error) {
 		dec.KnownFields(true)
 		if err := dec.Decode(&sc); err != nil {
 			return nil, fmt.Errorf("%s: %w", filepath.Base(f), err)
+		}
+		if strings.TrimSpace(sc.Topic) == "" {
+			return nil, fmt.Errorf("%s: no topic (docs/spec/evals.md, the overview page)", filepath.Base(f))
 		}
 		if len(want) > 0 && !want[sc.Name] {
 			continue

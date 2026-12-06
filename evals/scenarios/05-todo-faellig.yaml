@@ -1,4 +1,5 @@
 name: todo-faellig
+topic: Listen
 description: Eintrag mit Fälligkeit ohne genannte Liste; nur Einkauf kann eine Fälligkeit speichern und gehört niemandem, also kommt er dorthin
 steps:
   - say: Setz Batterien AAA auf die Liste, bis übermorgen

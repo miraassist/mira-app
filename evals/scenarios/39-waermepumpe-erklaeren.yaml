@@ -1,4 +1,5 @@
 name: waermepumpe-erklaeren
+topic: Recherche
 description: Eine Wissensfrage geht an den Skill nachdenken, nicht an den Skill des Recherche-Agenten
 skills: [hermes]
 steps:

@@ -1,4 +1,5 @@
 name: postfach-teilweise
+topic: Post & Mails
 description: Mail mit drei Terminen ins Postfach, Anna will nur den ersten
 steps:
   - mail:

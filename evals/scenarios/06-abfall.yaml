@@ -1,4 +1,5 @@
 name: abfall
+topic: Kalender
 description: Nächste Abfuhr des Restmülls erfragen
 core: true
 steps:

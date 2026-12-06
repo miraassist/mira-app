@@ -1,4 +1,5 @@
 name: kochen-portionen
+topic: Kochen
 description: "Kochen, Beispieldialog 1: ein Rezept von chefkoch für 2 Portionen; die Zutaten im Plan kommen umgerechnet aus dem Werkzeug rezept (docs/spec/cooking.md)"
 skills: [kochen]
 steps:

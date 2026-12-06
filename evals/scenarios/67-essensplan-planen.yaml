@@ -1,4 +1,5 @@
 name: essensplan-planen
+topic: Kochen
 description: "Essensplan, Beispieldialog 1: bekannte Gerichte zuerst, nichts aus den letzten 7 Tagen, Rezepte für neue suchen, erst nach dem Ja eintragen und dann die Einkaufsliste anbieten"
 skills: [essensplan]
 setup:

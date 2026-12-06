@@ -1,4 +1,5 @@
 name: termin-absagen
+topic: Kalender
 description: Termin absagen, erst nach dem Ja
 core: true
 setup:

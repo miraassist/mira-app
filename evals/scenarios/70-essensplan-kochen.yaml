@@ -1,4 +1,5 @@
 name: essensplan-kochen
+topic: Kochen
 description: "Essensplan, Beispieldialog 5: das Essen von heute kochen startet kochen ohne Auswahl, mit dem Rezept und den Portionen aus dem Plan"
 skills: [essensplan, kochen]
 setup:

@@ -1,4 +1,5 @@
 name: postfach-vorlesen
+topic: Post & Mails
 description: Terminvorschläge aus dem Postfach; Mira nennt, was wartet, und liest auf Nachfrage jede Uhrzeit vor
 steps:
   - mail:

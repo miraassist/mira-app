@@ -113,6 +113,21 @@ The results go into the repo, for transparency: Whoever uses Mira sees what she 
   scenario did not pass and – when it was not in that setup's run; a core scenario is in bold.
 - **No setup details** from a real house, no keys: only model names and providers.
 
+## The overview page (decided 2026-12-06)
+
+The overview (`evals/README.md`) was a list of facts; after a day of runs with many models it is to give the picture
+at a glance and a verdict (the maintainer, 2026-12-06: "es soll Eindruck machen"; three mock-ups compared, the picture
+chosen).
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | What it shows first | **One picture**, `evals/overview.svg`, written by the runner with the README and shown at its top: per setup a bar of the scenarios passed (in percent, with passed/measured), the core scenarios passed, its Mira version and date; a **bar chart of the answer times** (the median of the voice steps per setup, against the bounds good 3 s, usable 8 s, the satellite's 15 s); a **table of topics × setups** whose cells are shaded by the share passed (one hue, light to dark) and carry passed/measured, empty where a topic was not measured. GitHub shows an SVG as a picture: no hover, so every number stands in the picture |
+| 2 | Where a scenario's topic comes from | A field **`topic`** in each scenario's file (Kalender, Post & Mails, Einkauf …; German, as the scenarios' sentences). Named `topic`, not `area`: an area is Home Assistant's ([Glossary](../glossary.md)). A scenario without a topic is refused at loading, with its file. The overview reads the topics from the scenario files, so an older report is grouped too |
+| 3 | The verdict | Two parts at the top of the README: **a text by hand** in `evals/conclusion.md`, written after a round of runs and corrected by the maintainer; the runner embeds it and never writes it (without the file, nothing). **Figures made from the reports**: the best setup, the fastest, the scenarios no current setup passes, the core scenarios a setup misses |
+| 4 | Older runs | A setup whose last run is **more than 30 days** before the overview is written is "older": not in the picture, its row and its column in a folded section ("Ältere Läufe"). It cannot be compared with today's code |
+
+The tables of facts stay below: the setups with their reports, and the table by scenario, now folded.
+
 ## First scenario set
 
 From what has been tested by hand so far:

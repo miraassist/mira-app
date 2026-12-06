@@ -1,4 +1,5 @@
 name: geschichte-bild-telegram
+topic: Unterhaltung
 description: "DP-11: die Gute-Nacht-Geschichte auf Telegram ruft draw_picture und erzählt gleich"
 steps:
   - say: Erzähl mir eine Gute-Nacht-Geschichte mit einem Drachen

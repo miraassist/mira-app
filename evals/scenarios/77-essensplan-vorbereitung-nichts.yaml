@@ -1,4 +1,5 @@
 name: essensplan-vorbereitung-nichts
+topic: Kochen
 description: "Essensplan, Aufgabe am Vorabend: morgen gibt's Spaghetti Bolognese, die braucht nichts vorher, also keine Nachricht"
 skills: [essensplan]
 setup:

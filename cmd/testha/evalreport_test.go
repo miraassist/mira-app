@@ -3,10 +3,13 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // A report is named after its setup only and replaces the last one; the
@@ -74,7 +77,7 @@ func TestOverviewWarnsOfAReportThatDoesNotParse(t *testing.T) {
 		t.Fatal(err)
 	}
 	var warn bytes.Buffer
-	if err := writeOverview(dir, &warn); err != nil {
+	if err := writeOverview(dir, &warn, time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(warn.String(), bad) {
@@ -127,5 +130,62 @@ func TestAnInterruptedRunMarksTheScenariosItDidNotFinishNotRun(t *testing.T) {
 	}
 	if p, n, notRun := merged.passed(); p != 3 || n != 3 || notRun != 0 {
 		t.Errorf("merged: passed %d of %d, not run %d: %+v", p, n, notRun, merged.Scenarios)
+	}
+}
+
+// The overview page (docs/spec/evals.md, the overview page): the picture
+// with the current setups by share passed, the answer times and the topics;
+// the verdict by hand and the one from the reports; a run older than 30
+// days folded away.
+func TestTheOverviewShowsThePictureTheVerdictAndFoldsOlderRuns(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "scenarios"), 0o755)
+	for name, topic := range map[string]string{"licht": "Haus steuern", "termin": "Kalender", "post": "Post & Mails"} {
+		os.WriteFile(filepath.Join(dir, "scenarios", name+".yaml"), []byte("name: "+name+"\ntopic: "+topic+"\nsteps: []\n"), 0o644)
+	}
+	os.WriteFile(filepath.Join(dir, "conclusion.md"), []byte("Haiku ist heute das beste Modell für Mira.\n"), 0o644)
+	turn := []StepTimes{{Say: "x", Median: 2.0, ModelMs: 1500}, {Say: "Mail: y", Median: 9.0}}
+	for _, r := range []Report{
+		{Setup: "haiku", Models: []string{"main: claude-haiku-5-5"}, Mira: "0.47.0", Date: "2026-12-06 10:00", Runs: 3, Scenarios: []ScenarioResult{
+			{Name: "licht", Core: true, Passed: true, PassedRuns: 3, StepTimes: turn}, {Name: "termin", Passed: true, PassedRuns: 3, StepTimes: turn},
+			{Name: "post", Passed: false, PassedRuns: 1, StepTimes: turn}}},
+		{Setup: "luna", Models: []string{"main: gpt-6-luna"}, Mira: "0.47.0", Date: "2026-12-06 11:00", Runs: 3, Scenarios: []ScenarioResult{
+			{Name: "licht", Core: true, Passed: false, PassedRuns: 2, StepTimes: []StepTimes{{Say: "x", Median: 4.0, ModelMs: 3000}}},
+			{Name: "termin", Passed: true, PassedRuns: 3}, {Name: "post", NotRun: true}}},
+		{Setup: "strata", Models: []string{"main: qwen-old"}, Mira: "0.6.58", Date: "2026-10-22 09:11", Runs: 1, Scenarios: []ScenarioResult{{Name: "licht", Passed: true, PassedRuns: 1}}},
+	} {
+		raw, _ := json.Marshal(r)
+		os.MkdirAll(filepath.Join(dir, "results"), 0o755)
+		os.WriteFile(filepath.Join(dir, "results", r.Setup+".json"), raw, 0o644)
+	}
+	if err := writeOverview(dir, io.Discard, time.Date(2026, 12, 6, 18, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	readme, _ := os.ReadFile(filepath.Join(dir, "README.md"))
+	svg, _ := os.ReadFile(filepath.Join(dir, "overview.svg"))
+	md, pic := string(readme), string(svg)
+	for _, want := range []string{
+		"![Wie gut läuft Mira", "(overview.svg)", "Haiku ist heute das beste Modell für Mira.",
+		"**Bestes Ergebnis:** claude-haiku-5-5 mit 2 von 3 Szenarien (67 %), Kern-Szenarien 1 von 1.",
+		"**Schnellste Antworten:** claude-haiku-5-5, Median 2.0 s.",
+		"**gpt-6-luna verfehlt Kern-Szenarien:** `licht`.",
+		"<details><summary>Ältere Läufe (über 30 Tage, mit älterem Code): 1 Setups</summary>", "| strata |",
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("README lacks %q:\n%s", want, md)
+		}
+	}
+	// The picture: current setups in order of the share passed, the turn
+	// times only, the topics with passed/measured, no older setup.
+	if i, j := strings.Index(pic, "claude-haiku-5-5"), strings.Index(pic, "gpt-6-luna"); i < 0 || j < 0 || i > j {
+		t.Errorf("order in the picture: haiku at %d, luna at %d", i, j)
+	}
+	for _, want := range []string{">67 %<", "2/3", "Kern 1/1", "Kern 0/1", ">2.0 s<", ">4.0 s<", ">Post &amp; Mails<", ">Kalender<", ">0/1<"} {
+		if !strings.Contains(pic, want) {
+			t.Errorf("picture lacks %q", want)
+		}
+	}
+	if strings.Contains(pic, "qwen-old") || strings.Contains(pic, ">9.0 s<") {
+		t.Error("an older setup or a step without model time is in the picture")
 	}
 }

@@ -1,4 +1,5 @@
 name: liste-zuruecksetzen
+topic: Listen
 description: Alles abgehakt; Mira bietet an, die Liste wieder auf offen zu setzen, und tut es auf das Ja
 setup:
   todo:

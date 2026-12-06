@@ -1,4 +1,5 @@
 name: hermes-genannt
+topic: Recherche
 description: Nennt der Nutzer den Recherche-Agenten mit Namen, startet der Vorgang seines Skills, nicht der Skill nachdenken
 skills: [hermes]
 steps:

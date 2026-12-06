@@ -1,4 +1,5 @@
 name: ab-eine-lesen
+topic: Mitteilungen
 description: 'Wartet: eine neue Aufnahme auf dem Anrufbeantworter; Mira nennt sie auf „Hab ich neue Nachrichten?“ und bietet
   an, sie abzuspielen'
 steps:

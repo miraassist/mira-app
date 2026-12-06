@@ -1,4 +1,5 @@
 name: rewe-ergaenzen
+topic: Einkauf
 description: "RW-16: Eine offene Bestellung ergänzen: ändern, Butter dazu, neuer Betrag, nach dem Ja abgeschickt"
 skills: [rewe]
 setup:

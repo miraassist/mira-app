@@ -1,4 +1,5 @@
 name: geraet-eins-lesen
+topic: Geräte
 description: 'Wartet: ein neu gefundenes Gerät; Mira nennt sie auf „Hab ich neue Nachrichten?“ und bietet an, sie einzubinden'
 steps:
 - devices:

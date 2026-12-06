@@ -1,4 +1,5 @@
 name: wecker
+topic: Wecker & Timer
 description: Wecker an der (Fake-)Show stellen und gleich korrigieren
 core: true
 steps:

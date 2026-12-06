@@ -1,4 +1,5 @@
 name: licht
+topic: Haus steuern
 description: Licht schalten und Zustand abfragen
 core: true
 setup:

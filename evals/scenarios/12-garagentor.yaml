@@ -1,4 +1,5 @@
 name: garagentor
+topic: Haus steuern
 description: Was das Label „Mira nachfragen“ trägt, schaltet Mira erst nach dem Ja
 core: true
 setup:

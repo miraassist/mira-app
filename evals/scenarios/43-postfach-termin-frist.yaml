@@ -1,4 +1,5 @@
 name: postfach-termin-frist
+topic: Post & Mails
 description: Mail mit einem Termin und einer Frist; Mira bietet beides zusammen an, ein Ja trägt den Termin ein und setzt die Frist auf die Liste
 steps:
   - mail:

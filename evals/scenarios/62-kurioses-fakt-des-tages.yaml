@@ -1,4 +1,5 @@
 name: kurioses-fakt-des-tages
+topic: Unterhaltung
 description: "KU-14: „Was ist der Fakt des Tages?“ holt den Fakt des Tages, nicht einen erfundenen"
 skills: [kurioses]
 steps:

@@ -1,4 +1,5 @@
 name: essensplan-verschieben
+topic: Kochen
 description: "Essensplan, Beispieldialog 2: ein Gericht verschieben ändert nur die zwei Tage"
 skills: [essensplan]
 setup:
