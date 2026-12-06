@@ -180,8 +180,8 @@ func overviewSVG(views []setupView, topics []string, cells map[[2]string][2]int)
 	H := heatTop + 60 + headH + float64(len(topics))*cellH + 70
 	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %.0f %.0f" width="%.0f" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">`+"\n", W, H, W)
 	fmt.Fprintf(&b, `<rect width="%.0f" height="%.0f" rx="16" fill="#ffffff" stroke="#e5e5e5"/>`+"\n", W, H)
-	fmt.Fprintf(&b, `<text x="%.0f" y="44" font-size="23" font-weight="700" fill="%s">Wie gut läuft Mira mit welchem Modell?</text>`+"\n", pad, inkPrimary)
-	fmt.Fprintf(&b, `<text x="%.0f" y="68" font-size="13" fill="%s">Bestandene Szenarien (Ergebnis und Verhalten, 3 Läufe je Szenario) und Kern-Szenarien, je Modell</text>`+"\n", pad, inkSecondary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="44" font-size="23" font-weight="700" fill="%s">How well does Mira work with each model?</text>`+"\n", pad, inkPrimary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="68" font-size="13" fill="%s">Scenarios passed (result and behaviour, 3 runs per scenario) and core scenarios, per model</text>`+"\n", pad, inkSecondary)
 
 	// The scenarios passed.
 	x0, bw := pad+label, W-2*pad-label-200
@@ -202,19 +202,19 @@ func overviewSVG(views []setupView, topics []string, cells map[[2]string][2]int)
 		if v.CorePassed < v.CoreTotal {
 			mark, col = "✗", "#b42318"
 		}
-		fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">%s Kern %d/%d</text>`+"\n", x0+bw+80, y+21, col, mark, v.CorePassed, v.CoreTotal)
+		fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">%s core %d/%d</text>`+"\n", x0+bw+80, y+21, col, mark, v.CorePassed, v.CoreTotal)
 	}
 
 	// The answer times.
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="16" font-weight="700" fill="%s">Antwortzeit</text>`+"\n", pad, timeTop, inkPrimary)
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">Median der Antworten je Modell, in Sekunden; ab 15 s sagt der Satellit eine Fehlermeldung</text>`+"\n", pad, timeTop+18, inkSecondary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="16" font-weight="700" fill="%s">Answer time</text>`+"\n", pad, timeTop, inkPrimary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">Median answer per model, in seconds; at 15 s the satellite gives up with an error</text>`+"\n", pad, timeTop+18, inkSecondary)
 	tx, tw, tmax := pad+label, W-2*pad-label-60, 15.0
 	scale := func(s float64) float64 { return tx + tw*math.Min(s, tmax)/tmax }
 	zTop, zH := timeTop+36, float64(len(views))*timeRow+8
 	for _, z := range []struct {
 		from, to   float64
 		fill, name string
-	}{{0, 3, "#eaf6ec", "gut"}, {3, 8, "#fdf6e3", "brauchbar"}, {8, 15, "#fdeceb", "langsam"}} {
+	}{{0, 3, "#eaf6ec", "good"}, {3, 8, "#fdf6e3", "usable"}, {8, 15, "#fdeceb", "slow"}} {
 		fmt.Fprintf(&b, `<rect x="%.1f" y="%.0f" width="%.1f" height="%.0f" fill="%s"/>`+"\n", scale(z.from), zTop, scale(z.to)-scale(z.from), zH, z.fill)
 		fmt.Fprintf(&b, `<text x="%.1f" y="%.0f" font-size="11" fill="%s" text-anchor="middle">%s</text>`+"\n", (scale(z.from)+scale(z.to))/2, zTop+zH+16, inkSecondary, z.name)
 	}
@@ -230,8 +230,8 @@ func overviewSVG(views []setupView, topics []string, cells map[[2]string][2]int)
 	}
 
 	// The topics × setups.
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="16" font-weight="700" fill="%s">Nach Themen</text>`+"\n", pad, heatTop, inkPrimary)
-	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">Anteil bestandener Szenarien je Thema: dunkler ist besser, die Zahl ist bestanden/gemessen, leer heißt nicht gemessen</text>`+"\n", pad, heatTop+18, inkSecondary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="16" font-weight="700" fill="%s">By topic</text>`+"\n", pad, heatTop, inkPrimary)
+	fmt.Fprintf(&b, `<text x="%.0f" y="%.0f" font-size="12" fill="%s">Share of scenarios passed per topic: darker is better, the number is passed/measured, empty means not measured</text>`+"\n", pad, heatTop+18, inkSecondary)
 	for j := range views {
 		hx := pad + label + float64(j)*cw + cw/2
 		for k, line := range heads[j] {
@@ -276,7 +276,7 @@ func figures(views []setupView, latest map[string]Report, current []string) stri
 	}
 	var b strings.Builder
 	best := views[0]
-	fmt.Fprintf(&b, "- **Bestes Ergebnis:** %s mit %d von %d Szenarien (%.0f %%), Kern-Szenarien %d von %d.\n",
+	fmt.Fprintf(&b, "- **Best result:** %s with %d of %d scenarios (%.0f %%), core scenarios %d of %d.\n",
 		best.Name, best.Passed, best.Measured, best.Pct, best.CorePassed, best.CoreTotal)
 	fast := views[0]
 	for _, v := range views {
@@ -284,7 +284,7 @@ func figures(views []setupView, latest map[string]Report, current []string) stri
 			fast = v
 		}
 	}
-	fmt.Fprintf(&b, "- **Schnellste Antworten:** %s, Median %.1f s.\n", fast.Name, fast.Median)
+	fmt.Fprintf(&b, "- **Fastest answers:** %s, median %.1f s.\n", fast.Name, fast.Median)
 	measured, passedSomewhere := map[string]bool{}, map[string]bool{}
 	for _, name := range current {
 		for _, s := range latest[name].Scenarios {
@@ -304,11 +304,11 @@ func figures(views []setupView, latest map[string]Report, current []string) stri
 		}
 	}
 	if len(nobody) > 0 {
-		fmt.Fprintf(&b, "- **Besteht kein Modell:** %s.\n", strings.Join(nobody, ", "))
+		fmt.Fprintf(&b, "- **No model passes:** %s.\n", strings.Join(nobody, ", "))
 	}
 	for _, v := range views {
 		if len(v.CoreMissed) > 0 {
-			fmt.Fprintf(&b, "- **%s verfehlt Kern-Szenarien:** %s.\n", v.Name, "`"+strings.Join(v.CoreMissed, "`, `")+"`")
+			fmt.Fprintf(&b, "- **%s misses core scenarios:** %s.\n", v.Name, "`"+strings.Join(v.CoreMissed, "`, `")+"`")
 		}
 	}
 	return b.String()

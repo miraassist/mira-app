@@ -1,5 +1,5 @@
 name: rewe-bestellen
-topic: Einkauf
+topic: Shopping
 description: "RW-14: Eine Frage mit Betrag, Lieferfenster und Zahlungsart; nach dem Ja ist bestellt und der Zettel abgehakt"
 core: true
 skills: [rewe]

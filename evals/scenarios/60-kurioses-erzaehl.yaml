@@ -1,5 +1,5 @@
 name: kurioses-erzaehl
-topic: Unterhaltung
+topic: Entertainment
 description: "KU-14: „Erzähl mir was Kurioses“ holt einen Fakt aus dem Archiv und sagt ihn kurz"
 skills: [kurioses]
 steps:

@@ -1,5 +1,5 @@
 name: postfach-aenderung
-topic: Post & Mails
+topic: Mail and post
 description: Mail mit einem Termin ins Postfach, Anna trägt ihn mit anderer Uhrzeit ein
 steps:
   - mail:

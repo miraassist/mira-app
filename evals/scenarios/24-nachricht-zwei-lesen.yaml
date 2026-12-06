@@ -1,5 +1,5 @@
 name: nachricht-zwei-lesen
-topic: Mitteilungen
+topic: Messages
 description: 'Wartet: zwei einfache Nachrichten ans Haus; Mira nennt sie auf „Hab ich neue Nachrichten?“, ohne etwas anzubieten'
 steps:
 - message:

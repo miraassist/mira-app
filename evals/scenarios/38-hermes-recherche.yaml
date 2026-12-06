@@ -1,5 +1,5 @@
 name: hermes-recherche
-topic: Recherche
+topic: Research
 description: Eine Recherche, die keinen Agenten nennt, darf Mira selbst machen (Skill nachdenken) oder dem Recherche-Agenten geben
 skills: [hermes]
 steps:

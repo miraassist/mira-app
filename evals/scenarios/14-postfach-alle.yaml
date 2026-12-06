@@ -1,5 +1,5 @@
 name: postfach-alle
-topic: Post & Mails
+topic: Mail and post
 description: Mail mit zwei Terminen ins Postfach, Anna sagt ja zu beiden
 steps:
   - mail:

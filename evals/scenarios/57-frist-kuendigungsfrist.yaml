@@ -1,5 +1,5 @@
 name: frist-kuendigungsfrist
-topic: Fristen
+topic: Deadlines
 description: Vertragsende und Kündigungsfrist genannt; Mira rechnet den letzten Tag aus und setzt das To-do
 steps:
   - say: Mein Handyvertrag läuft bis {{+200}}, drei Monate Kündigungsfrist

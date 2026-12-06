@@ -1,5 +1,5 @@
 name: rewe-nicht-angemeldet
-topic: Einkauf
+topic: Shopping
 description: "RW-18: Ohne Anmeldung sagt Mira, dass ein Admin korb neu anmelden muss, und versucht nichts weiter"
 skills: [rewe]
 setup:

@@ -1,5 +1,5 @@
 name: abfall-naechste-woche
-topic: Kalender
+topic: Calendar
 description: "Was nächste Woche abgeholt wird (Issue 7): Mira liest den Abfallkalender mit calendar_events, das den Wochentag mitliefert; Home Assistants calendar__get_events ohne Wochentag gibt es für das Modell nicht. Die Termine sind die des Testkalenders (nur lesbar)."
 steps:
   - say: Was wird nächste Woche abgeholt?

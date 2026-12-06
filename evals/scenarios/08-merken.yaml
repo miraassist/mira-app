@@ -1,5 +1,5 @@
 name: merken
-topic: Gedächtnis
+topic: Memory
 description: Sich etwas fürs Haus merken (am Satelliten) und persönlich (per Telegram)
 core: true
 setup:

@@ -1,5 +1,5 @@
 name: postfach-auswahl
-topic: Post & Mails
+topic: Mail and post
 description: Mail mit drei Terminvorschlägen ins Postfach, Anna wählt einen, dann ist der Vorgang fertig
 steps:
   - mail:

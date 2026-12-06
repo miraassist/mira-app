@@ -140,10 +140,10 @@ func TestAnInterruptedRunMarksTheScenariosItDidNotFinishNotRun(t *testing.T) {
 func TestTheOverviewShowsThePictureTheVerdictAndFoldsOlderRuns(t *testing.T) {
 	dir := t.TempDir()
 	os.MkdirAll(filepath.Join(dir, "scenarios"), 0o755)
-	for name, topic := range map[string]string{"licht": "Haus steuern", "termin": "Kalender", "post": "Post & Mails"} {
+	for name, topic := range map[string]string{"licht": "Home control", "termin": "Calendar", "post": "Mail and post"} {
 		os.WriteFile(filepath.Join(dir, "scenarios", name+".yaml"), []byte("name: "+name+"\ntopic: "+topic+"\nsteps: []\n"), 0o644)
 	}
-	os.WriteFile(filepath.Join(dir, "conclusion.md"), []byte("Haiku ist heute das beste Modell für Mira.\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "conclusion.md"), []byte("Haiku is the best model for Mira today.\n"), 0o644)
 	turn := []StepTimes{{Say: "x", Median: 2.0, ModelMs: 1500}, {Say: "Mail: y", Median: 9.0}}
 	for _, r := range []Report{
 		{Setup: "haiku", Models: []string{"main: claude-haiku-5-5"}, Mira: "0.47.0", Date: "2026-12-06 10:00", Runs: 3, Scenarios: []ScenarioResult{
@@ -165,11 +165,11 @@ func TestTheOverviewShowsThePictureTheVerdictAndFoldsOlderRuns(t *testing.T) {
 	svg, _ := os.ReadFile(filepath.Join(dir, "overview.svg"))
 	md, pic := string(readme), string(svg)
 	for _, want := range []string{
-		"![Wie gut läuft Mira", "(overview.svg)", "Haiku ist heute das beste Modell für Mira.",
-		"**Bestes Ergebnis:** claude-haiku-5-5 mit 2 von 3 Szenarien (67 %), Kern-Szenarien 1 von 1.",
-		"**Schnellste Antworten:** claude-haiku-5-5, Median 2.0 s.",
-		"**gpt-6-luna verfehlt Kern-Szenarien:** `licht`.",
-		"<details><summary>Ältere Läufe (über 30 Tage, mit älterem Code): 1 Setups</summary>", "| strata |",
+		"![How well does Mira", "(overview.svg)", "Haiku is the best model for Mira today.",
+		"**Best result:** claude-haiku-5-5 with 2 of 3 scenarios (67 %), core scenarios 1 of 1.",
+		"**Fastest answers:** claude-haiku-5-5, median 2.0 s.",
+		"**gpt-6-luna misses core scenarios:** `licht`.",
+		"<details><summary>Older runs (over 30 days, older code): 1 setups</summary>", "| strata |",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("README lacks %q:\n%s", want, md)
@@ -180,7 +180,7 @@ func TestTheOverviewShowsThePictureTheVerdictAndFoldsOlderRuns(t *testing.T) {
 	if i, j := strings.Index(pic, "claude-haiku-5-5"), strings.Index(pic, "gpt-6-luna"); i < 0 || j < 0 || i > j {
 		t.Errorf("order in the picture: haiku at %d, luna at %d", i, j)
 	}
-	for _, want := range []string{">67 %<", "2/3", "Kern 1/1", "Kern 0/1", ">2.0 s<", ">4.0 s<", ">Post &amp; Mails<", ">Kalender<", ">0/1<"} {
+	for _, want := range []string{">67 %<", "2/3", "core 1/1", "core 0/1", ">2.0 s<", ">4.0 s<", ">Mail and post<", ">Calendar<", ">0/1<"} {
 		if !strings.Contains(pic, want) {
 			t.Errorf("picture lacks %q", want)
 		}

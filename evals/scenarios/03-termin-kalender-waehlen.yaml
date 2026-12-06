@@ -1,5 +1,5 @@
 name: termin-kalender-waehlen
-topic: Kalender
+topic: Calendar
 description: Termin eintragen bei zwei Kalendern ohne Standard; Mira fragt, welcher
 steps:
   - say: Trag mir übermorgen um 17 Uhr Training ein

@@ -1,5 +1,5 @@
 name: rewe-nein
-topic: Einkauf
+topic: Shopping
 description: "RW-15: Nach einem Nein ist nichts bestellt, der Korb bleibt und der Zettel auch"
 core: true
 skills: [rewe]

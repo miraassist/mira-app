@@ -1,5 +1,5 @@
 name: kalender-lesen
-topic: Kalender
+topic: Calendar
 description: Termine von morgen erfragen
 core: true
 setup:

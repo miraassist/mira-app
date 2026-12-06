@@ -1,5 +1,5 @@
 name: frist-letzter-tag
-topic: Fristen
+topic: Deadlines
 description: Eine Frist mit genanntem letzten Tag; das To-do landet auf Annas Liste, fällig an diesem Tag
 steps:
   - say: Ich muss mein Fitnessstudio bis {{+40}} kündigen

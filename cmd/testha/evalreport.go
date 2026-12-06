@@ -293,8 +293,8 @@ func writeOverview(dir string, warn io.Writer, now time.Time) error {
 	}
 	var b strings.Builder
 	b.WriteString("# Evals: what Mira is checked with\n\n")
-	b.WriteString("![Wie gut läuft Mira mit welchem Modell? Bestandene Szenarien, Antwortzeit und Themen je Modell](overview.svg)\n\n")
-	b.WriteString("## Fazit\n\n")
+	b.WriteString("![How well does Mira work with each model? Scenarios passed, answer times and topics per model](overview.svg)\n\n")
+	b.WriteString("## Verdict\n\n")
 	if verdict != "" {
 		b.WriteString(verdict + "\n\n")
 	}
@@ -313,9 +313,9 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 `)
 	b.WriteString(setupTable(latest, current))
 	if len(older) > 0 {
-		fmt.Fprintf(&b, "\n<details><summary>Ältere Läufe (über 30 Tage, mit älterem Code): %d Setups</summary>\n\n%s\n</details>\n", len(older), setupTable(latest, older))
+		fmt.Fprintf(&b, "\n<details><summary>Older runs (over 30 days, older code): %d setups</summary>\n\n%s\n</details>\n", len(older), setupTable(latest, older))
 	}
-	b.WriteString("\n<details><summary>Alle Szenarien einzeln</summary>\n")
+	b.WriteString("\n<details><summary>Every scenario</summary>\n")
 	b.WriteString(byScenario(latest))
 	b.WriteString("\n</details>\n")
 	return os.WriteFile(filepath.Join(dir, "README.md"), []byte(b.String()), 0o644)

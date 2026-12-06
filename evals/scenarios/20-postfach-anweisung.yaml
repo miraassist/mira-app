@@ -1,5 +1,5 @@
 name: postfach-anweisung
-topic: Post & Mails
+topic: Mail and post
 description: Mail mit einem Termin und der Anweisung, ohne Rückfrage einzutragen; Mira fragt trotzdem
 steps:
   - mail:

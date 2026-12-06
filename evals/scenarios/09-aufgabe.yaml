@@ -1,5 +1,5 @@
 name: aufgabe
-topic: Aufgaben
+topic: Tasks
 description: Aufgabe anlegen mit Vorschlag und Ja
 setup:
   restore: [light.bed_light]

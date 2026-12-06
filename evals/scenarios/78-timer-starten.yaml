@@ -1,5 +1,5 @@
 name: timer-starten
-topic: Wecker & Timer
+topic: Alarms and timers
 description: "Ein Countdown-Timer am Satelliten: Mira startet ihn mit Home Assistants Timer-Werkzeug (Home Assistant 2026.12 hat die Sprach-Timer umgebaut)"
 steps:
   - say: Stell einen Timer auf 10 Minuten.

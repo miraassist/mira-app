@@ -1,5 +1,5 @@
 name: liste-nicht-drauf
-topic: Listen
+topic: Lists
 description: Beim Durchgehen etwas abhaken, das nicht auf der Liste steht; Mira hakt nichts ab und sagt es
 setup:
   todo:

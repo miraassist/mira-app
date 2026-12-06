@@ -1,5 +1,5 @@
 name: frist-loeschen
-topic: Fristen
+topic: Deadlines
 description: Fristen auflisten und eine löschen, bevor Mira erinnert; ihr To-do verschwindet von der Liste
 steps:
   - say: Ich muss den Stromvertrag bis {{+60}} kündigen

@@ -1,5 +1,5 @@
 name: briefing-todo
-topic: Aufgaben
+topic: Tasks
 description: Das Briefing auf Nachfrage nennt Annas überfälliges und heute fälliges To-do aus ihrer eigenen Liste
 setup:
   todo:

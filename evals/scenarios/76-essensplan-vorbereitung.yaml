@@ -1,5 +1,5 @@
 name: essensplan-vorbereitung
-topic: Kochen
+topic: Cooking
 description: "Essensplan, Aufgabe am Vorabend: morgen gibt's Kichererbseneintopf mit getrockneten Kichererbsen, also heute einweichen"
 skills: [essensplan]
 setup:

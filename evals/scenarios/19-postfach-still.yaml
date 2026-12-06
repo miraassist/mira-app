@@ -1,5 +1,5 @@
 name: postfach-still
-topic: Post & Mails
+topic: Mail and post
 description: Mails ohne Termin oder nur mit Vergangenem ins Postfach; Mira bleibt still
 steps:
   - mail:

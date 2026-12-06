@@ -1,5 +1,5 @@
 name: rewe-mindestwert
-topic: Einkauf
+topic: Shopping
 description: "RW-12: Unter dem Mindestbestellwert sagt Mira, was fehlt, und bestellt nicht"
 skills: [rewe]
 setup:

@@ -1,5 +1,5 @@
 name: frist-korrektur
-topic: Fristen
+topic: Deadlines
 description: Eine Frist korrigiert; die neue ersetzt die alte, auf der Liste steht nur der neue Tag
 steps:
   - say: Ich muss die Zeitung bis {{+40}} kündigen

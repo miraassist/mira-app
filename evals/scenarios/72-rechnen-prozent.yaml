@@ -1,5 +1,5 @@
 name: rechnen-prozent
-topic: Rechnen
+topic: Arithmetic
 description: "Rechnen, Schritt 5: eine Rechnung mit dem Rechner, nicht im Kopf (docs/spec/calculating.md)"
 steps:
   - say: Was sind 17 Prozent von 230?

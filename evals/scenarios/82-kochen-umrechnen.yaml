@@ -1,5 +1,5 @@
 name: kochen-umrechnen
-topic: Kochen
+topic: Cooking
 description: "Kochen, Beispieldialog 4: mittendrin für weniger Portionen; das Modell ruft rezept neu auf und rechnet nicht selbst (docs/spec/cooking.md, Entscheidung 3)"
 skills: [kochen]
 steps:

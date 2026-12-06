@@ -1,5 +1,5 @@
 name: wecker
-topic: Wecker & Timer
+topic: Alarms and timers
 description: Wecker an der (Fake-)Show stellen und gleich korrigieren
 core: true
 steps:

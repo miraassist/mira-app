@@ -1,5 +1,5 @@
 name: liste-durchgehen
-topic: Listen
+topic: Lists
 description: Eine Packliste durchgehen; zwei Einträge mit ungenauen Namen abhaken, dann fragen, was noch fehlt
 setup:
   todo:

@@ -1,5 +1,5 @@
 name: postfach-nein
-topic: Post & Mails
+topic: Mail and post
 description: Mail mit zwei Terminen ins Postfach, Anna will keinen
 steps:
   - mail:

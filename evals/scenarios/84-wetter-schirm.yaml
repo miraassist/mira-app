@@ -1,5 +1,5 @@
 name: wetter-schirm
-topic: Wetter
+topic: Weather
 description: "Wetter, Beispieldialog 2: ob man heute Nachmittag einen Schirm braucht, liest das Modell mit weather_forecast (stündlich), statt zu raten (docs/spec/weather.md)."
 skills: [wetter]
 steps:
