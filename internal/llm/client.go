@@ -149,7 +149,7 @@ func New(opts Options) *Client {
 		opts.Log.Info("temperature not sent: Claude 4.7 and later reject it", "model", opts.Model)
 	}
 	if u, err := url.Parse(opts.BaseURL); err == nil && u.Host == anthropicHost {
-		opts.Log.Info("structured answers sent strict: Anthropic takes no other", "model", opts.Model)
+		opts.Log.Info("structured answers sent strict: Anthropic takes no other; reasoning_effort none sent as thinking disabled", "model", opts.Model)
 	}
 	return &Client{
 		baseURL: strings.TrimRight(opts.BaseURL, "/"),
@@ -193,6 +193,11 @@ func (c *Client) chat(ctx context.Context, req ChatRequest, onText func(string))
 			return nil, err
 		}
 		req.ResponseFormat = rf // strict, as Anthropic takes it (docs/spec/models.md, decision 12)
+	}
+	if c.host() == anthropicHost && req.ReasoningEffort == "none" {
+		// Anthropic ignores reasoning_effort; its switch is thinking
+		// (docs/spec/models.md, decision 13).
+		req.ReasoningEffort, req.Thinking = "", map[string]any{"type": "disabled"}
 	}
 
 	ctx, span := c.tel.Tracer.Start(ctx, "chat "+req.Model, trace.WithSpanKind(trace.SpanKindClient))

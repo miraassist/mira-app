@@ -90,3 +90,35 @@ func TestMO71_EveryOtherServerGetsTheSchemaUnchanged(t *testing.T) {
 		t.Errorf("schema changed:\n%s", got)
 	}
 }
+
+// MO-72: reasoning_effort none switches a Claude model's thinking off on
+// Anthropic's own server; another value goes as it is; another server gets
+// reasoning_effort unchanged (docs/spec/models.md, decision 13).
+func TestMO72_ReasoningEffortNoneSwitchesThinkingOffOnAnthropic(t *testing.T) {
+	ask := func(endpoint, effort string) map[string]any {
+		t.Helper()
+		srv := fakellm.New(fakellm.Step{Content: "ok"})
+		defer srv.Close()
+		base, _ := url.Parse(srv.Server.URL)
+		c := llm.New(llm.Options{BaseURL: endpoint, Model: "claude-haiku-5-5", HTTPClient: &http.Client{Transport: toServer{base}}})
+		if _, err := c.Chat(context.Background(), llm.ChatRequest{
+			Messages: []llm.Message{{Role: llm.RoleUser, Content: "Hallo"}}, ReasoningEffort: effort}); err != nil {
+			t.Fatal(err)
+		}
+		var body map[string]any
+		json.Unmarshal(srv.Last().RawBody, &body)
+		return body
+	}
+	b := ask("https://api.anthropic.com/v1", "none")
+	if !reflect.DeepEqual(b["thinking"], map[string]any{"type": "disabled"}) || b["reasoning_effort"] != nil {
+		t.Errorf("none at Anthropic: thinking %v, reasoning_effort %v", b["thinking"], b["reasoning_effort"])
+	}
+	b = ask("https://api.anthropic.com/v1", "low")
+	if b["thinking"] != nil || b["reasoning_effort"] != "low" {
+		t.Errorf("low at Anthropic: thinking %v, reasoning_effort %v", b["thinking"], b["reasoning_effort"])
+	}
+	b = ask("https://openrouter.ai/api/v1", "none")
+	if b["thinking"] != nil || b["reasoning_effort"] != "none" {
+		t.Errorf("none elsewhere: thinking %v, reasoning_effort %v", b["thinking"], b["reasoning_effort"])
+	}
+}

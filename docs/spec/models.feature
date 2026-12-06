@@ -262,3 +262,10 @@ Feature: MO Models
     Given the same output schema
     When Mira asks a model at another server
     Then json_schema has no strict and the schema is the one given
+
+  @step11
+  Scenario: MO-72 reasoning_effort none switches a Claude model's thinking off on Anthropic's own server
+    Given a model at api.anthropic.com with reasoning_effort none, and one with low
+    When Mira asks them
+    Then the first request has thinking type disabled and no reasoning_effort, the second reasoning_effort low and no thinking
+    And a model at another server with reasoning_effort none gets reasoning_effort none and no thinking

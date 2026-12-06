@@ -74,6 +74,10 @@ type ChatRequest struct {
 	ResponseFormat any `json:"response_format,omitempty"`
 	// ReasoningEffort limits the thinking of models that think by default.
 	ReasoningEffort string `json:"reasoning_effort,omitempty"`
+	// Thinking is Anthropic's switch for a Claude model's thinking; the
+	// client sets it from ReasoningEffort for api.anthropic.com only
+	// (docs/spec/models.md, decision 13).
+	Thinking map[string]any `json:"thinking,omitempty"`
 
 	// IDSlot pins the request to a llama.cpp slot so its KV cache is reused.
 	// Nil leaves the choice to the server.

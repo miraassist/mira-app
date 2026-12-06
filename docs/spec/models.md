@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 10 built (step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 11 built (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -280,6 +280,7 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
    the return. MO-64 to MO-68.
 10. **Structured answers from Anthropic's own server** (decision 12, 2026-12-06): in the model client, for every
     request to `api.anthropic.com` with a JSON schema. MO-70, MO-71.
+11. **`reasoning_effort: none` as Anthropic's switch** (decision 13, 2026-12-06): in the model client. MO-72.
 
 ## Decided
 
@@ -322,3 +323,13 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     maintainer, 2026-12-06: a schema that cannot be described or is too open is a problem in itself). Every other
     server gets the schema unchanged. A log line at the client's start says that the structured answers are sent
     strict.
+13. **`reasoning_effort` on Anthropic's own server** (2026-12-06, the maintainer): Anthropic's OpenAI SDK
+    compatibility ignores `reasoning_effort` (platform.claude.com/docs/en/api/openai-sdk.md: "`reasoning_effort` |
+    Ignored"); a Claude 5 model thinks adaptively by default (build-with-claude/thinking.md: Claude Haiku 5.5, "No
+    `thinking` field: Adaptive thinking"; "`disabled`: Thinking off at `high` effort or below"). Tried on 2026-12-06
+    with Claude Haiku 5.5 through the compatibility layer, a planning question twice each: nothing sent 854 and 1058
+    tokens (4.4 and 4.9 s), `thinking: {"type": "disabled"}` 62 and 265 (0.9 and 1.5 s), `output_config.effort: low`
+    857 and 940, `reasoning_effort: low` 1007 and 1186: only the switch works there. So for `api.anthropic.com` the
+    model client sends `reasoning_effort: none` as `thinking: {"type": "disabled"}` and every other value as it is
+    (ignored there: adaptive thinking, as Claude Haiku 5.5 was measured in the evals). The client's start log says so.
+

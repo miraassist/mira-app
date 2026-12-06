@@ -8,4 +8,5 @@ models:
     model: "claude-haiku-5-5"
     context_tokens: 1000000   # max_input_tokens from the Models API, asked 2026-12-03
     privacy: cloud
+    reasoning_effort: low   # Anthropic ignores it: adaptive thinking, as measured (docs/spec/models.md, decision 13)
     timeout: 2m
