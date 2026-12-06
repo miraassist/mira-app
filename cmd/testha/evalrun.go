@@ -153,6 +153,9 @@ type RunResult struct {
 	Failures []string     `json:"failures,omitempty"`
 	Answers  []string     `json:"answer_notes,omitempty"`
 	Steps    []StepResult `json:"steps"`
+	// serviceError: a step got the eval service's 5xx (the provider is
+	// checked again then).
+	serviceError bool
 }
 
 type StepResult struct {
@@ -286,6 +289,7 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 		res.Steps = append(res.Steps, sr)
 		if err != nil {
 			fail("step %d: %v", i+1, err)
+			res.serviceError = res.serviceError || serviceFailed(err)
 			break
 		}
 		limit := voiceLimit

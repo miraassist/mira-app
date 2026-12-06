@@ -96,6 +96,14 @@ although no scenario uses X). Model keys for evals (e.g. `GEMINI_API_TOKEN`) the
 go run ./cmd/testha eval --setup evals/setups/gemini-flash.yaml [--scenario termin-absagen] [--runs 3] [--evals <folder>]
 ```
 
+- **The provider check** (decided 2026-12-06, the maintainer, after a run went on through 108 runs that all failed
+  because the provider's credit was used up): before a run, every model of the setup gets one small question through
+  Mira's own model client, with its retries for a retryable error ([Retries](retry.md)). A model that does not answer
+  ends the run before it starts, with the model and the provider's answer (`no run: the model main … does not
+  answer: …`). During the run, a step the eval service answers with a 5xx has the models asked again the same way; if
+  one no longer answers, the run stops after that run of its scenario (its cleanup done): that scenario and every
+  later one are not run (below), and the report says why (`Stopped early: …`). A 5xx while every model answers is the
+  step's failure, as before.
 - **An interrupted run** (decided 2026-12-06, after a run stopped by hand had written every scenario it did not reach as
   0 of 3 and the next partial run was merged into that): the scenario it was in and every later one are **not run**,
   neither passed nor failed. The report says how many (`· N not run (the run was interrupted)`), its table shows them

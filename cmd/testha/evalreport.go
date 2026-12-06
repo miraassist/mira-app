@@ -25,6 +25,9 @@ type Report struct {
 	LeftOut []string `json:"left_out,omitempty"`
 	// Again are scenarios measured again on their own, with when.
 	Again []string `json:"again,omitempty"`
+	// Stopped is why the run stopped early: a model no longer answered
+	// (docs/spec/evals.md, Run).
+	Stopped string `json:"stopped,omitempty"`
 }
 
 type ScenarioResult struct {
@@ -130,6 +133,9 @@ func (r Report) into(dir string) (Report, error) {
 		}
 		last.Again = append(last.Again, fmt.Sprintf("%s (%s, Mira %s, %d runs)", s.Name, r.Date, r.Mira, r.Runs))
 	}
+	if r.Stopped != "" {
+		last.Stopped = r.Stopped
+	}
 	return last, nil
 }
 
@@ -160,6 +166,9 @@ func notRunText(n int) string {
 func (r Report) print() {
 	p, t, n := r.passed()
 	fmt.Printf("\n%s: %d of %d scenarios passed%s\n", r.Setup, p, t, notRunText(n))
+	if r.Stopped != "" {
+		fmt.Printf("stopped early: %s\n", r.Stopped)
+	}
 }
 
 func (r Report) markdown() string {
@@ -173,6 +182,9 @@ func (r Report) markdown() string {
 	}
 	if len(r.Again) > 0 {
 		fmt.Fprintf(&b, "\nMeasured again on their own: %s\n", strings.Join(r.Again, "; "))
+	}
+	if r.Stopped != "" {
+		fmt.Fprintf(&b, "\n**Stopped early:** %s\n", r.Stopped)
 	}
 	if len(r.LeftOut) > 0 {
 		fmt.Fprintf(&b, "\nWithout these skills (variable missing in testenv/.env): %s\n", strings.Join(r.LeftOut, "; "))

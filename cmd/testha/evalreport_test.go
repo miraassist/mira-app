@@ -97,7 +97,7 @@ func TestAnInterruptedRunMarksTheScenariosItDidNotFinishNotRun(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	scenarios := []Scenario{{Name: "a"}, {Name: "b", Core: true}, {Name: "c"}}
-	got := runAll(ctx, scenarios, 3, func(sc Scenario, i int) RunResult {
+	got := runAll(ctx, scenarios, 3, func() bool { return false }, func(sc Scenario, i int) RunResult {
 		if sc.Name == "b" && i == 1 {
 			cancel() // interrupted in b's second run
 		}

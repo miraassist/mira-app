@@ -210,6 +210,10 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 			}
 		}
 	}
+	// Every model answers before the run spends anything on it.
+	if err := probeModels(ctx, r.setup, r.env); err != nil {
+		return fmt.Errorf("no run: %w", err)
+	}
 	stop, err := r.startAgent(ctx)
 	if err != nil {
 		return err
@@ -220,8 +224,18 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		return err
 	}
 	report := Report{Setup: r.setupName, Models: modelsOf(r.setup), Mira: r.version, Date: time.Now().Format("2006-01-02 15:04"), Runs: *runs, LeftOut: r.leftOut}
-	report.Scenarios = runAll(ctx, scenarios, *runs, func(sc Scenario, i int) RunResult {
+	var halt stopReason
+	report.Scenarios = runAll(ctx, scenarios, *runs, halt.stopped, func(sc Scenario, i int) RunResult {
 		run := r.runScenario(ctx, sc, i)
+		if run.serviceError && ctx.Err() == nil {
+			// The service could not answer: is it the provider? Then
+			// the rest is not run (docs/spec/evals.md, Run).
+			if err := probeModels(ctx, r.setup, r.env); err != nil {
+				halt.set(err.Error())
+				fmt.Printf("%-28s run %d: stopped, %v\n", sc.Name, i+1, err)
+				return run
+			}
+		}
 		if ctx.Err() == nil {
 			fmt.Printf("%-28s run %d: %s\n", sc.Name, i+1, run.summary())
 			if !run.Passed {
@@ -232,6 +246,7 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 		}
 		return run
 	})
+	report.Stopped = halt.reason
 	if *only != "" {
 		// A scenario measured again goes into the setup's last report; the
 		// others stay as they were (docs/spec/evals.md).
@@ -249,17 +264,20 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 }
 
 // runAll runs every scenario runs times. When the run is interrupted (ctx
-// ends), the scenario it was in and every later one are not run, neither
-// passed nor failed (docs/spec/evals.md, decided 2026-12-06): a run that is
-// cut off says nothing about them.
-func runAll(ctx context.Context, scenarios []Scenario, runs int, run func(Scenario, int) RunResult) []ScenarioResult {
+// ends) or stopped (a model no longer answers), the scenario it was in and
+// every later one are not run, neither passed nor failed
+// (docs/spec/evals.md, decided 2026-12-06): a run that is cut off says
+// nothing about them. A stop comes between two runs, so a scenario's
+// cleanup is done.
+func runAll(ctx context.Context, scenarios []Scenario, runs int, stopped func() bool, run func(Scenario, int) RunResult) []ScenarioResult {
+	halted := func() bool { return ctx.Err() != nil || stopped() }
 	out := make([]ScenarioResult, 0, len(scenarios))
 	for _, sc := range scenarios {
 		res := ScenarioResult{Name: sc.Name, Description: sc.Description, Core: sc.Core}
-		for i := 0; i < runs && ctx.Err() == nil; i++ {
+		for i := 0; i < runs && !halted(); i++ {
 			res.Runs = append(res.Runs, run(sc, i))
 		}
-		if ctx.Err() != nil {
+		if halted() {
 			out = append(out, ScenarioResult{Name: sc.Name, Description: sc.Description, Core: sc.Core, NotRun: true})
 			continue
 		}
@@ -634,7 +652,7 @@ func (r *evalRun) call(ctx context.Context, method, url, token string, body, out
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("%s %s: HTTP %d %s", method, url, resp.StatusCode, strings.TrimSpace(string(raw)))
+		return &httpError{Method: method, URL: url, Status: resp.StatusCode, Body: strings.TrimSpace(string(raw))}
 	}
 	if out == nil {
 		return nil
