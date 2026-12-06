@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 9 built (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 10 built (step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -278,6 +278,8 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
    Built 2026-12-03.
 9. **When a local model comes back** (decided and built 2026-12-05, `internal/modelwatch`): the question every 30 s, down and up, the warmup after
    the return. MO-64 to MO-68.
+10. **Structured answers from Anthropic's own server** (decision 12, 2026-12-06): in the model client, for every
+    request to `api.anthropic.com` with a JSON schema. MO-70, MO-71.
 
 ## Decided
 
@@ -302,3 +304,21 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     names the model whose temperature is left out.
 11. **A warmed local model is asked whether it answers** (2026-12-05, the maintainer): every 30 s `GET /models`; on
     its return it is warmed again as at the start. A model swapped on a reachable server is not caught.
+12. **Structured answers from Anthropic's own server** (2026-12-06, the maintainer): Anthropic's OpenAI SDK
+    compatibility accepts `response_format` only as `json_schema` with `strict: true`, under the structured outputs'
+    limits for a schema (platform.claude.com/docs/en/api/openai-sdk.md: "Only `json_schema` with `strict: true` is
+    accepted, and the structured outputs JSON Schema limitations apply"). Without `strict` every agent with an output
+    schema failed there with a 400 (`response_format.json_schema.strict: Field required`): the eval run with Claude
+    Haiku 5.5 on 2026-12-06 lost every scenario of the inbox to it. For a request to `api.anthropic.com` (only there,
+    as for the context size) the model client therefore:
+    - sends `strict: true` in `json_schema`;
+    - gives every object of the schema that says nothing about further keys `additionalProperties: false`;
+    - leaves out the keywords the limits do not take: `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
+      `multipleOf`, `minLength`, `maxLength`, `maxItems`, and `minItems` above 1. Mira's own check of the answer
+      reads none of them either ([Agents](agents.md), decided 15), so such a bound is then not checked at all (today
+      only `importance` 0 to 3 of a task's assessment).
+    An object whose `additionalProperties` is a schema (keys left open) stays as it is: Anthropic refuses it with a
+    400 that names it, and the agent's call fails with that error. Such a schema is an open question of its own (the
+    maintainer, 2026-12-06: a schema that cannot be described or is too open is a problem in itself). Every other
+    server gets the schema unchanged. A log line at the client's start says that the structured answers are sent
+    strict.

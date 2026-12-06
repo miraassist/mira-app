@@ -148,6 +148,9 @@ func New(opts Options) *Client {
 	if !TakesTemperature(opts.Model) {
 		opts.Log.Info("temperature not sent: Claude 4.7 and later reject it", "model", opts.Model)
 	}
+	if u, err := url.Parse(opts.BaseURL); err == nil && u.Host == anthropicHost {
+		opts.Log.Info("structured answers sent strict: Anthropic takes no other", "model", opts.Model)
+	}
 	return &Client{
 		baseURL: strings.TrimRight(opts.BaseURL, "/"),
 		apiKey:  opts.APIKey,
@@ -183,6 +186,13 @@ func (c *Client) chat(ctx context.Context, req ChatRequest, onText func(string))
 	}
 	if !TakesTemperature(req.Model) {
 		req.Temperature = nil // Claude 4.7 and later reject it (docs/spec/models.md, decision 10)
+	}
+	if req.ResponseFormat != nil && c.host() == anthropicHost {
+		rf, err := strictFormat(req.ResponseFormat)
+		if err != nil {
+			return nil, err
+		}
+		req.ResponseFormat = rf // strict, as Anthropic takes it (docs/spec/models.md, decision 12)
 	}
 
 	ctx, span := c.tel.Tracer.Start(ctx, "chat "+req.Model, trace.WithSpanKind(trace.SpanKindClient))

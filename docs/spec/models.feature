@@ -249,3 +249,16 @@ Feature: MO Models
     Given a warmed local model that is up
     When a turn fails with the cause "not reachable"
     Then the model counts as down and the next question answered with 200 warms it
+
+  @step10
+  Scenario: MO-70 Anthropic's own server gets a strict schema it takes
+    Given an agent's output schema with an object without additionalProperties, an integer with minimum and maximum
+    And a nested object in an array
+    When Mira asks a model at api.anthropic.com
+    Then json_schema has strict true, every object additionalProperties false, and no minimum or maximum
+
+  @step10
+  Scenario: MO-71 Every other server gets the schema unchanged
+    Given the same output schema
+    When Mira asks a model at another server
+    Then json_schema has no strict and the schema is the one given

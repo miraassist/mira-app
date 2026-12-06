@@ -1,0 +1,92 @@
+package llm_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"reflect"
+	"testing"
+
+	"github.com/miraassist/mira-app/internal/llm"
+	"github.com/miraassist/mira-app/internal/testsupport/fakellm"
+)
+
+// toServer sends every request to the fake server, whatever host the
+// client names: so a client for api.anthropic.com talks to the fake.
+type toServer struct{ base *url.URL }
+
+func (t toServer) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.URL.Scheme, r.URL.Host, r.Host = t.base.Scheme, t.base.Host, t.base.Host
+	r.URL.Path = "/v1/chat/completions"
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// strictTestSchema has an object without additionalProperties, bounds the
+// limits do not take, a nested object in an array, a property named like a
+// keyword and an object whose keys are left open.
+const strictTestSchema = `{"type":"object","properties":{
+"importance":{"type":"integer","minimum":0,"maximum":3},
+"minimum":{"type":"string","maxLength":40},
+"items":{"type":"array","minItems":2,"items":{"type":"object","properties":{"kind":{"type":"string"}},"required":["kind"]}},
+"fields":{"type":"object","additionalProperties":{"type":"string"}}},
+"required":["importance"]}`
+
+func askWithSchema(t *testing.T, endpoint string) map[string]any {
+	t.Helper()
+	srv := fakellm.New(fakellm.Step{Content: `{"importance":1}`})
+	defer srv.Close()
+	base, _ := url.Parse(srv.Server.URL)
+	c := llm.New(llm.Options{BaseURL: endpoint, Model: "claude-haiku-5-5",
+		HTTPClient: &http.Client{Transport: toServer{base}}})
+	rf := map[string]any{"type": "json_schema",
+		"json_schema": map[string]any{"name": "result", "schema": json.RawMessage(strictTestSchema)}}
+	if _, err := c.Chat(context.Background(), llm.ChatRequest{
+		Messages: []llm.Message{{Role: llm.RoleUser, Content: "Lies das"}}, ResponseFormat: rf}); err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		ResponseFormat struct {
+			JSONSchema map[string]any `json:"json_schema"`
+		} `json:"response_format"`
+	}
+	if err := json.Unmarshal(srv.Last().RawBody, &body); err != nil {
+		t.Fatalf("request %s: %v", srv.Last().RawBody, err)
+	}
+	return body.ResponseFormat.JSONSchema
+}
+
+// MO-70: Anthropic's own server gets a strict schema it takes
+// (docs/spec/models.md, decision 12).
+func TestMO70_AnthropicsOwnServerGetsAStrictSchemaItTakes(t *testing.T) {
+	js := askWithSchema(t, "https://api.anthropic.com/v1")
+	if js["strict"] != true {
+		t.Errorf("strict = %v, want true", js["strict"])
+	}
+	var want any
+	json.Unmarshal([]byte(`{"type":"object","additionalProperties":false,"properties":{
+"importance":{"type":"integer"},
+"minimum":{"type":"string"},
+"items":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"kind":{"type":"string"}},"required":["kind"]}},
+"fields":{"type":"object","additionalProperties":{"type":"string"}}},
+"required":["importance"]}`), &want)
+	if !reflect.DeepEqual(js["schema"], want) {
+		got, _ := json.Marshal(js["schema"])
+		t.Errorf("schema sent:\n%s", got)
+	}
+}
+
+// MO-71: every other server gets the schema unchanged.
+func TestMO71_EveryOtherServerGetsTheSchemaUnchanged(t *testing.T) {
+	js := askWithSchema(t, "https://openrouter.ai/api/v1")
+	if _, has := js["strict"]; has {
+		t.Errorf("strict sent to another server: %v", js["strict"])
+	}
+	var want any
+	json.Unmarshal([]byte(strictTestSchema), &want)
+	if !reflect.DeepEqual(js["schema"], want) {
+		got, _ := json.Marshal(js["schema"])
+		t.Errorf("schema changed:\n%s", got)
+	}
+}
