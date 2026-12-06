@@ -189,7 +189,23 @@ func (a *app) newFound() *devices.Found {
 		Tick:   func(ctx context.Context, thread, match string) error { return a.threads.TickPlan(ctx, thread, match) },
 		Note:   func(ctx context.Context, thread, text string) error { return a.threads.Note(ctx, thread, text) },
 		End:    func(ctx context.Context, thread string) { a.threads.Finish(ctx, thread) },
+		Gather: foundGather(a.cfg.Server.Eval),
 	})
+}
+
+// evalGather is how long the eval service gathers found devices after the
+// last one (docs/spec/evals.md, messages and their kinds, decision 7): the
+// runner adds a scenario's devices one right after the other.
+const evalGather = 2 * time.Second
+
+// foundGather is the gathering of found devices: evalGather in eval mode,
+// else zero, which is the noticing's own 60 s (docs/spec/found-devices.md,
+// step 2).
+func foundGather(eval bool) time.Duration {
+	if eval {
+		return evalGather
+	}
+	return 0
 }
 
 // newWifi brings Wi-Fi devices into the home Wi-Fi

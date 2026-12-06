@@ -82,7 +82,7 @@ shows it as ignored. Or nobody answers: Mira does not ask again; "Gibt's neue Ge
    change on.
 2. **Gathering.** A found item waits 60 s after the last one before it is said, so a bridge that brings fifty lamps
    is one message. A time, because nothing says that a burst is over (a time as the last resort, where no
-   signal exists). For a new device Mira checks at the end of the 60 s that it still has no area and is
+   signal exists). The eval service waits 2 s instead ([Evals](evals.md), messages and their kinds, decision 7). For a new device Mira checks at the end of the 60 s that it still has no area and is
    counted (the list above): one read of the device registry (`config/device_registry/list`), one of the entities
    (`config/entity_registry/list_for_display`: which device has an entity without a category that is not hidden) and
    one of the labels (`config/label_registry/list`: the id of "Mira: ignoriert").
