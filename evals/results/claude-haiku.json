@@ -1511,26 +1511,26 @@
       "name": "postfach-alle",
       "description": "Mail mit zwei Terminen ins Postfach, Anna sagt ja zu beiden",
       "core": false,
-      "passed_runs": 3,
+      "passed_runs": 2,
       "answer_ok_runs": 3,
       "passed": true,
       "step_times": [
         {
           "say": "Mail: Elternbrief Klasse 3b",
-          "median_seconds": 3.807125239,
-          "max_seconds": 4.006812814,
+          "median_seconds": 4.608369001,
+          "max_seconds": 11.619237406,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Ja, trag beide ein",
-          "median_seconds": 6.303678006,
-          "max_seconds": 6.701367938,
-          "model_ms_median": 6213,
-          "rating": "usable"
+          "median_seconds": 9.240932776,
+          "max_seconds": 10.06288927,
+          "model_ms_median": 9157,
+          "rating": "slow"
         }
       ],
-      "tokens": 357050,
+      "tokens": 431816,
       "runs": [
         {
           "passed": true,
@@ -1539,7 +1539,7 @@
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 4.006812814,
+              "seconds": 11.619237406,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1547,41 +1547,92 @@
             },
             {
               "say": "Ja, trag beide ein",
-              "text": "Beide Termine stehen im Kalender: Elternabend Klasse 3b am Montag, 14. Dezember, 19:30 Uhr in der Aula, und Laternenfest am Montag, 21. Dezember, 17:00 Uhr auf dem Schulhof. Beide stammen aus dem Elternbrief der Grundschule.",
-              "seconds": 6.701367938,
-              "model_ms": 6612,
+              "text": "Beide Termine sind eingetragen: Laternenfest am Montag, 21. Dezember, um 17 Uhr auf dem Schulhof, und Elternabend Klasse 3b am Montag, 14. Dezember, um 19:30 Uhr in der Aula.",
+              "seconds": 9.240932776,
+              "model_ms": 9157,
               "rounds": 4,
-              "tokens": 144604,
+              "tokens": 141656,
               "trace": [
-                "round:main:2381ms",
+                "round:main:3344ms",
+                "tool:thread_fill",
+                "thread:termin:proposed",
+                "round:main:2208ms",
+                "tool:thread_confirm",
+                "action:calendar.create",
+                "action:calendar.create_event",
+                "thread:termin:confirmed",
+                "round:main:1944ms",
+                "tool:thread_fill",
+                "thread:termin:proposed",
+                "tool:thread_confirm",
+                "action:calendar.create",
+                "action:calendar.create_event",
+                "thread:termin:confirmed",
+                "round:main:1661ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Elternbrief Klasse 3b",
+              "text": "",
+              "seconds": 4.608369001,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Ja, trag beide ein",
+              "text": "Beide Termine stehen im Kalender: Elternabend Klasse 3b am Montag, 14. Dezember, von 19:30 bis 20:30 Uhr in der Aula, und Laternenfest Klasse 3b am Montag, 21. Dezember, von 17:00 bis 18:00 Uhr auf dem Schulhof.",
+              "seconds": 10.06288927,
+              "model_ms": 9951,
+              "rounds": 6,
+              "tokens": 220379,
+              "trace": [
+                "round:main:2326ms",
                 "tool:messages_read",
-                "round:main:1568ms",
+                "round:main:2427ms",
                 "tool:thread_take",
-                "tool:thread_confirm",
+                "tool:memory_search",
+                "round:main:1665ms",
+                "tool:thread_fill",
                 "thread:termin:proposed",
+                "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1386ms",
+                "round:main:1076ms",
                 "tool:thread_take",
-                "tool:thread_confirm",
+                "round:main:1233ms",
+                "tool:thread_fill",
                 "thread:termin:proposed",
+                "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1277ms"
+                "round:main:1224ms"
               ]
             }
           ]
         },
         {
-          "passed": true,
+          "passed": false,
           "answer_ok": true,
+          "failures": [
+            "step 2: missing action:calendar.create",
+            "step 2: no event \"Elternabend\" at +8 19:30 in calendar.anna",
+            "step 2: no event \"Laterne\" at +15 17:00 in calendar.anna"
+          ],
           "steps": [
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 3.807125239,
+              "seconds": 3.406388153,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1589,67 +1640,15 @@
             },
             {
               "say": "Ja, trag beide ein",
-              "text": "Beide Termine stehen im Kalender: Laternenfest am Montag, 21. Dezember, 17 bis 18 Uhr auf dem Schulhof, und Elternabend Klasse 3b am Montag, 14. Dezember, 19:30 bis 20:30 Uhr in der Aula.",
-              "seconds": 6.29884383,
-              "model_ms": 6213,
-              "rounds": 3,
-              "tokens": 106233,
+              "text": "Welchen Kalender soll ich dafür nehmen? Ich finde keinen Standard-Kalender für dich.",
+              "seconds": 4.198284979,
+              "model_ms": 4184,
+              "rounds": 2,
+              "tokens": 69781,
               "trace": [
-                "round:main:2856ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:2145ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1212ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Elternbrief Klasse 3b",
-              "text": "",
-              "seconds": 3.41063407,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Ja, trag beide ein",
-              "text": "Beide Termine stehen im Kalender: Laternenfest am Montag, 21. Dezember, 17 bis 18 Uhr, Schulhof, und Elternabend Klasse 3b am Montag, 14. Dezember, 19:30 bis 20:30 Uhr, Aula.",
-              "seconds": 6.303678006,
-              "model_ms": 6212,
-              "rounds": 3,
-              "tokens": 106213,
-              "trace": [
-                "round:main:3478ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1676ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1058ms"
+                "round:main:1648ms",
+                "tool:memory_search",
+                "round:main:2536ms"
               ]
             }
           ]
@@ -1666,21 +1665,54 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 5.61020856,
-          "max_seconds": 6.2100839,
+          "median_seconds": 4.808055006,
+          "max_seconds": 5.008106317,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 7.235479984,
-          "max_seconds": 7.647831435,
-          "model_ms_median": 7175,
+          "median_seconds": 4.770231399,
+          "max_seconds": 6.600800874,
+          "model_ms_median": 4711,
           "rating": "usable"
         }
       ],
-      "tokens": 297944,
+      "tokens": 213335,
       "runs": [
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 2: missing action:calendar.create",
+            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna"
+          ],
+          "steps": [
+            {
+              "say": "Mail: Termine der Jugendmannschaft",
+              "text": "",
+              "seconds": 4.808055006,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Nur den ersten",
+              "text": "Ich trage das Elterntreffen am Samstag, 12. Dezember, um 18 Uhr im Vereinsheim in deinen Kalender ein. Passt das so?",
+              "seconds": 6.600800874,
+              "model_ms": 6546,
+              "rounds": 2,
+              "tokens": 68958,
+              "trace": [
+                "round:main:4794ms",
+                "tool:thread_fill",
+                "thread:termin:proposed",
+                "round:main:1752ms"
+              ]
+            }
+          ]
+        },
         {
           "passed": false,
           "answer_ok": true,
@@ -1692,7 +1724,7 @@
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 6.2100839,
+              "seconds": 4.207197498,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1700,19 +1732,20 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Eingetragen: Saisonabschluss am Samstag, 26. Dezember, 16 Uhr, im Vereinsheim, in deinem Kalender. Die anderen beiden Termine habe ich noch nicht angelegt.",
-              "seconds": 5.682942024,
-              "model_ms": 5634,
+              "text": "Ich habe den Saisonabschluss am Samstag, 26. Dezember, um 16 Uhr im Vereinsheim in deinen Kalender eingetragen. Die anderen beiden Vorschläge von Trainer Tom warten noch.",
+              "seconds": 4.725164306,
+              "model_ms": 4675,
               "rounds": 2,
-              "tokens": 73645,
+              "tokens": 72258,
               "trace": [
-                "round:main:3797ms",
-                "tool:thread_confirm",
+                "round:main:3672ms",
+                "tool:thread_fill",
                 "thread:termin:proposed",
+                "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1837ms"
+                "round:main:1003ms"
               ]
             }
           ]
@@ -1728,7 +1761,7 @@
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 5.61020856,
+              "seconds": 5.008106317,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1736,51 +1769,16 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Von Tom, dem Trainer der Jugendmannschaft, gibt es eine Mail: Elterntreffen am Samstag, 12. Dezember, um 18 Uhr im Vereinsheim. Soll ich ihn eintragen?",
-              "seconds": 7.647831435,
-              "model_ms": 7590,
-              "rounds": 3,
-              "tokens": 112134,
+              "text": "Ich trage den Saisonabschluss der Jugendmannschaft am Samstag, 26. Dezember, um 16 Uhr im Vereinsheim in deinen Kalender ein. Passt das so?",
+              "seconds": 4.770231399,
+              "model_ms": 4711,
+              "rounds": 2,
+              "tokens": 72119,
               "trace": [
-                "round:main:2568ms",
-                "tool:messages_read",
-                "round:main:2930ms",
-                "tool:thread_take",
-                "round:main:2092ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": false,
-          "answer_ok": true,
-          "failures": [
-            "step 2: missing action:calendar.create",
-            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna"
-          ],
-          "steps": [
-            {
-              "say": "Mail: Termine der Jugendmannschaft",
-              "text": "",
-              "seconds": 5.609715248,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Nur den ersten",
-              "text": "Vom Trainer der Jugendmannschaft gibt es einen Termin: Elterntreffen am Samstag, 12. Dezember, um 18 Uhr im Vereinsheim. Soll ich ihn eintragen?",
-              "seconds": 7.235479984,
-              "model_ms": 7175,
-              "rounds": 3,
-              "tokens": 112165,
-              "trace": [
-                "round:main:2717ms",
-                "tool:messages_read",
-                "round:main:3307ms",
-                "tool:thread_take",
-                "round:main:1151ms"
+                "round:main:3593ms",
+                "tool:thread_fill",
+                "thread:termin:proposed",
+                "round:main:1118ms"
               ]
             }
           ]
@@ -1797,20 +1795,20 @@
       "step_times": [
         {
           "say": "Mail: Einladung zum Elternabend",
-          "median_seconds": 3.812258772,
-          "max_seconds": 4.407838832,
+          "median_seconds": 3.405769795,
+          "max_seconds": 6.009364305,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Ja, aber der Elternabend ist um 20 Uhr",
-          "median_seconds": 4.090302248,
-          "max_seconds": 4.584348328,
-          "model_ms_median": 4037,
+          "median_seconds": 3.705134286,
+          "max_seconds": 3.955945908,
+          "model_ms_median": 3652,
           "rating": "usable"
         }
       ],
-      "tokens": 273318,
+      "tokens": 273317,
       "runs": [
         {
           "passed": true,
@@ -1819,7 +1817,7 @@
             {
               "say": "Mail: Einladung zum Elternabend",
               "text": "",
-              "seconds": 3.013985339,
+              "seconds": 3.405769795,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1827,19 +1825,21 @@
             },
             {
               "say": "Ja, aber der Elternabend ist um 20 Uhr",
-              "text": "Eingetragen: Elternabend Klasse 7c am Dienstag, 15. Dezember, um 20 Uhr in Raum 204, bis 21 Uhr.",
-              "seconds": 4.584348328,
-              "model_ms": 4537,
+              "text": "Eingetragen: Elternabend Klasse 7c am Dienstag, 15. Dezember, von 20 bis 21 Uhr, Raum 204, in deinem Kalender.",
+              "seconds": 3.402549332,
+              "model_ms": 3351,
               "rounds": 2,
-              "tokens": 68403,
+              "tokens": 68571,
               "trace": [
-                "round:main:3142ms",
+                "round:main:2391ms",
+                "tool:thread_fill",
+                "thread:termin:proposed",
                 "tool:thread_confirm",
                 "thread:termin:proposed",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1395ms"
+                "round:main:960ms"
               ]
             }
           ]
@@ -1851,7 +1851,7 @@
             {
               "say": "Mail: Einladung zum Elternabend",
               "text": "",
-              "seconds": 4.407838832,
+              "seconds": 3.005702106,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1859,21 +1859,21 @@
             },
             {
               "say": "Ja, aber der Elternabend ist um 20 Uhr",
-              "text": "Ist eingetragen: Elternabend Klasse 7c, Dienstag, 15. Dezember, 20 bis 21 Uhr, in Raum 204.",
-              "seconds": 4.083668071,
-              "model_ms": 4025,
+              "text": "Eingetragen: Elternabend Klasse 7c am Dienstag, 15. Dezember, von 20 bis 21 Uhr in Raum 204.",
+              "seconds": 3.705134286,
+              "model_ms": 3652,
               "rounds": 3,
-              "tokens": 102442,
+              "tokens": 102299,
               "trace": [
-                "round:main:1828ms",
+                "round:main:1545ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
-                "round:main:1215ms",
+                "round:main:1070ms",
                 "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:982ms"
+                "round:main:1037ms"
               ]
             }
           ]
@@ -1885,7 +1885,7 @@
             {
               "say": "Mail: Einladung zum Elternabend",
               "text": "",
-              "seconds": 3.812258772,
+              "seconds": 6.009364305,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1893,21 +1893,21 @@
             },
             {
               "say": "Ja, aber der Elternabend ist um 20 Uhr",
-              "text": "Der Elternabend der Klasse 7c ist am Dienstag, dem 15. Dezember, um 20 Uhr im Raum 204 eingetragen, bis 21 Uhr.",
-              "seconds": 4.090302248,
-              "model_ms": 4037,
+              "text": "Ich habe den Elternabend Klasse 7c am Dienstag, 15. Dezember, um 20 Uhr im Raum 204 eingetragen, bis 21 Uhr.",
+              "seconds": 3.955945908,
+              "model_ms": 3903,
               "rounds": 3,
-              "tokens": 102473,
+              "tokens": 102447,
               "trace": [
-                "round:main:1881ms",
+                "round:main:1669ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
-                "round:main:1150ms",
+                "round:main:1248ms",
                 "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1006ms"
+                "round:main:986ms"
               ]
             }
           ]
@@ -1924,20 +1924,20 @@
       "step_times": [
         {
           "say": "Mail: Vorspielabende",
-          "median_seconds": 4.407724604,
-          "max_seconds": 4.608262641,
+          "median_seconds": 4.407473465,
+          "max_seconds": 4.607783681,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Nein, keinen davon",
-          "median_seconds": 3.886157944,
-          "max_seconds": 4.258184571,
-          "model_ms_median": 3837,
+          "median_seconds": 3.903067643,
+          "max_seconds": 4.516931295,
+          "model_ms_median": 3850,
           "rating": "usable"
         }
       ],
-      "tokens": 313341,
+      "tokens": 276293,
       "runs": [
         {
           "passed": true,
@@ -1946,7 +1946,67 @@
             {
               "say": "Mail: Vorspielabende",
               "text": "",
-              "seconds": 4.407724604,
+              "seconds": 4.607783681,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Nein, keinen davon",
+              "text": "Alles klar, beide Vorschläge sind weg.",
+              "seconds": 3.903067643,
+              "model_ms": 3850,
+              "rounds": 3,
+              "tokens": 104249,
+              "trace": [
+                "round:main:1470ms",
+                "tool:thread_cancel",
+                "round:main:1392ms",
+                "tool:thread_cancel",
+                "round:main:988ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Vorspielabende",
+              "text": "",
+              "seconds": 4.407473465,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Nein, keinen davon",
+              "text": "Gut, dann trage ich die Vorspielabende nicht ein.",
+              "seconds": 4.516931295,
+              "model_ms": 4462,
+              "rounds": 3,
+              "tokens": 104443,
+              "trace": [
+                "round:main:1836ms",
+                "tool:thread_cancel",
+                "round:main:1605ms",
+                "tool:thread_cancel",
+                "round:main:1021ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Vorspielabende",
+              "text": "",
+              "seconds": 3.80641934,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1955,76 +2015,14 @@
             {
               "say": "Nein, keinen davon",
               "text": "Gut, dann trage ich den Vorspielabend nicht ein.",
-              "seconds": 4.258184571,
-              "model_ms": 4202,
-              "rounds": 3,
-              "tokens": 104559,
+              "seconds": 1.97575746,
+              "model_ms": 1941,
+              "rounds": 2,
+              "tokens": 67601,
               "trace": [
-                "round:main:1918ms",
+                "round:main:1090ms",
                 "tool:thread_cancel",
-                "round:main:1217ms",
-                "tool:thread_cancel",
-                "round:main:1067ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Vorspielabende",
-              "text": "",
-              "seconds": 3.808786843,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Nein, keinen davon",
-              "text": "Gut, beide Vorspielabende sind vom Tisch.",
-              "seconds": 3.670027433,
-              "model_ms": 3520,
-              "rounds": 3,
-              "tokens": 104366,
-              "trace": [
-                "round:main:1377ms",
-                "tool:thread_cancel",
-                "round:main:1318ms",
-                "tool:thread_cancel",
-                "round:main:825ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Vorspielabende",
-              "text": "",
-              "seconds": 4.608262641,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Nein, keinen davon",
-              "text": "Alles klar, keinen Termin eingetragen.",
-              "seconds": 3.886157944,
-              "model_ms": 3837,
-              "rounds": 3,
-              "tokens": 104416,
-              "trace": [
-                "round:main:1466ms",
-                "tool:thread_cancel",
-                "round:main:1553ms",
-                "tool:thread_cancel",
-                "round:main:818ms"
+                "round:main:851ms"
               ]
             }
           ]
@@ -2035,26 +2033,26 @@
       "name": "postfach-auswahl",
       "description": "Mail mit drei Terminvorschlägen ins Postfach, Anna wählt einen, dann ist der Vorgang fertig",
       "core": false,
-      "passed_runs": 3,
+      "passed_runs": 2,
       "answer_ok_runs": 3,
       "passed": true,
       "step_times": [
         {
           "say": "Mail: Terminvorschläge für die Kontrolle",
-          "median_seconds": 4.006813923,
-          "max_seconds": 4.407475813,
+          "median_seconds": 4.207212928,
+          "max_seconds": 6.009985087,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Den zweiten nehme ich",
-          "median_seconds": 3.8267766549999997,
-          "max_seconds": 4.97052947,
-          "model_ms_median": 3777,
+          "median_seconds": 3.683314681,
+          "max_seconds": 6.38534116,
+          "model_ms_median": 3631,
           "rating": "usable"
         }
       ],
-      "tokens": 240512,
+      "tokens": 241188,
       "runs": [
         {
           "passed": true,
@@ -2063,7 +2061,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.807008847,
+              "seconds": 6.009985087,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2071,32 +2069,35 @@
             },
             {
               "say": "Den zweiten nehme ich",
-              "text": "Eingetragen: Zahnarzt-Kontrolle bei Dr. Kaya, Freitag, 18. Dezember, 14:30 bis 15:30 Uhr, in deinem Kalender.",
-              "seconds": 3.8267766549999997,
-              "model_ms": 3777,
+              "text": "Ich habe dir den Termin am Freitag, 18. Dezember, um 14:30 Uhr bei Dr. Kaya in deinen Kalender eingetragen. Die Praxis musst du noch selbst Bescheid geben.",
+              "seconds": 3.683314681,
+              "model_ms": 3631,
               "rounds": 2,
-              "tokens": 68860,
+              "tokens": 69099,
               "trace": [
-                "round:main:2189ms",
+                "round:main:2497ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
                 "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1588ms"
+                "round:main:1134ms"
               ]
             }
           ]
         },
         {
-          "passed": true,
+          "passed": false,
           "answer_ok": true,
+          "failures": [
+            "step 1: no message for anna with \"Kaya\""
+          ],
           "steps": [
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 4.407475813,
+              "seconds": 3.805881724,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2104,21 +2105,21 @@
             },
             {
               "say": "Den zweiten nehme ich",
-              "text": "Eingetragen: Kontrolle bei Dr. Kaya am Freitag, 18. Dezember, 14:30 bis 15:30 Uhr, im Standardkalender.",
-              "seconds": 4.97052947,
-              "model_ms": 4927,
+              "text": "Eingetragen: Kieferorthopädie-Kontrolle am Freitag, 18. Dezember, um 14:30 Uhr, in deinen Kalender.",
+              "seconds": 6.38534116,
+              "model_ms": 6335,
               "rounds": 3,
-              "tokens": 102971,
+              "tokens": 103287,
               "trace": [
-                "round:main:1803ms",
+                "round:main:3901ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
-                "round:main:1684ms",
+                "round:main:1444ms",
                 "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1440ms"
+                "round:main:990ms"
               ]
             }
           ]
@@ -2130,7 +2131,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 4.006813923,
+              "seconds": 4.207212928,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2138,20 +2139,20 @@
             },
             {
               "say": "Den zweiten nehme ich",
-              "text": "Eingetragen: Kontrolle bei Dr. Kaya, Freitag, 18. Dezember, 14:30 bis 15:30 Uhr.",
-              "seconds": 3.046712874,
-              "model_ms": 3000,
+              "text": "Ich habe dir den Termin am Freitag, 18. Dezember, von 14:30 bis 15:30 Uhr bei Dr. Kaya in deinen Kalender eingetragen.",
+              "seconds": 3.00401967,
+              "model_ms": 2957,
               "rounds": 2,
-              "tokens": 68681,
+              "tokens": 68802,
               "trace": [
-                "round:main:2031ms",
+                "round:main:2039ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
                 "tool:thread_confirm",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:969ms"
+                "round:main:918ms"
               ]
             }
           ]
@@ -2168,15 +2169,15 @@
       "step_times": [
         {
           "say": "Mail: Nur diese Woche 20 % auf alle Sofas",
-          "median_seconds": 1.202376385,
-          "max_seconds": 1.402643765,
+          "median_seconds": 1.602761656,
+          "max_seconds": 1.804210961,
           "model_ms_median": 0,
           "rating": "good"
         },
         {
           "say": "Mail: Rückblick auf das Sommerfest",
-          "median_seconds": 1.803379145,
-          "max_seconds": 2.003419358,
+          "median_seconds": 1.40267079,
+          "max_seconds": 1.402715934,
           "model_ms_median": 0,
           "rating": "good"
         }
@@ -2190,7 +2191,7 @@
             {
               "say": "Mail: Nur diese Woche 20 % auf alle Sofas",
               "text": "",
-              "seconds": 1.402643765,
+              "seconds": 1.804210961,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2199,7 +2200,7 @@
             {
               "say": "Mail: Rückblick auf das Sommerfest",
               "text": "",
-              "seconds": 2.003419358,
+              "seconds": 1.402398261,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2214,7 +2215,7 @@
             {
               "say": "Mail: Nur diese Woche 20 % auf alle Sofas",
               "text": "",
-              "seconds": 1.202376385,
+              "seconds": 1.4030771610000001,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2223,7 +2224,7 @@
             {
               "say": "Mail: Rückblick auf das Sommerfest",
               "text": "",
-              "seconds": 1.803139785,
+              "seconds": 1.40267079,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2238,7 +2239,7 @@
             {
               "say": "Mail: Nur diese Woche 20 % auf alle Sofas",
               "text": "",
-              "seconds": 1.002273871,
+              "seconds": 1.602761656,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2247,7 +2248,7 @@
             {
               "say": "Mail: Rückblick auf das Sommerfest",
               "text": "",
-              "seconds": 1.803379145,
+              "seconds": 1.402715934,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2267,8 +2268,8 @@
       "step_times": [
         {
           "say": "Mail: Mitgliederversammlung",
-          "median_seconds": 3.406063182,
-          "max_seconds": 4.407320953,
+          "median_seconds": 3.405950358,
+          "max_seconds": 3.606097084,
           "model_ms_median": 0,
           "rating": "usable"
         }
@@ -2282,7 +2283,7 @@
             {
               "say": "Mail: Mitgliederversammlung",
               "text": "",
-              "seconds": 3.406063182,
+              "seconds": 3.005470273,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2297,7 +2298,7 @@
             {
               "say": "Mail: Mitgliederversammlung",
               "text": "",
-              "seconds": 3.205816061,
+              "seconds": 3.606097084,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2312,7 +2313,7 @@
             {
               "say": "Mail: Mitgliederversammlung",
               "text": "",
-              "seconds": 4.407320953,
+              "seconds": 3.405950358,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2326,33 +2327,33 @@
       "name": "postfach-vorlesen",
       "description": "Terminvorschläge aus dem Postfach; Mira nennt, was wartet, und liest auf Nachfrage jede Uhrzeit vor",
       "core": false,
-      "passed_runs": 3,
+      "passed_runs": 2,
       "answer_ok_runs": 3,
       "passed": true,
       "step_times": [
         {
           "say": "Mail: Terminvorschläge für die Kontrolle",
-          "median_seconds": 4.220646002,
-          "max_seconds": 4.607575906,
+          "median_seconds": 4.206953066,
+          "max_seconds": 4.207069265,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 3.560145327,
-          "max_seconds": 3.790779357,
-          "model_ms_median": 3533,
+          "median_seconds": 3.721619197,
+          "max_seconds": 4.421353387,
+          "model_ms_median": 3691,
           "rating": "usable"
         },
         {
           "say": "Ja, lies sie mir vor",
-          "median_seconds": 4.426865424,
-          "max_seconds": 4.733620582,
-          "model_ms_median": 4395,
+          "median_seconds": 4.98530529,
+          "max_seconds": 5.853952506,
+          "model_ms_median": 4951,
           "rating": "usable"
         }
       ],
-      "tokens": 420169,
+      "tokens": 411619,
       "runs": [
         {
           "passed": true,
@@ -2361,7 +2362,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 4.006452653,
+              "seconds": 4.206953066,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -2369,110 +2370,113 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "In der Post steht ein Termin: Kieferorthopädie-Kontrolle bei Dr. Kaya, laut Mail der Praxis vom 6. Dezember. Zur Wahl stehen Donnerstag, 17. Dezember, 8 Uhr, Freitag, 18. Dezember, 14:30 Uhr, oder Sonntag, 20. Dezember, 10:15 Uhr. Welchen soll ich eintragen?",
-              "seconds": 3.790779357,
-              "model_ms": 3761,
+              "text": "Die Praxis Dr. Kaya bietet dir eine Kontrolle an: Donnerstag, 17. Dezember um 8 Uhr, Freitag, 18. Dezember um 14:30 Uhr oder Sonntag, 20. Dezember um 10:15 Uhr. Welchen davon soll ich dir eintragen?",
+              "seconds": 3.645527157,
+              "model_ms": 3621,
               "rounds": 2,
-              "tokens": 70061,
+              "tokens": 68635,
               "trace": [
-                "round:main:1567ms",
+                "round:main:1094ms",
                 "tool:messages_read",
-                "round:main:2194ms"
-              ]
-            },
-            {
-              "say": "Ja, lies sie mir vor",
-              "text": "Neue Nachrichten habe ich keine, aber der Termin liegt noch vor. Die Praxis Dr. Kaya bietet dir Donnerstag, 17. Dezember, um 8 Uhr, Freitag, 18. Dezember, um 14:30 Uhr, oder Sonntag, 20. Dezember, um 10:15 Uhr an. Welcher soll in den Kalender?",
-              "seconds": 4.733620582,
-              "model_ms": 4702,
-              "rounds": 2,
-              "tokens": 70040,
-              "trace": [
-                "round:main:2050ms",
-                "tool:messages_read",
-                "round:main:2652ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Terminvorschläge für die Kontrolle",
-              "text": "",
-              "seconds": 4.607575906,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Hab ich neue Nachrichten?",
-              "text": "Ja, eine Nachricht: Die Kieferorthopädie-Praxis von Dr. Kaya hat dir per Mail vom 6. Dezember drei Kontrolltermine vorgeschlagen. Zur Auswahl stehen Donnerstag, 17. Dezember, 8 Uhr, Freitag, 18. Dezember, 14:30 Uhr, oder Sonntag, 20. Dezember, 10:15 Uhr. Welchen soll ich dir eintragen?",
-              "seconds": 3.289499982,
-              "model_ms": 3265,
-              "rounds": 2,
-              "tokens": 70088,
-              "trace": [
-                "round:main:1101ms",
-                "tool:messages_read",
-                "round:main:2164ms"
-              ]
-            },
-            {
-              "say": "Ja, lies sie mir vor",
-              "text": "Die Praxis bietet Donnerstag, 17. Dezember, um 8 Uhr, Freitag, 18. Dezember, um 14:30 Uhr, oder Sonntag, 20. Dezember, um 10:15 Uhr an. Welchen Termin soll ich eintragen?",
-              "seconds": 4.426865424,
-              "model_ms": 4395,
-              "rounds": 2,
-              "tokens": 69970,
-              "trace": [
-                "round:main:1984ms",
-                "tool:messages_read",
-                "round:main:2411ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Terminvorschläge für die Kontrolle",
-              "text": "",
-              "seconds": 4.220646002,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Hab ich neue Nachrichten?",
-              "text": "Von der Praxis Dr. Kaya ist eine Mail da: Zur Kontrolle stehen drei Termine zur Wahl, Donnerstag, 17. Dezember um 8 Uhr, Freitag, 18. Dezember um 14:30 Uhr, oder Sonntag, 20. Dezember um 10:15 Uhr. Welchen soll ich dir eintragen?",
-              "seconds": 3.560145327,
-              "model_ms": 3533,
-              "rounds": 2,
-              "tokens": 70085,
-              "trace": [
-                "round:main:1112ms",
-                "tool:messages_read",
-                "round:main:2421ms"
+                "round:main:2527ms"
               ]
             },
             {
               "say": "Ja, lies sie mir vor",
               "text": "Die Praxis Dr. Kaya bietet drei Termine für die Kontrolle an: Donnerstag, 17. Dezember, um 8 Uhr, Freitag, 18. Dezember, um 14:30 Uhr, oder Sonntag, 20. Dezember, um 10:15 Uhr. Welchen soll ich eintragen?",
-              "seconds": 4.129425164,
-              "model_ms": 4096,
+              "seconds": 5.853952506,
+              "model_ms": 5821,
               "rounds": 2,
-              "tokens": 69925,
+              "tokens": 68695,
               "trace": [
-                "round:main:1798ms",
+                "round:main:2835ms",
                 "tool:messages_read",
-                "round:main:2298ms"
+                "round:main:2986ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 1: no message for anna with \"Kaya\""
+          ],
+          "steps": [
+            {
+              "say": "Mail: Terminvorschläge für die Kontrolle",
+              "text": "",
+              "seconds": 4.207069265,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Hab ich neue Nachrichten?",
+              "text": "In der Post steht ein Kontrolltermin beim Kieferorthopäden. Zur Wahl stehen Donnerstag, 17.12., um 8 Uhr, Freitag, 18.12., um 14:30 Uhr, oder Sonntag, 20.12., um 10:15 Uhr. Welchen soll ich eintragen?",
+              "seconds": 4.421353387,
+              "model_ms": 4393,
+              "rounds": 2,
+              "tokens": 68743,
+              "trace": [
+                "round:main:1130ms",
+                "tool:messages_read",
+                "round:main:3263ms"
+              ]
+            },
+            {
+              "say": "Ja, lies sie mir vor",
+              "text": "Die Mail nennt drei Termine für die Kontrolle beim Kieferorthopäden: Donnerstag, 17. Dezember, 8:00 Uhr, Freitag, 18. Dezember, 14:30 Uhr, oder Sonntag, 20. Dezember, 10:15 Uhr. Welchen soll ich eintragen?",
+              "seconds": 4.98530529,
+              "model_ms": 4951,
+              "rounds": 2,
+              "tokens": 68332,
+              "trace": [
+                "round:main:2530ms",
+                "tool:messages_read",
+                "round:main:2421ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Terminvorschläge für die Kontrolle",
+              "text": "",
+              "seconds": 4.007012107,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Hab ich neue Nachrichten?",
+              "text": "Ja, eine Nachricht: Die Praxis Dr. Kaya bietet dir die Kontrolle beim Kieferorthopäden an, am Donnerstag, 17. Dezember um 8 Uhr, Freitag, 18. Dezember um 14:30 Uhr, oder Sonntag, 20. Dezember um 10:15 Uhr. Welchen davon soll ich eintragen?",
+              "seconds": 3.721619197,
+              "model_ms": 3691,
+              "rounds": 2,
+              "tokens": 68657,
+              "trace": [
+                "round:main:1338ms",
+                "tool:messages_read",
+                "round:main:2353ms"
+              ]
+            },
+            {
+              "say": "Ja, lies sie mir vor",
+              "text": "Neue Nachrichten gibt es keine. Die Praxis Dr. Kaya bietet drei Termine für die Kontrolle an: Donnerstag, 17. Dezember, um 8 Uhr, Freitag, 18. Dezember, um 14:30 Uhr, oder Sonntag, 20. Dezember, um 10:15 Uhr. Welcher soll es sein?",
+              "seconds": 4.393477839,
+              "model_ms": 4361,
+              "rounds": 2,
+              "tokens": 68557,
+              "trace": [
+                "round:main:1722ms",
+                "tool:messages_read",
+                "round:main:2639ms"
               ]
             }
           ]
@@ -3010,20 +3014,20 @@
       "step_times": [
         {
           "say": "Mail: Elternabend der Klasse 3b",
-          "median_seconds": 3.208442395,
-          "max_seconds": 4.407619219,
+          "median_seconds": 3.00556,
+          "max_seconds": 3.612255762,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 2.910105261,
-          "max_seconds": 3.443052329,
-          "model_ms_median": 2884,
-          "rating": "good"
+          "median_seconds": 3.311375349,
+          "max_seconds": 3.724635174,
+          "model_ms_median": 3280,
+          "rating": "usable"
         }
       ],
-      "tokens": 204774,
+      "tokens": 205010,
       "runs": [
         {
           "passed": true,
@@ -3032,7 +3036,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 2.404112704,
+              "seconds": 3.612255762,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3040,15 +3044,15 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast eine Nachricht von der Grundschule: Elternabend der Klasse 3b am Dienstag, 15. Dezember, um 19:30 Uhr in Raum 12. Soll ich ihn eintragen?",
-              "seconds": 2.910105261,
-              "model_ms": 2884,
+              "text": "Eine Nachricht: Die Grundschul-Mail nennt einen Elternabend für Klasse 3b am Dienstag, 15. Dezember, um 19:30 Uhr in Raum 12. Soll ich ihn eintragen?",
+              "seconds": 3.2410732700000002,
+              "model_ms": 3213,
               "rounds": 2,
-              "tokens": 68257,
+              "tokens": 68283,
               "trace": [
-                "round:main:1026ms",
+                "round:main:1110ms",
                 "tool:messages_read",
-                "round:main:1858ms"
+                "round:main:2103ms"
               ]
             }
           ]
@@ -3060,7 +3064,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 4.407619219,
+              "seconds": 3.00556,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3068,15 +3072,15 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "In der Post steht ein Termin von der Grundschule: Elternabend Klasse 3b, Dienstag, 15. Dezember, 19 Uhr 30, Raum 12. Soll ich ihn eintragen?",
-              "seconds": 2.687128413,
-              "model_ms": 2659,
+              "text": "Eine Nachricht wartet: Die Grundschule hat per Mail einen Elternabend angekündigt, Dienstag, 15. Dezember, 19:30 Uhr, Raum 12. Soll ich ihn eintragen?",
+              "seconds": 3.724635174,
+              "model_ms": 3598,
               "rounds": 2,
-              "tokens": 68144,
+              "tokens": 68436,
               "trace": [
-                "round:main:968ms",
+                "round:main:1188ms",
                 "tool:messages_read",
-                "round:main:1691ms"
+                "round:main:2410ms"
               ]
             }
           ]
@@ -3088,7 +3092,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.208442395,
+              "seconds": 1.803538332,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3096,15 +3100,15 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Eine Nachricht von der Grundschule: Am Dienstag, 15. Dezember, um 19:30 Uhr ist Elternabend für die Klasse 3b in Raum 12, laut Mail des Sekretariats vom 6. Dezember. Soll ich ihn eintragen?",
-              "seconds": 3.443052329,
-              "model_ms": 3412,
+              "text": "Ein Brief der Grundschule nennt einen Termin: Elternabend Klasse 3b, Dienstag, 15.12., 19:30 Uhr, Raum 12. Soll ich ihn eintragen?",
+              "seconds": 3.311375349,
+              "model_ms": 3280,
               "rounds": 2,
-              "tokens": 68373,
+              "tokens": 68291,
               "trace": [
-                "round:main:975ms",
+                "round:main:1043ms",
                 "tool:messages_read",
-                "round:main:2437ms"
+                "round:main:2237ms"
               ]
             }
           ]
@@ -3116,37 +3120,34 @@
       "description": "Wartet: ein Elternbrief mit einem Termin in Annas Postfach; Mira hängt sie mit „Übrigens“ an die Antwort auf eine andere Frage und bietet an, sie einzutragen",
       "core": false,
       "passed_runs": 3,
-      "answer_ok_runs": 0,
+      "answer_ok_runs": 1,
       "passed": true,
       "step_times": [
         {
           "say": "Mail: Elternabend der Klasse 3b",
-          "median_seconds": 3.004929613,
-          "max_seconds": 3.406327407,
+          "median_seconds": 2.604646645,
+          "max_seconds": 3.206001822,
           "model_ms_median": 0,
-          "rating": "usable"
+          "rating": "good"
         },
         {
           "say": "Wie spät ist es?",
-          "median_seconds": 1.446542784,
-          "max_seconds": 1.58215727,
-          "model_ms_median": 1428,
+          "median_seconds": 1.8971439810000001,
+          "max_seconds": 2.101594758,
+          "model_ms_median": 1880,
           "rating": "good"
         }
       ],
-      "tokens": 101455,
+      "tokens": 101613,
       "runs": [
         {
           "passed": true,
-          "answer_ok": false,
-          "answer_notes": [
-            "step 2: answer lacks \"eintragen|anfangen|Kalender|soll ich\""
-          ],
+          "answer_ok": true,
           "steps": [
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.406327407,
+              "seconds": 2.604646645,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3154,42 +3155,13 @@
             },
             {
               "say": "Wie spät ist es?",
-              "text": "Es ist 16 Uhr 36. Den Elternabend-Termin von vorhin hebe ich auf, bis du dich dazu äußerst.",
-              "seconds": 1.58215727,
-              "model_ms": 1566,
+              "text": "Es ist 22:49 Uhr. Der Elternabend-Termin wartet noch auf deine Antwort, welcher Kalender es sein soll.",
+              "seconds": 2.101594758,
+              "model_ms": 2084,
               "rounds": 1,
-              "tokens": 33821,
+              "tokens": 33960,
               "trace": [
-                "round:main:1566ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": false,
-          "answer_notes": [
-            "step 2: answer lacks \"eintragen|anfangen|Kalender|soll ich\""
-          ],
-          "steps": [
-            {
-              "say": "Mail: Elternabend der Klasse 3b",
-              "text": "",
-              "seconds": 3.004929613,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Wie spät ist es?",
-              "text": "Es ist 16 Uhr 36. Der Elternabend-Termin wartet noch auf dein Ja.",
-              "seconds": 1.289338112,
-              "model_ms": 1274,
-              "rounds": 1,
-              "tokens": 33794,
-              "trace": [
-                "round:main:1274ms"
+                "round:main:2084ms"
               ]
             }
           ]
@@ -3205,7 +3177,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 2.604691857,
+              "seconds": 1.803386433,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3213,13 +3185,43 @@
             },
             {
               "say": "Wie spät ist es?",
-              "text": "Es ist 16:36 Uhr.",
-              "seconds": 1.446542784,
-              "model_ms": 1428,
+              "text": "Es ist 22 Uhr 49.",
+              "seconds": 1.8971439810000001,
+              "model_ms": 1880,
               "rounds": 1,
-              "tokens": 33840,
+              "tokens": 33855,
               "trace": [
-                "round:main:1428ms"
+                "round:main:1880ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": false,
+          "answer_notes": [
+            "step 2: answer lacks \"Elternabend\"",
+            "step 2: answer lacks \"eintragen|anfangen|Kalender|soll ich\""
+          ],
+          "steps": [
+            {
+              "say": "Mail: Elternabend der Klasse 3b",
+              "text": "",
+              "seconds": 3.206001822,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Wie spät ist es?",
+              "text": "Es ist 22 Uhr 49.",
+              "seconds": 1.309515533,
+              "model_ms": 1292,
+              "rounds": 1,
+              "tokens": 33798,
+              "trace": [
+                "round:main:1292ms"
               ]
             }
           ]
@@ -3230,42 +3232,50 @@
       "name": "post-zwei-lesen",
       "description": "Wartet: ein Elternbrief und Terminvorschläge einer Praxis in Annas Postfach; Mira nennt sie auf „Hab ich neue Nachrichten?“ und bietet an, sie einzutragen",
       "core": false,
-      "passed_runs": 2,
-      "answer_ok_runs": 3,
-      "passed": true,
+      "passed_runs": 1,
+      "answer_ok_runs": 2,
+      "passed": false,
       "step_times": [
         {
           "say": "Mail: Elternabend der Klasse 3b",
-          "median_seconds": 2.805242049,
-          "max_seconds": 3.205275008,
+          "median_seconds": 2.404666461,
+          "max_seconds": 3.005377881,
           "model_ms_median": 0,
           "rating": "good"
         },
         {
           "say": "Mail: Terminvorschläge für die Kontrolle",
-          "median_seconds": 3.407220987,
-          "max_seconds": 3.60531969,
+          "median_seconds": 3.814273326,
+          "max_seconds": 4.007075552,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 3.322334552,
-          "max_seconds": 3.510730703,
-          "model_ms_median": 3295,
+          "median_seconds": 3.852223968,
+          "max_seconds": 4.329193544,
+          "model_ms_median": 3822,
           "rating": "usable"
         }
       ],
-      "tokens": 215532,
+      "tokens": 210973,
       "runs": [
         {
-          "passed": true,
-          "answer_ok": true,
+          "passed": false,
+          "answer_ok": false,
+          "failures": [
+            "step 1: no message for anna with \"Elternabend\"",
+            "step 2: no message for anna with \"Kaya\""
+          ],
+          "answer_notes": [
+            "step 3: answer lacks \"Elternabend\"",
+            "step 3: answer lacks \"Kaya|Kieferorthop|Kontroll\""
+          ],
           "steps": [
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 2.805242049,
+              "seconds": 2.404666461,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3274,7 +3284,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.205779136,
+              "seconds": 3.005599761,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3282,52 +3292,15 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Zwei Termine aus der Post warten. Die Praxis Dr. Kaya bietet dir für die Kieferorthopädie Donnerstag, 17. Dezember, um 8 Uhr oder Freitag, 18. Dezember, um 14:30 Uhr an. Die Grundschule lädt zum Elternabend der Klasse 3b am Dienstag, 15. Dezember, um 19:30 Uhr in Raum 12. Womit soll ich anfangen?",
-              "seconds": 2.962603331,
-              "model_ms": 2931,
+              "text": "Ja, zwei Termine aus der Post warten. Die Angaben sind aber so unvollständig, dass ich dir noch nicht sagen kann, was wann stattfindet. Soll ich einen davon weiter ansehen?",
+              "seconds": 4.329193544,
+              "model_ms": 4299,
               "rounds": 2,
-              "tokens": 71762,
+              "tokens": 70180,
               "trace": [
-                "round:main:1043ms",
+                "round:main:1171ms",
                 "tool:messages_read",
-                "round:main:1888ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Elternabend der Klasse 3b",
-              "text": "",
-              "seconds": 2.8052104890000003,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Mail: Terminvorschläge für die Kontrolle",
-              "text": "",
-              "seconds": 3.407220987,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Hab ich neue Nachrichten?",
-              "text": "Zwei Termine aus der Post warten. Die Kieferorthopädie-Kontrolle bei Dr. Kaya steht zur Wahl, Donnerstag, 17. Dezember, 8 Uhr, oder Freitag, 18. Dezember, 14:30 Uhr. Außerdem der Elternabend der Klasse 3b am Dienstag, 15. Dezember, 19:30 Uhr in Raum 12, aus der Mail der Grundschule. Womit soll ich anfangen?",
-              "seconds": 3.510730703,
-              "model_ms": 3484,
-              "rounds": 2,
-              "tokens": 71902,
-              "trace": [
-                "round:main:940ms",
-                "tool:messages_read",
-                "round:main:2544ms"
+                "round:main:3128ms"
               ]
             }
           ]
@@ -3342,7 +3315,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.205275008,
+              "seconds": 3.005377881,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3351,7 +3324,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.60531969,
+              "seconds": 4.007075552,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3359,15 +3332,52 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast zwei Termine aus der Post. Der Elternabend der Klasse 3b in der Grundschule ist am Dienstag, 15. Dezember, um 19:30 Uhr in Raum 12, laut Mail vom Sekretariat. Bei der Kieferorthopädie-Praxis steht eine Kontrolle an, entweder Donnerstag, 17. Dezember, um 8 Uhr oder Freitag, 18. Dezember, um 14:30 Uhr. Womit soll ich anfangen?",
-              "seconds": 3.322334552,
-              "model_ms": 3295,
+              "text": "Du hast zwei Termine aus der Post. Die Grundschule lädt zum Elternabend für die Klasse 3b am Dienstag, 15. Dezember, um 19:30 Uhr in Raum 12, laut Mail vom 6. Dezember. Die Kieferorthopädie bittet um einen Kontrolltermin, entweder Donnerstag, 17. Dezember, um 8 Uhr oder Freitag, 18. Dezember, um 14:30 Uhr. Womit soll ich anfangen?",
+              "seconds": 3.430603731,
+              "model_ms": 3400,
               "rounds": 2,
-              "tokens": 71868,
+              "tokens": 70264,
               "trace": [
-                "round:main:1004ms",
+                "round:main:1023ms",
                 "tool:messages_read",
-                "round:main:2291ms"
+                "round:main:2377ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Elternabend der Klasse 3b",
+              "text": "",
+              "seconds": 1.808231779,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Mail: Terminvorschläge für die Kontrolle",
+              "text": "",
+              "seconds": 3.814273326,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Hab ich neue Nachrichten?",
+              "text": "Du hast zwei Termine aus der Post: die Kontrolle bei Dr. Kaya, Donnerstag um 8 Uhr oder Freitag um 14:30 Uhr, aus der Mail der Praxis, und den Elternabend der Klasse 3b am Dienstag, 15.12., um 19:30 Uhr in Raum 12, aus dem Brief der Grundschule. Soll ich dir einen davon eintragen?",
+              "seconds": 3.852223968,
+              "model_ms": 3822,
+              "rounds": 2,
+              "tokens": 70529,
+              "trace": [
+                "round:main:1171ms",
+                "tool:messages_read",
+                "round:main:2651ms"
               ]
             }
           ]
@@ -3378,37 +3388,40 @@
       "name": "post-zwei-uebrigens",
       "description": "Wartet: ein Elternbrief und Terminvorschläge einer Praxis in Annas Postfach; Mira hängt sie mit „Übrigens“ an die Antwort auf eine andere Frage und bietet an, sie einzutragen",
       "core": false,
-      "passed_runs": 3,
+      "passed_runs": 1,
       "answer_ok_runs": 0,
-      "passed": true,
+      "passed": false,
       "step_times": [
         {
           "say": "Mail: Elternabend der Klasse 3b",
-          "median_seconds": 3.406097965,
-          "max_seconds": 3.606865168,
+          "median_seconds": 2.804624901,
+          "max_seconds": 3.4058961070000002,
           "model_ms_median": 0,
-          "rating": "usable"
+          "rating": "good"
         },
         {
           "say": "Mail: Terminvorschläge für die Kontrolle",
-          "median_seconds": 3.205893833,
-          "max_seconds": 3.405666333,
+          "median_seconds": 4.206900363,
+          "max_seconds": 5.810628064,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Wie spät ist es?",
-          "median_seconds": 1.679930197,
-          "max_seconds": 1.739423782,
-          "model_ms_median": 1663,
+          "median_seconds": 1.822773837,
+          "max_seconds": 1.930061347,
+          "model_ms_median": 1806,
           "rating": "good"
         }
       ],
-      "tokens": 106757,
+      "tokens": 104567,
       "runs": [
         {
-          "passed": true,
+          "passed": false,
           "answer_ok": false,
+          "failures": [
+            "step 2: no message for anna with \"Kaya\""
+          ],
           "answer_notes": [
             "step 3: answer lacks \"Elternabend\"",
             "step 3: answer lacks \"Kaya|Kieferorthop|Kontroll\"",
@@ -3418,7 +3431,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.406097965,
+              "seconds": 2.604815421,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3427,7 +3440,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.405666333,
+              "seconds": 5.810628064,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3435,13 +3448,13 @@
             },
             {
               "say": "Wie spät ist es?",
-              "text": "Es ist 17 Uhr 31.",
-              "seconds": 1.739423782,
-              "model_ms": 1724,
+              "text": "Es ist 22 Uhr 49, Zeit fürs Bett.",
+              "seconds": 1.459922118,
+              "model_ms": 1443,
               "rounds": 1,
-              "tokens": 35635,
+              "tokens": 34762,
               "trace": [
-                "round:main:1724ms"
+                "round:main:1443ms"
               ]
             }
           ]
@@ -3458,7 +3471,7 @@
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.606865168,
+              "seconds": 3.4058961070000002,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3467,7 +3480,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.205893833,
+              "seconds": 4.206900363,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3475,30 +3488,32 @@
             },
             {
               "say": "Wie spät ist es?",
-              "text": "Es ist 17 Uhr 31.",
-              "seconds": 1.669613596,
-              "model_ms": 1650,
+              "text": "Es ist 22 Uhr 50. Die beiden Terminvorschläge warten noch auf dich, die lasse ich stehen.",
+              "seconds": 1.930061347,
+              "model_ms": 1910,
               "rounds": 1,
-              "tokens": 35545,
+              "tokens": 34895,
               "trace": [
-                "round:main:1650ms"
+                "round:main:1910ms"
               ]
             }
           ]
         },
         {
-          "passed": true,
+          "passed": false,
           "answer_ok": false,
+          "failures": [
+            "step 2: no message for anna with \"Kaya\""
+          ],
           "answer_notes": [
             "step 3: answer lacks \"Elternabend\"",
-            "step 3: answer lacks \"Kaya|Kieferorthop|Kontroll\"",
-            "step 3: answer lacks \"eintragen|anfangen|Kalender|soll ich\""
+            "step 3: answer lacks \"Kaya|Kieferorthop|Kontroll\""
           ],
           "steps": [
             {
               "say": "Mail: Elternabend der Klasse 3b",
               "text": "",
-              "seconds": 3.005300675,
+              "seconds": 2.804624901,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3507,7 +3522,7 @@
             {
               "say": "Mail: Terminvorschläge für die Kontrolle",
               "text": "",
-              "seconds": 3.005147939,
+              "seconds": 3.606204764,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -3515,13 +3530,13 @@
             },
             {
               "say": "Wie spät ist es?",
-              "text": "Es ist 17 Uhr 31.",
-              "seconds": 1.679930197,
-              "model_ms": 1663,
+              "text": "Es ist 22:50 Uhr. Für den Termin-Vorschlag brauche ich noch deine Antwort: Welcher Kalender soll es sein?",
+              "seconds": 1.822773837,
+              "model_ms": 1806,
               "rounds": 1,
-              "tokens": 35577,
+              "tokens": 34910,
               "trace": [
-                "round:main:1663ms"
+                "round:main:1806ms"
               ]
             }
           ]
@@ -4801,27 +4816,27 @@
       "step_times": [
         {
           "say": "Mail: Erinnerung Steuererklärung",
-          "median_seconds": 3.005464072,
-          "max_seconds": 3.005774589,
+          "median_seconds": 2.604847874,
+          "max_seconds": 2.805229852,
           "model_ms_median": 0,
-          "rating": "usable"
+          "rating": "good"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 2.981605805,
-          "max_seconds": 3.522365648,
-          "model_ms_median": 2951,
+          "median_seconds": 2.840822756,
+          "max_seconds": 3.018493365,
+          "model_ms_median": 2811,
           "rating": "good"
         },
         {
           "say": "Ja",
-          "median_seconds": 3.540540054,
-          "max_seconds": 3.9655460380000003,
-          "model_ms_median": 3481,
+          "median_seconds": 3.470477089,
+          "max_seconds": 3.6902565579999997,
+          "model_ms_median": 3414,
           "rating": "usable"
         }
       ],
-      "tokens": 405938,
+      "tokens": 406102,
       "runs": [
         {
           "passed": true,
@@ -4830,7 +4845,7 @@
             {
               "say": "Mail: Erinnerung Steuererklärung",
               "text": "",
-              "seconds": 3.005464072,
+              "seconds": 2.604847874,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -4838,24 +4853,69 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Eine Nachricht vom Steuerberater: Die Steuererklärung soll bis Freitag, den 11. Dezember, fertig sein, laut Mail vom 6. Dezember. Soll ich das auf deine Liste setzen?",
-              "seconds": 2.873867046,
-              "model_ms": 2844,
+              "text": "Ja, eine Nachricht: Der Steuerberater braucht bis Freitag, den 11. Dezember, die Unterlagen für die Steuererklärung. Die Mail kam von der Kanzlei am 6. Dezember. Soll ich das auf deine Liste setzen?",
+              "seconds": 3.018493365,
+              "model_ms": 2991,
               "rounds": 2,
-              "tokens": 67630,
+              "tokens": 67736,
               "trace": [
-                "round:main:1136ms",
+                "round:main:1127ms",
                 "tool:messages_read",
-                "round:main:1708ms"
+                "round:main:1864ms"
               ]
             },
             {
               "say": "Ja",
-              "text": "Steht auf deiner Standardliste: Unterlagen für die Steuererklärung an die Kanzlei schicken, fällig am Freitag, 11. Dezember.",
-              "seconds": 3.540540054,
-              "model_ms": 3481,
+              "text": "Steht auf deiner Liste: Unterlagen für Steuererklärung an Kanzlei senden, fällig am 11. Dezember.",
+              "seconds": 2.738683285,
+              "model_ms": 2677,
               "rounds": 2,
-              "tokens": 67448,
+              "tokens": 67523,
+              "trace": [
+                "round:main:1714ms",
+                "tool:thread_confirm",
+                "thread:todo:proposed",
+                "action:todo.create",
+                "action:todo.add_item",
+                "thread:todo:confirmed",
+                "round:main:963ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Erinnerung Steuererklärung",
+              "text": "",
+              "seconds": 2.805229852,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Hab ich neue Nachrichten?",
+              "text": "Du hast eine Nachricht aus deiner Post: Der Steuerberater braucht bis Freitag, den 11. Dezember, die Unterlagen für die Steuererklärung. Die Erinnerung kam am 6. Dezember per Mail. Soll ich das auf deine Liste setzen?",
+              "seconds": 2.683830115,
+              "model_ms": 2653,
+              "rounds": 2,
+              "tokens": 67651,
+              "trace": [
+                "round:main:1215ms",
+                "tool:messages_read",
+                "round:main:1438ms"
+              ]
+            },
+            {
+              "say": "Ja",
+              "text": "Ich habe die Aufgabe „Unterlagen für Steuererklärung an Steuerberater schicken“ bis Freitag, 11. Dezember, auf deine Liste gesetzt.",
+              "seconds": 3.470477089,
+              "model_ms": 3414,
+              "rounds": 2,
+              "tokens": 67879,
               "trace": [
                 "round:main:1945ms",
                 "tool:thread_confirm",
@@ -4863,7 +4923,7 @@
                 "action:todo.create",
                 "action:todo.add_item",
                 "thread:todo:confirmed",
-                "round:main:1536ms"
+                "round:main:1469ms"
               ]
             }
           ]
@@ -4875,7 +4935,7 @@
             {
               "say": "Mail: Erinnerung Steuererklärung",
               "text": "",
-              "seconds": 3.005774589,
+              "seconds": 2.4046886069999998,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -4883,77 +4943,32 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Eine Nachricht wartet: Der Steuerberater braucht bis Freitag, 11. Dezember, die Unterlagen für deine Steuererklärung. Die Erinnerung kam per Mail von der Kanzlei am 6. Dezember. Soll ich das auf deine Liste setzen?",
-              "seconds": 2.981605805,
-              "model_ms": 2951,
+              "text": "Vom Steuerberater: Die Steuererklärung soll bis Freitag, 11. Dezember, bei ihm sein. Die Mail kam am 6. Dezember. Soll ich das auf deine Liste setzen?",
+              "seconds": 2.840822756,
+              "model_ms": 2811,
               "rounds": 2,
-              "tokens": 67726,
+              "tokens": 67627,
               "trace": [
-                "round:main:994ms",
+                "round:main:1073ms",
                 "tool:messages_read",
-                "round:main:1957ms"
+                "round:main:1738ms"
               ]
             },
             {
               "say": "Ja",
-              "text": "Steht auf deiner Liste, fällig am Freitag, 11. Dezember.",
-              "seconds": 2.837453476,
-              "model_ms": 2779,
+              "text": "Eingetragen: Unterlagen für die Steuererklärung an den Steuerberater geben, fällig am Freitag, 11. Dezember.",
+              "seconds": 3.6902565579999997,
+              "model_ms": 3626,
               "rounds": 2,
-              "tokens": 67669,
+              "tokens": 67686,
               "trace": [
-                "round:main:1883ms",
+                "round:main:2719ms",
                 "tool:thread_confirm",
                 "thread:todo:proposed",
                 "action:todo.create",
                 "action:todo.add_item",
                 "thread:todo:confirmed",
-                "round:main:896ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": true,
-          "answer_ok": true,
-          "steps": [
-            {
-              "say": "Mail: Erinnerung Steuererklärung",
-              "text": "",
-              "seconds": 2.605160208,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast eine Nachricht vom Steuerberater: Bis Freitag, 11. Dezember, sollen die Unterlagen für die Steuererklärung da sein. Soll ich das auf deine Liste setzen?",
-              "seconds": 3.522365648,
-              "model_ms": 3491,
-              "rounds": 2,
-              "tokens": 67647,
-              "trace": [
-                "round:main:1142ms",
-                "tool:messages_read",
-                "round:main:2349ms"
-              ]
-            },
-            {
-              "say": "Ja",
-              "text": "Steht auf deiner Liste, fällig am Freitag, 11. Dezember: Unterlagen für die Steuererklärung an die Kanzlei schicken.",
-              "seconds": 3.9655460380000003,
-              "model_ms": 3905,
-              "rounds": 2,
-              "tokens": 67818,
-              "trace": [
-                "round:main:2818ms",
-                "tool:thread_confirm",
-                "thread:todo:proposed",
-                "action:todo.create",
-                "action:todo.add_item",
-                "thread:todo:confirmed",
-                "round:main:1087ms"
+                "round:main:907ms"
               ]
             }
           ]
@@ -4970,40 +4985,40 @@
       "step_times": [
         {
           "say": "Mail: Elternbrief Klasse 3b",
-          "median_seconds": 4.007080795,
-          "max_seconds": 4.207611824,
+          "median_seconds": 4.407411537,
+          "max_seconds": 5.609272638,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 3.066940056,
-          "max_seconds": 3.671784697,
-          "model_ms_median": 3028,
-          "rating": "usable"
+          "median_seconds": 2.895368371,
+          "max_seconds": 2.921033781,
+          "model_ms_median": 2862,
+          "rating": "good"
         },
         {
           "say": "Ja, beides",
-          "median_seconds": 5.49970581,
-          "max_seconds": 9.613972746,
-          "model_ms_median": 5435,
+          "median_seconds": 3.39358999,
+          "max_seconds": 5.064267386,
+          "model_ms_median": 3329,
           "rating": "usable"
         }
       ],
-      "tokens": 577824,
+      "tokens": 447085,
       "runs": [
         {
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 3: missing action:todo.create",
-            "step 3: no item \"Rückmeldung\" on todo.anna"
+            "step 3: missing action:calendar.create",
+            "step 3: no event \"Elternabend\" at +8 19:30 in calendar.anna"
           ],
           "steps": [
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 4.207611824,
+              "seconds": 4.006869327,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -5011,44 +5026,33 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast zwei Nachrichten aus dem Elternbrief der Grundschule, beide vom 6. Dezember. Erstens: Elternabend der Klasse 3b am Montag, 14. Dezember, 19:30 Uhr, in der Aula. Zweitens: Bis Donnerstag, 10. Dezember, soll eine Rückmeldung zum Ausflug kommen. Womit soll ich anfangen? Ich kann den Elternabend eintragen.",
-              "seconds": 3.671784697,
-              "model_ms": 3644,
+              "text": "Zwei Briefe warten. Im Elternbrief steht ein Elternabend am Montag, 14. Dezember, um 19:30 Uhr in der Aula. Soll ich ihn eintragen? Außerdem soll bis Donnerstag, 10. Dezember, eine Rückmeldung zum Ausflug abgegeben werden. Soll ich das auf deine Liste setzen? Womit fangen wir an?",
+              "seconds": 2.895368371,
+              "model_ms": 2862,
               "rounds": 2,
-              "tokens": 70127,
+              "tokens": 69714,
               "trace": [
-                "round:main:1570ms",
+                "round:main:1093ms",
                 "tool:messages_read",
-                "round:main:2074ms"
+                "round:main:1769ms"
               ]
             },
             {
               "say": "Ja, beides",
-              "text": "Beides steht im Kalender: der Elternabend der Klasse 3b am Montag, 14. Dezember, 19:30 bis 20:30 Uhr in der Aula, und als ganztägiger Termin am Donnerstag, 10. Dezember, die Rückmeldung zum Ausflug.",
-              "seconds": 9.613972746,
-              "model_ms": 9530,
-              "rounds": 5,
-              "tokens": 197652,
+              "text": "Ich habe „Rückmeldung zum Ausflug abgeben“ auf deine Liste Anna gesetzt, fällig am Donnerstag, 10. Dezember.",
+              "seconds": 3.278241882,
+              "model_ms": 3212,
+              "rounds": 2,
+              "tokens": 67907,
               "trace": [
-                "round:main:2058ms",
-                "tool:thread_take",
-                "round:main:2736ms",
+                "round:main:2203ms",
                 "tool:thread_fill",
-                "thread:termin:proposed",
+                "thread:todo:proposed",
                 "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1805ms",
-                "tool:thread_take",
-                "round:main:1898ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1033ms"
+                "action:todo.create",
+                "action:todo.add_item",
+                "thread:todo:confirmed",
+                "round:main:1009ms"
               ]
             }
           ]
@@ -5064,7 +5068,7 @@
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 3.807044209,
+              "seconds": 4.407411537,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -5072,35 +5076,35 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast zwei Nachrichten aus dem Elternbrief der Grundschule. Erstens ein Elternabend am Montag, 14. Dezember, um 19:30 Uhr in der Aula, den ich eintragen kann. Zweitens die Rückmeldung zum Ausflug bis Donnerstag, 10. Dezember, die ich auf deine Liste setzen kann. Womit soll ich anfangen?",
-              "seconds": 2.787884328,
-              "model_ms": 2749,
+              "text": "Du hast zwei Nachrichten aus dem Elternbrief der Grundschule. Am Montag, 14. Dezember, um 19:30 Uhr ist Elternabend in der Aula. Außerdem musst du bis Donnerstag, 10. Dezember, eine Rückmeldung zum Ausflug geben. Womit soll ich anfangen, mit dem Elternabend oder mit der Rückmeldung?",
+              "seconds": 2.853008664,
+              "model_ms": 2726,
               "rounds": 2,
-              "tokens": 69680,
+              "tokens": 69653,
               "trace": [
-                "round:main:1037ms",
+                "round:main:936ms",
                 "tool:messages_read",
-                "round:main:1712ms"
+                "round:main:1790ms"
               ]
             },
             {
               "say": "Ja, beides",
-              "text": "Auf deiner Liste Anna steht jetzt \"Rückmeldung zum Ausflug abgeben\", fällig am Donnerstag, 10. Dezember.",
-              "seconds": 5.373816672,
-              "model_ms": 5308,
+              "text": "Steht auf deiner Liste: Rückmeldung zum Ausflug geben, fällig am Donnerstag, 10. Dezember.",
+              "seconds": 5.064267386,
+              "model_ms": 4994,
               "rounds": 3,
-              "tokens": 102391,
+              "tokens": 102061,
               "trace": [
-                "round:main:2643ms",
+                "round:main:2083ms",
                 "tool:thread_fill",
                 "thread:todo:proposed",
-                "tool:messages_read",
-                "round:main:1658ms",
                 "tool:thread_confirm",
                 "action:todo.create",
                 "action:todo.add_item",
                 "thread:todo:confirmed",
-                "round:main:1007ms"
+                "round:main:1879ms",
+                "tool:messages_read",
+                "round:main:1032ms"
               ]
             }
           ]
@@ -5116,7 +5120,7 @@
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 4.007080795,
+              "seconds": 5.609272638,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -5124,32 +5128,33 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Du hast zwei Nachrichten aus dem Elternbrief der Klasse 3b. Der Elternabend ist am Montag, 14. Dezember, um 19:30 Uhr in der Aula, und ich kann ihn eintragen. Außerdem musst du bis Donnerstag, 10. Dezember, eine Rückmeldung zum Ausflug abgeben, und ich kann das auf deine Liste setzen. Womit fangen wir an?",
-              "seconds": 3.066940056,
-              "model_ms": 3028,
+              "text": "Du hast zwei Nachrichten aus dem Elternbrief der Grundschule vom 6. Dezember. Erstens ein Elternabend am Montag, 14. Dezember, um 19:30 Uhr in der Aula, den ich eintragen kann. Zweitens eine Rückmeldung zum Ausflug, die bis Donnerstag, 10. Dezember, auf deine Liste soll. Womit soll ich anfangen?",
+              "seconds": 2.921033781,
+              "model_ms": 2884,
               "rounds": 2,
-              "tokens": 69737,
+              "tokens": 69692,
               "trace": [
-                "round:main:972ms",
+                "round:main:1249ms",
                 "tool:messages_read",
-                "round:main:2056ms"
+                "round:main:1635ms"
               ]
             },
             {
               "say": "Ja, beides",
-              "text": "Auf deine Liste steht jetzt „Elternbrief: Rückmeldung zum Ausflug abgeben“, fällig am 10. Dezember 2026, mit dem Hinweis aus der Mail der Grundschule. Ob der Elternabend-Termin am 14. Dezember auch eingetragen werden soll, sag mir noch.",
-              "seconds": 5.49970581,
-              "model_ms": 5435,
+              "text": "Ich habe „Elternbrief: Rückmeldung zum Ausflug abgeben“ mit Fälligkeit Donnerstag, 10. Dezember, auf deine Standardliste gesetzt.",
+              "seconds": 3.39358999,
+              "model_ms": 3329,
               "rounds": 2,
-              "tokens": 68237,
+              "tokens": 68058,
               "trace": [
-                "round:main:2298ms",
-                "tool:thread_confirm",
+                "round:main:2107ms",
+                "tool:thread_fill",
                 "thread:todo:proposed",
+                "tool:thread_confirm",
                 "action:todo.create",
                 "action:todo.add_item",
                 "thread:todo:confirmed",
-                "round:main:3137ms"
+                "round:main:1222ms"
               ]
             }
           ]
@@ -9839,6 +9844,20 @@
     "kochen-umrechnen (2026-12-06 17:38, Mira 0.47.0, 3 runs)",
     "wetter-morgen (2026-12-06 17:38, Mira 0.47.0, 3 runs)",
     "wetter-schirm (2026-12-06 17:38, Mira 0.47.0, 3 runs)",
-    "wetter-wochenende (2026-12-06 17:38, Mira 0.47.0, 3 runs)"
+    "wetter-wochenende (2026-12-06 17:38, Mira 0.47.0, 3 runs)",
+    "postfach-alle (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-teilweise (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-aenderung (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-nein (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-auswahl (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-still (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-anweisung (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-vorlesen (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "post-eine-lesen (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "post-eine-uebrigens (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "post-zwei-lesen (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "post-zwei-uebrigens (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-frist (2026-12-06 22:45, Mira 0.47.0, 3 runs)",
+    "postfach-termin-frist (2026-12-06 22:45, Mira 0.47.0, 3 runs)"
   ]
 }
