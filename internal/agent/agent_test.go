@@ -1110,3 +1110,38 @@ func TestSM17_ARunsCallOfAToolItWasNotGivenLeavesATrace(t *testing.T) {
 		t.Errorf("log %q", lines)
 	}
 }
+
+// SH-03 Bounds are checked by Mira: the runtime checks the agent's own
+// schema, whatever form the model client sent (docs/spec/schemas.md).
+func TestSH03_TheRuntimeChecksTheBounds(t *testing.T) {
+	e := setup(t)
+	spec := Spec{Name: "tasks.assess", Profile: Isolated,
+		Output: json.RawMessage(`{"type":"object","properties":{"importance":{"type":"integer","minimum":0,"maximum":3}},"required":["importance"]}`)}
+	e.main.steps = []step{{text: `{"importance":5}`}}
+	res, err := e.rt.Call(context.Background(), spec, "x", CallContext{})
+	if !errors.Is(err, ErrOutput) || res.Status != Failed || !strings.Contains(err.Error(), "importance is 5, at most 3") {
+		t.Errorf("%+v %v", res, err)
+	}
+}
+
+// SH-05 A keyword the check does not know is named once
+func TestSH05_AKeywordTheCheckDoesNotKnowIsNamedOnce(t *testing.T) {
+	e := setup(t)
+	// Given an agent's output schema with the keyword pattern
+	spec := Spec{Name: "eigen", Profile: Isolated,
+		Output: json.RawMessage(`{"type":"object","properties":{"day":{"type":"string","pattern":"^2026"}}}`)}
+	// When the agent is called twice
+	for range 2 {
+		e.main.steps = []step{{text: `{"day":"2026-12-06"}`}}
+		if _, err := e.rt.Call(context.Background(), spec, "x", CallContext{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Then one log line names the agent and pattern
+	if n := strings.Count(e.logs.String(), "output schema has keywords Mira does not check"); n != 1 {
+		t.Errorf("%d lines:\n%s", n, e.logs.String())
+	}
+	if line := e.logs.Line("output schema has keywords"); !strings.Contains(line, "agent=eigen") || !strings.Contains(line, "pattern") {
+		t.Errorf("line: %s", line)
+	}
+}

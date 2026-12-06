@@ -315,8 +315,8 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     - gives every object of the schema that says nothing about further keys `additionalProperties: false`;
     - leaves out the keywords the limits do not take: `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
       `multipleOf`, `minLength`, `maxLength`, `maxItems`, and `minItems` above 1. Mira's own check of the answer
-      reads none of them either ([Agents](agents.md), decided 15), so such a bound is then not checked at all (today
-      only `importance` 0 to 3 of a task's assessment).
+      checks them after the answer ([Schemas](schemas.md), decision 2, since 2026-12-06; until then it read none of
+      them, and such a bound was not checked at all).
     An object whose `additionalProperties` is a schema (keys left open) stays as it is: Anthropic refuses it with a
     400 that names it, and the agent's call fails with that error. Such a schema is an open question of its own (the
     maintainer, 2026-12-06: a schema that cannot be described or is too open is a problem in itself). Every other

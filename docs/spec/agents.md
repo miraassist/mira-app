@@ -520,7 +520,9 @@ From that:
     (`fire_event` is admin only). The agent calls an action of its own integration, allowed only for Mira's user
     (like the `mira/automation` commands today), and the integration fires the event at once.
 15. **Checking the output schema:** a small check of our own for the parts of JSON Schema we use (object, required
-    fields, types, `enum`, arrays), no library.
+    fields, types, `enum`, arrays), no library. Since 2026-12-06 it reads more ([Schemas](schemas.md), decision 2):
+    `additionalProperties`, `anyOf`, `const`, the bounds; in `internal/jsonschema`, also for the arguments of Mira's
+    own tools.
 16. **The right each tool needs** is derived from what the tools already declare: Home Assistant tools that only
     read need "read the house", the others "act on the house"; tools that read web content need "web". Mira's own
     tools name their right explicitly (`memory_save`: "remember"; `message_send` and reminders: "messages"; radio and

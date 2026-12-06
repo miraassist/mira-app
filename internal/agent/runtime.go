@@ -76,6 +76,10 @@ type Runtime struct {
 	o   Options
 	log *slog.Logger
 
+	// schemaNoted: the agents whose output schema's unknown keywords were
+	// logged (once each).
+	schemaNoted sync.Map
+
 	mu    sync.Mutex
 	slots map[string]chan struct{}
 	// yield are, per model, the holders of a place that give it up when
@@ -420,6 +424,7 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 		// The answer's form goes along with the tools too (Decided 35): an
 		// agent that needs both takes a model that can do both.
 		if len(spec.Output) > 0 {
+			r.noteUnknownKeywords(spec.Name, spec.Output)
 			req.ResponseFormat = map[string]any{"type": "json_schema",
 				"json_schema": map[string]any{"name": "result", "schema": spec.Output}}
 		}

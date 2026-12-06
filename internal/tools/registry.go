@@ -8,6 +8,7 @@
 package tools
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,7 +21,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/prompt"
 )
@@ -380,6 +383,9 @@ var ErrUnknownTool = errors.New("unknown tool")
 // failed call so the model does not claim success.
 func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, isError bool, err error) {
 	if t, ok := r.internalTool(inv.Name); ok && t.on() {
+		if err := checkArgs(t, inv); err != nil {
+			return failed(inv, err)
+		}
 		out, err := t.Run(ctx, inv)
 		if err != nil {
 			return failed(inv, err)
@@ -451,4 +457,24 @@ func (s Spec) Within(open []string) bool {
 		}
 	}
 	return false
+}
+
+// checkArgs checks a call's arguments against the tool's schema before it
+// runs (docs/spec/schemas.md, Mira's own check): a wrong argument is the
+// tool's error to the model, which corrects it in the next round. An MCP
+// server checks its own tools.
+func checkArgs(t InternalTool, inv Invocation) error {
+	if t.Schema == "" {
+		return nil
+	}
+	args := inv.Args
+	if len(bytes.TrimSpace(args)) == 0 {
+		args = json.RawMessage("{}")
+	}
+	err := jsonschema.Check(json.RawMessage(t.Schema), args, "the arguments of "+inv.Name)
+	if err != nil {
+		slog.Warn("tool arguments do not follow its schema; the tool does not run, the model is told",
+			"tool", inv.Name, "args", excerpt.Bytes(args), "error", err)
+	}
+	return err
 }

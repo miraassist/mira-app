@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-06: decided, not built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-06: step 1 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -56,8 +56,7 @@ Searched 2026-12-06 (`response_format`, the `Ask` calls, tool schemas with `addi
 - `const`; `minimum`, `maximum`; `minItems`, `maxItems`; `minLength`, `maxLength`.
 
 A keyword it does not know stays ignored, as today, and is named in a log line once per schema at the agent's first
-call (so an author's schema that relies on it is seen). Tool arguments are checked against the tool's schema the same
-way before the tool runs (today `tools.ParseArgs` only unmarshals): a wrong argument is the tool's error to the model,
+call (so an author's schema that relies on it is seen). The arguments of Mira's own tools are checked against the tool's schema the same way before the tool runs; an MCP server checks its own tools (today `tools.ParseArgs` only unmarshals): a wrong argument is the tool's error to the model,
 naming the key and what was expected, so the model corrects it in the next round.
 
 ### The inbox reading (decision 1)
