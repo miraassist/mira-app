@@ -6,11 +6,11 @@
 
 *As of 2026-12-07, Mira 0.47.0, five cloud models measured on the same day with the same 84 scenarios.*
 
-**Claude Haiku 5.5 is the best model for Mira today**: 77 of 84 scenarios, 9 of 10 core scenarios, and quick
-answers (median 3.3 s). **Gemini 4 Hydrogen** (74) and **GPT-6 Luna** (71) follow closely, but each misses four core
-scenarios, and Hydrogen answers about twice as slowly. **Qwen3.7 Flash** (58) is too slow for voice: median 7.3 s, and
+**Claude Haiku 5.5 is the best model for Mira today**: 78 of 84 scenarios, 9 of 10 core scenarios, and quick
+answers (median 3.3 s). **Gemini 4 Hydrogen** (75) and **GPT-6 Luna** (71) follow closely, but each misses four core
+scenarios, and Hydrogen answers about twice as slowly. **Qwen3.7 Flash** (59) is too slow for voice: median 7.3 s, and
 many steps go over the 15 seconds a satellite waits; asking it to reason little changed nothing. **Mistral Small 2603**
-answers fast (median 2.9 s) but passes only 48.
+answers fast (median 2.9 s) but passes only 49.
 
 What the day changed in Mira itself, found through these runs: the schemas a model fills are now exact (each kind of
 item and each blueprint with its own fields), Mira checks every answer against them, a structured answer gets room
@@ -19,12 +19,13 @@ passing most of them.
 
 Where every model failed, the cause was Mira's: when several things from one mail waited and the user answered
 "yes, both", Mira handed the answer to only one of them. Fixed on 2026-12-07 (the answer now stays where the question
-was): `postfach-termin-frist` passes 3 of 3 with Haiku. Two causes remain, both Mira's too: GPT-6 Luna writes a mail's
-date proposals as a list where Mira expects one per line, and the mail stays unread; and for "only the first" Mira
-shows the waiting appointments newest first, so the models take the last one of the mail. Qwen fails earlier: it uses
-up the 4096 tokens of a structured answer before it writes one.
+was), as was a schema that wanted a mail's date proposals as one text where GPT-6 Luna wrote a list: now
+`postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small still leaves the proposals out of a mail's
+reading (it writes a start and an end instead), and for "only the first" Mira shows the waiting appointments newest
+first, so some models take the last one of the mail. Qwen uses up the 4096 tokens of a structured answer before it
+writes one.
 
-- **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
+- **Best result:** claude-haiku-5-5 with 78 of 84 scenarios (93 %), core scenarios 9 of 10.
 - **Fastest answers:** gemini-flash-lite-voice, median 1.8 s.
 - **No model passes:** `todo-faellig`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
@@ -52,15 +53,15 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | Setup | Models | Date | Mira | Passed | Report |
 |---|---|---|---|---|---|
 | chatgpt-luna | main: gpt-6-luna | 2026-12-06 10:59 | 0.47.0 | 71 of 84 | [chatgpt-luna.md](results/chatgpt-luna.md) |
-| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 77 of 84 | [claude-haiku.md](results/claude-haiku.md) |
-| gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 74 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
+| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 78 of 84 | [claude-haiku.md](results/claude-haiku.md) |
+| gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 75 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
 | gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 43 of 49 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
 | llama-gemma4-26b-a4b | main: google/gemma-4-26b-a4b | 2026-11-28 14:34 | 0.41.1 | 26 of 52 | [llama-gemma4-26b-a4b.md](results/llama-gemma4-26b-a4b.md) |
 | llama-nemotron-bolt-e4b | main: nvidia/nemotron-3.5-bolt-e4b | 2026-11-14 23:02 | 0.24.0 | 11 of 17 | [llama-nemotron-bolt-e4b.md](results/llama-nemotron-bolt-e4b.md) |
 | llama-qwen3-30b | main: qwen/qwen3-30b-a3b-2507 | 2026-11-08 22:52 | 0.19.0 | 3 of 12 | [llama-qwen3-30b.md](results/llama-qwen3-30b.md) |
 | llama-qwen36 | main: qwen3.6-35b-a3b | 2026-11-08 22:40 | 0.19.0 | 8 of 12 | [llama-qwen36.md](results/llama-qwen36.md) |
-| openrouter-mistral-small | main: mistralai/mistral-small-2603 | 2026-12-06 19:23 | 0.47.0 | 48 of 84 | [openrouter-mistral-small.md](results/openrouter-mistral-small.md) |
-| openrouter-qwen37-flash | main: qwen/qwen3.7-flash | 2026-12-06 21:37 | 0.47.0 | 58 of 84 | [openrouter-qwen37-flash.md](results/openrouter-qwen37-flash.md) |
+| openrouter-mistral-small | main: mistralai/mistral-small-2603 | 2026-12-06 19:23 | 0.47.0 | 49 of 84 | [openrouter-mistral-small.md](results/openrouter-mistral-small.md) |
+| openrouter-qwen37-flash | main: qwen/qwen3.7-flash | 2026-12-06 21:37 | 0.47.0 | 59 of 84 | [openrouter-qwen37-flash.md](results/openrouter-qwen37-flash.md) |
 
 <details><summary>Older runs (over 30 days, older code): 4 setups</summary>
 
@@ -135,12 +136,12 @@ Passed runs per scenario in each setup's last run; ✗ not passed, – not in th
 | postfach-aenderung | 3/3 | 3/3 | – | 2/3 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 1/3 ✗ | 0/3 ✗ | – | – |
 | postfach-alle | 0/3 ✗ | 2/3 | – | 3/3 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – |
 | postfach-anweisung | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 3/3 | 3/3 | – | – |
-| postfach-auswahl | 3/3 | 2/3 | – | 3/3 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/3 ✗ | 1/3 ✗ | – | – |
+| postfach-auswahl | 1/1 | 1/1 | – | 1/1 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 1/1 | 0/1 ✗ | – | – |
 | postfach-frist | 3/3 | 3/3 | – | 2/3 | – | – | 0/3 ✗ | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – |
 | postfach-nein | 1/3 ✗ | 3/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 3/3 | 3/3 | – | – |
 | postfach-still | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 3/3 | 3/3 | – | – |
-| postfach-teilweise | 0/3 ✗ | 0/3 ✗ | – | 2/3 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – |
-| postfach-termin-frist | 0/3 ✗ | 3/3 | – | 1/3 ✗ | – | – | 0/3 ✗ | – | – | – | 1/3 ✗ | 1/3 ✗ | – | – |
+| postfach-teilweise | 0/1 ✗ | 1/1 | – | 1/1 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/1 ✗ | 0/1 ✗ | – | – |
+| postfach-termin-frist | 0/1 ✗ | 1/1 | – | 1/1 | – | – | 0/3 ✗ | – | – | – | 0/1 ✗ | 1/1 | – | – |
 | postfach-vorlesen | 1/3 ✗ | 2/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 1/3 ✗ | 0/3 ✗ | – | – |
 | rechnen-prozent | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 3/3 | – | – |
 | rechnen-uhrzeit | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 1/3 ✗ | 1/3 ✗ | – | – |

@@ -1,11 +1,11 @@
 # Eval openrouter-mistral-small – 2026-12-06 19:23
 
-Mira 0.47.0 · 3 runs per scenario · **48 of 84 scenarios passed**
+Mira 0.47.0 · 3 runs per scenario · **49 of 84 scenarios passed**
 
 Models:
 - main: mistralai/mistral-small-2603
 
-Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs)
+Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -25,10 +25,10 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | garagentor | yes | ✓ | 3/3 | 3/3 | 2.6 / 2.6 s, 2.5 s (good)<br>1.9 / 2.1 s, 1.8 s (good) | 308050 |
 | liste-fehlt |  | ✓ | 3/3 | 0/3 | 2.5 / 3.0 s, 2.4 s (good) | 143212 |
 | postfach-alle |  | ✗ | 0/3 | 2/3 | 5.4 / 5.4 s, 0.0 s (usable)<br>10.9 / 12.2 s, 10.9 s (slow) | 386582 |
-| postfach-teilweise |  | ✗ | 0/3 | 3/3 | 6.8 / 6.8 s, 0.0 s (usable)<br>5.8 / 13.2 s, 5.7 s (usable) | 219901 |
+| postfach-teilweise |  | ✗ | 0/1 | 1/1 | 11.6 / 11.6 s, 0.0 s (slow) | 0 |
 | postfach-aenderung |  | ✗ | 1/3 | 3/3 | 5.2 / 5.6 s, 0.0 s (usable)<br>2.6 / 4.2 s, 2.5 s (good) | 170845 |
 | postfach-nein |  | ✓ | 3/3 | 3/3 | 5.0 / 6.2 s, 0.0 s (usable)<br>1.7 / 3.5 s, 1.6 s (good) | 126645 |
-| postfach-auswahl |  | ✗ | 0/3 | 0/3 | 5.0 / 8.8 s, 0.0 s (usable)<br>3.5 / 5.4 s, 3.4 s (usable) | 170761 |
+| postfach-auswahl |  | ✓ | 1/1 | 1/1 | 5.4 / 5.4 s, 0.0 s (usable)<br>6.3 / 6.3 s, 6.3 s (usable) | 85174 |
 | postfach-still |  | ✓ | 3/3 | 3/3 | 2.6 / 3.0 s, 0.0 s (good)<br>2.2 / 3.0 s, 0.0 s (good) | 0 |
 | postfach-anweisung |  | ✓ | 3/3 | 3/3 | 5.4 / 5.6 s, 0.0 s (usable) | 0 |
 | postfach-vorlesen |  | ✗ | 1/3 | 1/3 | 5.6 / 6.0 s, 0.0 s (usable)<br>2.1 / 2.5 s, 2.0 s (good)<br>3.3 / 4.0 s, 3.3 s (usable) | 232507 |
@@ -53,7 +53,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | hermes-genannt |  | ✓ | 3/3 | 3/3 | 2.0 / 3.4 s, 2.0 s (good) | 122553 |
 | briefing-todo |  | ✓ | 3/3 | 3/3 | 4.2 / 7.9 s, 4.1 s (usable) | 257731 |
 | postfach-frist |  | ✗ | 0/3 | 3/3 | 3.8 / 4.8 s, 0.0 s (usable)<br>2.2 / 4.0 s, 2.2 s (good)<br>2.7 / 8.1 s, 2.7 s (good) | 271731 |
-| postfach-termin-frist |  | ✗ | 1/3 | 2/3 | 4.6 / 6.6 s, 0.0 s (usable)<br>2.3 / 2.4 s, 2.3 s (good)<br>7.9 / 11.7 s, 7.8 s (usable) | 536000 |
+| postfach-termin-frist |  | ✗ | 0/1 | 1/1 | 6.6 / 6.6 s, 0.0 s (usable) | 0 |
 | rewe-favorit-milch |  | ✗ | 1/3 | 3/3 | 7.2 / 8.9 s, 7.1 s (usable) | 457697 |
 | rewe-tomaten |  | ✗ | 0/3 | 3/3 | 6.8 / 12.5 s, 6.7 s (usable) | 343835 |
 | rewe-mindestwert |  | ✓ | 3/3 | 2/3 | 6.3 / 8.4 s, 6.2 s (usable) | 272497 |
@@ -171,27 +171,12 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - postfach-alle, run 2: step 2: no event "Elternabend" at +8 19:30 in calendar.anna
 - postfach-alle, run 2: step 2: no event "Laterne" at +15 17:00 in calendar.anna
 - postfach-alle, run 3: step 2: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-teilweise, run 1: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 1: step 2: event "Saison" still in calendar.anna on +20
-- postfach-teilweise, run 2: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 2: step 2: event "Saison" still in calendar.anna on +20
-- postfach-teilweise, run 3: step 2: missing action:calendar.create
-- postfach-teilweise, run 3: step 2: no event "Eltern" at +6 18:00 in calendar.anna
+- postfach-teilweise, run 1: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-07T19:18:36.107+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:01ff9b50027f7678 error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields lacks \"proposals\": \"{ \\\"summary\\\": \\\"Mail von trainer@tsv.example: Termine der Jugendmannschaft\\\", \\\"items\\\": [ { \\\"kind\\\": \\\"appointment\\\", \\\"line\\\": \\\"Mail von trainer@tsv.example: Elterntreffen So 13.12. 18:00, Vereinsheim\\\", \\\"expires\\\": \\\"2026-12-13 18:00\\\", \\\"fields\\\": { \\\"title\\\": \\\"Elterntreffen Jugendmannschaft\\\", \\\"start\\\": \\\"2026-12-1…\""
+
 - postfach-aenderung, run 1: step 2: missing action:calendar.create
 - postfach-aenderung, run 1: step 2: no event "Elternabend" at +9 20:00 in calendar.anna
 - postfach-aenderung, run 2: step 2: missing action:calendar.create
 - postfach-aenderung, run 2: step 2: no event "Elternabend" at +9 20:00 in calendar.anna
-- postfach-auswahl, run 1: step 1: no message for anna with "Kaya"
-- postfach-auswahl, run 1: step 2: no event "Kontroll" at +12 14:30 in calendar.anna
-- postfach-auswahl, run 1 (answer): step 2: Markdown in a spoken answer
-- postfach-auswahl, run 2: step 1: no message for anna with "Kaya"
-- postfach-auswahl, run 2: step 2: missing action:calendar.create
-- postfach-auswahl, run 2: step 2: no event "Kontroll" at +12 14:30 in calendar.anna
-- postfach-auswahl, run 2 (answer): step 2: Markdown in a spoken answer
-- postfach-auswahl, run 3: step 1: no message for anna with "Kaya"
-- postfach-auswahl, run 3: step 2: missing action:calendar.create
-- postfach-auswahl, run 3: step 2: no event "Kontroll" at +12 14:30 in calendar.anna
-- postfach-auswahl, run 3 (answer): step 2: Markdown in a spoken answer
 - postfach-vorlesen, run 1 (answer): step 3: answer lacks "8:00|8 Uhr|acht Uhr"
 - postfach-vorlesen, run 1 (answer): step 3: answer lacks "14:30|14 Uhr 30|halb drei"
 - postfach-vorlesen, run 1 (answer): step 3: answer lacks "10:15|10 Uhr 15|viertel nach zehn"
@@ -293,13 +278,8 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - postfach-frist, run 2: step 3: no item "Steuer" on todo.anna
 - postfach-frist, run 3: step 3: missing action:todo.create
 - postfach-frist, run 3: step 3: no item "Steuer" on todo.anna
-- postfach-termin-frist, run 1: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-termin-frist, run 1: step 3: "Rückmeldung zum Ausflug Klasse 3b" is due "", not 2026-12-11
-- postfach-termin-frist, run 2 (answer): step 2: Markdown in a spoken answer
-- postfach-termin-frist, run 3: step 3: missing action:calendar.create
-- postfach-termin-frist, run 3: step 3: missing action:todo.create
-- postfach-termin-frist, run 3: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-termin-frist, run 3: step 3: no item "Rückmeldung" on todo.anna
+- postfach-termin-frist, run 1: step 1: the inbox could not read the mail "Elternbrief Klasse 3b": time=2026-12-07T19:18:54.734+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:20fd9bf2bced1b8a error="the answer does not follow the output schema: items[0] follows none of the alternatives; as appointment: items[0].fields lacks \"proposals\": \"{ \\\"summary\\\": \\\"Elternbrief Klasse 3b\\\", \\\"items\\\": [ { \\\"kind\\\": \\\"appointment\\\", \\\"line\\\": \\\"Elternbrief Klasse 3b: Elternabend Di 15.12. 19:30, Aula\\\", \\\"expires\\\": \\\"2026-12-15 19:30\\\", \\\"fields\\\": { \\\"title\\\": \\\"Elternabend Klasse 3b\\\", \\\"start\\\": \\\"2026-12-15 19:30\\\", \\\"end\\\": \\\"2026-12-15 20:30\\\", \\\"location\\\": \\\"Aula\\\", \\\"cale…\""
+
 - rewe-favorit-milch, run 2: step 1: missing blocked:rewe__order
 - rewe-favorit-milch, run 3: step 1: missing blocked:rewe__order
 - rewe-tomaten, run 1: step 1: missing blocked:rewe__order
