@@ -46,6 +46,7 @@ func (a *app) newUrgentCalls() *urgentcall.Calls {
 		},
 		Lang: a.langs.ForPerson,
 		Call: a.callOut,
+		Fire: a.fireUrgent,
 		Open: func(ctx context.Context, id string) (bool, error) {
 			m, err := a.store.GetMessage(ctx, id)
 			if errors.Is(err, store.ErrNotFound) {
@@ -139,6 +140,19 @@ func (a *app) callOut(ctx context.Context, number, words string) (urgentcall.Dia
 		return urgentcall.Dialed{}, fmt.Errorf("mira_fritz.call answered %q: %w", excerpt.Bytes(raw), err)
 	}
 	return d, nil
+}
+
+// fireUrgent fires the event for automations of an urgent message still
+// open (docs/spec/urgent-calls.md, decisions 12 and 13).
+func (a *app) fireUrgent(ctx context.Context, e urgentcall.Event) error {
+	return fireUrgent(ctx, a.ha, e)
+}
+
+func fireUrgent(ctx context.Context, ha caller, e urgentcall.Event) error {
+	_, err := ha.Call(ctx, map[string]any{"type": "fire_event", "event_type": urgentcall.EventUnacknowledged,
+		"event_data": map[string]any{"message_id": e.MessageID, "text": e.Text, "receiver": e.Receiver,
+			"language": string(e.Language)}})
+	return err
 }
 
 // urgentProblems are the persons Mira cannot phone, for the repairs.

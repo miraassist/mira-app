@@ -223,6 +223,26 @@ Several messages become one announcement, the most important first and with time
 
 **A call for something urgent:** With [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) 0.6.0 or newer and its phone line, Mira phones when nobody has acknowledged an urgent message (a water leak sensor, a smoke alarm) after 5 minutes: first its receiver, then everyone else by name, until one says on the phone that they take care of it. On the call you can ask ("What happened?"). Just answering and hanging up does not count: then Mira calls the next person. She finds the number in the FRITZ!Box's phone book by the person's name, the mobile first; whom she calls by which contact is shown on Mira's page under Setup → **People**. If someone is missing from the phone book or several contacts fit, Home Assistant says so under **Repairs**. There is nothing to set up.
 
+**Your own ways for urgent things:** If an urgent message is still not acknowledged after 5 minutes, Mira reports it in Home Assistant with the event `mira_urgent_unacknowledged`, also without a FRITZ!Box. An automation of your own can react to it: call through another phone, send a text message, switch on a siren. The event carries `message_id`, `text` (the message), `receiver` (the person, empty for the whole house) and `language`. When it is taken care of, the action **Mira: Acknowledge message** (`mira.ack_message`) with the `message_id` acknowledges the message; then Mira FRITZ!Box calls nobody more either. An example that calls through a phone of the "Voice over IP" integration; whoever says on the call that they take care of it acknowledges it that way:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: mira_urgent_unacknowledged
+actions:
+  - action: assist_satellite.start_conversation
+    target:
+      entity_id: assist_satellite.my_phone
+    data:
+      start_message: "This is Mira with an urgent message: {{ trigger.event.data.text }}"
+      extra_system_prompt: >-
+        You are calling about the urgent message {{ trigger.event.data.message_id }}:
+        {{ trigger.event.data.text }}. When the person says they take care of it,
+        acknowledge the message with message_ack.
+```
+
+To acknowledge another way, such as a button in a notification, call `mira.ack_message` with `message_id: "{{ trigger.event.data.message_id }}"`.
+
 When Mira speaks up on her own, the room's LED ring glows steadily while she speaks.
 
 **The ring's colors:** **teal** while a message from Mira waits (and steady while she speaks), **amber** for a new message on the answering machine, **red** for a missed call. Teal, the effect and the brightness are set in `mira.yaml`; amber and red are fixed:

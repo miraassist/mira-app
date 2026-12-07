@@ -1,9 +1,11 @@
 package urgentcall
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -12,6 +14,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/phone"
+	"github.com/miraassist/mira-app/internal/retry"
 )
 
 var start = time.Date(2026, 12, 1, 3, 0, 0, 0, time.UTC)
@@ -31,20 +34,25 @@ type env struct {
 	outcome map[string][]string
 	acked   map[string]bool
 	n       int
+	// fired gets every event fired; fireErrs are the errors of the next
+	// attempts to fire, one each.
+	fired    chan Event
+	fireErrs []error
 }
 
 var numbers = map[string]string{"anna": "+491511", "ben": "+491512", "carl": "+491513"}
 
-func setup(t *testing.T, line bool) *env {
+func setup(t *testing.T, line bool, with ...func(*Options)) *env {
 	t.Helper()
 	e := &env{clk: clock.NewFake(start), dialed: make(chan dial, 16), done: make(chan string, 4),
-		outcome: map[string][]string{}, acked: map[string]bool{}}
+		outcome: map[string][]string{}, acked: map[string]bool{},
+		fired: make(chan Event, 16)}
 	contacts := []phone.Contact{
 		{Name: "Anna Fake", Numbers: []phone.Number{{Number: numbers["anna"], Type: "mobile"}}},
 		{Name: "Ben Fake", Numbers: []phone.Number{{Number: numbers["ben"], Type: "mobile"}}},
 		{Name: "Carl Fake", Numbers: []phone.Number{{Number: numbers["carl"], Type: "mobile"}}},
 	}
-	e.c = New(Options{
+	e.c = newWith(Options{
 		Clock: e.clk,
 		Line:  func(context.Context) (string, bool, error) { return "event.phone_for_assist_calls", line, nil },
 		Subscribe: func(_ context.Context, _ string, ended func(End)) (func(), error) {
@@ -57,7 +65,24 @@ func setup(t *testing.T, line bool) *env {
 		Word: func(_ context.Context, m Message, p Person, _ i18n.Lang) (string, error) {
 			return "Für " + p.Name + ": " + m.Text, nil
 		},
-		Lang: func(context.Context, string) i18n.Lang { return i18n.DE },
+		Lang: func(_ context.Context, person string) i18n.Lang {
+			if person == "carl" {
+				return i18n.EN
+			}
+			return i18n.DE
+		},
+		Fire: func(_ context.Context, ev Event) error {
+			e.mu.Lock()
+			var err error
+			if len(e.fireErrs) > 0 {
+				err, e.fireErrs = e.fireErrs[0], e.fireErrs[1:]
+			}
+			e.mu.Unlock()
+			if err == nil {
+				e.fired <- ev
+			}
+			return err
+		},
 		Call: func(_ context.Context, number, words string) (Dialed, error) {
 			e.mu.Lock()
 			out := "answered"
@@ -85,7 +110,7 @@ func setup(t *testing.T, line bool) *env {
 			return !e.acked[id], nil
 		},
 		Pending: func(context.Context) ([]Message, error) { return nil, nil },
-	})
+	}, with...)
 	e.c.done = func(id string) { e.done <- id }
 	ready := make(chan struct{})
 	e.c.ready = func() { close(ready) }
@@ -95,6 +120,14 @@ func setup(t *testing.T, line bool) *env {
 	go func() { e.c.Run(ctx); close(ran) }()
 	<-ready
 	return e
+}
+
+// newWith is New with the test's changes to the options.
+func newWith(o Options, with ...func(*Options)) *Calls {
+	for _, f := range with {
+		f(&o)
+	}
+	return New(o)
 }
 
 func (e *env) ack(id string) {
@@ -228,8 +261,8 @@ func TestUC07_ATurnFromTheLineKnowsTheCall(t *testing.T) {
 
 func TestUC08_WithoutTheLineNothingIsCalled(t *testing.T) {
 	e := setup(t, false)
-	e.c.Urgent(context.Background(), Message{ID: "m1", Delivered: e.clk.Now()})
-	e.clk.Advance(Wait)
+	e.urgent(t, leak)
+	<-e.done
 	if len(e.dialed) != 0 || len(e.c.Problems()) != 0 {
 		t.Errorf("dialed %d, problems %v", len(e.dialed), e.c.Problems())
 	}
@@ -265,5 +298,105 @@ func TestThePhoneBookIsReadAgain(t *testing.T) {
 	e.clk.Advance(time.Minute)
 	if d := e.next(t); d.number != numbers["anna"] {
 		t.Errorf("dialed %+v", d)
+	}
+}
+
+// logBuffer is a log the test reads after the code wrote it.
+type logBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *logBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *logBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
+func TestUC14_AnUrgentMessageOpenAfter5MinutesFiresTheEventAlsoWithoutTheLine(t *testing.T) {
+	e := setup(t, false)
+	e.urgent(t, Message{ID: "m2", Receiver: "carl", Text: "Im Keller ist Wasser ausgetreten."})
+	if id := <-e.done; id != "m2" {
+		t.Fatalf("done %s", id)
+	}
+	want := Event{MessageID: "m2", Text: "Im Keller ist Wasser ausgetreten.", Receiver: "carl", Language: i18n.EN}
+	if len(e.fired) != 1 {
+		t.Fatalf("fired %d events, want 1", len(e.fired))
+	}
+	if got := <-e.fired; got != want {
+		t.Errorf("fired %+v, want %+v", got, want)
+	}
+	if len(e.dialed) != 0 {
+		t.Errorf("dialed %d without the line", len(e.dialed))
+	}
+}
+
+func TestUC15_AnAcknowledgedMessageFiresNoEvent(t *testing.T) {
+	for _, line := range []bool{false, true} {
+		e := setup(t, line)
+		e.ack(leak.ID)
+		e.urgent(t, leak)
+		<-e.done
+		if len(e.fired) != 0 {
+			t.Errorf("line %v: fired %d events", line, len(e.fired))
+		}
+	}
+}
+
+func TestUC16_WithTheLineTheEventAndThenTheCalls(t *testing.T) {
+	e := setup(t, true)
+	e.urgent(t, leak)
+	e.next(t)
+	if len(e.fired) != 1 {
+		t.Errorf("fired %d events before the first call, want 1", len(e.fired))
+	}
+}
+
+func TestUC16_AnEventThatCannotBeFiredDoesNotStopTheCalls(t *testing.T) {
+	e := setup(t, true)
+	e.fireErrs = []error{retry.Fatal(errors.New("unauthorized"))}
+	e.urgent(t, leak)
+	if d := e.next(t); d.number != numbers["anna"] {
+		t.Errorf("dialed %+v", d)
+	}
+	if len(e.fired) != 0 {
+		t.Errorf("fired %d events", len(e.fired))
+	}
+}
+
+func TestUC17_TheEventIsTriedAgainOnARetryableError(t *testing.T) {
+	e := setup(t, false)
+	lost := errors.New("connection to Home Assistant lost")
+	e.fireErrs = []error{lost, lost}
+	e.urgent(t, leak)
+	for _, wait := range []time.Duration{time.Second, 2 * time.Second} {
+		<-e.clk.AwaitWaiters(1)
+		e.clk.Advance(wait)
+	}
+	if ev := <-e.fired; ev.MessageID != leak.ID {
+		t.Errorf("fired %+v", ev)
+	}
+	<-e.done
+}
+
+func TestUC17_ARefusalEndsAtOnceWithAnErrorNamingTheMessage(t *testing.T) {
+	var log logBuffer
+	e := setup(t, false, func(o *Options) { o.Log = slog.New(slog.NewTextHandler(&log, nil)) })
+	e.fireErrs = []error{retry.Fatal(errors.New("unauthorized")), errors.New("not tried")}
+	e.urgent(t, leak)
+	<-e.done
+	if len(e.fireErrs) != 1 || len(e.fired) != 0 {
+		t.Errorf("attempts left %d, fired %d: want one attempt", len(e.fireErrs), len(e.fired))
+	}
+	out := log.String()
+	if !strings.Contains(out, "level=ERROR") || !strings.Contains(out, "message=m1") ||
+		!strings.Contains(out, EventUnacknowledged) {
+		t.Errorf("log %q", out)
 	}
 }

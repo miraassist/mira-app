@@ -223,6 +223,26 @@ Mehrere Nachrichten fasst Mira zu einer Ansage zusammen, das Wichtigste zuerst u
 
 **Anruf bei Dringendem:** Mit [Mira FRITZ!Box](https://github.com/miraassist/mira-fritz) ab 0.6.0 und ihrer Telefonleitung ruft Mira an, wenn eine dringende Nachricht (ein Wassermelder, ein Rauchmelder) nach 5 Minuten noch niemand quittiert hat: zuerst den Empfänger, dann alle anderen nach Namen, bis einer am Telefon sagt, dass er sich kümmert. Im Gespräch kannst du nachfragen („Was ist passiert?“). Wer nur abnimmt und auflegt, zählt nicht: Dann ruft Mira den Nächsten an. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person, das Handy zuerst; wen sie unter welchem Kontakt anruft, steht auf Miras Seite unter Einrichtung → **Personen**. Fehlt jemand im Telefonbuch oder passen mehrere Kontakte, meldet Home Assistant das unter **Reparaturen**. Einstellen musst du nichts.
 
+**Eigene Wege für Dringendes:** Ist eine dringende Nachricht nach 5 Minuten noch nicht quittiert, meldet Mira das in Home Assistant mit dem Ereignis `mira_urgent_unacknowledged`, auch ohne FRITZ!Box. Darauf kann eine eigene Automation reagieren: über ein anderes Telefon anrufen, eine SMS schicken, eine Sirene einschalten. Das Ereignis enthält `message_id`, `text` (die Nachricht), `receiver` (die Person, leer fürs ganze Haus) und `language`. Ist die Sache erledigt, quittiert die Aktion **Mira: Nachricht quittieren** (`mira.ack_message`) mit der `message_id` die Nachricht; dann ruft auch Mira FRITZ!Box niemanden mehr an. Ein Beispiel, das über ein Telefon der Integration „Voice over IP“ anruft; wer im Gespräch sagt, dass er sich kümmert, quittiert damit selbst:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: mira_urgent_unacknowledged
+actions:
+  - action: assist_satellite.start_conversation
+    target:
+      entity_id: assist_satellite.mein_telefon
+    data:
+      start_message: "Hier ist Mira mit einer dringenden Nachricht: {{ trigger.event.data.text }}"
+      extra_system_prompt: >-
+        Du rufst wegen der dringenden Nachricht {{ trigger.event.data.message_id }} an:
+        {{ trigger.event.data.text }}. Sagt die Person, dass sie sich kümmert,
+        quittiere die Nachricht mit message_ack.
+```
+
+Wer anders quittieren will, etwa über einen Knopf in einer Benachrichtigung, ruft `mira.ack_message` mit `message_id: "{{ trigger.event.data.message_id }}"` auf.
+
 Wenn Mira von sich aus spricht, leuchtet der LED-Ring des Raums ruhig, solange sie spricht.
 
 **Die Farben am Ring:** **Türkis**, solange eine Nachricht von Mira wartet (und ruhig, während sie spricht), **Bernstein** bei einer neuen Nachricht auf dem Anrufbeantworter, **Rot** bei einem verpassten Anruf. Türkis, Effekt und Helligkeit stellst du in der `mira.yaml` ein; Bernstein und Rot sind fest:

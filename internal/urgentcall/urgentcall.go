@@ -1,7 +1,8 @@
 // Package urgentcall phones the household's persons for an urgent message
 // nobody acknowledged (docs/spec/urgent-calls.md), through Mira FRITZ!Box's
 // line (mira_fritz.call): after 5 minutes, one person after the other, until
-// one says in the call that they take care of it.
+// one says in the call that they take care of it. Before the calls, and also
+// without the line, it fires the event for automations (decision 12).
 package urgentcall
 
 import (
@@ -17,6 +18,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/phone"
+	"github.com/miraassist/mira-app/internal/retry"
 )
 
 const (
@@ -35,6 +37,23 @@ const (
 	// contactTries bounds the reads of the phone book, a minute apart.
 	contactTries = 3
 )
+
+// EventUnacknowledged is the event fired on Home Assistant's bus when an
+// urgent message is still open after Wait (decisions 12 and 13).
+const EventUnacknowledged = "mira_urgent_unacknowledged"
+
+// firePolicy bounds firing the event: 3 attempts, 1 and 2 s apart; a
+// refusal of Home Assistant ends at once (decision 16).
+var firePolicy = retry.Policy{Attempts: 3, First: time.Second, Growth: retry.Exponential}
+
+// Event is the event's data (decision 13).
+type Event struct {
+	MessageID string
+	Text      string
+	// Receiver is the person's key, "" for the house.
+	Receiver string
+	Language i18n.Lang
+}
 
 // Message is an urgent message as the calls need it.
 type Message struct {
@@ -79,6 +98,8 @@ type Options struct {
 	Word func(ctx context.Context, m Message, p Person, lang i18n.Lang) (string, error)
 	Lang func(ctx context.Context, person string) i18n.Lang
 	Call func(ctx context.Context, number, words string) (Dialed, error)
+	// Fire fires the event on Home Assistant's bus (decision 12).
+	Fire func(ctx context.Context, e Event) error
 	// Open says whether the message is still open: not acknowledged, not
 	// expired, still there.
 	Open func(ctx context.Context, id string) (bool, error)
@@ -131,31 +152,29 @@ func New(o Options) *Calls {
 
 // Run finds the line, follows its calls' ends, looks at the persons' numbers
 // and takes up the urgent messages open at the start, until ctx ends.
+// Without the line the messages still get their event (decision 12).
 func (c *Calls) Run(ctx context.Context) error {
 	entity, ok, err := c.o.Line(ctx)
 	if err != nil {
 		return fmt.Errorf("find Mira FRITZ!Box's line: %w", err)
 	}
-	if !ok {
-		c.log.Info("no line of Mira FRITZ!Box 0.6.0 or newer: urgent messages are not phoned")
-		if c.ready != nil {
-			c.ready()
+	if ok {
+		stop, err := c.o.Subscribe(ctx, entity, c.end)
+		if err != nil {
+			return fmt.Errorf("follow the line's calls (%s): %w", entity, err)
 		}
-		<-ctx.Done()
-		return nil
+		defer stop()
+		c.mu.Lock()
+		c.line = true
+		c.mu.Unlock()
+		c.LookAtNumbers(ctx)
+	} else {
+		c.log.Info("no line of Mira FRITZ!Box 0.6.0 or newer: urgent messages are not phoned, only their event is fired",
+			"event", EventUnacknowledged)
 	}
-	stop, err := c.o.Subscribe(ctx, entity, c.end)
-	if err != nil {
-		return fmt.Errorf("follow the line's calls (%s): %w", entity, err)
-	}
-	defer stop()
-	c.mu.Lock()
-	c.line = true
-	c.mu.Unlock()
-	c.LookAtNumbers(ctx)
 	pending, err := c.o.Pending(ctx)
 	if err != nil {
-		c.log.Warn("could not read the urgent messages open at the start; they are not phoned", "error", err)
+		c.log.Warn("could not read the urgent messages open at the start; they get no event and are not phoned", "error", err)
 	}
 	for _, m := range pending {
 		c.Urgent(ctx, m)
@@ -192,12 +211,12 @@ func (c *Calls) end(e End) {
 	c.busy = nil
 }
 
-// Urgent has an urgent message delivered phoned once Wait passed, unless
-// someone acknowledges it before. It never blocks; a message already being
-// called for is not called twice.
+// Urgent has an urgent message delivered get its event and be phoned once
+// Wait passed, unless someone acknowledges it before. It never blocks; a
+// message already being called for is not called twice.
 func (c *Calls) Urgent(ctx context.Context, m Message) {
 	c.mu.Lock()
-	if !c.line || c.running[m.ID] {
+	if c.running[m.ID] {
 		c.mu.Unlock()
 		return
 	}
@@ -305,6 +324,13 @@ func (c *Calls) escalate(ctx context.Context, m Message) {
 		}
 	}
 	if !c.open(ctx, m) {
+		return
+	}
+	c.fire(ctx, m)
+	c.mu.Lock()
+	line := c.line
+	c.mu.Unlock()
+	if !line {
 		return
 	}
 	var contacts []phone.Contact
@@ -439,6 +465,23 @@ func (c *Calls) await(ctx context.Context, d Dialed, note string) (End, bool) {
 	case <-ctx.Done():
 		return End{}, false
 	}
+}
+
+// fire fires the event for automations; a retryable error is tried again,
+// a refusal ends at once, and giving up is an error in the log: the calls go
+// on (decision 16).
+func (c *Calls) fire(ctx context.Context, m Message) {
+	ev := Event{MessageID: m.ID, Text: m.Text, Receiver: m.Receiver, Language: c.o.Lang(ctx, m.Receiver)}
+	p := firePolicy
+	p.Clock = c.o.Clock
+	err := retry.Do(ctx, p, func(ctx context.Context) error { return c.o.Fire(ctx, ev) },
+		retry.Warn(c.log, "firing the event of an urgent message", p, "event", EventUnacknowledged, "message", m.ID))
+	if err != nil {
+		c.log.Error("could not fire the event of an urgent message; automations do not learn of it",
+			"event", EventUnacknowledged, "message", m.ID, "error", err)
+		return
+	}
+	c.log.Info("urgent message still open: event fired", "event", EventUnacknowledged, "message", m.ID)
 }
 
 // open reads whether the message is still open; a failed read counts as

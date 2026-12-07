@@ -1312,8 +1312,8 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 		return nil
 	})
-	// Urgent messages nobody acknowledged are phoned through Mira
-	// FRITZ!Box's line (docs/spec/urgent-calls.md).
+	// Urgent messages nobody acknowledged get an event for automations and
+	// are phoned through Mira FRITZ!Box's line (docs/spec/urgent-calls.md).
 	a.urgentCalls = a.newUrgentCalls()
 	a.goRun(ctx, "urgent-calls", a.urgentCalls.Run)
 	// The watch offers that wait for a device's next run are followed again

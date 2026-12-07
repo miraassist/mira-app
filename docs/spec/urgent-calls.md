@@ -1,7 +1,8 @@
 # Calls for urgent messages – spec
 
-Status 2026-12-01: built, steps 1 to 3, run on the test HA against the fake line (Mira FRITZ!Box 0.6.0's interface);
-a real call not yet (it rings a real phone). Scenarios: [urgent-calls.feature](urgent-calls.feature).
+Status 2026-12-07: built, steps 1 to 4, run on the test HA against the fake line (Mira FRITZ!Box 0.6.0's interface);
+a real call not yet (it rings a real phone). Step 5 (the event for automations and `mira.ack_message`, asked for in
+miraassist/mira-app#9) built 2026-12-07, in unit tests (Go and pytest). Scenarios: [urgent-calls.feature](urgent-calls.feature).
 
 ## Goal
 
@@ -57,12 +58,30 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 | 10 | What the model is told in the call | A turn whose `conversation_id` is the call's (from the response, until its `call_ended`) gets, in its extra context: whom Mira called and why, the message's id, and to acknowledge it with `message_ack` when the person says they take care of it; not when they only listened. No other turn gets it, a later call into the line neither |
 | 11 | Mira stops while calling | The calls end; at her start an urgent message delivered and open is called again after its 5 minutes, counted from its delivery: when they passed, at once |
 
+Decided 2026-12-07 (the maintainer, on miraassist/mira-app#9: a household without a FRITZ!Box, its phone at an
+Asterisk and Home Assistant's "Voice over IP"; reworking Mira FRITZ!Box to register at any SIP server was too much for
+that case):
+
+| # | Question | Decision |
+|---|---|---|
+| 12 | Other ways to reach someone | An event on Home Assistant's bus, `mira_urgent_unacknowledged`, when an urgent message is still open 5 minutes after its delivery; whoever wants listens to it and builds what they like (a call through a VoIP satellite, an SMS, a siren) as an automation. Always fired, with the line or without (choice 3A); with the line Mira calls as well. Not chosen: a script as the line's call action (a script cannot report the call's course); a VoIP satellite as a second line (Home Assistant's VoIP calls back one SIP contact and dials no number) |
+| 13 | What the event carries | The message itself: `message_id`, `text` (as it was spoken), `receiver` (the person's key, empty for the house), `language` (Mira's language for the receiver, else the house's). No words for the model: an automation that starts a conversation writes its own `extra_system_prompt` (with the id, so the model can acknowledge with `message_ack`) |
+| 14 | Acknowledging from an automation | A new action of the integration, `mira.ack_message` with `message_id`: the automation decides when the message is done (an SMS answered, a button pressed, a call ended). It acknowledges any message, as the page with the service's token does; the calls of the line stop at their next check (decision 4, row 7) |
+
+Taken while specifying (2026-12-07), confirmed by the maintainer the same day:
+
+| # | Question | Decision |
+|---|---|---|
+| 15 | Mira restarts | As decision 11: an urgent message delivered and open at Mira's start gets its event after its 5 minutes, at once when they passed, also when it had one before the stop. Mira keeps no mark that it was fired: a second event after a restart is a nuisance, a lost one is not |
+| 16 | The event cannot be fired | Home Assistant's connection lost or a timeout: tried again (`internal/retry`), 3 tries, waiting 1 and 2 s; a refusal (the token no admin's, a wrong request) at once. Given up: an error in the log with the message's id; the calls of the line go on |
+
 ## What it does
 
-1. **Delivered** (as today): the notifier delivers an urgent message (spoken, private). With the line (decision 5),
-   it notes the message for calling, due 5 minutes after its delivery.
-2. **Due**: Mira reads the message again. Acknowledged, expired or gone: nothing. Else she makes the list of whom to
-   call (decision 2) and the words to say (decision 6), once.
+1. **Delivered** (as today): the notifier delivers an urgent message (spoken, private). It notes the message, due 5
+   minutes after its delivery: with the line or without (decision 12; before step 5 only with the line).
+2. **Due**: Mira reads the message again. Acknowledged, expired or gone: nothing. Else she fires the event
+   `mira_urgent_unacknowledged` (decisions 12, 13, 16). Without the line that is all; with it she makes the list of
+   whom to call (decision 2) and the words to say (decision 6), once.
 3. **A call**: `mira_fritz.call` with the person's number, the words, `conversation: true`.
    - `dialing`: Mira keeps `call_id` and `conversation_id`; turns with that conversation carry the note of decision
      10. At the call's `call_ended` (or the safety net, decision 7) Mira reads the message: acknowledged: done; else
@@ -72,9 +91,42 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 4. **The end**: someone acknowledged it (in the call or elsewhere, on the page, by voice): no more calls; checked
    before every call. The list done without: decision 9.
 
-What it costs: per urgent message one read of the phone book, one model call for the words, one action per call
+What it costs: per urgent message open after 5 minutes one `fire_event` on Home Assistant's connection; with the
+line besides one read of the phone book, one model call for the words, one action per call
 (each a real phone call, which may cost money and rings real people), a read of the message before each call. The
 turn waits for nothing of it: it runs in the notifier's background.
+
+## The event and the action for automations
+
+**The event** `mira_urgent_unacknowledged`, fired by the service on Home Assistant's bus (`fire_event` on its
+connection, as `mira_started`), once per urgent message when it is due and open (decision 15 for a restart):
+
+```yaml
+event_type: mira_urgent_unacknowledged
+data:
+  message_id: "…"        # for mira.ack_message and for message_ack in a conversation
+  text: "Im Keller ist Wasser ausgetreten."
+  receiver: "stefan"     # the person's key, "" for the house
+  language: "de"
+```
+
+**The action** `mira.ack_message` of the integration, field `message_id` (required): the integration calls the
+service's `POST /v1/ui/messages/{id}/ack` with its token and no user header, so every message can be acknowledged.
+The route is there since the service's 0.6.18: the action needs no newer service, and `MIN_SERVICE` stays. What it
+does with the answer:
+
+| The service's answer | The action |
+|---|---|
+| 200 | done, no response |
+| 404 (no such message) | the error "Mira knows no message with this id" (translated), naming the id |
+| another error, the service not reached | the error "Mira could not acknowledge the message: <error>" (translated); not tried again, the automation's trace shows it (as `mira.check`) |
+
+An acknowledged or expired message acknowledged again: 200, its state `acked` (as on the page).
+
+**The guide** ("Nachrichten" in both languages) shows one automation: on the event,
+`assist_satellite.start_conversation` on a satellite with the text and an `extra_system_prompt` that names the
+message's id and says to acknowledge it with `message_ack` when the person takes care of it; a second example
+acknowledges with `mira.ack_message` (a button of a notification).
 
 ## The person's number on the page
 
@@ -112,7 +164,7 @@ German sentence inside an English text:
 | 4 | The callee takes care of it | the model in the call | `message_ack` with the message's id | the message's state `acked` | 2026-12-01, the fake line: "Okay, ich kümmere mich darum." → `message_ack`, the message `acked`, nobody else called |
 | 5 | The call is over (hung up, silence, failed, stopped) | the callee, the line | `call_ended` with the `call_id` | a subscription to the state of the line's event entity, filtered to it | 2026-12-01, the fake line (`hung_up`, `silence`): the next person called, or the end; line.md: "hung up by the callee" and "ends in silence" not checked on a real box yet |
 | 6 | Not reached (30 s, busy, refused) | the box | `call_ended` with `not_reached` | as row 5 | 2026-12-01, the fake line: Anna not reached, Ben called at once; line.md's "Not reached" not checked on a real box |
-| 7 | Acknowledged elsewhere | the page, a satellite | the message's state `acked` | read before each call | not checked |
+| 7 | Acknowledged elsewhere | the page, a satellite, an automation (`mira.ack_message`) | the message's state `acked` | read before each call | not checked |
 
 Interrupting: acknowledging the message anywhere ends the calls (row 7); a person who answers and hangs up without a
 word makes the line hang up (line.md, decision 29: `call_ended` with `silence`), and the next is called.
@@ -122,6 +174,7 @@ word makes the line hang up (line.md, decision 29: `call_ended` with `silence`),
 | Where | What fails | What happens | Who learns of it |
 |---|---|---|---|
 | Due | the message's state cannot be read | taken as open: an urgent message is rather called once more than not at all (built 2026-12-01) | the log |
+| Due | the event cannot be fired | decision 16: retryable errors tried 3 times, a refusal at once; the calls go on | the log (a warning per retry, an error when given up, with the message's id) |
 | Due | the phone book cannot be read | read again a minute later, 3 times; then nobody is called | the log (an error at the last); the message was delivered as before |
 | Due | wording fails | the message's own text is said, with "Hier ist Mira mit einer dringenden Nachricht:" before it | the log |
 | A person | no contact or several | skipped | the repair (above), the log at the call |
@@ -142,3 +195,8 @@ word makes the line hang up (line.md, decision 29: `call_ended` with `silence`),
    FRITZ!Box's chapter. UC-09.
 4. **The repair in the user's language** (built 2026-12-04): `kind` and `args` in the service, the integration's
    translations and its handling of unknown sources. UC-10 in Go, UC-11 to UC-13 in pytest.
+5. **The event and `mira.ack_message`** (built 2026-12-07; miraassist/mira-app#9, decisions 12 to 16): in the service the due check
+   for every urgent message, the line or not, and the event before the calls; in the integration the action with its
+   translations and `services.yaml`; the guide's examples (both languages). UC-14 to UC-17 in Go, UC-18 and UC-19 in
+   pytest. Minor versions of both sides; neither minimum raised (the action uses a route of 0.6.18). Nothing to try
+   on the test HA first: the event is fired as `mira_started` is, and no flow waits for a signal.

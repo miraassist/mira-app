@@ -1,5 +1,6 @@
 # Scenarios of docs/spec/urgent-calls.md. Every scenario has a number (UC-01, …); the Go test that checks it carries
-# the number in its name (TestUC01_…). @step2 is the service, @step3 the page.
+# the number in its name (TestUC01_…). @step2 is the service, @step3 the page, @step4 the repair, @step5 the event and
+# mira.ack_message.
 
 Feature: UC Calls for urgent messages
 
@@ -78,3 +79,39 @@ Feature: UC Calls for urgent messages
   Scenario: UC-13 An unknown source is shown neutrally
     Given a problem of a source the integration does not know
     Then the repair is "Mira reports a problem" with the service's text, and a warning names the source
+
+  @step5
+  Scenario: UC-14 An urgent message open after 5 minutes fires the event, also without the line
+    Given Home Assistant has no mira_fritz.call and an urgent message for Stefan was delivered
+    When 5 minutes pass and nobody acknowledged it
+    Then the event mira_urgent_unacknowledged is fired once with its id, its text, the receiver stefan and his language
+    And nobody is called
+
+  @step5
+  Scenario: UC-15 An acknowledged message fires no event
+    Given an urgent message delivered and acknowledged within 5 minutes
+    When its 5 minutes pass
+    Then no event is fired
+
+  @step5
+  Scenario: UC-16 With the line, the event and then the calls
+    Given Home Assistant has the line and an urgent message was delivered
+    When 5 minutes pass and nobody acknowledged it
+    Then the event is fired before the first call
+    And an event that cannot be fired does not stop the calls
+
+  @step5
+  Scenario: UC-17 The event is tried again only on a retryable error
+    Given firing the event fails with a lost connection twice
+    Then it is fired at the third try
+    And a refusal of Home Assistant ends at once with an error in the log naming the message
+
+  @step5
+  Scenario: UC-18 mira.ack_message acknowledges the message
+    Given an automation calls mira.ack_message with a message's id
+    Then the integration asks the service to acknowledge that message
+
+  @step5
+  Scenario: UC-19 mira.ack_message with an unknown id fails with its id
+    Given the service answers 404 for the id
+    Then the action fails with "Mira knows no message with this id", naming the id
