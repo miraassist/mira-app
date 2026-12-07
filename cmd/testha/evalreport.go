@@ -270,7 +270,7 @@ func writeOverview(dir string, warn io.Writer, now time.Time) error {
 		}
 		var r Report
 		if err := json.Unmarshal(raw, &r); err != nil {
-			fmt.Fprintf(warn, "warning: %s left out of the overview: %v\n", f, err)
+			_, _ = fmt.Fprintf(warn, "warning: %s left out of the overview: %v\n", f, err)
 			continue
 		}
 		latest[r.Setup] = r
@@ -279,7 +279,7 @@ func writeOverview(dir string, warn io.Writer, now time.Time) error {
 	// topics stays empty and a warning says why.
 	scenarios, err := loadScenarios(filepath.Join(dir, "scenarios"), "")
 	if err != nil {
-		fmt.Fprintf(warn, "warning: the overview has no topics: %v\n", err)
+		_, _ = fmt.Fprintf(warn, "warning: the overview has no topics: %v\n", err)
 	}
 	topicOf := map[string]string{}
 	for _, sc := range scenarios {

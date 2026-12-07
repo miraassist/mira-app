@@ -372,7 +372,7 @@ type fieldValues map[string]string
 func (f *fieldValues) UnmarshalJSON(raw []byte) error {
 	var vals map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &vals); err != nil {
-		return err
+		return fmt.Errorf("fields %q not understood: %w", excerpt.Bytes(raw), err)
 	}
 	*f = fieldValues{}
 	for name, v := range vals {

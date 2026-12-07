@@ -267,8 +267,11 @@ func (s *schema) constName() string {
 	if len(names) == 0 {
 		return ""
 	}
+	raw := *s.Properties[names[0]].Const
 	var c any
-	json.Unmarshal(*s.Properties[names[0]].Const, &c)
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return string(raw) // shown as written: it only names the alternative
+	}
 	return fmt.Sprint(c)
 }
 

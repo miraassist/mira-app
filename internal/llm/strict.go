@@ -27,7 +27,10 @@ func strictFormat(rf any) (any, error) {
 		return nil, fmt.Errorf("response_format for %s: %w", anthropicHost, err)
 	}
 	var f map[string]any
-	if err := json.Unmarshal(raw, &f); err != nil || f["type"] != "json_schema" {
+	if err := json.Unmarshal(raw, &f); err != nil {
+		return nil, fmt.Errorf("response_format for %s %q not understood: %w", anthropicHost, excerpt.Bytes(raw), err)
+	}
+	if f["type"] != "json_schema" {
 		return rf, nil
 	}
 	js, ok := f["json_schema"].(map[string]any)
