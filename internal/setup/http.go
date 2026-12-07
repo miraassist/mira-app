@@ -631,7 +631,7 @@ func (h *Handler) probe(ctx context.Context, l LLM) error {
 			"parameters": map[string]any{"type": "object", "properties": map[string]any{
 				"name": map[string]any{"type": "string"}}, "required": []string{"name"}},
 		}}},
-		"max_tokens": 1024,
+		"max_tokens": config.DefaultMaxTokens, // a thinking model needs the room (models.md, decision 16)
 	}
 	if l.Kind != KindCloud {
 		req["cache_prompt"] = true

@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 12 built (step 12, a content that is a list and an answer that cannot be read: 2026-12-07) (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 13 built (step 13, room for a model that thinks: 2026-12-07) (step 12, a content that is a list and an answer that cannot be read: 2026-12-07) (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -294,6 +294,8 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     no word of an answer); with `low` 344 of 371 tokens of a one-sentence answer were thinking. It refuses `none`
     with 400 "reasoning_effort none is not supported for this model, supported values: high, low, medium", which is
     the request's error as any other refused request. Medium 3.5 needed a paid plan and was not tried.
+13. **Room for a model that thinks** (decision 16, 2026-12-07): the default `max_tokens` 8192
+    (`config.DefaultMaxTokens`), the setup's probe with it. MO-79. Built 2026-12-07.
 
 ## Decided
 
@@ -363,3 +365,12 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     connection failure, tried three times (three paid calls for the same answer) and shown as "Der Server antwortet
     nicht", whose advice (check the key and the address) was wrong. Now a third cause, *answer not readable*: no retry;
     the turn's sentence and a problem of its own with the server's answer (its start), so the repair says what is wrong.
+16. **Room for a model that thinks** (2026-12-07, the maintainer: A): `max_tokens` is only a bound of the answer; Mira
+    keeps no room of the context for it. A model that thinks counts its thinking against it: Mistral Large 4 with
+    `high` (what it does when nothing is sent) spent 400 of 400 on thinking and gave no word (2026-12-07). The default
+    was 1024 for every model; a turn of Mistral Large with tools and a long context could end at the bound without an
+    answer. Now the default is 8192 for every model, so Mira needs not know which model thinks; a model with
+    `max_tokens` in `mira.yaml` keeps its value, and a model without it takes `main`'s as before. The setup's probe of a
+    model asks with the same 8192, so a thinking model is not refused as "without tools" for an answer cut in its
+    thinking. Not chosen: more room only for a model that thinks (Mira would have to guess it by its name or its
+    setting, and every new model would break it).

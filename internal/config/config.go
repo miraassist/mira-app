@@ -783,9 +783,15 @@ type Speculation struct {
 
 // mainDefaults are what main takes for the settings mira.yaml leaves out;
 // the other models take them from main.
+// DefaultMaxTokens bounds an answer when the model names no max_tokens: room
+// for a model that thinks, whose thinking counts against it
+// (docs/spec/models.md, decision 16). Only a bound: Mira keeps no room of
+// the context for it.
+const DefaultMaxTokens = 8192
+
 func mainDefaults() LLM {
 	temp := 0.3
-	return LLM{MaxToolRounds: 8, Temperature: &temp, MaxTokens: 1024, Timeout: Duration(120e9), // 2m
+	return LLM{MaxToolRounds: 8, Temperature: &temp, MaxTokens: DefaultMaxTokens, Timeout: Duration(120e9), // 2m
 		ContextTokens: 16384, CompactAtFraction: 0.9}
 }
 

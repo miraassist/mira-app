@@ -47,7 +47,7 @@ func readContent(raw json.RawMessage) (string, []string, error) {
 	var s string
 	if raw[0] == '"' {
 		if err := json.Unmarshal(raw, &s); err != nil {
-			return "", nil, err
+			return "", nil, fmt.Errorf("content is no string: %w (%.200q)", err, raw)
 		}
 		return s, nil, nil
 	}
@@ -86,7 +86,7 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 		Content json.RawMessage `json:"content"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
+		return fmt.Errorf("a message does not read: %w (%.200q)", err, data)
 	}
 	text, unknown, err := readContent(raw.Content)
 	if err != nil {

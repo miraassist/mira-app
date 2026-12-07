@@ -306,3 +306,10 @@ Feature: MO Models
     Given a model at api.mistral.ai with reasoning_effort low, and one without
     When Mira asks them
     Then the first request has reasoning_effort low, the second none at all
+
+  @step13
+  Scenario: MO-79 A model without max_tokens may answer with 8192 tokens
+    Given main and a second model without max_tokens in mira.yaml, and a third with max_tokens 1024
+    When Mira asks them
+    Then the first two may answer with 8192 tokens, the third with 1024
+    And the setup's probe of a model asks with 8192

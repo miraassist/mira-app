@@ -424,3 +424,20 @@ models:
 		t.Fatalf("warm_slots %v, pinned slot %d", cfg.Main().WarmSlots, cfg.SlotFor(MainModel, ChannelVoice))
 	}
 }
+
+// MO-79 A model without max_tokens may answer with 8192 tokens
+// (docs/spec/models.md, decision 16).
+func TestMO79_AModelWithoutMaxTokensMayAnswerWith8192Tokens(t *testing.T) {
+	cfg, err := parseModels(t, `
+models:
+  main: { endpoint: http://x, model: y, privacy: cloud }
+  smart: { endpoint: http://z, model: w, privacy: cloud }
+  small: { endpoint: http://v, model: u, privacy: local, max_tokens: 1024 }
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, s, k := cfg.Models["main"].MaxTokens, cfg.Models["smart"].MaxTokens, cfg.Models["small"].MaxTokens; m != 8192 || s != 8192 || k != 1024 {
+		t.Errorf("max_tokens main %d, smart %d, small %d", m, s, k)
+	}
+}

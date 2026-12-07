@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -36,26 +37,13 @@ func newRawServer(t *testing.T, status int, body string) *rawServer {
 	s := &rawServer{}
 	s.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.calls.Add(1)
-		var b []byte
-		b, _ = readAll(r)
+		b, _ := io.ReadAll(r.Body)
 		s.last.Store(b)
 		w.WriteHeader(status)
 		_, _ = w.Write([]byte(body))
 	}))
 	t.Cleanup(s.srv.Close)
 	return s
-}
-
-func readAll(r *http.Request) ([]byte, error) {
-	var sb strings.Builder
-	buf := make([]byte, 4096)
-	for {
-		n, err := r.Body.Read(buf)
-		sb.Write(buf[:n])
-		if err != nil {
-			return []byte(sb.String()), nil
-		}
-	}
 }
 
 func recorded(t *testing.T, name string) string {
