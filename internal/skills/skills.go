@@ -244,6 +244,12 @@ type TargetField struct {
 	Enum        []string `yaml:"enum"`
 	// Optional fields may stay empty; the thread does not wait for them.
 	Optional bool `yaml:"optional"`
+	// List: the field holds several values, one per line in the thread; a
+	// model reading a document gives it as a list (docs/spec/schemas.md,
+	// decision 10). ReadingRequired: a reading of a document must fill it
+	// for an item of this target's kind (decision 11).
+	List            bool `yaml:"list"`
+	ReadingRequired bool `yaml:"reading_required"`
 	// Agent fills the field instead of the user, with Input (placeholders:
 	// the thread's fields, {{ request }}); it starts once every field its
 	// input names is there (docs/spec/agents.md, Continuation).

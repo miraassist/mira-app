@@ -59,7 +59,7 @@ from Home Assistant (`StartFromHA`), the tools Mira binds to a skill that start 
 - **`thread_cancel`** (`tools.go:104`): ends the dialog and cancels the turn's thread.
 - **Rights:** `thread_fill` and `thread_confirm` need `act_on_house` (`internal/agent/rights.go:109`).
 - **Field properties** (`internal/skills/skills.go:240`): `description`, `check`, `enum`, `optional` (the thread does not
-  wait for it), `agent` with `input` (an agent fills the field, not the user). Target properties (`:158`): `plan`
+  wait for it), `agent` with `input` (an agent fills the field, not the user), `list` and `reading_required` (the inbox reading, [Schemas](schemas.md), decisions 10 and 11). Target properties (`:158`): `plan`
   (no fields; `agent` writes the plan), `chosen` and `private` (a proposal chosen by a tap), `confirm`, `undo`,
   `bound`. Every value is a text today; a value starting with "-" means "deliberately not needed" and counts as an
   answer ([Threads](threads.md), Target definition).

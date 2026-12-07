@@ -33,6 +33,8 @@ metadata:
         - name: proposals
           description: Nur bei einem Termin aus der Post, von Mira ausgefüllt, nie selbst setzen - die Vorschläge, einer pro Zeile
           optional: true
+          list: true
+          reading_required: true
         - name: calendar
           description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "standard"
           check: calendar_writable

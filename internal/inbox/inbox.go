@@ -358,10 +358,36 @@ type reading struct {
 }
 
 type item struct {
-	Kind    string            `json:"kind"`
-	Line    string            `json:"line"`
-	Expires string            `json:"expires"`
-	Fields  map[string]string `json:"fields"`
+	Kind    string      `json:"kind"`
+	Line    string      `json:"line"`
+	Expires string      `json:"expires"`
+	Fields  fieldValues `json:"fields"`
+}
+
+// fieldValues are an item's fields: a text, or a list field's values
+// joined one per line (docs/spec/schemas.md, decision 10). The schema check
+// before lets a list only into a list field.
+type fieldValues map[string]string
+
+func (f *fieldValues) UnmarshalJSON(raw []byte) error {
+	var vals map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &vals); err != nil {
+		return err
+	}
+	*f = fieldValues{}
+	for name, v := range vals {
+		var text string
+		if err := json.Unmarshal(v, &text); err == nil {
+			(*f)[name] = text
+			continue
+		}
+		var list []string
+		if err := json.Unmarshal(v, &list); err != nil {
+			return fmt.Errorf("field %s is neither a text nor a list of texts: %s", name, excerpt.Bytes(v))
+		}
+		(*f)[name] = strings.Join(list, "\n")
+	}
+	return nil
 }
 
 // KindField is a field of the thread of the skill that takes a kind, as
@@ -369,6 +395,9 @@ type item struct {
 type KindField struct {
 	Name, Description string
 	Enum              []string
+	// List: a list of texts in the reading; ReadingRequired: the reading
+	// must fill it (docs/spec/schemas.md, decisions 10 and 11).
+	List, ReadingRequired bool
 }
 
 // readingSchema is the reading's schema for the kinds offered now
@@ -382,20 +411,31 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 	sort.Strings(names)
 	alts := make([]any, 0, len(names))
 	for _, k := range names {
-		// No field is required: the reading fills what the document says,
-		// the thread asks for the rest (docs/spec/schemas.md, step 2).
+		// Only the field that makes the kind is required: the reading fills
+		// what the document says, the thread asks for the rest
+		// (docs/spec/schemas.md, step 2, decision 11).
 		props := map[string]any{}
+		var required []string
 		for _, f := range kinds[k] {
 			p := map[string]any{"type": "string"}
-			if f.Description != "" {
-				p["description"] = f.Description
-			}
 			if len(f.Enum) > 0 {
 				p["enum"] = f.Enum
 			}
+			if f.List {
+				p = map[string]any{"type": "array", "items": p}
+			}
+			if f.Description != "" {
+				p["description"] = f.Description
+			}
 			props[f.Name] = p
+			if f.ReadingRequired {
+				required = append(required, f.Name)
+			}
 		}
 		fields := map[string]any{"type": "object", "additionalProperties": false, "properties": props}
+		if len(required) > 0 {
+			fields["required"] = required
+		}
 		alts = append(alts, map[string]any{"type": "object", "additionalProperties": false,
 			"properties": map[string]any{"kind": map[string]any{"const": k}, "line": map[string]any{"type": "string"},
 				"expires": map[string]any{"type": "string"}, "fields": fields},

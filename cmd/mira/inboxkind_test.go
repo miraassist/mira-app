@@ -145,8 +145,22 @@ func TestIN48_EachItemIsAnEntryOfTheMessageOfItsKind(t *testing.T) {
 	if !a.threads.OpenFrom(ctx, "paperless:5444") {
 		t.Fatal("the document's threads are not found by their source")
 	}
-	if got := a.inboxKinds(); len(got) != 2 || len(got[store.KindTodo]) == 0 {
+	got := a.inboxKinds()
+	if len(got) != 2 || len(got[store.KindTodo]) == 0 {
 		t.Fatalf("kinds = %v", got)
+	}
+	// The skills mark the field that makes their kind and the list field
+	// (docs/spec/schemas.md, decisions 10 and 11).
+	marked := map[string]inbox.KindField{}
+	for _, fields := range got {
+		for _, f := range fields {
+			if f.List || f.ReadingRequired {
+				marked[f.Name] = f
+			}
+		}
+	}
+	if p, i := marked["proposals"], marked["item"]; len(marked) != 2 || !p.List || !p.ReadingRequired || !i.ReadingRequired || i.List {
+		t.Errorf("marked fields = %+v", marked)
 	}
 }
 

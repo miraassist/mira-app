@@ -89,3 +89,17 @@ Feature: Schemas
     Given the model's answer ends with the finish reason length
     When the answer is checked
     Then the agent fails saying the answer was cut at the limit of 4096 tokens, with its start
+
+  @step9
+  Scenario: SH-16 A list field is a list in the reading and lines in the thread
+    Given the target field proposals marked as a list
+    When the reading's schema is built and an answer gives two proposals as a list
+    Then the schema has proposals as a list of texts
+    And the item's proposals are the two, one per line
+
+  @step9
+  Scenario: SH-17 The field that makes a kind is required in the reading
+    Given the target field item of todo marked as required in a reading
+    When the reading's schema is built
+    Then the alternative of todo requires item and no other field
+    And an answer without item does not follow the schema

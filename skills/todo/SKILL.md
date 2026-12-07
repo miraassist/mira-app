@@ -12,6 +12,7 @@ metadata:
       fields:
         - name: item
           description: Der Eintrag, kurz, z. B. Batterien
+          reading_required: true
         - name: list
           description: Die Liste (Name). Steht im Gedächtnis eine Standard-Liste der Person, nimm sie; sonst "standard"
         - name: due

@@ -1016,3 +1016,47 @@ func TestSH08_WithoutAKindTheReadingsItemsStayEmpty(t *testing.T) {
 		t.Errorf("asked %d, schema %s, log:\n%s", b.model.asked, b.model.schema, b.log)
 	}
 }
+
+// SH-16 A list field is a list in the reading and lines in the thread
+func TestSH16_AListFieldIsAListInTheReadingAndLinesInTheThread(t *testing.T) {
+	b := newBed(t)
+	b.model.check = true
+	// Given the target field proposals marked as a list
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{"appointment": {{Name: "title"}, {Name: "proposals", List: true}}}
+	}
+	// When the reading's schema is built and an answer gives two proposals as a list
+	b.model.answer = `{"summary":"Brief","items":[{"kind":"appointment","line":"Kontrolle","expires":"2026-12-19 14:30",` +
+		`"fields":{"title":"Kontrolle","proposals":["2026-12-18 08:00–09:00","2026-12-19 14:30–15:30"]}}]}`
+	b.s.Read(context.Background(), 5444, "anna")
+	// Then the schema has proposals as a list of texts
+	if !strings.Contains(string(b.model.schema), `"proposals":{"items":{"type":"string"},"type":"array"}`) {
+		t.Errorf("schema %s", b.model.schema)
+	}
+	// And the item's proposals are the two, one per line
+	if len(b.asked) != 1 || b.asked[0].Fields["proposals"] != "2026-12-18 08:00–09:00\n2026-12-19 14:30–15:30" {
+		t.Fatalf("asked %+v, log:\n%s", b.asked, b.log)
+	}
+}
+
+// SH-17 The field that makes a kind is required in the reading
+func TestSH17_TheFieldThatMakesAKindIsRequiredInTheReading(t *testing.T) {
+	b := newBed(t)
+	b.model.check = true
+	// Given the target field item of todo marked as required in a reading
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{"todo": {{Name: "item", ReadingRequired: true}, {Name: "due"}}}
+	}
+	// When the reading's schema is built
+	b.model.answer = `{"summary":"Brief","items":[{"kind":"todo","line":"Rückmeldung","expires":"2026-12-10",` +
+		`"fields":{"due":"2026-12-10"}}]}`
+	b.s.Read(context.Background(), 5444, "anna")
+	// Then the alternative of todo requires item and no other field
+	if !strings.Contains(string(b.model.schema), `"required":["item"]`) {
+		t.Errorf("schema %s", b.model.schema)
+	}
+	// And an answer without item does not follow the schema
+	if len(b.asked) != 0 || !strings.Contains(b.log.String(), "could not be read; it stays unread") {
+		t.Errorf("asked %+v, log:\n%s", b.asked, b.log)
+	}
+}

@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-06: steps 1 to 3, 7 and 8 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-07: steps 1 to 3, 7 to 9 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -28,6 +28,8 @@ reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
 | 7 | The task draft's blueprints (decided 2026-12-06 after the eval run with Claude Haiku 5.5) | **Two steps**: the planner first chooses a form (draft, question, error, or one blueprint offered by its name), then fills only that blueprint's inputs with its own schema. All blueprints' inputs in one schema were 56 optional parameters; Anthropic takes at most 24 (`Schemas contains too many optional parameters (56) … (limit: 24)`, the eval service's log, every run of `aufgabe` with Haiku failed). One model round more for a blueprint draft |
 | 8 | Room for a structured answer (2026-12-06) | An answer with an output schema gets at least **4096** tokens, whatever the model's `max_tokens` (default 1024): the inbox's reading of a mail with three appointments was cut at exactly 1024 (`agent done … inbox.read … status=failed … completion_tokens=1024`, eval run with Claude Haiku 5.5). A fixed value in the code (`agent.OutputMaxTokens`), no setting; a model with a higher `max_tokens` keeps it |
 | 9 | A structured answer cut at the limit (2026-12-06) | Is the agent's error saying so ("the answer was cut at the limit of N tokens", with the answer's start), not "not JSON": the finish reason `length` tells it |
+| 10 | A field that holds several values (2026-12-07, the maintainer) | **A list in the schema.** A target field may say `list: true` (today `proposals` of `termin`): the reading's schema has it as a list of texts, and Mira writes it into the thread one value per line, as the thread keeps it. Seen in the evals (2026-12-06/07): GPT-6 Luna wrote `proposals` as a list in 10 readings, which the text schema refused, and the mail stayed unread; the other four models wrote one text with a line per proposal. The target tools ([Target tools](target-tools.md), not built) take the same field as a list |
+| 11 | What a reading must fill (2026-12-07, the maintainer) | **Per kind the field that makes the thing**: a target field may say `reading_required: true` (`proposals` of `termin`, `item` of `todo`); the reading's alternative for the kind requires it, every other field stays optional (decision 1's correction holds). Seen (2026-12-07, Claude Haiku 5.5, post-zwei-lesen, the kept database): an appointment read with only `title`, no `proposals`, so no time |
 
 ## Where Mira reads a form from a model
 
@@ -71,15 +73,17 @@ that take a kind): `items` holds, with `anyOf`, one alternative per kind:
 {"type":"object","additionalProperties":false,
  "properties":{"kind":{"const":"appointment"},"line":{"type":"string"},"expires":{"type":"string"},
   "fields":{"type":"object","additionalProperties":false,
-   "properties":{"title":{"type":"string"},"proposals":{"type":"string"},"description":{"type":"string"}},
-   "required":["title","proposals"]}},
+   "properties":{"title":{"type":"string"},"proposals":{"type":"array","items":{"type":"string"}},
+    "description":{"type":"string"}},
+   "required":["proposals"]}},
  "required":["kind","line","expires","fields"]}
 ```
 
-The fields are the taking skill's target fields (`metadata.mira.target.fields`): a field with `enum` gets it, **no
-field is required** (the reading fills what the document says, the thread asks for the rest; corrected 2026-12-06: the
-first build required every field the skill does not mark optional, so Claude Haiku and Gemini invented a calendar and
-GPT-6 Luna's answers, leaving it out, were refused), every value is a text (`proposals` one line per proposal,
+The fields are the taking skill's target fields (`metadata.mira.target.fields`): a field with `enum` gets it, only a
+field marked `reading_required` is required (decision 11; the reading fills what the document says, the thread asks
+for the rest; corrected 2026-12-06: the first build required every field the skill does not mark optional, so Claude
+Haiku and Gemini invented a calendar and GPT-6 Luna's answers, leaving it out, were refused), every value is a text,
+and a field marked `list` a list of texts, which Mira joins one per line (decision 10; `proposals`,
 [Inbox](inbox.md)). With no kind switched on, `items` must stay empty (`maxItems` 0): the document is read as today,
 its summary logged and nothing offered (corrected 2026-12-06 while building: an earlier version of this spec said the
 reading is not asked, which is not what Mira does). The check after the answer stays (a kind no skill takes any more
@@ -142,6 +146,13 @@ Steps 4 to 6 (decisions 4 to 6).
    same is step 8's error. SH-14.
 8. **A cut answer named** (decision 9). Fails: it is the agent's error (`ErrOutput`), handled as before by its caller
    (the inbox: "could not be read; it stays unread"). SH-15.
+
+9. **List fields and the field a reading must fill** (decisions 10 and 11): the field properties `list` and
+   `reading_required` (skills), the reading's schema with them, the list joined one per line; `termin` and `todo`
+   marked, `postfach`'s instruction says "as a list". Fails: nothing new; an answer that leaves the required field out
+   is the reading's error as in step 2 (`could not be read; it stays unread`). Then one run of postfach-auswahl,
+   postfach-teilweise and postfach-termin-frist with each of the five models of 2026-12-06. SH-16, SH-17. Built
+   2026-12-07.
 
 ## The prompt cache when a skill's tools come in (measured 2026-12-06)
 

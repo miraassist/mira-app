@@ -140,7 +140,8 @@ func (a *app) inboxKinds() map[string][]inbox.KindField {
 		}
 		var fields []inbox.KindField
 		for _, f := range sk.Target.Fields {
-			fields = append(fields, inbox.KindField{Name: f.Name, Description: f.Description, Enum: f.Enum})
+			fields = append(fields, inbox.KindField{Name: f.Name, Description: f.Description, Enum: f.Enum,
+				List: f.List, ReadingRequired: f.ReadingRequired})
 		}
 		out[kind] = fields
 	}

@@ -12,8 +12,8 @@ metadata:
         einem Ort (Elternabend, Feier, Ausflug, Arzttermin; Ferien und
         schulfreie Tage ganztägig, je einer pro Zeitraum). Der Skill termin
         trägt es auf das Ja in einen Kalender ein. Seine Felder: title (kurz,
-        höchstens 80 Zeichen, „Elternabend“), proposals (die Vorschläge, einer
-        pro Zeile: „2026-12-03 19:30–20:30 · Aula“ mit Beginn, Ende und Ort,
+        höchstens 80 Zeichen, „Elternabend“), proposals (die Vorschläge als Liste,
+        je einer: „2026-12-03 19:30–20:30 · Aula“ mit Beginn, Ende und Ort,
         oder „2026-12-22 ganztägig“, bei mehreren Tagen „2026-12-22 bis
         2027-01-06 ganztägig“; ohne genanntes Ende eine Stunde), description
         (was dazugehört, etwa „Unterlagen mitbringen“, und die Quelle). Mehrere
