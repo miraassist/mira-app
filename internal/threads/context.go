@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"slices"
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/store"
@@ -45,18 +46,25 @@ func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, plac
 			threadIDs = append(threadIDs, n.ThreadID)
 		}
 	}
+	var offered []store.Thread
 	for _, id := range threadIDs {
-		if id == "" {
+		if id == "" || slices.ContainsFunc(offered, func(th store.Thread) bool { return th.ID == id }) {
 			continue
 		}
-		// Whoever answers continues it, also another person's thread
-		// (docs/spec/thread-history.md, decision 2).
 		if th, err := m.opts.Store.GetThread(ctx, id); err == nil && store.ThreadOpen(th.State) {
-			if sess.ThreadID != th.ID {
-				m.link(ctx, sess.Key, th)
-				sess.ThreadID = th.ID
-			}
+			offered = append(offered, th)
 		}
+	}
+	// Whoever answers continues it, also another person's thread
+	// (docs/spec/thread-history.md, decision 2); an answer to several
+	// threads at once joins none, and all of them are shown as waiting
+	// (decision 11).
+	if len(offered) == 1 && sess.ThreadID != offered[0].ID {
+		m.link(ctx, sess.Key, offered[0])
+		sess.ThreadID = offered[0].ID
+	}
+	if len(offered) > 1 {
+		return m.showWaiting(ctx, sess, offered)
 	}
 	if sess.ThreadID != "" {
 		if th, err := m.opts.Store.GetThread(ctx, sess.ThreadID); err == nil && store.ThreadOpen(th.State) {
@@ -67,12 +75,17 @@ func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, plac
 	if err != nil || len(open) == 0 {
 		return "", false
 	}
-	// At most three, newest first; each shown with its skill's tools there
-	// to go on with it.
+	// At most three, newest first.
+	return m.showWaiting(ctx, sess, open[:min(len(open), maxWaiting)])
+}
+
+// showWaiting shows threads as waiting, each with its skill's tools there to go
+// on with it.
+func (m *Manager) showWaiting(ctx context.Context, sess store.Session, threads []store.Thread) (text string, foreign bool) {
 	var parts []string
-	for _, th := range open[:min(len(open), maxWaiting)] {
+	for _, th := range threads {
 		m.openSkill(ctx, sess.Key, th.Target)
-		parts = append(parts, t.headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
+		parts = append(parts, m.texts().headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
 		foreign = foreign || (m.isPlan(th) && planOf(th).Foreign)
 	}
 	return strings.Join(parts, "\n\n"), foreign

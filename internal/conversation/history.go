@@ -3,6 +3,7 @@ package conversation
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/config"
@@ -50,27 +51,47 @@ func isThreadHistory(key string) bool {
 // threadOf is the open thread a turn belongs to before the model runs: the
 // direct answer to an announcement of the thread (3a), else the same
 // conversation of Home Assistant or chat (3b). Who speaks does not count
-// (decision 2); a private area stays a hard border. "" for none.
+// (decision 2); a private area stays a hard border. "" for none, and for an
+// answer to an announcement that offered more than one open thread: it stays
+// in the own history, where the question is (decision 11).
 func (e *Engine) threadOf(ctx context.Context, req Request, followedUp []string, announced, area string, snap structure.Snapshot) string {
 	if e.joinThread == nil {
 		return ""
 	}
-	ids := []string{announced}
+	offered := []string{announced}
 	for _, id := range followedUp {
 		if n, err := e.store.GetMessage(ctx, id); err == nil {
-			ids = append(ids, n.ThreadID)
+			offered = append(offered, n.ThreadID)
 		}
+	}
+	open := e.openThreads(ctx, req, offered, area, snap)
+	switch {
+	case len(open) == 1:
+		return open[0]
+	case len(open) > 1:
+		e.log.Info("the turn answers several threads at once; it runs in its own history",
+			"conversation", req.ConversationID, "threads", open)
+		return ""
 	}
 	linked, err := e.store.ConversationThread(ctx, string(req.Channel), req.ConversationID)
 	switch {
 	case err == nil:
-		ids = append(ids, linked)
+		if open := e.openThreads(ctx, req, []string{linked}, area, snap); len(open) == 1 {
+			return open[0]
+		}
 	case !errors.Is(err, store.ErrNotFound):
 		e.log.Warn("could not read the turn's thread; the turn runs in its own history",
 			"conversation", req.ConversationID, "error", err)
 	}
+	return ""
+}
+
+// openThreads are the distinct open threads among ids that the turn may
+// join.
+func (e *Engine) openThreads(ctx context.Context, req Request, ids []string, area string, snap structure.Snapshot) []string {
+	var open []string
 	for _, id := range ids {
-		if id == "" {
+		if id == "" || slices.Contains(open, id) {
 			continue
 		}
 		th, err := e.store.GetThread(ctx, id)
@@ -82,10 +103,10 @@ func (e *Engine) threadOf(ctx context.Context, req Request, followedUp []string,
 			continue
 		}
 		if store.ThreadOpen(th.State) && withinBorder(th, area, snap) {
-			return th.ID
+			open = append(open, th.ID)
 		}
 	}
-	return ""
+	return open
 }
 
 // withinBorder: a turn in a private area joins only that area's threads, and

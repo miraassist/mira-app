@@ -1,6 +1,6 @@
 # The thread's history – Spec
 
-Status 2026-11-23: decided (decisions 1 to 10); steps 1 to 3 built (released), steps 5 and 6 built; the run at the Show (step 4) is open. Builds on [Threads](threads.md) (Assignment) and
+Status 2026-12-07: decided (decisions 1 to 11); steps 1 to 3 built (released), steps 5 to 7 built; the run at the Show (step 4) is open. Builds on [Threads](threads.md) (Assignment) and
 [Context](context.md) (History and thread). Terms: [Glossary](../glossary.md), Conversation. Scenarios:
 [thread-history.feature](thread-history.feature).
 
@@ -36,6 +36,7 @@ be bound to the thread, not to whoever is recognised.
 | 8 | A rule that makes Mira ask back when an answer refers to something not in her context | **Not built.** It would mend a broken history after the fact; with decision 1 there is no such break |
 | 9 | A thread that ends while a turn still runs in it (2026-11-23, by the maintainer) | Ending is not dropping. A thread that ends (done, cancelled, expired, by a tool, an agent's result, the page) is ended at once; its summary and the drop of its history wait until no turn holds it any more. Every turn that belongs to the thread holds it for its duration; the last one to let go writes the summary and drops the history. Seen on the test Mira (2026-11-23, also in 0.30.1): a remote agent's result ended the thread while the turn that had answered its question still ran in the thread's history; the history was dropped under it, the turn could not store its answer ("FOREIGN KEY constraint failed"), and the satellite said "Something went wrong" |
 | 10 | A history whose time ran out while a turn runs in it (2026-11-23, following from 9) | The purge of expired histories (every 10 minutes) leaves out every history a turn runs in; the turn renews its time as every turn does, and it goes once that ran out. Until now a turn longer than its channel's time (voice: five minutes, a long wait for an agent or a tool) lost its history under it and failed storing its answer, as in decision 9 |
+| 11 | An answer to several threads at once (2026-12-07, by the maintainer) | **It stays in the speaker's own history.** When what was just announced or read out at the satellite offered more than one open thread ("Soll ich den Elternabend eintragen? Und die Rückmeldung auf die Liste?") and the answer comes ("Ja, beides"), it runs in the own history, where the question and the threads' ids are; no thread is linked by 3a for it, and the context shows the offered threads as waiting, so the model confirms each by its id. Seen in the evals (2026-12-06, postfach-termin-frist, every model): the answer ran in the first thread's history, which lacks the question, while the context showed the second thread as the running one; the model confirmed only one |
 
 ## Building blocks
 
@@ -66,6 +67,8 @@ The order at the start of a turn becomes:
 3. **The thread by 3a or 3b**, from the device, the announced messages and the conversation. Found: the turn runs in
    the **thread's history** (key `<channel>:thread:<thread id>`), and the speaker's own history key is recorded in
    the thread as a **participant**. Not found: the turn runs in its own history.
+   More than one open thread offered by the announced or read-out messages (decision 11): none is taken, neither by
+   3a nor by 3b; the turn runs in its own history and every offered thread is shown as waiting.
 4. The context as today, with the history chosen in 3.
 
 A private area stays a hard border: a thread started there has its history there; no turn from outside joins it.
@@ -173,5 +176,8 @@ Nothing changes: the conversation id comes from Home Assistant as today.
    a remote agent answering within the turn.
 6. **A running turn keeps its history from the purge** (decision 10): the engine names the histories turns run in,
    the purge leaves them out. TV-14 in Go. Built 2026-11-23.
+7. **An answer to several threads** (decision 11): the turn's thread and the context's link both leave out an
+   announcement that offered more than one open thread. TV-15 in Go; the evals postfach-termin-frist and
+   postfach-teilweise measure it. Built 2026-12-07.
 4. **The run end to end** at the Show: the Matter dialog above with two voices (or one recognised as two), an
    appointment entered and then asked about ("wann war der Termin nochmal?").

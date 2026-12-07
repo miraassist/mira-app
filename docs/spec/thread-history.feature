@@ -95,3 +95,10 @@ Feature: The thread's history (docs/spec/thread-history.md)
     When the expired histories are purged
     Then that history stays, and the turn stores its answer
     And the history goes once the time the turn gave it ran out
+
+  @step7
+  Scenario: TV-15 An answer to several threads at once stays in the speaker's own history
+    Given two open threads whose questions were announced together at a satellite
+    When the answer comes, recognised as Anna
+    Then the turn runs in Anna's own history, where the question stands
+    And no thread is shown as the running one; both are shown as waiting

@@ -661,3 +661,50 @@ func TestTC12_ANewConversationKeepsTheChatKnownForDeliveries(t *testing.T) {
 		t.Error("a voice conversation was kept after a reset")
 	}
 }
+
+// announceAll says the questions of several threads together at the living
+// room's satellite, as reading out what waits does.
+func (h *historyHouse) announceAll(t *testing.T, questions map[string]store.Thread) {
+	t.Helper()
+	ctx := context.Background()
+	var ids []string
+	for q, th := range questions {
+		n := store.Message{ID: "m-" + th.ID, Kind: store.KindReply, Source: store.SourceTask, DedupeKey: "q-" + th.ID,
+			Importance: 2, Spoken: q, ThreadID: th.ID, ExpiresAt: h.clk.Now().Add(time.Hour)}
+		if _, _, err := h.st.PutMessage(ctx, n); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.st.MarkDelivered(ctx, n.ID, "announce"); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, n.ID)
+	}
+	if err := h.st.RecordAnnouncement(ctx, store.Announcement{ID: "a-all", DeviceID: "sat-wohnzimmer",
+		AreaID: "wohnzimmer", Channel: "voice", MessageIDs: ids}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TV-15 An answer to several threads at once stays in the speaker's own history
+func TestTV15_AnAnswerToSeveralThreadsAtOnceStaysInTheSpeakersOwnHistory(t *testing.T) {
+	h := newHistoryHouse(t)
+	kochen := h.startAt(t, "kochen", "area:wohnzimmer")
+	vokabeln := h.startAt(t, "vokabeln", "person:anna")
+	h.announceAll(t, map[string]store.Thread{"Soll ich kochen?": kochen, "Soll ich abfragen?": vokabeln})
+	h.say(t, "anna", "c15", "Ja, beides")
+	if got := h.history(t, "voice:person:anna"); !strings.Contains(got, "Ja, beides") {
+		t.Errorf("Anna's own history: %q", got)
+	}
+	for _, th := range []store.Thread{kochen, vokabeln} {
+		if got := h.history(t, "voice:thread:"+th.ID); strings.Contains(got, "Ja, beides") {
+			t.Errorf("the answer went into the history of %s: %q", th.Target, got)
+		}
+	}
+	seen := h.model.seen()
+	if strings.Contains(seen, "Laufender Vorgang") {
+		t.Errorf("one thread was shown as the running one: %q", seen)
+	}
+	if !strings.Contains(seen, "Kochen") || !strings.Contains(seen, "Vokabeln") {
+		t.Errorf("the offered threads are not both shown: %q", seen)
+	}
+}
