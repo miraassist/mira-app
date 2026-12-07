@@ -153,8 +153,9 @@ key ran for hours like that (seen 2026-11-05); "try again" never helps there.
 2. **A problem in `/v1/status`**: source `model`, name the model's name, text the cause with the server's answer
    ("Der Server lehnt den Schlüssel ab (401: …)." / "Der Server antwortet nicht: …" / "Die Antwort des Servers lässt
    sich nicht lesen: …"). Set on every failure of that model with one of the three causes, in a turn of any channel, also when its fallback then answered; gone with the
-   model's next successful call. The integration shows it as a repair ("Miras KI-Modell {name} antwortet nicht" /
-   "Mira's AI model {name} does not answer", the text, and: check the model on Mira's page under Models) and removes
+   model's next successful call. The integration shows it as a repair ("Miras KI-Modell {name} hat ein Problem" /
+   "Mira's AI model {name} has a problem" since 2026-12-07, before "antwortet nicht", which an answer that cannot be
+   read made wrong; the text, and: check the model on Mira's page under Models) and removes
    it with the problem.
 3. **The log** keeps its line "model round failed" (model, time, error) as before.
 
