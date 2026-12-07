@@ -7,6 +7,21 @@ metadata:
     category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     takes: appointment
+    inbox:
+      extract: >-
+        Ein Termin ist etwas, das zu einer Zeit stattfindet, oft an einem Ort
+        (Elternabend, Feier, Ausflug, Arzttermin; Ferien und schulfreie Tage
+        ganztägig, je einer pro Zeitraum). Der Skill termin trägt ihn auf das Ja
+        in einen Kalender ein. Mehrere Vorschläge nur, wenn das Dokument sie zur
+        Auswahl anbietet (einer davon ist zu wählen); sonst ist jeder Termin ein
+        eigenes Ding. expires: der Beginn des letzten Vorschlags.
+      fields:
+        title: kurz, höchstens 80 Zeichen, z. B. „Elternabend“
+        proposals: >-
+          die Vorschläge, je einer: „2026-12-03 19:30–20:30 · Aula“ mit Beginn,
+          Ende und Ort, oder „2026-12-22 ganztägig“, bei mehreren Tagen
+          „2026-12-22 bis 2027-01-06 ganztägig“; ohne genanntes Ende eine Stunde
+        description: was dazugehört, etwa „Unterlagen mitbringen“, und die Quelle
     target:
       timeout: 10m
       fields:

@@ -151,6 +151,10 @@ type Mail struct {
 // schema and the checks are the core's.
 type Inbox struct {
 	Extract string `yaml:"extract"`
+	// Fields are the target fields a reading fills for the skill's kind,
+	// each with its description for the reading (docs/spec/inbox.md,
+	// decision 46); the target's descriptions are for a conversation.
+	Fields map[string]string `yaml:"fields"`
 }
 
 // Target is a goal definition (docs/spec/threads.md). Checks and Finish
@@ -766,6 +770,9 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 		inbox.Extract = fill(strings.TrimSpace(inbox.Extract), vals, m.Settings)
 		s.Inbox = &inbox
 	}
+	if p := checkReading(strings.TrimSpace(m.Takes), s.Target, s.Inbox); p != nil {
+		return Skill{}, p
+	}
 	names := make([]string, 0, len(m.Agents))
 	for name := range m.Agents {
 		names = append(names, name)
@@ -1317,4 +1324,32 @@ func programOf(skill string, sec programSection) (Program, *Problem) {
 		return Program{}, problem("programarch", sec.Name, Arch)
 	}
 	return Program{Skill: skill, Name: sec.Name, Version: sec.Version, URL: url, SHA256: strings.ToLower(strings.TrimSpace(sum))}, nil
+}
+
+// checkReading: a skill that takes a kind with a target that has fields
+// says what a reading fills, only fields of its target and every field a
+// reading must fill (docs/spec/inbox.md, decision 46).
+func checkReading(takes string, t *Target, inbox *Inbox) *Problem {
+	if takes == "" || t == nil || t.Plan {
+		return nil
+	}
+	if inbox == nil || len(inbox.Fields) == 0 {
+		return problem("inboxfields")
+	}
+	names := make([]string, 0, len(inbox.Fields))
+	for name := range inbox.Fields {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if !slices.ContainsFunc(t.Fields, func(f TargetField) bool { return f.Name == name }) {
+			return problem("inboxfieldunknown", name)
+		}
+	}
+	for _, f := range t.Fields {
+		if _, ok := inbox.Fields[f.Name]; f.ReadingRequired && !ok {
+			return problem("inboxfieldrequired", f.Name)
+		}
+	}
+	return nil
 }

@@ -198,3 +198,35 @@ func TestIN57_TwoSwitchedOnSkillsTakingTheSameKind(t *testing.T) {
 		t.Fatalf("takers %v", takers)
 	}
 }
+
+// IN-68 The reading's schema has the reading's fields with their own descriptions
+func TestIN68_TheReadingsSchemaHasTheReadingsFieldsWithTheirOwnDescriptions(t *testing.T) {
+	// Given termin whose inbox section names title, proposals and description for the reading
+	a := inboxKindApp(t)
+	sk, ok := a.threads.TargetOf("termin")
+	if !ok || sk.Inbox == nil {
+		t.Fatal("termin has no inbox section")
+	}
+	// When the reading's schema is built
+	fields := a.inboxKinds()[store.KindAppointment]
+	// Then the alternative of appointment has exactly these three fields, with the reading's descriptions
+	var names []string
+	for _, f := range fields {
+		names = append(names, f.Name)
+		if f.Description != sk.Inbox.Fields[f.Name] {
+			t.Errorf("%s: description %q, not the reading's", f.Name, f.Description)
+		}
+	}
+	if strings.Join(names, ",") != "title,description,proposals" {
+		t.Errorf("fields %v", names)
+	}
+	for _, f := range fields {
+		// And proposals keeps its type from the target: a list, required
+		if f.Name == "proposals" && (!f.List || !f.ReadingRequired) {
+			t.Errorf("proposals %+v", f)
+		}
+		if strings.Contains(f.Description, "nie selbst setzen") {
+			t.Errorf("%s carries the conversation's description: %q", f.Name, f.Description)
+		}
+	}
+}

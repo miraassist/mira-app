@@ -205,7 +205,7 @@ func TestATargetFinishesWithAToolOfItsSkill(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	md := "---\nname: antwort\ndescription: Antwortet\nmetadata:\n  mira:\n    takes: reply\n    inbox:\n      extract: Eine Mail, die nach einer Antwort fragt.\n" +
+	md := "---\nname: antwort\ndescription: Antwortet\nmetadata:\n  mira:\n    takes: reply\n    inbox:\n      extract: Eine Mail, die nach einer Antwort fragt.\n      fields:\n        to: der Absender\n" +
 		"    target:\n      fields:\n        - name: to\n          description: Empfänger\n        - name: body\n          description: Text\n      finish:\n        tool: antwort__send\n---\nAntworten.\n"
 	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(md), 0o644); err != nil {
 		t.Fatal(err)

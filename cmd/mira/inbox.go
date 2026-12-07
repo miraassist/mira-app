@@ -138,9 +138,18 @@ func (a *app) inboxKinds() map[string][]inbox.KindField {
 		if !ok || sk.Target == nil || sk.Target.Plan {
 			continue
 		}
+		if sk.Inbox == nil {
+			continue // a skill without the reading's fields does not load (decision 46)
+		}
+		// The fields the reading fills, with the reading's descriptions; the
+		// target gives the data's form (docs/spec/inbox.md, decision 46).
 		var fields []inbox.KindField
 		for _, f := range sk.Target.Fields {
-			fields = append(fields, inbox.KindField{Name: f.Name, Description: f.Description, Enum: f.Enum,
+			desc, ok := sk.Inbox.Fields[f.Name]
+			if !ok {
+				continue
+			}
+			fields = append(fields, inbox.KindField{Name: f.Name, Description: desc, Enum: f.Enum,
 				List: f.List, ReadingRequired: f.ReadingRequired})
 		}
 		out[kind] = fields

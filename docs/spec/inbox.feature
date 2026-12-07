@@ -391,3 +391,22 @@ Feature: IN Mira's inbox in Paperless
     When a document is read
     Then the reading's prompt and instruction are in English
     And the prompt asks for summary, line and the fields' texts in English
+
+  @step15
+  Scenario: IN-68 The reading's schema has the reading's fields with their own descriptions
+    Given termin whose inbox section names title, proposals and description for the reading
+    When the reading's schema is built
+    Then the alternative of appointment has exactly these three fields, with the reading's descriptions
+    And proposals keeps its type from the target: a list, required
+
+  @step15
+  Scenario: IN-69 A taking skill without the reading's fields does not start
+    Given a skill that takes a kind with a target that has fields, but no fields in its inbox section
+    When the skills are loaded
+    Then the skill has a problem that says the reading's fields are missing
+
+  @step15
+  Scenario: IN-70 A reading field the target does not have is a problem of the skill
+    Given a skill whose inbox section names a field its target does not have, or leaves out a field required in a reading
+    When the skills are loaded
+    Then the skill has a problem naming the field

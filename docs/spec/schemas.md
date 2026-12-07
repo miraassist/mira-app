@@ -79,7 +79,7 @@ that take a kind): `items` holds, with `anyOf`, one alternative per kind:
  "required":["kind","line","expires","fields"]}
 ```
 
-The fields are the taking skill's target fields (`metadata.mira.target.fields`): a field with `enum` gets it, only a
+The fields are the target fields the taking skill names for the reading (`metadata.mira.inbox.fields`, [Inbox](inbox.md), decision 46): a field with `enum` gets it, only a
 field marked `reading_required` is required (decision 11; the reading fills what the document says, the thread asks
 for the rest; corrected 2026-12-06: the first build required every field the skill does not mark optional, so Claude
 Haiku and Gemini invented a calendar and GPT-6 Luna's answers, leaving it out, were refused), every value is a text,
@@ -89,8 +89,9 @@ its summary logged and nothing offered (corrected 2026-12-06 while building: an 
 reading is not asked, which is not what Mira does). The check after the answer stays (a kind no skill takes any more
 between building and reading is dropped with its log line, [Inbox](inbox.md)).
 
-**Told to the model:** the schema carries the descriptions of the target fields, so the instruction's list of kinds
-and fields and the schema say the same; the instruction is not changed otherwise.
+**Told to the model:** the schema carries the reading's own descriptions of the fields, from the taking skill's
+`inbox.fields`, not the target's, which are written for a conversation ([Inbox](inbox.md), decision 46; changed
+2026-12-07); the schema has only those fields.
 
 ### The task draft (decision 3)
 

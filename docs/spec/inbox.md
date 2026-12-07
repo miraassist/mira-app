@@ -539,8 +539,12 @@ inbox, with what the model fills and the tool that finishes it.
 
 | 44 | A field of a finding that an agent fills (2026-11-24, the maintainer, B: answers written by a skill's agent with tools) | A thread started from a reading starts the agents of its fields whose input is there, as a thread does when a turn fills it ([Agents](agents.md), Continuation). A finding of a target that asks privately whose proposals an agent writes is asked when they arrive (decision 43 then), not at its start; until then no entry. The agent fails, or the person has no private channel: the thread says so to its person as a message of the thread (Agents, Continuation: "the thread asks the user for that field"), and a log line |
 | 45 | The reading in the house's language (2026-12-02, the maintainer, A) | The reading's system prompt and its instruction exist in German and English, in the catalog of the inbox's texts, and follow the house's language like every text only the model reads ([Language](language.md), What only the model reads). The prompt asks for `summary`, `line` and the texts in `fields` in that language, also for a document in another one; names and identifiers stay as written. Until then the prompt was German only and named no language, so a person in an English house could read German lines. The skill's instructions (`inbox.extract`) stay as the skill writes them |
+| 46 | Whose descriptions the reading sees (2026-12-07, the maintainer, A; changes decisions 38 and 39) | **The reading has its own.** A field's description in the target is written for the model in a conversation ("von Mira ausgefüllt, nie selbst setzen"); the reading is another reader. So a skill that takes a kind brings, in its `inbox` section, `fields`: the target fields the reading fills, each with its description for the reading. The reading's schema has exactly these fields, with these descriptions, and takes from the target only what makes the data: the type, `list`, `reading_required` ([Schemas](schemas.md), decisions 10 and 11). `termin` and `todo` bring their own `inbox` section (the paragraphs `postfach` wrote for them move there); `postfach` keeps the frame. Seen (2026-12-07, Mistral Small, postfach-termin-frist and postfach-teilweise): the reading left `proposals` out, as the target's description said, and filled `start` and `end`, which the schema offered though the reading never needs them. Mira Pro's skill `mail` (kind `reply`) had the same contradiction (`question`: "never set it yourself") and changes in the same step: no Pro is sold, so no older one has to keep working |
 
-**Fails:** a skill's `inbox.extract` missing while it takes a kind → read as before (decision 38); a `finish: {tool}`
+**Fails:** a skill that takes a kind with a target that has fields, without `inbox.extract` or `inbox.fields`, or
+with a reading field the target does not have, or a `reading_required` field the reading does not fill → a problem of
+the skill (`inboxfields`), it does not start, as every skill with a wrong definition (decision 46; until 2026-12-07 a
+missing extract was read as before); a `finish: {tool}`
 naming a tool of another skill → a problem of the skill ("unknown finish"), it does not start; the model names a kind no switched-on skill takes → the item is left out with a
 log line (as today); the finishing tool missing (its server down) → the thread's error, said to the person.
 
@@ -617,6 +621,10 @@ photos over Telegram (`telegram_attachment` with caption and
     when its proposals are there. IN-65, IN-66.
 14. **The reading in the house's language** (decision 45): the prompt and the instruction in the catalog, German and
     English. IN-67. Built 2026-12-02.
+15. **The reading's own fields** (decision 46): `inbox.fields` in the skill format and its checks, the reading's schema
+    from them, `termin` and `todo` with their own `inbox` section, `postfach` the frame only; Mira Pro's `mail` in the
+    same step. Then one run of postfach-termin-frist and postfach-teilweise with Mistral Small. IN-68 to IN-70. Built
+    2026-12-07.
 
 ## Test
 

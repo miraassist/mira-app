@@ -30,6 +30,11 @@ description: Antwortet auf Mails
 metadata:
   mira:
     takes: reply
+    inbox:
+      extract: Eine Mail, die nach einer Antwort fragt.
+      fields:
+        to: der Absender
+        subject: der Betreff
     target:
       private: true
       confirm: true

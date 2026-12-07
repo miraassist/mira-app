@@ -7,6 +7,16 @@ metadata:
     category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     takes: todo
+    inbox:
+      extract: >-
+        Ein To-do ist etwas, das die Person selbst tun muss: eine Frist
+        („Rückmeldung bis Fr 28.11.“), eine Zahlung mit Betrag, ein Rückruf mit
+        Name und Nummer. Der Skill todo setzt es auf das Ja auf ihre
+        To-do-Liste. expires: der Tag der Fälligkeit, ohne ihn leer.
+      fields:
+        item: kurz, höchstens 80 Zeichen, z. B. „Rechnung Stadtwerke bezahlen“
+        due: der Tag als YYYY-MM-DD; weglassen, wenn kein Tag genannt ist
+        description: was man dafür braucht, Betrag, Nummer, und die Quelle
     target:
       timeout: 10m
       fields:
