@@ -611,8 +611,25 @@ func (s *Service) extract() string {
 		}
 	}
 	sort.Strings(kinds)
+	fields := s.kinds()
 	for _, k := range kinds {
-		out += "\n\nArt " + k + ":\n" + strings.TrimSpace(own[k])
+		out += "\n\n" + fmt.Sprintf(s.t.kindHead, k) + "\n" + strings.TrimSpace(own[k])
+		// The fields the reading fills, with the reading's descriptions:
+		// what the schema says, also for a model that reads only the text
+		// (docs/spec/inbox.md, decision 46).
+		if len(fields[k]) > 0 {
+			out += "\n" + s.t.kindFields
+		}
+		for _, f := range fields[k] {
+			mark := ""
+			if f.List {
+				mark += s.t.fieldList
+			}
+			if f.ReadingRequired {
+				mark += s.t.fieldRequired
+			}
+			out += "\n" + fmt.Sprintf(s.t.kindField, f.Name, mark, f.Description)
+		}
 	}
 	return out
 }

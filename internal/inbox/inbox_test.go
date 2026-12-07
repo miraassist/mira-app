@@ -1060,3 +1060,23 @@ func TestSH17_TheFieldThatMakesAKindIsRequiredInTheReading(t *testing.T) {
 		t.Errorf("asked %+v, log:\n%s", b.asked, b.log)
 	}
 }
+
+// The instruction names each kind's reading fields with their descriptions,
+// as the schema does (docs/spec/inbox.md, decision 46): a model that reads
+// only the text does not guess the fields.
+func TestTheInstructionNamesTheKindsReadingFields(t *testing.T) {
+	b := newBed(t)
+	b.s.o.Kinds = func() map[string][]KindField {
+		return map[string][]KindField{"appointment": {{Name: "title", Description: "kurz"},
+			{Name: "proposals", Description: "die Vorschläge, je einer", List: true, ReadingRequired: true}}}
+	}
+	b.s.o.KindExtracts = func() map[string]string {
+		return map[string]string{"appointment": "Ein Termin ist etwas zu einer Zeit."}
+	}
+	b.reading(reading{Summary: "Brief"})
+	b.s.Read(context.Background(), 5444, "anna")
+	want := "Art appointment:\nEin Termin ist etwas zu einer Zeit.\nFelder:\n- title: kurz\n- proposals (eine Liste) (immer ausfüllen): die Vorschläge, je einer"
+	if !strings.Contains(b.model.instruction, want) {
+		t.Errorf("instruction:\n%s", b.model.instruction)
+	}
+}

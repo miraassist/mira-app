@@ -12,11 +12,16 @@ type texts struct {
 	// text); the head of a document (title) or of a mail (sender, subject);
 	// a date not known.
 	readSystem, readInstruction, headDoc, headMail, unknown string
+	// The reading's instruction per kind: its heading, and its fields, each
+	// with the reading's description, marked when a list or always filled
+	// (docs/spec/inbox.md, decision 46).
+	kindHead, kindFields, kindField, fieldList, fieldRequired string
 }
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
-		unclear:     "In der Post: %s. Darin: %s. Was soll ich damit machen?",
+		unclear:  "In der Post: %s. Darin: %s. Was soll ich damit machen?",
+		kindHead: "Art %s:", kindFields: "Felder:", kindField: "- %s%s: %s", fieldList: " (eine Liste)", fieldRequired: " (immer ausfüllen)",
 		cut:         " Ich habe nur den Anfang gelesen.",
 		noText:      "In „%s“ konnte ich keinen Text lesen.",
 		unreachable: "Ich komme an „%s“ in Paperless nicht heran.",
@@ -36,6 +41,7 @@ Schreib summary, line und die Texte in fields auf Deutsch, auch wenn das Dokumen
 		unknown:         "unbekannt",
 	},
 	i18n.EN: {
+		kindHead: "Kind %s:", kindFields: "Fields:", kindField: "- %s%s: %s", fieldList: " (a list)", fieldRequired: " (always fill)",
 		unclear:     "In the post: %s. In it: %s. What shall I do with it?",
 		cut:         " I only read the beginning.",
 		noText:      "I could not read any text in “%s”.",
