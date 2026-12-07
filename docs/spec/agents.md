@@ -221,8 +221,8 @@ fields, as the user does**.
   wetter: …". When then every field is there, the finish runs as always (question, proposal, done); what it says
   comes as a message of the thread, as for slow work. A plan from an agent is written into the thread, and the user
   gets a message that it is there. Third-party text the agent read counts for the thread (a foreign plan).
-- **An agent fails:** the log says so, and the thread asks the user for that field, as a message of the thread. The
-  thread goes on; the user can cancel it as always.
+- **An agent fails:** the log says so, and the thread asks the user for that field, as a message of the thread, in
+  words a model chose (Decided 52). The thread goes on; the user can cancel it as always.
 - **At a satellite the turn waits:** a voice turn that starts a thread waits up to 10 seconds for the agents it
   starts; a result in that time comes in the same answer, not as a message (cooking: "Rezept geladen, für wie
   viele?" instead of "I'll come back to you"). When that result completes the thread, the finish's answer comes in
@@ -405,6 +405,8 @@ per agent come in addition.
 14. **Synchronous runs stored, kept 3 days** (Decided 49 to 51): the record and the steps of every run through
     `Call`; the cleanup after 3 days; a synchronous run found running at the start ended as cancelled; the run view
     and its texts. AG-121 to AG-123.
+15. **The question for a field worded by a model** (Decided 52): `notify.compose` words it when no turn waits;
+    the fixed sentence when it fails. AG-124, AG-125 (built 2026-12-07).
 
 ## Model choice
 
@@ -664,6 +666,19 @@ synchronous, so not stored):
     `cancelled`, with the error "Mira stopped while it ran", and delivers nothing.
 51. **A failure to store** a synchronous run's record or a step does not stop the run: a log line says what was not
     stored ([Silent fallbacks](fallbacks.md), decision 4); the run goes on and answers its caller.
+
+Decided 2026-12-07 (the maintainer, A), after the question for a field whose agent failed was seen to carry the
+field's description, written for a model (Mira Pro's `proposals`: "only for an answer to a mail of the inbox: …"):
+
+52. **A model words the question for a field an agent could not fill.** When no turn waits for the result, the thread
+    asks its person as a message (Continuation). That message's text comes from `notify.compose`, Mira's own agent that
+    words texts for the house: one call with the thread's request and the field's description, in the house's
+    language, answering one short question. The text goes out on every channel as it is (a private channel sends a
+    message's text unworded). A turn that still waits gets the field's description as before: a model reads it there.
+    Fails (the call errs, the answer has no text): a log line naming the thread, the field and the error, and a fixed
+    sentence with the thread's request ("Für „…“ konnte ich etwas nicht selbst herausfinden. Sag mir, wie es
+    weitergehen soll."). Cost: one call of the background model, only when an agent failed and no turn waits. Not
+    chosen: a question per field in the skill (`ask`): one more thing a skill's author must know.
 
 ## Open questions
 

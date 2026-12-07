@@ -345,7 +345,9 @@ func TestRM06_AFieldFilledByAStream(t *testing.T) {
 }
 
 // RM-07 The remote agent fails: the log names the agent, the task and the
-// status text, and the thread asks its owner for that field.
+// status text, and the thread asks its owner for that field (worded by a
+// model, docs/spec/agents.md, Decided 52; here without one, the fixed
+// sentence with the request).
 func TestRM07_TheRemoteAgentFails(t *testing.T) {
 	for _, c := range []struct{ card, skill, text string }{
 		{a2afake.CardStreamOnly, a2afake.SkillFail, a2afake.FailText},
@@ -357,7 +359,7 @@ func TestRM07_TheRemoteAgentFails(t *testing.T) {
 			env.start(t, "Welche Wärmepumpe passt?")
 			env.toldAt(1)
 			say := env.messages()[0].Spoken
-			if !strings.HasPrefix(say, "Hermes konnte das nicht: "+c.text) || !strings.Contains(say, "Die Übersicht") {
+			if !strings.HasPrefix(say, "Hermes konnte das nicht: "+c.text) || !strings.Contains(say, "Welche Wärmepumpe passt?") {
 				t.Errorf("said %q", say)
 			}
 			log := env.log.String()

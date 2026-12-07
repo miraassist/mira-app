@@ -196,7 +196,8 @@ func TestAG45_AFailedAgentMakesTheThreadAskTheUser(t *testing.T) {
 	if !logged(got, "Agent spielideen konnte spiele nicht ermitteln: kein Modell") || got.State != store.ThreadWaiting {
 		t.Errorf("thread %+v", got)
 	}
-	if n := e.next(t); n.ThreadID != th.ID || !strings.Contains(n.Spoken, "Spielideen") {
+	// (worded by a model, AG-124; without one the fixed sentence, AG-125)
+	if n := e.next(t); n.ThreadID != th.ID || !strings.Contains(n.Spoken, th.Request) {
 		t.Errorf("message %+v", n)
 	}
 }

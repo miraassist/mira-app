@@ -957,7 +957,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.threads = threads.New(threads.Options{
 		Lang: a.lang, Store: a.store, Targets: targets, Checks: checks, Finishers: finishers, Actions: haActions{a},
 		RunTool: a.runThreadTool, AskPrivately: a.askThreadPrivately,
-		Hooks: a.actionDecision, Persons: a.persons, Logger: a.log,
+		Hooks: a.actionDecision, Persons: a.persons, Logger: a.log, Compose: a.notifyCompose,
 		Deliver: func(ctx context.Context, n store.Message, area string) error {
 			a.proactiveMu.Lock()
 			nf := a.notifier

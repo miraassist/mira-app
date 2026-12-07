@@ -680,3 +680,16 @@ Feature: AG Agents
     When Mira starts again
     Then the run is cancelled with the error that Mira stopped while it ran, and no model is called for it
 
+  @step15
+  Scenario: AG-124 The question for a field an agent could not fill is worded by a model
+    Given a thread whose field an agent fills, and no turn waiting for it
+    When the agent fails
+    Then Mira's composer is asked with the thread's request and the field's description
+    And the thread's message is the composer's question, not the field's description
+
+  @step15
+  Scenario: AG-125 Without a worded question Mira says a fixed sentence with the request
+    Given a thread whose field an agent fills, and no turn waiting for it
+    When the agent fails and the composer fails too
+    Then the thread's message is the fixed sentence with the thread's request
+    And a log line names the thread, the field and the composer's error

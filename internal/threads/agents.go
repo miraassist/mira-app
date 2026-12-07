@@ -9,6 +9,7 @@ import (
 
 	"github.com/oklog/ulid/v2"
 
+	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/store"
 )
@@ -128,11 +129,12 @@ var errStale = errors.New("stale result")
 // thread.
 func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.AgentRun) {
 	t := m.texts()
-	var say string
+	var say, named string
+	var asking *skills.TargetField
 	var complete bool
 	var launches []launch
 	th, err := m.change(ctx, id, func(th *store.Thread) error {
-		say, complete, launches = "", false, nil
+		say, named, asking, complete, launches = "", "", nil, false, nil
 		if !store.ThreadOpen(th.State) || th.Calls[into] != rec.CallID {
 			return errStale
 		}
@@ -146,12 +148,13 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 				say = fmt.Sprintf(t.agentPlanFailed, th.Request)
 			} else if f, ok := field(sk.Target, into); ok {
 				say = fmt.Sprintf(t.agentAsk, f.Description)
+				asking = &f
 			}
 			if m.opts.RemoteFailure != nil {
 				// A remote agent is named, with its own words
 				// (docs/spec/remote-agents.md, decision 22).
 				if label, said, ok := m.opts.RemoteFailure(rec); ok {
-					named := fmt.Sprintf(t.remoteFailedBare, label)
+					named = fmt.Sprintf(t.remoteFailedBare, label)
 					if said = strings.TrimSpace(said); said != "" {
 						named = fmt.Sprintf(t.remoteFailed, label, said)
 					}
@@ -183,6 +186,7 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 					m.logEntry(th, "mira", fmt.Sprintf(t.agentFailedLog, rec.Agent, into, err))
 					th.State = store.ThreadWaiting
 					say = fmt.Sprintf(t.agentAsk, f.Description)
+					asking = &f
 					return nil
 				}
 				value = checked
@@ -218,10 +222,47 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 		m.finishInBackground(ctx, th)
 		return
 	}
-	if !m.handOver(id, say) && say != "" {
-		m.tell(ctx, th, say)
+	// A waiting turn's model reads the field's description; a message is
+	// heard or read as it is, so a model words its question
+	// (docs/spec/agents.md, Decided 52).
+	if m.handOver(id, say) || say == "" {
+		return
 	}
+	if asking != nil {
+		say = strings.TrimSpace(named + " " + m.askFor(ctx, th, *asking))
+	}
+	m.tell(ctx, th, say)
 }
+
+// askFor is the question to the thread's person for a field an agent could
+// not fill, worded by the composer; the fixed sentence with the request
+// when it cannot be (docs/spec/agents.md, Decided 52).
+func (m *Manager) askFor(ctx context.Context, th store.Thread, f skills.TargetField) string {
+	t := m.texts()
+	fixed := fmt.Sprintf(t.askForFixed, th.Request)
+	if m.opts.Compose == nil {
+		m.log.Warn("no composer to word the question for a field; the fixed sentence is said", "thread", th.ID, "field", f.Name)
+		return fixed
+	}
+	raw, err := m.opts.Compose(ctx, fmt.Sprintf(t.askForWord, th.Request, f.Description), askForSchema)
+	var out struct {
+		Text string `json:"text"`
+	}
+	if err == nil {
+		if err = json.Unmarshal([]byte(raw), &out); err != nil {
+			err = fmt.Errorf("%q not understood: %w", excerpt.Of(raw), err)
+		} else if strings.TrimSpace(out.Text) == "" {
+			err = fmt.Errorf("the answer has no text: %q", excerpt.Of(raw))
+		}
+	}
+	if err != nil {
+		m.log.Warn("could not word the question for a field; the fixed sentence is said", "thread", th.ID, "field", f.Name, "error", err)
+		return fixed
+	}
+	return strings.TrimSpace(out.Text)
+}
+
+var askForSchema = json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"text":{"type":"string"}},"required":["text"]}`)
 
 // finishInBackground runs the finish of a thread whose last field an agent
 // filled: its answer goes to the turn that still waits for it, else it comes

@@ -29,6 +29,10 @@ type texts struct {
 	planRunning, planNoFields, planHint, linePlan, lineInstructions      string
 	fieldByAgent, planByAgent, agentStarted, agentFilled, agentFailedLog string
 	agentAsk, agentPlanFailed, agentPlanReady                            string
+	// askForWord asks the composer for the question to a person about a
+	// field an agent could not fill; askForFixed is said when it fails
+	// (docs/spec/agents.md, Decided 52).
+	askForWord, askForFixed string
 	// remoteFailed names a remote agent that failed and what it said
 	// (docs/spec/remote-agents.md, decision 22); remoteFailedBare without
 	// its words.
@@ -122,6 +126,8 @@ var catalog = map[i18n.Lang]texts{
 		agentFilled:       "Agent %s: %s = %s",
 		agentFailedLog:    "Agent %s konnte %s nicht ermitteln: %s",
 		agentAsk:          "Das konnte ich nicht selbst herausfinden: %s. Sagst du es mir?",
+		askForWord:        `Ein Helfer von Mira konnte für einen Vorgang eine Angabe nicht selbst herausfinden. Formuliere eine kurze Frage an die Person, die nach dieser Angabe fragt: gesprochene Sprache, „du“, ein Satz, mit Fragezeichen, ohne Fachwörter, ohne Namen von Feldern oder Helfern. Was die Person wollte: „%s“. Was fehlt (eine Beschreibung für ein Modell, nicht zum Vorlesen): %s. Antworte mit JSON: "text" ist die Frage.`,
+		askForFixed:       "Für „%s“ konnte ich etwas nicht selbst herausfinden. Sag mir, wie es weitergehen soll.",
 		remoteFailed:      "%s konnte das nicht: %s",
 		remoteFailedBare:  "%s konnte das nicht.",
 		agentAsks:         "%s fragt: %s",
@@ -237,6 +243,8 @@ var catalog = map[i18n.Lang]texts{
 		agentFilled:       "Agent %s: %s = %s",
 		agentFailedLog:    "Agent %s could not find out %s: %s",
 		agentAsk:          "I could not find this out myself: %s. Will you tell me?",
+		askForWord:        `A helper of Mira's could not find out something for a thread by itself. Word a short question to the person asking for it: spoken language, addressing them as "you", one sentence, with a question mark, no technical words, no names of fields or helpers. What the person wanted: "%s". What is missing (a description for a model, not to be read out): %s. Answer with JSON: "text" is the question.`,
+		askForFixed:       "For \"%s\" I could not find something out myself. Tell me how to go on.",
 		remoteFailed:      "%s could not do it: %s",
 		remoteFailedBare:  "%s could not do it.",
 		agentAsks:         "%s asks: %s",

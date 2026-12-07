@@ -146,6 +146,10 @@ type Options struct {
 	// ticked, while the thread stays open for what comes after (a quiz's
 	// clip stops then, docs/spec/music-quiz.md, decision 9).
 	Done func(ctx context.Context, th store.Thread)
+	// Compose words a text for the house with a model (notify.compose): the
+	// question for a field an agent could not fill (docs/spec/agents.md,
+	// Decided 52). nil: the fixed sentence.
+	Compose func(ctx context.Context, instruction string, schema json.RawMessage) (string, error)
 	// Clock is what the waits wait on and what says now; nil is the real
 	// clock (docs/spec/tests.md).
 	Clock  clock.Clock
