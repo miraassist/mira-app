@@ -269,3 +269,40 @@ Feature: MO Models
     When Mira asks them
     Then the first request has thinking type disabled and no reasoning_effort, the second reasoning_effort low and no thinking
     And a model at another server with reasoning_effort none gets reasoning_effort none and no thinking
+
+  @step12
+  Scenario: MO-73 A streamed content that is a list gives the text parts as the answer
+    Given Mistral streams a thinking chunk, then a list with the closing thinking chunk and the first text chunk, then strings
+    When Mira reads the stream
+    Then the answer is the text chunk and the strings in order, without the thinking, and is passed on as it comes
+
+  @step12
+  Scenario: MO-74 A content that is a list without a stream gives the text parts as the answer
+    Given an answer whose message content is a list of a thinking and a text chunk
+    When Mira reads it
+    Then the answer is the text, and the history keeps only the text
+
+  @step12
+  Scenario: MO-75 A part of an unknown type is left out with a log line
+    Given a content list with a text part and a part of a type Mira does not know
+    When Mira reads it
+    Then the answer is the text, and one log line names the unknown type
+
+  @step12
+  Scenario: MO-76 An answer that cannot be read is not tried again
+    Given a stream event or a body with status 200 that does not read as a chat answer
+    When Mira asks the model
+    Then she asks once, and the error names the event's start
+
+  @step12
+  Scenario: MO-77 An answer that cannot be read says so in the turn and in Repairs
+    Given the main model's answer cannot be read
+    When a turn asks it
+    Then the turn says that the model answers in a form Mira cannot read
+    And the model's problem says the server's answer cannot be read, with its start
+
+  @step12
+  Scenario: MO-78 reasoning_effort goes to Mistral as the model's setting says
+    Given a model at api.mistral.ai with reasoning_effort low, and one without
+    When Mira asks them
+    Then the first request has reasoning_effort low, the second none at all

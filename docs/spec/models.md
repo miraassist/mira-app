@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 11 built (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 11 built, step 12 decided (2026-12-07) (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -143,6 +143,7 @@ key ran for hours like that (seen 2026-11-05); "try again" never helps there.
 |---|---|---|
 | Key missing or refused | HTTP 401 or 403; or 400 whose body names the authorization or the API key (Gemini answers a missing key with 400 "Missing or invalid Authorization header") | „Mein KI-Modell lehnt meinen Schlüssel ab. Das muss auf meiner Seite unter Modelle behoben werden.“ / "My AI model refuses my key. It has to be fixed on my page under Models." |
 | Not reachable | no HTTP answer: the address does not answer, the name does not resolve, the connection breaks off, the time is up | „Ich erreiche mein KI-Modell gerade nicht.“ / "I can't reach my AI model right now." |
+| Answer not readable (decision 15) | an answer with status 2xx whose body or a stream event does not read as the chat answer Mira knows | „Mein KI-Modell antwortet in einer Form, die ich nicht lesen kann. In Home Assistant unter Reparaturen steht mehr.“ / "My AI model answers in a form I cannot read. Repairs in Home Assistant say more." |
 | Anything else | | as before: the service's error, Home Assistant's fixed sentence |
 
 1. **The turn ends with the sentence**: the engine returns the failure with the sentence to say; the conversation API
@@ -150,8 +151,8 @@ key ran for hours like that (seen 2026-11-05); "try again" never helps there.
    kept in the session's history: it is not the model's answer. When part of the answer was said already, it ends
    with "Da ist etwas schiefgegangen." as before ([Streaming](streaming.md), decision 5).
 2. **A problem in `/v1/status`**: source `model`, name the model's name, text the cause with the server's answer
-   ("Der Server lehnt den Schlüssel ab (401: …)." / "Der Server antwortet nicht: …"). Set on every failure of that
-   model with one of the two causes, in a turn of any channel, also when its fallback then answered; gone with the
+   ("Der Server lehnt den Schlüssel ab (401: …)." / "Der Server antwortet nicht: …" / "Die Antwort des Servers lässt
+   sich nicht lesen: …"). Set on every failure of that model with one of the three causes, in a turn of any channel, also when its fallback then answered; gone with the
    model's next successful call. The integration shows it as a repair ("Miras KI-Modell {name} antwortet nicht" /
    "Mira's AI model {name} does not answer", the text, and: check the model on Mira's page under Models) and removes
    it with the problem.
@@ -281,6 +282,12 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
 10. **Structured answers from Anthropic's own server** (decision 12, 2026-12-06): in the model client, for every
     request to `api.anthropic.com` with a JSON schema. MO-70, MO-71.
 11. **`reasoning_effort: none` as Anthropic's switch** (decision 13, 2026-12-06): in the model client. MO-72.
+12. **A content that is a list, and an answer that cannot be read** (decisions 14 and 15, 2026-12-07): the model
+    client reads a string or a list of parts, with and without a stream; a body or an event it cannot read is the
+    cause *answer not readable*, not tried again, with its sentence and its problem. MO-73 to MO-78, with Mistral's
+    answers recorded from its own server. Checked there first (open until a key is there): the stream's phases and
+    the `closed` field seen in the issue, what Mistral Large 4 answers to `reasoning_effort: none`, and that Medium
+    3.5 with `none` answers a string.
 
 ## Decided
 
@@ -332,4 +339,21 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
     857 and 940, `reasoning_effort: low` 1007 and 1186: only the switch works there. So for `api.anthropic.com` the
     model client sends `reasoning_effort: none` as `thinking: {"type": "disabled"}` and every other value as it is
     (ignored there: adaptive thinking, as Claude Haiku 5.5 was measured in the evals). The client's start log says so.
-
+14. **An answer whose content is a list of parts** (2026-12-07, the maintainer: 2A; issue 8 of miraassist/mira-app):
+    Mistral's own server sends a thinking model's content as a list (docs.mistral.ai/capabilities/reasoning: without
+    a stream `message.content` is a list of `thinking` and `text` chunks; in a stream `delta.content` is first a list
+    with a `thinking` chunk, then one list with the closing `thinking` chunk and the first `text` chunk, then a string).
+    Mistral Large 4 (`mistral-large-latest` since then) always thinks, only `low`, `medium` and `high`, `high` when
+    nothing is sent; Medium 3.5 and Small 4 take `none` and then answer a string. Mira read only a string and failed at
+    the first chunk ("cannot unmarshal array into … delta.content of type string"). So the model client reads a
+    content that is a string or a list: the `text` parts are the answer, in order; the `thinking` parts are left out,
+    also from the history (Mistral recommends sending them back; left out as with every other server, which costs some
+    quality); a part of another type is left out with one log line naming its type. `reasoning_effort` goes as the
+    model's setting says (Models, "Nachdenken"), unchanged; the setup writes none for Mistral (the setting per model is
+    the one place: `main` with `low` for the voice, a second entry of the same model with `high` for an agent that
+    thinks). Through OpenRouter Mistral's thinking comes as `reasoning` beside a string content (tried 2026-12-07 with
+    `mistralai/mistral-large-4-0`), which Mira reads already.
+15. **An answer Mira cannot read is no failed connection** (2026-12-07, the maintainer: 2A): it was counted as a
+    connection failure, tried three times (three paid calls for the same answer) and shown as "Der Server antwortet
+    nicht", whose advice (check the key and the address) was wrong. Now a third cause, *answer not readable*: no retry;
+    the turn's sentence and a problem of its own with the server's answer (its start), so the repair says what is wrong.
