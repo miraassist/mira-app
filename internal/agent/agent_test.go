@@ -1154,9 +1154,20 @@ func TestSH05_AKeywordTheCheckDoesNotKnowIsNamedOnce(t *testing.T) {
 	}
 }
 
+
+// smallMain gives the main model a max_tokens below the room a structured
+// answer gets, as before 2026-12-07's default of 8192 (docs/spec/models.md,
+// decision 16): the floor of docs/spec/schemas.md, decision 8 shows only then.
+func (e *env) smallMain() {
+	m := e.cfg.Models[config.MainModel]
+	m.MaxTokens = 1024
+	e.cfg.Models[config.MainModel] = m
+}
+
 // SH-14 An answer with an output schema has room for it
 func TestSH14_AnAnswerWithAnOutputSchemaHasRoomForIt(t *testing.T) {
 	e := setup(t)
+	e.smallMain()
 	spec := Spec{Name: "inbox.read", Profile: Isolated, Output: json.RawMessage(`{"type":"object"}`)}
 	e.main.steps = []step{{text: `{}`}}
 	if _, err := e.rt.Call(context.Background(), spec, "x", CallContext{}); err != nil {
@@ -1178,6 +1189,7 @@ func TestSH14_AnAnswerWithAnOutputSchemaHasRoomForIt(t *testing.T) {
 // SH-15 A structured answer cut at the limit says so
 func TestSH15_AStructuredAnswerCutAtTheLimitSaysSo(t *testing.T) {
 	e := setup(t)
+	e.smallMain()
 	spec := Spec{Name: "inbox.read", Profile: Isolated, Output: json.RawMessage(`{"type":"object"}`)}
 	e.main.steps = []step{{text: `{"summary":"Brief","items":[{"kind":"appo`, finish: "length"}}
 	res, err := e.rt.Call(context.Background(), spec, "x", CallContext{})
