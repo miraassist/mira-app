@@ -139,6 +139,11 @@ The context (layer 7, not in the cached part) contains, for the assigned or wait
 - the log,
 - what the thread is waiting for.
 
+With no thread of its own, a turn is shown at most three waiting threads: the three changed last, listed in the order
+they started, the oldest first (decided 2026-12-07 by the maintainer). So the threads of one document stand in the
+document's order, as the announcement names them, and "nur den ersten" means the same in both. Seen in the evals
+(postfach-teilweise, 2026-12-07): listed newest first, three models took the mail's last appointment for "the first".
+
 ## Target definition
 
 The target definition is in the skill format, declarative and without its own code:

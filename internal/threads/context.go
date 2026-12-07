@@ -75,8 +75,11 @@ func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, plac
 	if err != nil || len(open) == 0 {
 		return "", false
 	}
-	// At most three, newest first.
-	return m.showWaiting(ctx, sess, open[:min(len(open), maxWaiting)])
+	// The three changed last, listed in the order they started: the threads
+	// of one document in its order (docs/spec/threads.md, the context).
+	shown := slices.Clone(open[:min(len(open), maxWaiting)])
+	slices.SortStableFunc(shown, func(a, b store.Thread) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	return m.showWaiting(ctx, sess, shown)
 }
 
 // showWaiting shows threads as waiting, each with its skill's tools there to go

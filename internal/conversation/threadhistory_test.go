@@ -708,3 +708,18 @@ func TestTV15_AnAnswerToSeveralThreadsAtOnceStaysInTheSpeakersOwnHistory(t *test
 		t.Errorf("the offered threads are not both shown: %q", seen)
 	}
 }
+
+// Waiting threads are listed in the order they started, the oldest first
+// (docs/spec/threads.md, the context).
+func TestWaitingThreadsAreListedInTheOrderTheyStarted(t *testing.T) {
+	h := newHistoryHouse(t)
+	h.startAt(t, "kochen", "area:wohnzimmer")
+	h.clk.Advance(time.Minute)
+	h.startAt(t, "vokabeln", "person:anna")
+	h.say(t, "anna", "c16", "Nur den ersten")
+	seen := h.model.seen()
+	k, v := strings.Index(seen, "Ziel: kochen"), strings.Index(seen, "Ziel: vokabeln")
+	if k < 0 || v < 0 || k > v {
+		t.Errorf("kochen at %d, vokabeln at %d: %q", k, v, seen[max(0, len(seen)-1500):])
+	}
+}

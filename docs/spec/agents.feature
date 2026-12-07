@@ -605,7 +605,7 @@ Feature: AG Agents
   Scenario: AG-112 A turn sees its person's threads and its room's
     Given Anna's thread and a thread of the living room
     When Anna speaks in the living room, recognised
-    Then both are shown waiting, newest first, at most three
+    Then both are shown waiting: the three changed last, oldest first (docs/spec/threads.md, changed 2026-12-07)
 
   @step10
   Scenario: AG-113 A person's thread started unrecognised becomes theirs when they go on

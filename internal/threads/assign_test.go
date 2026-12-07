@@ -100,12 +100,12 @@ func TestAG112_ATurnSeesItsPersonsThreadsAndItsRooms(t *testing.T) {
 	ctx := context.Background()
 	anna, _ := e.at(t, "voice:a1", "kueche", "person:anna")
 	e.m.Start(ctx, anna, "vokabeln", "Englisch")
-	e.clk.Advance(time.Minute) // the room's is the newer one
+	e.clk.Advance(time.Minute) // the room's is the newer one: listed after Anna's (oldest first)
 	room, _ := e.at(t, "voice:r", "wohnzimmer", "area:wohnzimmer")
 	e.m.Start(ctx, room, "kochen", "Pfannkuchen")
 	_, here := e.at(t, "voice:a2", "wohnzimmer", "person:anna")
 	text, _ := e.m.Context(ctx, here, "person:anna", nil, "")
-	if !strings.Contains(text, "vokabeln") || !strings.Contains(text, "kochen") || strings.Index(text, "kochen") > strings.Index(text, "vokabeln") {
+	if !strings.Contains(text, "vokabeln") || !strings.Contains(text, "kochen") || strings.Index(text, "vokabeln") > strings.Index(text, "kochen") {
 		t.Errorf("context %q", text)
 	}
 }
