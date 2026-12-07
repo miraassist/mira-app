@@ -23,7 +23,8 @@ was), as was a schema that wanted a mail's date proposals as one text where GPT-
 `postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small now reads those mails too (the reading has its own
 field descriptions since 2026-12-07), but in the conversation it confirms the wrong things and says an appointment is
 entered that is not; For "only the first", Mira now lists the waiting appointments in the
-mail's order (2026-12-07): every model takes the right one, but most then ask once more instead of entering it. Qwen uses up the 4096 tokens of a structured answer before it
+mail's order (2026-12-07): Haiku, Hydrogen and Luna take the right one (Hydrogen enters it, the other two ask once
+more), Mistral still takes the last. Qwen uses up the 4096 tokens of a structured answer before it
 writes one.
 
 - **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
