@@ -1662,20 +1662,20 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 4.408622075,
-          "max_seconds": 4.408622075,
+          "median_seconds": 4.007203846,
+          "max_seconds": 4.007203846,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 8.957061865,
-          "max_seconds": 8.957061865,
-          "model_ms_median": 8878,
+          "median_seconds": 10.406447375,
+          "max_seconds": 10.406447375,
+          "model_ms_median": 10326,
           "rating": "slow"
         }
       ],
-      "tokens": 85472,
+      "tokens": 85285,
       "runs": [
         {
           "passed": true,
@@ -1684,7 +1684,7 @@
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 4.408622075,
+              "seconds": 4.007203846,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1692,25 +1692,25 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Elterntreffen am Sonntag, den 13. Dezember um 18 Uhr im Vereinsheim ist in deinem Kalender eingetragen.",
-              "seconds": 8.957061865,
-              "model_ms": 8878,
+              "text": "Das Elterntreffen der Jugendmannschaft am Sonntag, den 13. Dezember um 18 Uhr im Vereinsheim steht jetzt in deinem Kalender.",
+              "seconds": 10.406447375,
+              "model_ms": 10326,
               "rounds": 4,
-              "tokens": 85472,
+              "tokens": 85285,
               "trace": [
-                "round:main:3207ms",
+                "round:main:2318ms",
                 "tool:messages_read",
-                "round:main:2211ms",
+                "round:main:3097ms",
                 "tool:thread_confirm",
                 "thread:termin:proposed",
                 "action:calendar.create",
-                "round:main:2323ms",
+                "round:main:3722ms",
                 "tool:thread_confirm",
                 "thread:termin:proposed",
                 "action:calendar.create",
                 "action:calendar.create_event",
                 "thread:termin:confirmed",
-                "round:main:1137ms"
+                "round:main:1189ms"
               ]
             }
           ]
@@ -9541,6 +9541,7 @@
     "postfach-termin-frist (2026-12-07 08:03, Mira 0.47.0, 3 runs)",
     "postfach-teilweise (2026-12-07 19:14, Mira 0.47.0, 1 runs)",
     "postfach-auswahl (2026-12-07 19:14, Mira 0.47.0, 1 runs)",
-    "postfach-termin-frist (2026-12-07 19:14, Mira 0.47.0, 1 runs)"
+    "postfach-termin-frist (2026-12-07 19:14, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)"
   ]
 }

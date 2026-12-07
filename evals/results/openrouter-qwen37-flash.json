@@ -1731,20 +1731,20 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 33.653173791,
-          "max_seconds": 33.653173791,
+          "median_seconds": 94.354278096,
+          "max_seconds": 94.354278096,
           "model_ms_median": 0,
           "rating": "slow"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 11.350948506,
-          "max_seconds": 11.350948506,
-          "model_ms_median": 11291,
+          "median_seconds": 9.177661836,
+          "max_seconds": 9.177661836,
+          "model_ms_median": 9093,
           "rating": "slow"
         }
       ],
-      "tokens": 88489,
+      "tokens": 42251,
       "runs": [
         {
           "passed": false,
@@ -1757,7 +1757,7 @@
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 33.653173791,
+              "seconds": 94.354278096,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1765,20 +1765,15 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Saisonabschluss am Sonntag, 27. Dezember, um 16 Uhr im Vereinsheim – passt das?",
-              "seconds": 11.350948506,
-              "model_ms": 11291,
-              "rounds": 4,
-              "tokens": 88489,
+              "text": "Soll ich das in deinen Standard-Kalender eintragen?",
+              "seconds": 9.177661836,
+              "model_ms": 9093,
+              "rounds": 2,
+              "tokens": 42251,
               "trace": [
-                "round:main:5498ms",
-                "tool:messages_read",
-                "round:main:1775ms",
-                "tool:thread_take",
-                "round:main:2012ms",
+                "round:main:7106ms",
                 "tool:thread_fill",
-                "thread:termin:proposed",
-                "round:main:2006ms"
+                "round:main:1987ms"
               ]
             }
           ]
@@ -9621,6 +9616,7 @@
     "postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs)",
     "postfach-teilweise (2026-12-07 19:15, Mira 0.47.0, 1 runs)",
     "postfach-auswahl (2026-12-07 19:15, Mira 0.47.0, 1 runs)",
-    "postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs)"
+    "postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)"
   ]
 }

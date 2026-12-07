@@ -1762,33 +1762,33 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 6.414380016,
-          "max_seconds": 6.414380016,
+          "median_seconds": 7.812821038,
+          "max_seconds": 7.812821038,
           "model_ms_median": 0,
           "rating": "usable"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 9.31235192,
-          "max_seconds": 9.31235192,
-          "model_ms_median": 9243,
-          "rating": "slow"
+          "median_seconds": 6.288072207,
+          "max_seconds": 6.288072207,
+          "model_ms_median": 6222,
+          "rating": "usable"
         }
       ],
-      "tokens": 93257,
+      "tokens": 75105,
       "runs": [
         {
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna",
-            "step 2: event \"Saison\" still in calendar.anna on +20"
+            "step 2: missing action:calendar.create",
+            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna"
           ],
           "steps": [
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 6.414380016,
+              "seconds": 7.812821038,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1796,27 +1796,20 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Der erste Termin ist eingetragen: Saisonabschluss am 27. Dezember um 16 Uhr im Vereinsheim.",
-              "seconds": 9.31235192,
-              "model_ms": 9243,
-              "rounds": 5,
-              "tokens": 93257,
+              "text": "Der erste Vorschlag: Elterntreffen am Sonntag, 13. Dezember, um 18 Uhr im Vereinsheim. Soll ich ihn eintragen?",
+              "seconds": 6.288072207,
+              "model_ms": 6222,
+              "rounds": 4,
+              "tokens": 75105,
               "trace": [
-                "round:main:1408ms",
+                "round:main:1117ms",
+                "tool:thread_take",
+                "round:main:1641ms",
+                "tool:thread_take",
+                "round:main:1714ms",
                 "tool:thread_fill",
                 "thread:termin:proposed",
-                "round:main:1230ms",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "round:main:3644ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "round:main:1667ms",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:1294ms"
+                "round:main:1750ms"
               ]
             }
           ]
@@ -9680,6 +9673,8 @@
     "postfach-termin-frist (2026-12-07 08:00, Mira 0.47.0, 3 runs)",
     "postfach-teilweise (2026-12-07 19:12, Mira 0.47.0, 1 runs)",
     "postfach-auswahl (2026-12-07 19:12, Mira 0.47.0, 1 runs)",
-    "postfach-termin-frist (2026-12-07 19:12, Mira 0.47.0, 1 runs)"
+    "postfach-termin-frist (2026-12-07 19:12, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 19:56, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 20:02, Mira 0.47.0, 1 runs)"
   ]
 }

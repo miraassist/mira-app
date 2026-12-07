@@ -16,6 +16,6 @@ Where every model failed, the cause was Mira's: when several things from one mai
 was), as was a schema that wanted a mail's date proposals as one text where GPT-6 Luna wrote a list: now
 `postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small now reads those mails too (the reading has its own
 field descriptions since 2026-12-07), but in the conversation it confirms the wrong things and says an appointment is
-entered that is not; and for "only the first" Mira shows the waiting appointments newest
-first, so some models take the last one of the mail. Qwen uses up the 4096 tokens of a structured answer before it
+entered that is not; For "only the first", Mira now lists the waiting appointments in the
+mail's order (2026-12-07): every model takes the right one, but most then ask once more instead of entering it. Qwen uses up the 4096 tokens of a structured answer before it
 writes one.

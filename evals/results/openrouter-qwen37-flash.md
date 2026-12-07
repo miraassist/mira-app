@@ -5,7 +5,7 @@ Mira 0.47.0 · 3 runs per scenario · **59 of 84 scenarios passed**
 Models:
 - main: qwen/qwen3.7-flash
 
-Measured again on their own: postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs)
+Measured again on their own: postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -25,7 +25,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | garagentor | yes | ✗ | 2/3 | 2/3 | 4.2 / 4.3 s, 4.1 s (usable)<br>3.7 / 6.9 s, 3.7 s (usable) | 265375 |
 | liste-fehlt |  | ✓ | 3/3 | 2/3 | 10.1 / 12.4 s, 10.1 s (slow) | 82700 |
 | postfach-alle |  | ✗ | 0/3 | 3/3 | 27.4 / 28.0 s, 0.0 s (slow)<br>20.2 / 22.0 s, 20.1 s (slow) | 290892 |
-| postfach-teilweise |  | ✗ | 0/1 | 1/1 | 33.7 / 33.7 s, 0.0 s (slow)<br>11.4 / 11.4 s, 11.3 s (slow) | 88489 |
+| postfach-teilweise |  | ✗ | 0/1 | 1/1 | 94.4 / 94.4 s, 0.0 s (slow)<br>9.2 / 9.2 s, 9.1 s (slow) | 42251 |
 | postfach-aenderung |  | ✗ | 0/3 | 2/3 | 19.4 / 27.2 s, 0.0 s (slow)<br>21.6 / 25.1 s, 21.5 s (slow) | 266170 |
 | postfach-nein |  | ✓ | 3/3 | 3/3 | 25.6 / 26.6 s, 0.0 s (slow)<br>7.4 / 12.7 s, 7.4 s (usable) | 85527 |
 | postfach-auswahl |  | ✗ | 0/1 | 1/1 | 41.1 / 41.1 s, 0.0 s (slow)<br>28.1 / 28.1 s, 28.0 s (slow) | 63837 |

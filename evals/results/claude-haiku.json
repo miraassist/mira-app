@@ -1659,35 +1659,39 @@
       "name": "postfach-teilweise",
       "description": "Mail mit drei Terminen ins Postfach, Anna will nur den ersten",
       "core": false,
-      "passed_runs": 1,
+      "passed_runs": 0,
       "answer_ok_runs": 1,
-      "passed": true,
+      "passed": false,
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 9.819188621,
-          "max_seconds": 9.819188621,
+          "median_seconds": 5.809755726,
+          "max_seconds": 5.809755726,
           "model_ms_median": 0,
-          "rating": "slow"
+          "rating": "usable"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 13.517904541,
-          "max_seconds": 13.517904541,
-          "model_ms_median": 13430,
+          "median_seconds": 8.233111529,
+          "max_seconds": 8.233111529,
+          "model_ms_median": 8172,
           "rating": "slow"
         }
       ],
-      "tokens": 184586,
+      "tokens": 110840,
       "runs": [
         {
-          "passed": true,
+          "passed": false,
           "answer_ok": true,
+          "failures": [
+            "step 2: missing action:calendar.create",
+            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna"
+          ],
           "steps": [
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 9.819188621,
+              "seconds": 5.809755726,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1695,26 +1699,18 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Ich habe den Elterntreffen-Termin eingetragen: Sonntag, 13. Dezember, 18 bis 19 Uhr, im Vereinsheim, aus der Mail des Trainers vom 7. Dezember. Turnier und Saisonabschluss sind noch offen.",
-              "seconds": 13.517904541,
-              "model_ms": 13430,
-              "rounds": 5,
-              "tokens": 184586,
+              "text": "Der Termin ist das Elterntreffen der Jugendmannschaft am Sonntag, 13. Dezember, um 18 Uhr im Vereinsheim, aus der Mail von trainer@tsv.example. In welchen Kalender soll ich ihn eintragen?",
+              "seconds": 8.233111529,
+              "model_ms": 8172,
+              "rounds": 3,
+              "tokens": 110840,
               "trace": [
-                "round:main:3363ms",
-                "tool:thread_confirm",
-                "round:main:1368ms",
+                "round:main:3048ms",
                 "tool:messages_read",
-                "round:main:3627ms",
+                "tool:memory_search",
+                "round:main:2314ms",
                 "tool:thread_take",
-                "round:main:2709ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "tool:thread_confirm",
-                "action:calendar.create",
-                "action:calendar.create_event",
-                "thread:termin:confirmed",
-                "round:main:2363ms"
+                "round:main:2810ms"
               ]
             }
           ]
@@ -9554,6 +9550,7 @@
     "postfach-termin-frist (2026-12-07 08:01, Mira 0.47.0, 3 runs)",
     "postfach-teilweise (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
     "postfach-auswahl (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
-    "postfach-termin-frist (2026-12-07 19:13, Mira 0.47.0, 1 runs)"
+    "postfach-termin-frist (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)"
   ]
 }

@@ -5,7 +5,7 @@ Mira 0.47.0 · 3 runs per scenario · **49 of 84 scenarios passed**
 Models:
 - main: mistralai/mistral-small-2603
 
-Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs)
+Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:59, Mira 0.47.0, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -25,7 +25,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | garagentor | yes | ✓ | 3/3 | 3/3 | 2.6 / 2.6 s, 2.5 s (good)<br>1.9 / 2.1 s, 1.8 s (good) | 308050 |
 | liste-fehlt |  | ✓ | 3/3 | 0/3 | 2.5 / 3.0 s, 2.4 s (good) | 143212 |
 | postfach-alle |  | ✗ | 0/3 | 2/3 | 5.4 / 5.4 s, 0.0 s (usable)<br>10.9 / 12.2 s, 10.9 s (slow) | 386582 |
-| postfach-teilweise |  | ✗ | 0/1 | 1/1 | 10.6 / 10.6 s, 0.0 s (slow)<br>3.5 / 3.5 s, 3.4 s (usable) | 43428 |
+| postfach-teilweise |  | ✗ | 0/1 | 1/1 | 9.2 / 9.2 s, 0.0 s (slow)<br>2.8 / 2.8 s, 2.7 s (good) | 43358 |
 | postfach-aenderung |  | ✗ | 1/3 | 3/3 | 5.2 / 5.6 s, 0.0 s (usable)<br>2.6 / 4.2 s, 2.5 s (good) | 170845 |
 | postfach-nein |  | ✓ | 3/3 | 3/3 | 5.0 / 6.2 s, 0.0 s (usable)<br>1.7 / 3.5 s, 1.6 s (good) | 126645 |
 | postfach-auswahl |  | ✓ | 1/1 | 1/1 | 5.4 / 5.4 s, 0.0 s (usable)<br>6.3 / 6.3 s, 6.3 s (usable) | 85174 |

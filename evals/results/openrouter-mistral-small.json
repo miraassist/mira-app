@@ -1728,20 +1728,20 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 10.617843231,
-          "max_seconds": 10.617843231,
+          "median_seconds": 9.214609794,
+          "max_seconds": 9.214609794,
           "model_ms_median": 0,
           "rating": "slow"
         },
         {
           "say": "Nur den ersten",
-          "median_seconds": 3.494538486,
-          "max_seconds": 3.494538486,
-          "model_ms_median": 3438,
-          "rating": "usable"
+          "median_seconds": 2.779735688,
+          "max_seconds": 2.779735688,
+          "model_ms_median": 2717,
+          "rating": "good"
         }
       ],
-      "tokens": 43428,
+      "tokens": 43358,
       "runs": [
         {
           "passed": false,
@@ -1754,7 +1754,7 @@
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 10.617843231,
+              "seconds": 9.214609794,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1762,17 +1762,17 @@
             },
             {
               "say": "Nur den ersten",
-              "text": "Soll ich den Termin *Saisonabschluss Jugendmannschaft* am 27. Dezember um 16 Uhr im Vereinsheim in den Kalender eintragen?",
-              "seconds": 3.494538486,
-              "model_ms": 3438,
+              "text": "Soll ich den Termin *Saisonabschluss* am 27.12. um 16 Uhr im Vereinsheim eintragen?",
+              "seconds": 2.779735688,
+              "model_ms": 2717,
               "rounds": 2,
-              "tokens": 43428,
+              "tokens": 43358,
               "trace": [
-                "round:main:2384ms",
+                "round:main:1814ms",
                 "tool:thread_take",
                 "tool:thread_fill",
                 "thread:termin:proposed",
-                "round:main:1054ms"
+                "round:main:903ms"
               ]
             }
           ]
@@ -9821,6 +9821,7 @@
     "postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs)",
     "postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs)",
     "postfach-teilweise (2026-12-07 19:47, Mira 0.47.0, 1 runs)",
-    "postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs)"
+    "postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs)",
+    "postfach-teilweise (2026-12-07 19:59, Mira 0.47.0, 1 runs)"
   ]
 }

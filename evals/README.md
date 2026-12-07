@@ -22,11 +22,11 @@ Where every model failed, the cause was Mira's: when several things from one mai
 was), as was a schema that wanted a mail's date proposals as one text where GPT-6 Luna wrote a list: now
 `postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small now reads those mails too (the reading has its own
 field descriptions since 2026-12-07), but in the conversation it confirms the wrong things and says an appointment is
-entered that is not; and for "only the first" Mira shows the waiting appointments newest
-first, so some models take the last one of the mail. Qwen uses up the 4096 tokens of a structured answer before it
+entered that is not; For "only the first", Mira now lists the waiting appointments in the
+mail's order (2026-12-07): every model takes the right one, but most then ask once more instead of entering it. Qwen uses up the 4096 tokens of a structured answer before it
 writes one.
 
-- **Best result:** claude-haiku-5-5 with 78 of 84 scenarios (93 %), core scenarios 9 of 10.
+- **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
 - **Fastest answers:** gemini-flash-lite-voice, median 1.8 s.
 - **No model passes:** `todo-faellig`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
@@ -54,7 +54,7 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | Setup | Models | Date | Mira | Passed | Report |
 |---|---|---|---|---|---|
 | chatgpt-luna | main: gpt-6-luna | 2026-12-06 10:59 | 0.47.0 | 71 of 84 | [chatgpt-luna.md](results/chatgpt-luna.md) |
-| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 78 of 84 | [claude-haiku.md](results/claude-haiku.md) |
+| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 77 of 84 | [claude-haiku.md](results/claude-haiku.md) |
 | gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 75 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
 | gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 43 of 49 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
 | llama-gemma4-26b-a4b | main: google/gemma-4-26b-a4b | 2026-11-28 14:34 | 0.41.1 | 26 of 52 | [llama-gemma4-26b-a4b.md](results/llama-gemma4-26b-a4b.md) |
@@ -141,7 +141,7 @@ Passed runs per scenario in each setup's last run; ✗ not passed, – not in th
 | postfach-frist | 3/3 | 3/3 | – | 2/3 | – | – | 0/3 ✗ | – | – | – | 0/3 ✗ | 0/3 ✗ | – | – |
 | postfach-nein | 1/3 ✗ | 3/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 3/3 | 3/3 | – | – |
 | postfach-still | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 3/3 | 3/3 | – | – |
-| postfach-teilweise | 0/1 ✗ | 1/1 | – | 1/1 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/1 ✗ | 0/1 ✗ | – | – |
+| postfach-teilweise | 0/1 ✗ | 0/1 ✗ | – | 1/1 | – | 0/3 ✗ | 0/3 ✗ | – | – | – | 0/1 ✗ | 0/1 ✗ | – | – |
 | postfach-termin-frist | 0/1 ✗ | 1/1 | – | 1/1 | – | – | 0/3 ✗ | – | – | – | 0/1 ✗ | 1/1 | – | – |
 | postfach-vorlesen | 1/3 ✗ | 2/3 | – | 3/3 | – | 3/3 | 3/3 | – | – | – | 1/3 ✗ | 0/3 ✗ | – | – |
 | rechnen-prozent | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 3/3 | – | – |
