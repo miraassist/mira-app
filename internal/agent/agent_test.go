@@ -1154,7 +1154,6 @@ func TestSH05_AKeywordTheCheckDoesNotKnowIsNamedOnce(t *testing.T) {
 	}
 }
 
-
 // smallMain gives the main model a max_tokens below the room a structured
 // answer gets, as before 2026-12-07's default of 8192 (docs/spec/models.md,
 // decision 16): the floor of docs/spec/schemas.md, decision 8 shows only then.
