@@ -9,6 +9,11 @@ The HA app has the version of the Mira service; what changed is in the release n
   and more) ran three times each against five cloud models: Claude Haiku 5.5, Gemini 4 Hydrogen, GPT-6 Luna,
   Qwen3.7 Flash and Mistral Small. Which model passes how many, how fast each answers, and a verdict are on the
   [eval page](https://github.com/miraassist/mira-app/blob/main/evals/README.md).
+- **Urgent messages for your own automations.** An urgent message that nobody has acknowledged after 5 minutes now
+  fires the event `mira_urgent_unacknowledged` in Home Assistant, also without Mira FRITZ!Box. Your automation can
+  call you through any phone, for example one connected with Home Assistant's Voice over IP, and acknowledge the
+  message with the new action `mira.ack_message`. The guide shows an example
+  ([#9](https://github.com/miraassist/mira-app/issues/9)).
 - **Mistral's thinking models work.** With Mistral's own server, a model that thinks (such as Mistral Large) failed at
   its first word with "cannot unmarshal array" ([#8](https://github.com/miraassist/mira-app/issues/8)). Mira now
   reads these answers and leaves the thinking out.
