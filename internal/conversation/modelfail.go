@@ -80,8 +80,11 @@ func (e *Engine) ModelProblems(lang i18n.Lang) []ModelProblem {
 	var out []ModelProblem
 	for model, f := range e.failed {
 		format := t.problemUnreachable
-		if f.cause == llm.CauseKey {
+		switch f.cause {
+		case llm.CauseKey:
 			format = t.problemKey
+		case llm.CauseUnreadable:
+			format = t.problemUnreadable
 		}
 		out = append(out, ModelProblem{Model: model, Text: fmt.Sprintf(format, f.err)})
 	}
@@ -100,6 +103,8 @@ func (e *Engine) turnFailed(ctx context.Context, err error) error {
 		return &TurnError{Say: e.texts(ctx).keyRefused, Err: err}
 	case llm.CauseUnreachable:
 		return &TurnError{Say: e.texts(ctx).unreachable, Err: err}
+	case llm.CauseUnreadable:
+		return &TurnError{Say: e.texts(ctx).unreadable, Err: err}
 	}
 	return err
 }

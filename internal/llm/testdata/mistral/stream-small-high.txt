@@ -1,0 +1,46 @@
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"Ich"}]}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz012"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" muss"}]}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvw"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" die"}]}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvw"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" Zeitd"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz01"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"ifferenz zwischen Berlin"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz012345678"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" und New York kennen"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvw"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[]},{"type":"text","text":"In"}]},"finish_reason":null}],"p":"abcdefghij"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" Berlin ist es dann"},"finish_reason":null}],"p":"abcdefghijk"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" 15 Uhr"},"finish_reason":null}],"p":"abcdefg"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" ("},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":"w"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuv"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":"enn New"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxy"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" York in"},"finish_reason":null}],"p":"abcde"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" der Sommer"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz0123"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":"zeit ist"},"finish_reason":null}],"p":"abcdefghijklmnopqrst"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":")"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwx"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" oder 14"},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz0123456"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" Uhr (wenn"},"finish_reason":null}],"p":"abcdefghijklmnopqrstu"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" New"},"finish_reason":null}],"p":"abcdef"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":" York in der Standard"},"finish_reason":null}],"p":"abcdefghijklmn"}
+
+data: {"id":"9d19529f72d94e9994f2d8e14feb291e","object":"chat.completion.chunk","created":1796657447,"model":"mistral-small-latest","choices":[{"index":0,"delta":{"content":"zeit ist)."},"finish_reason":"stop"}],"usage":{"prompt_tokens":35,"total_tokens":388,"completion_tokens":353,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":314},"service_tier":"standard"},"p":"abcdefghijklmnopqrstuvwx"}
+
+data: [DONE]
+

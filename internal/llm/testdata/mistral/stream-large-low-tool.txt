@@ -1,0 +1,30 @@
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"Der"}]}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" Benutzer möchte das Licht"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmn"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" in der Küche einsch"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz0"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"alten. Ich soll"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmno"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" die Funktion `licht"}],"closed":true}]},"finish_reason":null}],"p":"abc"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"_schalten`"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrst"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" verwenden mit den"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwxyz0123456"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":" Parametern"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmn"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":":\n- ra"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklm"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"um: \"Kü"}],"closed":true}]},"finish_reason":null}],"p":"abcd"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":"che\"\n- an"}],"closed":true}]},"finish_reason":null}],"p":"abcde"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"content":[{"type":"thinking","thinking":[{"type":"text","text":": true"}],"closed":true}]},"finish_reason":null}],"p":"abcdefghijklmnopqrstuvwx"}
+
+data: {"id":"5e56a2ff61754af388fa54144b9404aa","object":"chat.completion.chunk","created":1796657475,"model":"mistral-large-latest","choices":[{"index":0,"delta":{"tool_calls":[{"id":"Ar4F1Ti1q","type":"function","function":{"name":"licht_schalten","arguments":"{\"raum\": \"Küche\", \"an\": true}"},"index":0}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":113,"total_tokens":173,"completion_tokens":60,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens_details":{"reasoning_tokens":39},"service_tier":"standard"},"p":"abcdefghi"}
+
+data: [DONE]
+

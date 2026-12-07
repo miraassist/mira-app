@@ -46,6 +46,9 @@ type texts struct {
 	// text with the server's answer (docs/spec/models.md, When a model fails).
 	keyRefused, unreachable        string
 	problemKey, problemUnreachable string
+	// unreadable and problemUnreadable: an answer Mira cannot read
+	// (docs/spec/models.md, decision 15).
+	unreadable, problemUnreadable string
 }
 
 var catalog = map[i18n.Lang]texts{
@@ -70,6 +73,8 @@ var catalog = map[i18n.Lang]texts{
 		unreachable:         "Ich erreiche mein KI-Modell gerade nicht.",
 		problemKey:          "Der Server lehnt den Schlüssel ab (%s).",
 		problemUnreachable:  "Der Server antwortet nicht: %s",
+		unreadable:          "Mein KI-Modell antwortet in einer Form, die ich nicht lesen kann. In Home Assistant unter Reparaturen steht mehr.",
+		problemUnreadable:   "Die Antwort des Servers lässt sich nicht lesen: %s",
 	},
 	i18n.EN: {
 		voiceInArea:         "Channel: voice, satellite in area %[1]s. Without a room given, area %[1]s is meant.",
@@ -92,6 +97,8 @@ var catalog = map[i18n.Lang]texts{
 		unreachable:         "I can't reach my AI model right now.",
 		problemKey:          "The server refuses the key (%s).",
 		problemUnreachable:  "The server does not answer: %s",
+		unreadable:          "My AI model answers in a form I cannot read. Repairs in Home Assistant say more.",
+		problemUnreadable:   "The server's answer cannot be read: %s",
 	},
 }
 

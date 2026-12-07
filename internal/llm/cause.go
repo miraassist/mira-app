@@ -13,13 +13,20 @@ const (
 	CauseKey = "key"
 	// CauseUnreachable: no answer from the server at all.
 	CauseUnreachable = "unreachable"
+	// CauseUnreadable: an answer Mira cannot read (decision 15).
+	CauseUnreadable = "unreadable"
 )
 
-// Cause names why a model call failed: CauseKey, CauseUnreachable, or ""
-// for anything else. The caller makes sure the turn itself was not ended.
+// Cause names why a model call failed: CauseKey, CauseUnreachable,
+// CauseUnreadable, or "" for anything else. The caller makes sure the turn
+// itself was not ended.
 func Cause(err error) string {
 	if err == nil {
 		return ""
+	}
+	var unreadable *UnreadableError
+	if errors.As(err, &unreadable) {
+		return CauseUnreadable
 	}
 	var apiErr *Error
 	if errors.As(err, &apiErr) {

@@ -1,6 +1,6 @@
 # Models
 
-Status: steps 1 to 11 built, step 12 decided (2026-12-07) (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
+Status: steps 1 to 12 built (step 12, a content that is a list and an answer that cannot be read: 2026-12-07) (step 11, reasoning_effort none on Anthropic: 2026-12-06; step 10, structured answers from Anthropic: 2026-12-06) (step 9, when a local model comes back: 2026-12-05) (step 6, a failing model said and shown: 2026-11-07; step 7, warming up on the page: 2026-11-08; both released). Scenarios:
 [models.feature](models.feature).
 
 ## Goal
@@ -285,9 +285,14 @@ names its model, fallback, and a section "Commands" with Mira's command line (`r
 12. **A content that is a list, and an answer that cannot be read** (decisions 14 and 15, 2026-12-07): the model
     client reads a string or a list of parts, with and without a stream; a body or an event it cannot read is the
     cause *answer not readable*, not tried again, with its sentence and its problem. MO-73 to MO-78, with Mistral's
-    answers recorded from its own server. Checked there first (open until a key is there): the stream's phases and
-    the `closed` field seen in the issue, what Mistral Large 4 answers to `reasoning_effort: none`, and that Medium
-    3.5 with `none` answers a string.
+    answers recorded from its own server. Built 2026-12-07. Recorded there the same day (`testdata/mistral`):
+    `mistral-small-latest` with `high` streams an empty string, then lists of `thinking` parts (with and without
+    `closed`), one list `[thinking, text]`, then strings; with a tool, the thinking lists and then the call without
+    content; without a stream `[thinking, text]`; with `none` or nothing, strings only. `mistral-large-latest` thinks
+    with `high` when nothing is sent, and with `max_tokens` 400 spent all of it on thinking (`finish_reason` `length`,
+    no word of an answer); with `low` 344 of 371 tokens of a one-sentence answer were thinking. It refuses `none`
+    with 400 "reasoning_effort none is not supported for this model, supported values: high, low, medium", which is
+    the request's error as any other refused request. Medium 3.5 needed a paid plan and was not tried.
 
 ## Decided
 

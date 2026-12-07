@@ -299,6 +299,15 @@ func (c *Client) do(ctx context.Context, req ChatRequest, onText func(string)) (
 	if errors.As(err, &long) {
 		return nil, fmt.Errorf("model %s at %s busy: %w", c.model, c.host(), err)
 	}
+	if err == nil {
+		for _, ch := range resp.Choices {
+			if ch.Message.unknownParts != "" {
+				// docs/spec/models.md, decision 14: left out, but never silently.
+				c.log.Info("parts of the model's answer of a type Mira does not know were left out", "model", c.model,
+					"host", c.host(), "types", ch.Message.unknownParts)
+			}
+		}
+	}
 	return resp, err
 }
 
@@ -351,10 +360,10 @@ func (c *Client) once(ctx context.Context, body []byte, onText func(string)) (*C
 
 	var out ChatResponse
 	if err := json.Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("decode llm response: %w (body: %s)", err, truncate(string(raw), 300))
+		return nil, &UnreadableError{What: "llm response", Input: "body: " + truncate(string(raw), 300), Err: err}
 	}
 	if len(out.Choices) == 0 {
-		return nil, fmt.Errorf("llm returned no choices")
+		return nil, &UnreadableError{What: "llm response", Input: "body: " + truncate(string(raw), 300), Err: errors.New("no choices")}
 	}
 	return &out, nil
 }
@@ -404,6 +413,12 @@ func (c *Client) Health(ctx context.Context) error {
 }
 
 func retryable(err error) bool {
+	// An answer that does not read reads the same the next time
+	// (docs/spec/models.md, decision 15).
+	var unreadable *UnreadableError
+	if errors.As(err, &unreadable) {
+		return false
+	}
 	var apiErr *Error
 	if errors.As(err, &apiErr) {
 		return apiErr.Retryable()
@@ -421,6 +436,10 @@ func errorType(err error) string {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
+	}
+	var unreadable *UnreadableError
+	if errors.As(err, &unreadable) {
+		return "unreadable"
 	}
 	return "connection_error"
 }

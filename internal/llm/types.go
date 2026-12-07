@@ -29,6 +29,9 @@ type Message struct {
 	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
 	Name       string     `json:"name,omitempty"`
+	// unknownParts are the types of the content's parts left out as unknown
+	// (docs/spec/models.md, decision 14), for the client's log line.
+	unknownParts string
 }
 
 type ToolCall struct {

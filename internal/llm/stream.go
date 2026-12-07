@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 )
 
@@ -17,7 +18,8 @@ type streamChunk struct {
 	Model   string `json:"model"`
 	Choices []struct {
 		Delta struct {
-			Content   string `json:"content"`
+			// Content is a string or a list of parts (decision 14).
+			Content   json.RawMessage `json:"content"`
 			ToolCalls []struct {
 				Index        *int            `json:"index"`
 				ID           string          `json:"id"`
@@ -39,6 +41,7 @@ func readStream(body io.Reader, onText func(string)) (*ChatResponse, error) {
 	out := &ChatResponse{Choices: []Choice{{Message: Message{Role: RoleAssistant}}}}
 	choice := &out.Choices[0]
 	var content strings.Builder
+	var skipped []string
 	sc := bufio.NewScanner(body)
 	sc.Buffer(make([]byte, 64*1024), 4<<20)
 	done := false
@@ -54,7 +57,7 @@ func readStream(body io.Reader, onText func(string)) (*ChatResponse, error) {
 		}
 		var ch streamChunk
 		if err := json.Unmarshal([]byte(data), &ch); err != nil {
-			return nil, fmt.Errorf("decode llm stream: %w (event: %s)", err, truncate(data, 300))
+			return nil, &UnreadableError{What: "llm stream", Input: "event: " + truncate(data, 300), Err: err}
 		}
 		if ch.Error != nil {
 			return nil, &Error{StatusCode: 500, Body: data}
@@ -72,9 +75,18 @@ func readStream(body io.Reader, onText func(string)) (*ChatResponse, error) {
 			out.Timings = ch.Timings
 		}
 		for _, c := range ch.Choices {
-			if c.Delta.Content != "" {
-				content.WriteString(c.Delta.Content)
-				onText(c.Delta.Content)
+			text, unknown, err := readContent(c.Delta.Content)
+			if err != nil {
+				return nil, &UnreadableError{What: "llm stream", Input: "event: " + truncate(data, 300), Err: err}
+			}
+			for _, u := range unknown {
+				if !slices.Contains(skipped, u) {
+					skipped = append(skipped, u)
+				}
+			}
+			if text != "" {
+				content.WriteString(text)
+				onText(text)
 			}
 			for _, tc := range c.Delta.ToolCalls {
 				calls := choice.Message.ToolCalls
@@ -118,5 +130,6 @@ func readStream(body io.Reader, onText func(string)) (*ChatResponse, error) {
 		return nil, fmt.Errorf("llm stream ended early")
 	}
 	choice.Message.Content = content.String()
+	choice.Message.unknownParts = strings.Join(skipped, ", ")
 	return out, nil
 }

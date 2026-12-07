@@ -110,3 +110,22 @@ func TestMO68_ATurnThatCannotReachTheModelSetsItDown(t *testing.T) {
 		t.Fatalf("told %v", told)
 	}
 }
+
+// MO-77 An answer that cannot be read says so in the turn and in Repairs
+// (docs/spec/models.md, decision 15).
+func TestMO77_AnAnswerThatCannotBeReadSaysSoInTheTurnAndInRepairs(t *testing.T) {
+	e, main, _ := twoModels(t)
+	main.Push(fakellm.Step{Status: 200, Body: "data: {\"choices\":[{\"delta\":{\"content\":{\"x\":1}}}]}\n\n"})
+	say, err := failingTurn(t, e)
+	if say != "Mein KI-Modell antwortet in einer Form, die ich nicht lesen kann. In Home Assistant unter Reparaturen steht mehr." {
+		t.Fatalf("say %q, err %v", say, err)
+	}
+	problems := e.ModelProblems(i18n.DE)
+	if len(problems) != 1 || problems[0].Model != "main" || !strings.HasPrefix(problems[0].Text, "Die Antwort des Servers lässt sich nicht lesen: ") ||
+		!strings.Contains(problems[0].Text, `{"choices"`) {
+		t.Errorf("problems: %+v", problems)
+	}
+	if en := e.ModelProblems(i18n.EN); len(en) != 1 || !strings.HasPrefix(en[0].Text, "The server's answer cannot be read: ") {
+		t.Errorf("problems en: %+v", en)
+	}
+}
