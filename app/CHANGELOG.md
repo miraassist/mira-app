@@ -3,6 +3,23 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.48.0
+
+- **More models tested.** 84 everyday scenarios (calendar, lists, mail and post, devices, cooking, weather, timers
+  and more) ran three times each against five cloud models: Claude Haiku 5.5, Gemini 4 Hydrogen, GPT-6 Luna,
+  Qwen3.7 Flash and Mistral Small. Which model passes how many, how fast each answers, and a verdict are on the
+  [eval page](https://github.com/miraassist/mira-app/blob/main/evals/README.md).
+- **Mistral's thinking models work.** With Mistral's own server, a model that thinks (such as Mistral Large) failed at
+  its first word with "cannot unmarshal array" ([#8](https://github.com/miraassist/mira-app/issues/8)). Mira now
+  reads these answers and leaves the thinking out.
+- **Mail, letters and tasks with every provider.** Where Mira needs a fixed form from the model (reading your mail and
+  letters, drafting a task), she now describes it exactly and sends it the way each provider requires. With
+  Anthropic's models this failed until now.
+- **"Yes, both" after reading your post.** When one letter brings an appointment and a deadline and you answer "yes,
+  both", Mira now enters both. And "only the first" means the first one of the letter.
+- **Room for models that think.** Unless you set `max_tokens`, every model may now answer with up to 8192 tokens, so a
+  model that thinks first no longer runs out before it says anything.
+
 ## 0.47.0
 
 - **The weather forecast** (skill `wetter`): "What's the weather tomorrow?" – "Do I need an umbrella this afternoon?" –
