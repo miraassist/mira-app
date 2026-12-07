@@ -19,9 +19,10 @@ passing most of them.
 
 Where every model failed, the cause was Mira's: when several things from one mail waited and the user answered
 "yes, both", Mira handed the answer to only one of them. Fixed on 2026-12-07 (the answer now stays where the question
-was): `postfach-termin-frist` passes 3 of 3 with Haiku. Two causes remain, both Mira's too: GPT-6 Luna and Qwen write
-a mail's date proposals as a list where Mira expects one per line, and the mail stays unread; and for "only the
-first" Mira shows the waiting appointments newest first, so the models take the last one of the mail.
+was): `postfach-termin-frist` passes 3 of 3 with Haiku. Two causes remain, both Mira's too: GPT-6 Luna writes a mail's
+date proposals as a list where Mira expects one per line, and the mail stays unread; and for "only the first" Mira
+shows the waiting appointments newest first, so the models take the last one of the mail. Qwen fails earlier: it uses
+up the 4096 tokens of a structured answer before it writes one.
 
 - **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
 - **Fastest answers:** gemini-flash-lite-voice, median 1.8 s.
