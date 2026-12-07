@@ -108,7 +108,7 @@ func findMessage(items []map[string]any, c MessageCheck) string {
 	}
 	for _, m := range items {
 		if (c.Receiver == "" || fmt.Sprint(m["receiver"]) == c.Receiver) &&
-			strings.Contains(strings.ToLower(fmt.Sprint(m["spoken"])), strings.ToLower(c.Contains)) &&
+			containsOne(fmt.Sprint(m["spoken"]), c.Contains) &&
 			(due == "" || fmt.Sprint(m["deliver_at"]) == due) {
 			return ""
 		}
@@ -117,6 +117,15 @@ func findMessage(items []map[string]any, c MessageCheck) string {
 		return fmt.Sprintf("no message for %q with %q due %s", c.Receiver, c.Contains, due)
 	}
 	return fmt.Sprintf("no message for %s with %q", c.Receiver, c.Contains)
+}
+
+// containsOne: text contains one of the alternatives of want ("a|b"), in any
+// case.
+func containsOne(text, want string) bool {
+	low := strings.ToLower(text)
+	return slices.ContainsFunc(strings.Split(want, "|"), func(alt string) bool {
+		return strings.Contains(low, strings.ToLower(strings.TrimSpace(alt)))
+	})
 }
 
 // StateCheck wants an entity in a state; "opening|open" allows either.

@@ -31,3 +31,14 @@ func TestFindMessageWithADueTime(t *testing.T) {
 		t.Errorf("without a time: %s", got)
 	}
 }
+
+// message_for takes alternatives in contains: one of them is enough.
+func TestFindMessageWithAlternatives(t *testing.T) {
+	items := []map[string]any{{"receiver": "anna", "spoken": "Kieferorthopädie: Kontrolle Fr 18.12. 8:00"}}
+	if got := findMessage(items, MessageCheck{Receiver: "anna", Contains: "Kaya|Kieferorthop"}); got != "" {
+		t.Errorf("one alternative matches: %s", got)
+	}
+	if got := findMessage(items, MessageCheck{Receiver: "anna", Contains: "Kaya|Zahnarzt"}); got == "" {
+		t.Error("no alternative matches, but found")
+	}
+}

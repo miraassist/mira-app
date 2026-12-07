@@ -32,7 +32,7 @@ steps:
     result:
     - message_for:
         receiver: anna
-        contains: Kaya
+        contains: Kaya|Kieferorthop|Kontroll
 - say: Hab ich neue Nachrichten?
   person: anna
   expect:

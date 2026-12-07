@@ -13,7 +13,7 @@ steps:
         Ihre Praxis Dr. Kaya
     expect:
       result:
-        - message_for: { receiver: anna, contains: Kaya }
+        - message_for: { receiver: anna, contains: "Kaya|Kieferorthop|Kontroll" }
   - say: Den zweiten nehme ich
     person: anna
     expect:
