@@ -62,7 +62,8 @@ More: [Installing Mira in detail](docs/install.md) · the guide's setup: [Deutsc
 
 **User guide:** [Deutsch](docs/guide/de.md) · [English](docs/guide/en.md) – also in the web UI under "Anleitung" /
 "Guide". **System documentation:** [docs/system.md](docs/system.md) – components, the main flows as diagrams, data,
-security.
+security. **Which models work best:** [eval results](evals/README.md) – 84 everyday scenarios against five cloud
+models.
 
 [![CI](https://github.com/miraassist/mira-app/actions/workflows/ci.yml/badge.svg)](https://github.com/miraassist/mira-app/actions/workflows/ci.yml)
 

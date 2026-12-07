@@ -54,7 +54,7 @@ models:
     cache_prompt: true     # llama.cpp and LM Studio only
     max_tool_rounds: 8
     temperature: 0.3
-    max_tokens: 1024       # without it 8192: room for a model that thinks
+    # max_tokens: 8192     # the default when not set: room for a model that thinks
     timeout: 2m
     context_tokens: 16384  # per slot: llama-server --ctx-size divided by --parallel
     compact_at_fraction: 0.9   # the history is cut at this share of context_tokens

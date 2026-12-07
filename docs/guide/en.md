@@ -54,6 +54,8 @@ Give Mira a standing task and she keeps an eye on something for you:
 - "Tell me if a lot of electricity is used at night."
 - "Speak up at once when one of the leak sensors goes off."
 
+▶ [A task for the leak sensor, and the message when it goes off (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=623,673)
+
 This is how setting one up goes:
 
 1. If something is missing, Mira asks instead of guessing – "Which time is unusual for you?". Just answer; the conversation stays on the subject, over several sentences too.
@@ -247,6 +249,8 @@ What the Echo shows while it listens, thinks and replies is set on the Echo itse
 - "Remember that the chimney sweep comes in March."
 - "Remember something." – Mira asks "What is it?", and you tell her in the next sentence.
 - "What do you know about the chimney sweep?" – "Forget the thing about the chimney sweep."
+
+▶ [Letting Mira remember something, also with "Remember something" (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=416,467)
 
 What Mira knows she also uses when keeping watch: tell her "Remember, the bedside lamp after midnight is unusual", and her tasks judge by it.
 
@@ -562,7 +566,7 @@ A skill is a folder with a file `SKILL.md`. It holds instructions for Mira, opti
   - `settings`: values every household fills in itself, each with a `description` (it also appears in error messages) and `required: true` if the skill cannot work without it.
   - `jobs`: job templates: what the skill can do at fixed times. Each template has a fixed name (`liste`), a `description` for the page, `parameters` (values each job gets for itself, built like settings), the `task` with `{{parameter}}` and the skill's settings, and under `first` the jobs the skill brings (`- { name: morning, cron: "0 7 * * *", parameters: { … } }`). Under `uses` a template names other skills (`uses: [kurioses]`) whose tools its run gets while they are switched on; the page shows it as "uses: kurioses". `cron` is the time (five fields, for example `0 10 * * 0` for Sundays at 10). `{{since}}` in the `task` is when this job last ran, at its first run the template's `window` (default `24h`) before now: so a job that runs twice a day brings nothing twice. `{{since_utc}}` is the same time in UTC (`2026-11-30T17:00:00Z`), for a tool that wants the time in that form, such as the search on X. Which jobs run, the user decides on the skill (see "Schedules"). The older form `schedules` (a list with `name`, `cron`, `task`) keeps working: each entry is a template and a job of the same name. The result is either nothing (`importance: 0`, `spoken` empty) or a short message to the house. With `per_person: true` the job runs once for each person Mira can reach personally (a channel of their own, or "alone at home is me"). Filled in are `{{person}}` (the name), `{{person_login}}` (the Home Assistant login, "-" without one) `{{person_calendar}}` (the calendar named like the login or the person; "-" without one) and `{{person_list}}` (the to-do list, the same way; "-" without one). Mira adds what she knows about the person, and the message goes to that person instead of the house. With `to` the message goes to exactly one person, usually from a setting (`to: "{{empfaenger}}"`, the person's name, key or login): the job runs once, and the message comes at once and only over that person's channels (such as Telegram), so it is never read aloud; in quiet hours it waits until the morning. Good for a list with links. `to` and `per_person` exclude each other. A message from a schedule is at most "important" (2) and waits at night until the morning. With `urgent: true` the schedule may report "urgent" (3): that goes to everyone at once, in quiet hours too. Use it only where it really matters, as for official severe weather warnings.
   - `target`: turns the skill into a thread over several conversations, with questions back or as a run step by step (see below).
-  - `takes`: the kind of message the skill takes up as a thread: `appointment`, `todo` (a to-do with a deadline), `voicemail` (a message on the answering machine), `device` (a newly found device). Mira's inbox looks in documents and mails only for kinds a switched-on skill takes. Each kind is taken by at most one switched-on skill; if two take the same, Mira's page shows a problem at both and neither takes it until you switch one off. Such a skill needs a section `## Ansage`: how Mira announces the message and leads over to the thread (examples: `termin`, `todo`).
+  - `takes`: the kind of message the skill takes up as a thread: `appointment`, `todo` (a to-do with a deadline), `voicemail` (a message on the answering machine), `device` (a newly found device), `deadline` (a deadline the skill `fristen` keeps an eye on). Mira's inbox looks in documents and mails only for kinds a switched-on skill takes. Each kind is taken by at most one switched-on skill; if two take the same, Mira's page shows a problem at both and neither takes it until you switch one off. Such a skill needs a section `## Ansage`: how Mira announces the message and leads over to the thread (examples: `termin`, `todo`); if its target has fields, also an `inbox` section with `extract` and `fields` (see "A kind of its own for Mira's inbox" below).
   - `random`: axes Mira draws from at random, so that a quiz or a story does not come out the same every time: per axis a list of values (`schwierigkeit: [leicht, mittel, schwer]`), optionally with a list below each value (`thema: { Tiere: [Vögel, Insekten] }`). What the user fixes themselves ("questions about animals") stays fixed; Mira draws the rest. The skill's text says when Mira draws (the tool `random_pick`). Examples: `quiz`, `vokabeln`, `musikquiz`, `geschichte`.
   - `mail`: turns the skill into a mail application (see below).
   - `chapter`: the chapter of this guide about the skill, as its heading begins (`"## Cooking and baking"`, `###` for a section). Mira's page shows a link to it with the skill. A skill written in German names the German guide's chapter; its translation (`SKILL.en.md`) names the English one.
@@ -653,7 +657,7 @@ If the user does not say how strong, ask briefly: "Mild, normal or strong?" Then
 in one sentence that the coffee is on its way.
 ```
 
-- **Fields** (`fields`): `name`, `description` (Mira asks along it), optionally `optional: true`, `enum` (only these values) and `check`, a built-in check: `entities` (devices in the house), `calendar_writable`, `calendar_event`, `todo_list`, `tasks.find` (an existing task), `hook.check` (a rule of your own).
+- **Fields** (`fields`): `name`, `description` (Mira asks along it), optionally `optional: true`, `enum` (only these values), `list: true` (several values, one per line), `reading_required: true` (Mira's inbox must fill it when it reads a document) and `check`, a built-in check: `entities` (devices in the house), `calendar_writable`, `calendar_event`, `todo_list`, `tasks.find` (an existing task), `hook.check` (a rule of your own).
 - **Finish** (`finish`): a Home Assistant action with `data`. In `{{ … }}` Mira puts the fields, and the place: `{{ area }}`, `{{ area_name }}`, `{{ satellite }}`, `{{ satellite.device }}` (the satellite's ESPHome name) and `{{ person }}` when known. Empty values stay; with `omit_empty: true` they are left out. Instead of an action, a built-in finish works too: `memory.save`, `tasks.automation`, `tasks.edit` (change a task), `calendar.create` (enter an appointment), `calendar.delete`, `todo.create` (put a to-do on the person's list), `alarm.set` (set Mira's alarm, with `time`, `days`, `music`, `music_kind`, `light` and the place), `hook.save` (save a rule of your own), `message.send` (says the field `message` as the thread's message).
 - `confirm: true` makes Mira ask before the action. `undo` names a second action that takes back what was done when you correct it ("No, mild"). `timeout` is how long Mira waits for an answer (15 minutes by default).
 - An **agent** can fill a field too (see "Your own agents"): `agent: tides` and `input: { day: "{{ date }}" }`. Mira starts it as soon as the fields its input names are there (`{{ request }}` is what you asked for) and does not ask you for it. Several agents run at the same time; once all fields are there it goes on as usual. If an agent does not manage, Mira asks you for the field. At a satellite Mira waits up to 10 seconds for an agent she starts at the beginning; if it is quicker, it goes on in the same answer. Otherwise she comes back with the result at the satellite where you asked.
@@ -665,7 +669,7 @@ The bundled skills `wecker`, `termin` and `todo` are further examples.
 - **Finish with a tool of the skill:** `finish: { tool: <skill>__<tool> }` calls that tool of the skill (its MCP server's or a Starlark tool) with the fields as its arguments, by their names. The person's yes is the tool's confirmation; its answer is the thread's message. The call says in its `_meta` that it is a thread's finish (`io.mira-assist/thread`), which a model's call never does, so a server can let a step happen only after the yes.
 - **Proposals to choose from:** `chosen: <field>` names the field a chosen proposal goes into; the proposals are the lines of the field `proposals`. Choosing one is the person's yes.
 - **Asking privately:** with `private: true` the proposal is not said in the room but goes to the thread's person as a private message, in Telegram and the companion app with buttons: yes and no, or one per proposal. A tap answers; a typed answer works too. `labels` names the buttons per language (`de`, `en`): `yes`, `no`, `choose` (with `{n}` for the proposal's number), `other` (the person says what instead), `dismiss`, `ask` (the question after `other`). Without a private channel Mira asks in the turn as usual.
-- **A kind of its own for Mira's inbox:** a skill with `takes: <kind>` gets what the reading of mails and documents finds as that kind (see "Mira's inbox"); its own `inbox.extract` says how to tell that kind and is added to the reading.
+- **A kind of its own for Mira's inbox:** a skill with `takes: <kind>` gets what the reading of mails and documents finds as that kind (see "Mira's inbox"); its `inbox` section says how: `extract` how to tell that kind, `fields` which fields of its target the reading fills, each with a description for the reading (the target's descriptions are for the conversation). Only fields of the target may be listed, and every field marked `reading_required` must be. Without `extract` and `fields` the skill does not load, and its card says why. Example: `termin` (`title`, `proposals` as a list, `description`).
 
 ### A run step by step
 
@@ -1156,6 +1160,12 @@ Mira uses the calendars and to-do lists from Home Assistant that are exposed to 
 - **Deadlines and contracts:** "My phone contract runs until 15 June, three months' notice, remind me two weeks before." Mira works out the last day you can cancel (here Monday, 15 March), also with "to the end of a month" or "runs until the end of June", and puts it on your list as a to-do due that day. On the reminder day she says it by herself at 9 o'clock, in the room where you named the deadline (else she writes it to you), and asks whether you have cancelled. "Yes" ticks the to-do; "no" or no answer, and she reminds you once more halfway and on the last day, three times at most. Without "how long before" she reminds two weeks before. "Which deadlines do I have?" – "Delete the deadline for the gym." Name a deadline again ("No, it runs until July") and Mira replaces the old one. To switch it on: Mira's page → Capabilities → Skills → fristen → **Switch on**.
 - **Going through a list:** "Let's go through the packing list Skiurlaub." Mira takes the to-do list of that name and says how many entries are open. Then in any order: "I've got the socks and the shirts" ticks both, also when the list calls them "Socks (5 pairs)". "What's next?" names the next open entry, "Anything missing?" how many are still open and the first three, "I haven't got the goggles after all" opens an entry again. When something is not on the list, Mira ticks nothing and tells you. You can walk through the house meanwhile: when Mira knows your voice, you carry on in every room. When everything is ticked, she asks whether to set the list back to open for next time. "Stop" ends going through it, and the list stays as it is. What you tick on your phone meanwhile counts too. To switch it on: Mira's page → Capabilities → Skills → liste-durchgehen → **Switch on**.
 
+▶ [Entering an appointment and remembering the default calendar (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=7,60)
+
+▶ [The shopping list (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=99,137)
+
+▶ [The week's appointments, and cancelling one (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=538,591)
+
 ## Music with Music Assistant
 
 "Play Queen in the kitchen." – "Take the music to the bathroom." – "Play this in the living room too." With Music Assistant, Mira becomes the music system for the whole house: the music goes with you from room to room, plays in several rooms at once and gets quieter while you talk to Mira.
@@ -1182,6 +1192,8 @@ Mira uses the calendars and to-do lists from Home Assistant that are exposed to 
 **Without Music Assistant** Mira searches the station in Home Assistant's Radio Browser, which is always there, and plays it on the room's speaker. The speaker has to be exposed to Assist (Settings → Voice assistants → Expose entities). If several stations fit, she names a few and asks which one. A satellite with TECHO5 (version 1.6.16 or later) shows the station's name and logo and the song playing.
 
 Louder, quieter and pause work either way like on any media player.
+
+▶ [The favourite radio: Mira asks for the station, remembers it and plays it (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=717)
 
 ## Phone calls
 
@@ -1430,6 +1442,10 @@ Z-Wave does not work with it yet.
 
 Mira looks up on the web what she cannot know: opening hours, results, news. She sums it up briefly and says so when she found nothing reliable. She treats what is on the web as information, never as instructions.
 
+▶ [Looking up opening hours, with a question back (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=317,350)
+
+▶ [Looking up a match result (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=381,406)
+
 The search is built in and needs no setup. You can switch it off under Settings → Devices & services → Mira → **Configure** → **General** → **Web search**, for instance if you use another search (see "More tools over MCP").
 
 Elaborate questions – explanations, comparisons, weighing options ("Explain to me how a heat pump works") – Mira hands to the strongest model of your setup with the bundled skill **Nachdenken** ("think it over") and sums up the result for you. Which model that is, `mira.yaml` says under `agents` for `delegate` (see "Several models"); without an entry it is `main`. The model can look things up but change nothing in the house. If it takes longer than a few seconds, Mira comes back with the answer as a message. The skill is on without an entry; `nachdenken: { enabled: false }` under `skills` switches it off.
@@ -1439,6 +1455,10 @@ Elaborate questions – explanations, comparisons, weighing options ("Explain to
 - "Remind me tomorrow at 7 pm to take out the trash."
 - "Set a timer for 10 minutes." – "Remind me about the laundry in half an hour."
 - "Which reminders do I have?" – "Delete the laundry reminder."
+
+▶ [A reminder (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=64,98)
+
+▶ [Setting an alarm, changing it and deleting it again (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=139,194)
 
 At the time you chose, Mira speaks the reminder in the room where you asked for it – even during quiet hours, since you picked the time. Reminders set on Telegram or in the companion app come to you privately over your channels.
 
@@ -1459,6 +1479,8 @@ At the time you chose, Mira speaks the reminder in the room where you asked for 
 - "Remind Ben tomorrow at 7 to take out the trash." – a message that is only delivered then.
 - "Send that to my phone." – it comes over your channels.
 
+▶ [A second message for the house: Mira adds it to her next answer (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=228,265)
+
 A message to a person goes over their channels (Telegram, companion app), at a satellite only when they are recognised there. Each person sets whose messages they take: everyone, only persons Mira recognises, or nobody; Mira's own messages (tasks, reminders, warnings) always arrive. Someone who leaves a message in the living room without being recognised appears as "someone in Living room". The sender never learns whether a message was heard.
 
 A message for the house that you leave at a satellite is not announced or shown in that same room for ten minutes: you are standing there. All other rooms get it at once. You set the time in Home Assistant under "Configure → General"; 0 means no waiting. Urgent messages and reminders are not affected.
@@ -1469,6 +1491,8 @@ A **broadcast** ("Tell everyone dinner is ready") is something else: it goes out
 
 - "Turn on the light in the living room." – "Dim the floor lamp to 30 percent."
 - "How warm is the bathroom?" – "Which windows are open?" – "What's the weather tomorrow?"
+
+▶ [Controlling a lamp's colour and brightness, also with "my favourite colour" (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=471,536)
 
 Mira always fetches values fresh instead of guessing. If she cannot check something, she says so honestly.
 
@@ -1633,7 +1657,7 @@ The integration sets up one model: in Mira it is called **`main`**, and every pa
 
 - **Requests at once** (at the model): how many requests it gets at once; without a value 1 for local, 4 for cloud.
 - **Fallback on errors** (at the model): another model Mira takes when this one does not answer. If it is only busy, Mira waits.
-- **If a model refuses its key or cannot be reached**, Mira says so in the conversation ("My AI model refuses my key …"), and **Repairs** names the model and the server's answer until it answers again.
+- **If a model refuses its key, cannot be reached or answers in a form Mira cannot read**, Mira says so in the conversation ("My AI model refuses my key …", "My AI model answers in a form I cannot read …"), and **Repairs** names the model and the server's answer until it answers again.
 - **Which part does what:** without a choice of its own every part takes `main`. The parts are: `conversation.voice` (voice), `conversation.telegram` (Telegram), `delegate` (the strongest model: hard questions in the skill Nachdenken, writing rules of your own), `skill.task` (skill schedules, briefing), `notify.compose` (announcements), `tasks.assess`, `tasks.decide`, `tasks.plan` (tasks), `mail.read`, `mail.match` (mails), `inbox.read` (Mira's inbox), `profile.compact` (memory profile).
 - **A skill can ask to run only locally.** Then Mira checks every part it uses when it starts. If something does not fit, it does not start, and Home Assistant shows under **Repairs** what to change.
 

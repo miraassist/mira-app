@@ -1,6 +1,6 @@
-*As of 2026-12-07, Mira 0.47.0, five cloud models measured on the same day with the same 84 scenarios.*
+*As of 2026-12-07, Mira 0.47.0 and the changes of 0.48.0, five cloud models measured with the same 84 scenarios.*
 
-**Claude Haiku 5.5 is the best model for Mira today**: 78 of 84 scenarios, 9 of 10 core scenarios, and quick
+**Claude Haiku 5.5 is the best model for Mira today**: 77 of 84 scenarios, 9 of 10 core scenarios, and quick
 answers (median 3.3 s). **Gemini 4 Hydrogen** (75) and **GPT-6 Luna** (71) follow closely, but each misses four core
 scenarios, and Hydrogen answers about twice as slowly. **Qwen3.7 Flash** (59) is too slow for voice: median 7.3 s, and
 many steps go over the 15 seconds a satellite waits; asking it to reason little changed nothing. **Mistral Small 2603**
