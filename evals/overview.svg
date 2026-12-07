@@ -106,8 +106,8 @@
 <rect x="266" y="849" width="176.9" height="18" rx="4" fill="#257de0"/>
 <text x="448.9" y="862" font-size="12" font-weight="600" fill="#191919">3.6 s</text>
 <text x="36" y="892" font-size="13" fill="#191919">mistral-small-2603</text>
-<rect x="266" y="879" width="141.8" height="18" rx="4" fill="#257de0"/>
-<text x="413.8" y="892" font-size="12" font-weight="600" fill="#191919">2.9 s</text>
+<rect x="266" y="879" width="145.5" height="18" rx="4" fill="#257de0"/>
+<text x="417.5" y="892" font-size="12" font-weight="600" fill="#191919">3.0 s</text>
 <text x="36" y="922" font-size="13" fill="#191919">gemma-4-26b-a4b</text>
 <rect x="266" y="909" width="285.3" height="18" rx="4" fill="#257de0"/>
 <text x="557.3" y="922" font-size="12" font-weight="600" fill="#191919">5.8 s</text>

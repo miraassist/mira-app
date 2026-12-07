@@ -20,8 +20,9 @@ passing most of them.
 Where every model failed, the cause was Mira's: when several things from one mail waited and the user answered
 "yes, both", Mira handed the answer to only one of them. Fixed on 2026-12-07 (the answer now stays where the question
 was), as was a schema that wanted a mail's date proposals as one text where GPT-6 Luna wrote a list: now
-`postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small still leaves the proposals out of a mail's
-reading (it writes a start and an end instead), and for "only the first" Mira shows the waiting appointments newest
+`postfach-termin-frist` passes with Haiku, Hydrogen and Qwen. Mistral Small now reads those mails too (the reading has its own
+field descriptions since 2026-12-07), but in the conversation it confirms the wrong things and says an appointment is
+entered that is not; and for "only the first" Mira shows the waiting appointments newest
 first, so some models take the last one of the mail. Qwen uses up the 4096 tokens of a structured answer before it
 writes one.
 
