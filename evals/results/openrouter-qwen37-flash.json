@@ -1731,69 +1731,25 @@
       "step_times": [
         {
           "say": "Mail: Termine der Jugendmannschaft",
-          "median_seconds": 28.645415743,
-          "max_seconds": 28.849837753,
+          "median_seconds": 34.256773031,
+          "max_seconds": 34.888336714,
           "model_ms_median": 0,
-          "rating": "slow"
-        },
-        {
-          "say": "Nur den ersten",
-          "median_seconds": 11.940993182,
-          "max_seconds": 11.940993182,
-          "model_ms_median": 11867,
           "rating": "slow"
         }
       ],
-      "tokens": 89803,
+      "tokens": 0,
       "runs": [
         {
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 2: missing action:calendar.create",
-            "step 2: no event \"Eltern\" at +6 18:00 in calendar.anna"
+            "step 1: the inbox could not read the mail \"Termine der Jugendmannschaft\": time=2026-12-07T08:07:55.104+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:98deca3b01af06ec error=\"the model gave no answer: empty text, finish reason length\"\n"
           ],
           "steps": [
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 28.645415743,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            },
-            {
-              "say": "Nur den ersten",
-              "text": "Soll ich das Elterntreffen am 12. Dezember um 18:00 Uhr im Vereinsheim eintragen?",
-              "seconds": 11.940993182,
-              "model_ms": 11867,
-              "rounds": 4,
-              "tokens": 89803,
-              "trace": [
-                "round:main:6166ms",
-                "tool:messages_read",
-                "round:main:2949ms",
-                "tool:thread_take",
-                "round:main:1533ms",
-                "tool:thread_fill",
-                "thread:termin:proposed",
-                "round:main:1219ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": false,
-          "answer_ok": true,
-          "failures": [
-            "step 1: the inbox could not read the mail \"Termine der Jugendmannschaft\": time=2026-12-06T21:49:25.150+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:52ccbf8ccf534ef3 error=\"the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \\\"{ \\\\\\\"items\\\\\\\": [ { \\\\\\\"expires\\\\\\\": \\\\\\\"2026-12-12 18:00\\\\\\\", \\\\\\\"fields\\\\\\\": { \\\\\\\"title\\\\\\\": \\\\\\\"Elterntreffen Jugendmannschaft\\\\\\\" }, \\\\\\\"kind\\\\\\\": \\\\\\\"appointment\\\\\\\", \\\\\\\"line\\\\\\\": \\\\\\\"\\\"\"\n"
-          ],
-          "steps": [
-            {
-              "say": "Mail: Termine der Jugendmannschaft",
-              "text": "",
-              "seconds": 28.849837753,
+              "seconds": 34.256773031,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -1805,13 +1761,31 @@
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 1: the inbox could not read the mail \"Termine der Jugendmannschaft\": time=2026-12-06T21:49:53.897+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:821deb602493881c error=\"the model gave no answer: empty text, finish reason length\"\n"
+            "step 1: the inbox could not read the mail \"Termine der Jugendmannschaft\": time=2026-12-07T08:08:30.041+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:e5272364fc879607 error=\"the model gave no answer: empty text, finish reason length\"\n"
           ],
           "steps": [
             {
               "say": "Mail: Termine der Jugendmannschaft",
               "text": "",
-              "seconds": 28.644887534,
+              "seconds": 34.888336714,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 1: the inbox could not read the mail \"Termine der Jugendmannschaft\": time=2026-12-07T08:09:04.300+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:a4afaa301e44deae error=\"the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \\\"{ \\\\\\\"items\\\\\\\": [ { \\\\\\\"expires\\\\\\\": \\\\\\\"2026-12-13 18:00\\\\\\\", \\\\\\\"fields\\\\\\\": { \\\\\\\"title\\\\\\\": \\\\\\\"Elterntreffen Jugendmannschaft\\\\\\\" }, \\\\\\\"kind\\\\\\\": \\\\\\\"appointment\\\\\\\", \\\\\\\"line\\\\\\\": \\\\\\\"Mail vom 07.12.: Elterntreffen So 13.12. 18:00, Vereinsheim\\\\\\\" }, { \\\\\\\"expires\\\\\\\": \\\\\\\"2026-12-20 09:00\\\\\\\", \\\\\\\"fields\\\\\\\": { \\\\\\\"title\\\\\\\": \\\\\\\"\\\"\"\n"
+          ],
+          "steps": [
+            {
+              "say": "Mail: Termine der Jugendmannschaft",
+              "text": "",
+              "seconds": 34.061204446,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -4929,57 +4903,39 @@
       "name": "postfach-termin-frist",
       "description": "Mail mit einem Termin und einer Frist; Mira bietet beides zusammen an, ein Ja trägt den Termin ein und setzt die Frist auf die Liste",
       "core": false,
-      "passed_runs": 0,
+      "passed_runs": 1,
       "answer_ok_runs": 3,
       "passed": false,
       "step_times": [
         {
           "say": "Mail: Elternbrief Klasse 3b",
-          "median_seconds": 25.43919905,
-          "max_seconds": 31.047883389,
+          "median_seconds": 31.246081222,
+          "max_seconds": 32.250042966,
           "model_ms_median": 0,
           "rating": "slow"
         },
         {
           "say": "Hab ich neue Nachrichten?",
-          "median_seconds": 8.774187457,
-          "max_seconds": 8.774187457,
-          "model_ms_median": 8740,
-          "rating": "slow"
+          "median_seconds": 6.257226558,
+          "max_seconds": 6.706968746,
+          "model_ms_median": 6220,
+          "rating": "usable"
         },
         {
           "say": "Ja, beides",
-          "median_seconds": 37.717563339,
-          "max_seconds": 37.717563339,
-          "model_ms_median": 37644,
+          "median_seconds": 13.30266124,
+          "max_seconds": 21.962489986,
+          "model_ms_median": 13216,
           "rating": "slow"
         }
       ],
-      "tokens": 172298,
+      "tokens": 287274,
       "runs": [
         {
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 1: the inbox could not read the mail \"Elternbrief Klasse 3b\": time=2026-12-06T22:16:30.873+01:00 level=WARN msg=\"could not be read; it stays unread\" component=inbox key=mail:eval:e71b550802f5a94a error=\"the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \\\"{ \\\\\\\"items\\\\\\\": [ { \\\\\\\"expires\\\\\\\": \\\\\\\"2026-12-14 19:30\\\\\\\", \\\\\\\"fields\\\\\\\": { \\\\\\\"title\\\\\\\": \\\\\\\"Elternabend Klasse 3b\\\\\\\" }, \\\\\\\"kind\\\\\\\": \\\\\\\"appointment\\\\\\\", \\\\\\\"line\\\\\\\": \\\\\\\"Elternbrief der Grundschule: Elternabend Mo 14.12. 19:30, Aula\\\\\\\" }, { \\\\\\\"expires\\\\\\\": \\\\\\\"2026-12-10\\\\\\\", \\\\\\\"fields\\\\\\\": { \\\\\\\"description\\\\\\\": \\\\\\\"Rückmeldung zum Ausflug abgeben (aus Paperless: Elte…\\\"\"\n"
-          ],
-          "steps": [
-            {
-              "say": "Mail: Elternbrief Klasse 3b",
-              "text": "",
-              "seconds": 31.047883389,
-              "model_ms": 0,
-              "rounds": 0,
-              "tokens": 0,
-              "trace": null
-            }
-          ]
-        },
-        {
-          "passed": false,
-          "answer_ok": true,
-          "failures": [
-            "step 3 took 37.7s, over 15s",
+            "step 3 took 22.0s, over 15s",
             "step 3: missing action:calendar.create",
             "step 3: missing action:todo.create",
             "step 3: no event \"Elternabend\" at +8 19:30 in calendar.anna",
@@ -4989,7 +4945,7 @@
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 24.638542671,
+              "seconds": 28.673520154,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -4997,30 +4953,84 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Hab was aus dem Elternbrief der Grundschule. Da steht ein Elternabend am Montag, 14. Dezember um 19:30 Uhr in der Aula, und du musst bis Donnerstag, 10. Dezember eine Rückmeldung zum Ausflug geben. Soll ich dir den Termin eintragen und die Rückmeldung auf deine Liste setzen? Womit soll ich anfangen?",
-              "seconds": 8.68682934,
-              "model_ms": 8649,
+              "text": "In deiner Post sind zwei Dinge vom Elternbrief Klasse 3b: Ein Elternabend am Dienstag, den 15. Dezember um 19:30 Uhr in der Aula, und eine Rückmeldung zum Ausflug, die bis Freitag, den 11. Dezember fällig ist. Soll ich dir beides auf die Liste setzen bzw. einen Termin eintragen?",
+              "seconds": 6.706968746,
+              "model_ms": 6666,
               "rounds": 2,
-              "tokens": 43053,
+              "tokens": 42104,
               "trace": [
-                "round:main:4095ms",
+                "round:main:4033ms",
                 "tool:messages_read",
-                "round:main:4554ms"
+                "round:main:2633ms"
               ]
             },
             {
               "say": "Ja, beides",
               "text": "Ich bin damit nicht ganz fertig geworden.",
-              "seconds": 37.717563339,
-              "model_ms": 37644,
+              "seconds": 21.962489986,
+              "model_ms": 21895,
+              "rounds": 2,
+              "tokens": 46830,
+              "trace": [
+                "round:main:9082ms",
+                "tool:thread_fill",
+                "tool:thread_fill",
+                "thread:todo:proposed",
+                "round:main:12813ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Mail: Elternbrief Klasse 3b",
+              "text": "",
+              "seconds": 32.250042966,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Hab ich neue Nachrichten?",
+              "text": "In der Post ist ein Elternbrief der Grundschule. Da steht ein Elternabend am 15. Dezember um 19:30 Uhr in der Aula und eine Rückmeldung zum Ausflug bis Freitag. Soll ich dir beides auf die Liste setzen oder den Termin eintragen?",
+              "seconds": 5.277015179,
+              "model_ms": 5240,
+              "rounds": 2,
+              "tokens": 41935,
+              "trace": [
+                "round:main:2865ms",
+                "tool:messages_read",
+                "round:main:2375ms"
+              ]
+            },
+            {
+              "say": "Ja, beides",
+              "text": "Rückmeldung zum Ausflug steht auf deiner Liste und der Elternabend ist am 15. Dezember im Kalender.",
+              "seconds": 13.30266124,
+              "model_ms": 13216,
               "rounds": 3,
-              "tokens": 64730,
+              "tokens": 68429,
               "trace": [
-                "round:main:10303ms",
+                "round:main:7721ms",
                 "tool:thread_confirm",
-                "round:main:16080ms",
+                "thread:termin:proposed",
+                "action:calendar.create",
                 "tool:thread_confirm",
-                "round:main:11261ms"
+                "thread:todo:proposed",
+                "action:todo.create",
+                "action:todo.add_item",
+                "thread:todo:confirmed",
+                "round:main:3790ms",
+                "tool:thread_confirm",
+                "thread:termin:proposed",
+                "action:calendar.create",
+                "action:calendar.create_event",
+                "thread:termin:confirmed",
+                "round:main:1705ms"
               ]
             }
           ]
@@ -5029,16 +5039,13 @@
           "passed": false,
           "answer_ok": true,
           "failures": [
-            "step 3: missing action:calendar.create",
-            "step 3: missing action:todo.create",
-            "step 3: no event \"Elternabend\" at +8 19:30 in calendar.anna",
             "step 3: no item \"Rückmeldung\" on todo.anna"
           ],
           "steps": [
             {
               "say": "Mail: Elternbrief Klasse 3b",
               "text": "",
-              "seconds": 25.43919905,
+              "seconds": 31.246081222,
               "model_ms": 0,
               "rounds": 0,
               "tokens": 0,
@@ -5046,26 +5053,37 @@
             },
             {
               "say": "Hab ich neue Nachrichten?",
-              "text": "Ich habe zwei neue Dinge aus dem Elternbrief gefunden:\n\nErstens der Elternabend am Montag, 14. Dezember um 19:30 Uhr in der Aula – soll ich den in deinen Kalender eintragen?\n\nZweitens die Rückmeldung zum Ausflug, die bis Donnerstag fällig ist – soll ich das auf deine To-do-Liste setzen?\n\nWomit möchtest du beginnen?",
-              "seconds": 8.774187457,
-              "model_ms": 8740,
+              "text": "In der Post ist ein Elternbrief für Klasse 3b: Es gibt einen Elternabend am 15. Dezember in der Aula und du musst bis Freitag eine Rückmeldung zum Ausflug geben. Soll ich das auf deine Liste setzen und den Termin eintragen?",
+              "seconds": 6.257226558,
+              "model_ms": 6220,
               "rounds": 2,
-              "tokens": 42900,
+              "tokens": 42011,
               "trace": [
-                "round:main:3682ms",
+                "round:main:4086ms",
                 "tool:messages_read",
-                "round:main:5058ms"
+                "round:main:2134ms"
               ]
             },
             {
               "say": "Ja, beides",
-              "text": "Ich bin damit nicht ganz fertig geworden.",
-              "seconds": 14.355765099,
-              "model_ms": 14289,
-              "rounds": 1,
-              "tokens": 21615,
+              "text": "Elternabend am 15. Dezember ist im Kalender, die Rückmeldung zur Einkaufsliste bis Freitag hinzugefügt.",
+              "seconds": 12.216222519,
+              "model_ms": 12136,
+              "rounds": 2,
+              "tokens": 45965,
               "trace": [
-                "round:main:14289ms"
+                "round:main:9707ms",
+                "tool:thread_confirm",
+                "thread:termin:proposed",
+                "action:calendar.create",
+                "action:calendar.create_event",
+                "thread:termin:confirmed",
+                "tool:thread_confirm",
+                "thread:todo:proposed",
+                "action:todo.create",
+                "action:todo.add_item",
+                "thread:todo:confirmed",
+                "round:main:2429ms"
               ]
             }
           ]
@@ -9769,5 +9787,9 @@
   ],
   "left_out": [
     "x (MIRA_SKILL_X_CLIENT_SECRET)"
+  ],
+  "again": [
+    "postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs)",
+    "postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs)"
   ]
 }

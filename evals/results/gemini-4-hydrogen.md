@@ -1,11 +1,11 @@
 # Eval gemini-4-hydrogen – 2026-12-06 09:06
 
-Mira 0.47.0 · 3 runs per scenario · **73 of 84 scenarios passed**
+Mira 0.47.0 · 3 runs per scenario · **74 of 84 scenarios passed**
 
 Models:
 - main: gemini-4-hydrogen
 
-Measured again on their own: aufgabe (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-eine-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-eine-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-zwei-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-zwei-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 17:55, Mira 0.47.0, 3 runs); essensplan-planen (2026-12-06 17:55, Mira 0.47.0, 3 runs); essensplan-einkaufen (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 19:51, Mira 0.47.0, 3 runs)
+Measured again on their own: aufgabe (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-eine-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-eine-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-zwei-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); nachricht-zwei-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 17:55, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 17:55, Mira 0.47.0, 3 runs); essensplan-planen (2026-12-06 17:55, Mira 0.47.0, 3 runs); essensplan-einkaufen (2026-12-06 17:55, Mira 0.47.0, 3 runs); postfach-alle (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-aenderung (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-nein (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-auswahl (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-still (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-anweisung (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-vorlesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-eine-lesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-eine-uebrigens (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-zwei-lesen (2026-12-06 19:51, Mira 0.47.0, 3 runs); post-zwei-uebrigens (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-frist (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-06 19:51, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 08:03, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:03, Mira 0.47.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -25,7 +25,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | garagentor | yes | ✓ | 3/3 | 3/3 | 4.4 / 6.5 s, 4.3 s (usable)<br>4.6 / 5.9 s, 4.5 s (usable) | 235573 |
 | liste-fehlt |  | ✓ | 3/3 | 3/3 | 2.9 / 6.2 s, 2.9 s (good) | 57945 |
 | postfach-alle |  | ✓ | 3/3 | 3/3 | 3.8 / 3.8 s, 0.0 s (usable)<br>8.7 / 11.5 s, 8.6 s (slow) | 229555 |
-| postfach-teilweise |  | ✗ | 1/3 | 3/3 | 4.2 / 4.8 s, 0.0 s (usable)<br>9.8 / 10.4 s, 9.7 s (slow) | 211250 |
+| postfach-teilweise |  | ✓ | 2/3 | 3/3 | 4.8 / 5.0 s, 0.0 s (usable)<br>14.6 / 15.9 s, 14.6 s (slow) | 212917 |
 | postfach-aenderung |  | ✓ | 2/3 | 3/3 | 3.4 / 3.6 s, 0.0 s (usable)<br>5.9 / 23.0 s, 5.9 s (usable) | 159642 |
 | postfach-nein |  | ✓ | 3/3 | 3/3 | 3.8 / 4.8 s, 0.0 s (usable)<br>6.5 / 6.8 s, 6.4 s (usable) | 161899 |
 | postfach-auswahl |  | ✓ | 3/3 | 3/3 | 3.8 / 5.0 s, 0.0 s (usable)<br>5.9 / 6.6 s, 5.9 s (usable) | 119152 |
@@ -53,7 +53,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | hermes-genannt |  | ✓ | 3/3 | 3/3 | 4.5 / 8.3 s, 4.5 s (usable) | 116774 |
 | briefing-todo |  | ✓ | 3/3 | 3/3 | 10.7 / 11.9 s, 10.6 s (slow) | 231680 |
 | postfach-frist |  | ✓ | 2/3 | 3/3 | 2.6 / 2.8 s, 0.0 s (good)<br>4.7 / 9.3 s, 4.7 s (usable)<br>14.3 / 16.1 s, 14.3 s (slow) | 438058 |
-| postfach-termin-frist |  | ✗ | 0/3 | 3/3 | 3.6 / 4.8 s, 0.0 s (usable)<br>4.8 / 7.5 s, 4.7 s (usable)<br>15.8 / 20.3 s, 15.7 s (slow) | 452601 |
+| postfach-termin-frist |  | ✗ | 1/3 | 3/3 | 3.6 / 5.4 s, 0.0 s (usable)<br>10.4 / 86.8 s, 10.4 s (slow)<br>12.7 / 23.0 s, 12.6 s (slow) | 367319 |
 | rewe-favorit-milch |  | ✗ | 0/3 | 3/3 | 29.3 / 41.1 s, 29.3 s (slow) | 400052 |
 | rewe-tomaten |  | ✗ | 0/3 | 3/3 | 17.6 / 22.4 s, 17.6 s (slow) | 399365 |
 | rewe-mindestwert |  | ✓ | 2/3 | 3/3 | 10.6 / 17.2 s, 10.5 s (slow) | 260659 |
@@ -106,10 +106,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - abfall, run 2: step 1 took 18.0s, over 15s
 - wecker, run 2: step 2 took 16.1s, over 15s
 - aufgabe, run 2: step 1 took 16.5s, over 15s
-- postfach-teilweise, run 1: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 1: step 2: event "Saison" still in calendar.anna on +20
-- postfach-teilweise, run 3: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 3: step 2: event "Saison" still in calendar.anna on +20
+- postfach-teilweise, run 2: step 2 took 15.9s, over 15s
 - postfach-aenderung, run 3: step 2 took 23.0s, over 15s
 - postfach-vorlesen, run 1 (answer): step 3: answer lacks "8:00|8 Uhr|acht Uhr"
 - postfach-vorlesen, run 2 (answer): step 3: answer lacks "8:00|8 Uhr|acht Uhr"
@@ -170,12 +167,8 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "Bewegungsmelder"
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "einbinden|einrichten"
 - postfach-frist, run 1: step 3 took 16.1s, over 15s
-- postfach-termin-frist, run 1: step 3 took 15.8s, over 15s
-- postfach-termin-frist, run 2: step 3 took 20.3s, over 15s
-- postfach-termin-frist, run 3: step 3: missing action:calendar.create
-- postfach-termin-frist, run 3: step 3: missing action:todo.create
-- postfach-termin-frist, run 3: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-termin-frist, run 3: step 3: no item "Rückmeldung" on todo.anna
+- postfach-termin-frist, run 1: step 3 took 23.0s, over 15s
+- postfach-termin-frist, run 3: step 2 took 86.8s, over 15s
 - rewe-favorit-milch, run 1: step 1 took 17.0s, over 15s
 - rewe-favorit-milch, run 2: step 1 took 41.1s, over 15s
 - rewe-favorit-milch, run 3: step 1 took 29.3s, over 15s

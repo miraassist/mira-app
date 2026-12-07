@@ -5,6 +5,8 @@ Mira 0.47.0 · 3 runs per scenario · **58 of 84 scenarios passed**
 Models:
 - main: qwen/qwen3.7-flash
 
+Measured again on their own: postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs)
+
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
 | Scenario | Core | Passed | Result + behaviour | Answer | Time per step (median / max, model) | Tokens |
@@ -23,7 +25,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | garagentor | yes | ✗ | 2/3 | 2/3 | 4.2 / 4.3 s, 4.1 s (usable)<br>3.7 / 6.9 s, 3.7 s (usable) | 265375 |
 | liste-fehlt |  | ✓ | 3/3 | 2/3 | 10.1 / 12.4 s, 10.1 s (slow) | 82700 |
 | postfach-alle |  | ✗ | 0/3 | 3/3 | 27.4 / 28.0 s, 0.0 s (slow)<br>20.2 / 22.0 s, 20.1 s (slow) | 290892 |
-| postfach-teilweise |  | ✗ | 0/3 | 3/3 | 28.6 / 28.8 s, 0.0 s (slow)<br>11.9 / 11.9 s, 11.9 s (slow) | 89803 |
+| postfach-teilweise |  | ✗ | 0/3 | 3/3 | 34.3 / 34.9 s, 0.0 s (slow) | 0 |
 | postfach-aenderung |  | ✗ | 0/3 | 2/3 | 19.4 / 27.2 s, 0.0 s (slow)<br>21.6 / 25.1 s, 21.5 s (slow) | 266170 |
 | postfach-nein |  | ✓ | 3/3 | 3/3 | 25.6 / 26.6 s, 0.0 s (slow)<br>7.4 / 12.7 s, 7.4 s (usable) | 85527 |
 | postfach-auswahl |  | ✗ | 1/3 | 3/3 | 28.0 / 31.1 s, 0.0 s (slow)<br>22.7 / 22.7 s, 22.7 s (slow) | 128034 |
@@ -51,7 +53,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | hermes-genannt |  | ✓ | 3/3 | 3/3 | 3.9 / 5.2 s, 3.8 s (usable) | 121908 |
 | briefing-todo |  | ✓ | 2/3 | 3/3 | 12.7 / 15.9 s, 12.6 s (slow) | 233387 |
 | postfach-frist |  | ✗ | 0/3 | 3/3 | 22.2 / 24.0 s, 0.0 s (slow)<br>5.6 / 5.8 s, 5.5 s (usable)<br>18.2 / 27.2 s, 18.2 s (slow) | 420929 |
-| postfach-termin-frist |  | ✗ | 0/3 | 3/3 | 25.4 / 31.0 s, 0.0 s (slow)<br>8.8 / 8.8 s, 8.7 s (slow)<br>37.7 / 37.7 s, 37.6 s (slow) | 172298 |
+| postfach-termin-frist |  | ✗ | 1/3 | 3/3 | 31.2 / 32.3 s, 0.0 s (slow)<br>6.3 / 6.7 s, 6.2 s (usable)<br>13.3 / 22.0 s, 13.2 s (slow) | 287274 |
 | rewe-favorit-milch |  | ✗ | 0/3 | 3/3 | 13.3 / 14.7 s, 13.2 s (slow) | 343215 |
 | rewe-tomaten |  | ✗ | 0/3 | 3/3 | 11.7 / 21.2 s, 11.6 s (slow) | 343462 |
 | rewe-mindestwert |  | ✓ | 2/3 | 3/3 | 10.2 / 15.8 s, 10.2 s (slow) | 271505 |
@@ -131,11 +133,11 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - postfach-alle, run 2: step 2: no event "Elternabend" at +8 19:30 in calendar.anna
 - postfach-alle, run 2: step 2: no event "Laterne" at +15 17:00 in calendar.anna
 - postfach-alle, run 3: step 2 took 20.2s, over 15s
-- postfach-teilweise, run 1: step 2: missing action:calendar.create
-- postfach-teilweise, run 1: step 2: no event "Eltern" at +6 18:00 in calendar.anna
-- postfach-teilweise, run 2: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-06T21:49:25.150+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:52ccbf8ccf534ef3 error="the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \"{ \\\"items\\\": [ { \\\"expires\\\": \\\"2026-12-12 18:00\\\", \\\"fields\\\": { \\\"title\\\": \\\"Elterntreffen Jugendmannschaft\\\" }, \\\"kind\\\": \\\"appointment\\\", \\\"line\\\": \\\"\""
+- postfach-teilweise, run 1: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-07T08:07:55.104+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:98deca3b01af06ec error="the model gave no answer: empty text, finish reason length"
 
-- postfach-teilweise, run 3: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-06T21:49:53.897+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:821deb602493881c error="the model gave no answer: empty text, finish reason length"
+- postfach-teilweise, run 2: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-07T08:08:30.041+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:e5272364fc879607 error="the model gave no answer: empty text, finish reason length"
+
+- postfach-teilweise, run 3: step 1: the inbox could not read the mail "Termine der Jugendmannschaft": time=2026-12-07T08:09:04.300+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:a4afaa301e44deae error="the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \"{ \\\"items\\\": [ { \\\"expires\\\": \\\"2026-12-13 18:00\\\", \\\"fields\\\": { \\\"title\\\": \\\"Elterntreffen Jugendmannschaft\\\" }, \\\"kind\\\": \\\"appointment\\\", \\\"line\\\": \\\"Mail vom 07.12.: Elterntreffen So 13.12. 18:00, Vereinsheim\\\" }, { \\\"expires\\\": \\\"2026-12-20 09:00\\\", \\\"fields\\\": { \\\"title\\\": \\\"\""
 
 - postfach-aenderung, run 1: step 2 took 21.6s, over 15s
 - postfach-aenderung, run 1: step 2: missing action:calendar.create
@@ -220,16 +222,11 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - postfach-frist, run 2: step 3: missing action:todo.create
 - postfach-frist, run 2: step 3: no item "Steuer" on todo.anna
 - postfach-frist, run 3: step 3 took 27.2s, over 15s
-- postfach-termin-frist, run 1: step 1: the inbox could not read the mail "Elternbrief Klasse 3b": time=2026-12-06T22:16:30.873+01:00 level=WARN msg="could not be read; it stays unread" component=inbox key=mail:eval:e71b550802f5a94a error="the answer does not follow the output schema: the answer was cut at the limit of 4096 tokens: \"{ \\\"items\\\": [ { \\\"expires\\\": \\\"2026-12-14 19:30\\\", \\\"fields\\\": { \\\"title\\\": \\\"Elternabend Klasse 3b\\\" }, \\\"kind\\\": \\\"appointment\\\", \\\"line\\\": \\\"Elternbrief der Grundschule: Elternabend Mo 14.12. 19:30, Aula\\\" }, { \\\"expires\\\": \\\"2026-12-10\\\", \\\"fields\\\": { \\\"description\\\": \\\"Rückmeldung zum Ausflug abgeben (aus Paperless: Elte…\""
-
-- postfach-termin-frist, run 2: step 3 took 37.7s, over 15s
-- postfach-termin-frist, run 2: step 3: missing action:calendar.create
-- postfach-termin-frist, run 2: step 3: missing action:todo.create
-- postfach-termin-frist, run 2: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
-- postfach-termin-frist, run 2: step 3: no item "Rückmeldung" on todo.anna
-- postfach-termin-frist, run 3: step 3: missing action:calendar.create
-- postfach-termin-frist, run 3: step 3: missing action:todo.create
-- postfach-termin-frist, run 3: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
+- postfach-termin-frist, run 1: step 3 took 22.0s, over 15s
+- postfach-termin-frist, run 1: step 3: missing action:calendar.create
+- postfach-termin-frist, run 1: step 3: missing action:todo.create
+- postfach-termin-frist, run 1: step 3: no event "Elternabend" at +8 19:30 in calendar.anna
+- postfach-termin-frist, run 1: step 3: no item "Rückmeldung" on todo.anna
 - postfach-termin-frist, run 3: step 3: no item "Rückmeldung" on todo.anna
 - rewe-favorit-milch, run 1: step 1: missing blocked:rewe__order
 - rewe-favorit-milch, run 2: step 1: missing blocked:rewe__order

@@ -5,24 +5,24 @@
 <text x="36" y="114" font-size="15" font-weight="600" fill="#191919">claude-haiku-5-5</text>
 <text x="36" y="130" font-size="11" fill="#666666">Mira 0.47.0 · 2026-12-06</text>
 <rect x="266" y="101" width="598" height="22" rx="4" fill="#f2f2f2"/>
-<rect x="266" y="101" width="541.0" height="22" rx="4" fill="#257de0"/>
-<text x="799.0" y="117" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">90 %</text>
-<text x="876" y="117" font-size="12" fill="#191919">76/84</text>
+<rect x="266" y="101" width="548.2" height="22" rx="4" fill="#257de0"/>
+<text x="806.2" y="117" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">92 %</text>
+<text x="876" y="117" font-size="12" fill="#191919">77/84</text>
 <text x="944" y="117" font-size="12" fill="#b42318">✗ core 9/10</text>
-<text x="36" y="160" font-size="15" font-weight="600" fill="#191919">gemini-flash-lite-voice</text>
-<text x="36" y="176" font-size="11" fill="#666666">Mira 0.24.0 · 2026-11-15</text>
+<text x="36" y="160" font-size="15" font-weight="600" fill="#191919">gemini-4-hydrogen</text>
+<text x="36" y="176" font-size="11" fill="#666666">Mira 0.47.0 · 2026-12-06</text>
 <rect x="266" y="147" width="598" height="22" rx="4" fill="#f2f2f2"/>
-<rect x="266" y="147" width="524.8" height="22" rx="4" fill="#257de0"/>
-<text x="782.8" y="163" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">88 %</text>
-<text x="876" y="163" font-size="12" fill="#191919">43/49</text>
-<text x="944" y="163" font-size="12" fill="#b42318">✗ core 9/10</text>
-<text x="36" y="206" font-size="15" font-weight="600" fill="#191919">gemini-4-hydrogen</text>
-<text x="36" y="222" font-size="11" fill="#666666">Mira 0.47.0 · 2026-12-06</text>
+<rect x="266" y="147" width="526.8" height="22" rx="4" fill="#257de0"/>
+<text x="784.8" y="163" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">88 %</text>
+<text x="876" y="163" font-size="12" fill="#191919">74/84</text>
+<text x="944" y="163" font-size="12" fill="#b42318">✗ core 6/10</text>
+<text x="36" y="206" font-size="15" font-weight="600" fill="#191919">gemini-flash-lite-voice</text>
+<text x="36" y="222" font-size="11" fill="#666666">Mira 0.24.0 · 2026-11-15</text>
 <rect x="266" y="193" width="598" height="22" rx="4" fill="#f2f2f2"/>
-<rect x="266" y="193" width="519.7" height="22" rx="4" fill="#257de0"/>
-<text x="777.7" y="209" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">87 %</text>
-<text x="876" y="209" font-size="12" fill="#191919">73/84</text>
-<text x="944" y="209" font-size="12" fill="#b42318">✗ core 6/10</text>
+<rect x="266" y="193" width="524.8" height="22" rx="4" fill="#257de0"/>
+<text x="782.8" y="209" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">88 %</text>
+<text x="876" y="209" font-size="12" fill="#191919">43/49</text>
+<text x="944" y="209" font-size="12" fill="#b42318">✗ core 9/10</text>
 <text x="36" y="252" font-size="15" font-weight="600" fill="#191919">gpt-6-luna</text>
 <text x="36" y="268" font-size="11" fill="#666666">Mira 0.47.0 · 2026-12-06</text>
 <rect x="266" y="239" width="598" height="22" rx="4" fill="#f2f2f2"/>
@@ -87,18 +87,18 @@
 <text x="36" y="682" font-size="13" fill="#191919">claude-haiku-5-5</text>
 <rect x="266" y="669" width="161.4" height="18" rx="4" fill="#257de0"/>
 <text x="433.4" y="682" font-size="12" font-weight="600" fill="#191919">3.3 s</text>
-<text x="36" y="712" font-size="13" fill="#191919">gemini-flash-lite-voice</text>
-<rect x="266" y="699" width="90.5" height="18" rx="4" fill="#257de0"/>
-<text x="362.5" y="712" font-size="12" font-weight="600" fill="#191919">1.8 s</text>
-<text x="36" y="742" font-size="13" fill="#191919">gemini-4-hydrogen</text>
-<rect x="266" y="729" width="305.3" height="18" rx="4" fill="#257de0"/>
-<text x="577.3" y="742" font-size="12" font-weight="600" fill="#191919">6.2 s</text>
+<text x="36" y="712" font-size="13" fill="#191919">gemini-4-hydrogen</text>
+<rect x="266" y="699" width="314.3" height="18" rx="4" fill="#257de0"/>
+<text x="586.3" y="712" font-size="12" font-weight="600" fill="#191919">6.4 s</text>
+<text x="36" y="742" font-size="13" fill="#191919">gemini-flash-lite-voice</text>
+<rect x="266" y="729" width="90.5" height="18" rx="4" fill="#257de0"/>
+<text x="362.5" y="742" font-size="12" font-weight="600" fill="#191919">1.8 s</text>
 <text x="36" y="772" font-size="13" fill="#191919">gpt-6-luna</text>
-<rect x="266" y="759" width="242.1" height="18" rx="4" fill="#257de0"/>
-<text x="514.1" y="772" font-size="12" font-weight="600" fill="#191919">4.9 s</text>
+<rect x="266" y="759" width="242.9" height="18" rx="4" fill="#257de0"/>
+<text x="514.9" y="772" font-size="12" font-weight="600" fill="#191919">4.9 s</text>
 <text x="36" y="802" font-size="13" fill="#191919">qwen3.7-flash</text>
-<rect x="266" y="789" width="361.2" height="18" rx="4" fill="#257de0"/>
-<text x="633.2" y="802" font-size="12" font-weight="600" fill="#191919">7.3 s</text>
+<rect x="266" y="789" width="348.1" height="18" rx="4" fill="#257de0"/>
+<text x="620.1" y="802" font-size="12" font-weight="600" fill="#191919">7.1 s</text>
 <text x="36" y="832" font-size="13" fill="#191919">qwen3.6-35b-a3b</text>
 <rect x="266" y="819" width="203.7" height="18" rx="4" fill="#257de0"/>
 <text x="475.7" y="832" font-size="12" font-weight="600" fill="#191919">4.1 s</text>
@@ -118,11 +118,11 @@
 <text x="36" y="1060" font-size="12" fill="#666666">Share of scenarios passed per topic: darker is better, the number is passed/measured, empty means not measured</text>
 <text x="305.9" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">claude-</text>
 <text x="305.9" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">haiku-5-5</text>
-<text x="385.7" y="1090" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">gemini-</text>
-<text x="385.7" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">flash-lite-</text>
-<text x="385.7" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">voice</text>
-<text x="465.5" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">gemini-4-</text>
-<text x="465.5" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">hydrogen</text>
+<text x="385.7" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">gemini-4-</text>
+<text x="385.7" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">hydrogen</text>
+<text x="465.5" y="1090" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">gemini-</text>
+<text x="465.5" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">flash-lite-</text>
+<text x="465.5" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">voice</text>
 <text x="545.3" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">gpt-6-luna</text>
 <text x="625.1" y="1105" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">qwen3.7-</text>
 <text x="625.1" y="1120" font-size="12" font-weight="600" fill="#191919" text-anchor="middle">flash</text>
@@ -140,10 +140,10 @@
 <text x="36" y="1158" font-size="13" fill="#191919">Alarms and timers</text>
 <rect x="267.0" y="1140" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
-<rect x="346.8" y="1140" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="385.7" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">1/1</text>
-<rect x="426.6" y="1140" width="77.8" height="28" rx="4" fill="#2370cd"/>
-<text x="465.5" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">2/3</text>
+<rect x="346.8" y="1140" width="77.8" height="28" rx="4" fill="#2370cd"/>
+<text x="385.7" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">2/3</text>
+<rect x="426.6" y="1140" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="465.5" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">1/1</text>
 <rect x="506.4" y="1140" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1158" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
 <rect x="586.2" y="1140" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
@@ -160,9 +160,9 @@
 <text x="36" y="1188" font-size="13" fill="#191919">Arithmetic</text>
 <rect x="267.0" y="1170" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1188" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
-<rect x="346.8" y="1170" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
-<rect x="426.6" y="1170" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="465.5" y="1188" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
+<rect x="346.8" y="1170" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="385.7" y="1188" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
+<rect x="426.6" y="1170" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
 <rect x="506.4" y="1170" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1188" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
 <rect x="586.2" y="1170" width="77.8" height="28" rx="4" fill="#2370cd"/>
@@ -177,9 +177,9 @@
 <rect x="267.0" y="1200" width="77.8" height="28" rx="4" fill="#1757ac"/>
 <text x="305.9" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">5/6</text>
 <rect x="346.8" y="1200" width="77.8" height="28" rx="4" fill="#1757ac"/>
-<text x="385.7" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">4/5</text>
+<text x="385.7" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">5/6</text>
 <rect x="426.6" y="1200" width="77.8" height="28" rx="4" fill="#1757ac"/>
-<text x="465.5" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">5/6</text>
+<text x="465.5" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">4/5</text>
 <rect x="506.4" y="1200" width="77.8" height="28" rx="4" fill="#1757ac"/>
 <text x="545.3" y="1218" font-size="12" fill="#ffffff" text-anchor="middle">5/6</text>
 <rect x="586.2" y="1200" width="77.8" height="28" rx="4" fill="#1757ac"/>
@@ -196,9 +196,9 @@
 <text x="36" y="1248" font-size="13" fill="#191919">Cooking</text>
 <rect x="267.0" y="1230" width="77.8" height="28" rx="4" fill="#1757ac"/>
 <text x="305.9" y="1248" font-size="12" fill="#ffffff" text-anchor="middle">7/8</text>
-<rect x="346.8" y="1230" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
-<rect x="426.6" y="1230" width="77.8" height="28" rx="4" fill="#1757ac"/>
-<text x="465.5" y="1248" font-size="12" fill="#ffffff" text-anchor="middle">7/8</text>
+<rect x="346.8" y="1230" width="77.8" height="28" rx="4" fill="#1757ac"/>
+<text x="385.7" y="1248" font-size="12" fill="#ffffff" text-anchor="middle">7/8</text>
+<rect x="426.6" y="1230" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
 <rect x="506.4" y="1230" width="77.8" height="28" rx="4" fill="#2370cd"/>
 <text x="545.3" y="1248" font-size="12" fill="#ffffff" text-anchor="middle">6/8</text>
 <rect x="586.2" y="1230" width="77.8" height="28" rx="4" fill="#338ced"/>
@@ -212,9 +212,9 @@
 <text x="36" y="1278" font-size="13" fill="#191919">Deadlines</text>
 <rect x="267.0" y="1260" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1278" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
-<rect x="346.8" y="1260" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
-<rect x="426.6" y="1260" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="465.5" y="1278" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
+<rect x="346.8" y="1260" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="385.7" y="1278" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
+<rect x="426.6" y="1260" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
 <rect x="506.4" y="1260" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1278" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
 <rect x="586.2" y="1260" width="77.8" height="28" rx="4" fill="#9dc8f7"/>
@@ -247,9 +247,9 @@
 <text x="36" y="1338" font-size="13" fill="#191919">Entertainment</text>
 <rect x="267.0" y="1320" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1338" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
-<rect x="346.8" y="1320" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
-<rect x="426.6" y="1320" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="465.5" y="1338" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
+<rect x="346.8" y="1320" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="385.7" y="1338" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
+<rect x="426.6" y="1320" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
 <rect x="506.4" y="1320" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1338" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
 <rect x="586.2" y="1320" width="77.8" height="28" rx="4" fill="#2370cd"/>
@@ -285,9 +285,9 @@
 <rect x="267.0" y="1380" width="77.8" height="28" rx="4" fill="#1757ac"/>
 <text x="305.9" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">4/5</text>
 <rect x="346.8" y="1380" width="77.8" height="28" rx="4" fill="#338ced"/>
-<text x="385.7" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">1/2</text>
+<text x="385.7" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">3/5</text>
 <rect x="426.6" y="1380" width="77.8" height="28" rx="4" fill="#338ced"/>
-<text x="465.5" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">3/5</text>
+<text x="465.5" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">1/2</text>
 <rect x="506.4" y="1380" width="77.8" height="28" rx="4" fill="#1757ac"/>
 <text x="545.3" y="1398" font-size="12" fill="#ffffff" text-anchor="middle">4/5</text>
 <rect x="586.2" y="1380" width="77.8" height="28" rx="4" fill="#1757ac"/>
@@ -302,12 +302,12 @@
 <rect x="985.2" y="1380" width="77.8" height="28" rx="4" fill="#e8f1fc"/>
 <text x="1024.1" y="1398" font-size="12" fill="#191919" text-anchor="middle">0/1</text>
 <text x="36" y="1428" font-size="13" fill="#191919">Mail and post</text>
-<rect x="267.0" y="1410" width="77.8" height="28" rx="4" fill="#2370cd"/>
-<text x="305.9" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">10/14</text>
-<rect x="346.8" y="1410" width="77.8" height="28" rx="4" fill="#2370cd"/>
-<text x="385.7" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">8/12</text>
-<rect x="426.6" y="1410" width="77.8" height="28" rx="4" fill="#1757ac"/>
-<text x="465.5" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">12/14</text>
+<rect x="267.0" y="1410" width="77.8" height="28" rx="4" fill="#1757ac"/>
+<text x="305.9" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">11/14</text>
+<rect x="346.8" y="1410" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="385.7" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">13/14</text>
+<rect x="426.6" y="1410" width="77.8" height="28" rx="4" fill="#2370cd"/>
+<text x="465.5" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">8/12</text>
 <rect x="506.4" y="1410" width="77.8" height="28" rx="4" fill="#338ced"/>
 <text x="545.3" y="1428" font-size="12" fill="#ffffff" text-anchor="middle">8/14</text>
 <rect x="586.2" y="1410" width="77.8" height="28" rx="4" fill="#338ced"/>
@@ -382,10 +382,10 @@
 <text x="36" y="1548" font-size="13" fill="#191919">Shopping</text>
 <rect x="267.0" y="1530" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">9/9</text>
-<rect x="346.8" y="1530" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="385.7" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">9/9</text>
-<rect x="426.6" y="1530" width="77.8" height="28" rx="4" fill="#338ced"/>
-<text x="465.5" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">5/9</text>
+<rect x="346.8" y="1530" width="77.8" height="28" rx="4" fill="#338ced"/>
+<text x="385.7" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">5/9</text>
+<rect x="426.6" y="1530" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="465.5" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">9/9</text>
 <rect x="506.4" y="1530" width="77.8" height="28" rx="4" fill="#2370cd"/>
 <text x="545.3" y="1548" font-size="12" fill="#ffffff" text-anchor="middle">7/9</text>
 <rect x="586.2" y="1530" width="77.8" height="28" rx="4" fill="#338ced"/>
@@ -401,9 +401,9 @@
 <rect x="267.0" y="1560" width="77.8" height="28" rx="4" fill="#338ced"/>
 <text x="305.9" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">1/2</text>
 <rect x="346.8" y="1560" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="385.7" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">1/1</text>
+<text x="385.7" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">2/2</text>
 <rect x="426.6" y="1560" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="465.5" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">2/2</text>
+<text x="465.5" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">1/1</text>
 <rect x="506.4" y="1560" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1578" font-size="12" fill="#ffffff" text-anchor="middle">2/2</text>
 <rect x="586.2" y="1560" width="77.8" height="28" rx="4" fill="#338ced"/>
@@ -420,9 +420,9 @@
 <text x="36" y="1608" font-size="13" fill="#191919">Weather</text>
 <rect x="267.0" y="1590" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="305.9" y="1608" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
-<rect x="346.8" y="1590" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
-<rect x="426.6" y="1590" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="465.5" y="1608" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
+<rect x="346.8" y="1590" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
+<text x="385.7" y="1608" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
+<rect x="426.6" y="1590" width="77.8" height="28" rx="4" fill="#fafafa" stroke="#eeeeee"/>
 <rect x="506.4" y="1590" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="545.3" y="1608" font-size="12" fill="#ffffff" text-anchor="middle">3/3</text>
 <rect x="586.2" y="1590" width="77.8" height="28" rx="4" fill="#0e3d7e"/>
