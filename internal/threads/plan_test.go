@@ -461,3 +461,26 @@ func TestStartForAPerson(t *testing.T) {
 		t.Fatal("a thread without a person")
 	}
 }
+
+// docs/spec/techo5-cooking.md, step 2: every saved change of a plan is
+// told, with the plan as it is now, so its display follows it.
+func TestTK02_EveryChangeOfAPlanIsTold(t *testing.T) {
+	e := planEnv(t)
+	var plans []string
+	e.m.opts.PlanChanged = func(th store.Thread) { plans = append(plans, PlanTextOf(th)) }
+	ctx := context.Background()
+	inv, _ := e.turn(t, "voice:a")
+	if _, err := e.m.Start(ctx, inv, "kochen", "Pfannkuchen backen"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.m.Plan(ctx, inv, "write", recipe, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.m.Plan(ctx, inv, "check", "", 1); err != nil {
+		t.Fatal(err)
+	}
+	if len(plans) < 2 || !strings.Contains(plans[len(plans)-1], "- [x] Teig rühren") ||
+		!strings.Contains(plans[len(plans)-2], "- [ ] Teig rühren") {
+		t.Errorf("told %d times, last %q", len(plans), plans[len(plans)-1])
+	}
+}

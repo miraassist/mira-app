@@ -1,0 +1,53 @@
+Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
+
+  @step2
+  Scenario: TK-01 The plan is read for the page
+    Given the plan of kochen with a title, "Zutaten für 2 Portionen (Rezept für 4)", three ingredients and eight steps of which two are ticked, one with a note
+    And a request with the recipe's address and its picture
+    Then the page gets the title, servings 2 of 4, the three ingredients, step 3 of 8 with its words, and the picture
+
+  @step2
+  Scenario: TK-02 A change of the plan is shown on every device of the area that has the add-on
+    Given a thread of kochen in the kitchen, with two devices there that have the add-on action and one in another area
+    When its plan changes
+    Then cook is sent to the two devices of the kitchen, and to no other
+
+  @step2
+  Scenario: TK-03 A device without the add-on is left out for the thread
+    Given a device whose cook fails as unavailable
+    When the plan changes again
+    Then that device is not called again for the thread, and the log says so once
+    And display_card at that device still puts up the picture card
+
+  @step2
+  Scenario: TK-04 The end is shown
+    When the thread ends with every step ticked, or is cancelled
+    Then cook_end says "Guten Appetit!", or "Kochen beendet"
+
+  @step2
+  Scenario: TK-05 No picture card where the page shows
+    Given a device that shows the cooking page
+    When display_card is called at it
+    Then no card action is called, and the tool says the step is on the cooking page
+
+  @step2
+  Scenario: TK-06 Changes waiting are merged
+    Given a cook call that has not returned
+    When the plan changes twice meanwhile
+    Then one more cook follows, with the latest plan
+
+  @step3
+  Scenario: TK-07 A tap is a turn whose answer is spoken
+    When the add-on fires a tap on Next from the kitchen's Show
+    Then a turn runs with the text "weiter" at that device
+    And its answer is announced at the Show's satellite, or said as a conversation that listens when the turn keeps listening
+
+  @step3
+  Scenario: TK-08 Taps that are not Mira's or not readable are dropped
+    When an event of another add-on, one without a device, or one with an unknown action comes
+    Then no turn runs, and the unreadable ones are named in the log
+
+  @step3
+  Scenario: TK-09 The stepper is the servings said
+    When the add-on fires a tap on the servings with value 3
+    Then a turn runs with the text "für 3 Portionen"

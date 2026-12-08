@@ -51,6 +51,10 @@ func (m *Manager) isPlan(th store.Thread) bool {
 	return ok && sk.Target.Plan
 }
 
+// PlanTextOf is a plan thread's plan, for a display of it
+// (docs/spec/techo5-cooking.md); "" for none.
+func PlanTextOf(th store.Thread) string { return planOf(th).Plan }
+
 func planOf(th store.Thread) planContent {
 	var c planContent
 	if len(th.Content) > 0 {

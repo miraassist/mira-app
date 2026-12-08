@@ -32,6 +32,7 @@ import (
 	"github.com/miraassist/mira-app/internal/companions"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
+	"github.com/miraassist/mira-app/internal/cookpage"
 	"github.com/miraassist/mira-app/internal/deadline"
 	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/devices"
@@ -236,6 +237,9 @@ type app struct {
 	structure        *structure.Cache
 	// pictures draws and shows pictures (docs/spec/pictures.md).
 	pictures *picture.Drawer
+	// cookPages shows the cooking page on TECHO5 devices
+	// (docs/spec/techo5-cooking.md).
+	cookPages *cookpage.Pages
 	// serviceCache keeps Home Assistant's actions (lookup.go).
 	serviceCache serviceCache
 	assist       *assistprompt.Cache
@@ -892,9 +896,14 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.phonebook = &phone.Book{On: a.phoneBookOn, Read: a.readPhonebook}
 	internal = append(internal, phone.Tool(phone.Options{Lang: a.lang, Book: a.phonebook,
 		Line: a.phoneLine, Device: a.intercomDevice, Call: a.callESPHome}))
-	// Sounds and cards on the satellite of the turn (docs/spec/satellite.md).
+	// Sounds and cards on the satellite of the turn (docs/spec/satellite.md);
+	// no card where the cooking page shows (docs/spec/techo5-cooking.md).
+	if a.cookPages == nil {
+		a.cookPages = a.newCookPages()
+	}
 	internal = append(internal, satellite.Tools(satellite.Options{
 		Lang: a.lang, Speaker: a.speakerOf, CardAction: a.cardActionOf, BaseURL: a.haAddress,
+		OnPage: a.cookPages.Shows,
 		Play: func(ctx context.Context, entity, url string, announce bool) error {
 			data := map[string]any{"media_content_id": url, "media_content_type": "music"}
 			if announce {
@@ -1047,7 +1056,16 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		// (docs/spec/getting-to-know.md, decision 31), while it is on.
 		Summarized: a.threadLearned,
 		// The answering machine's recordings stop with their thread.
+		// The cooking page follows the plan (docs/spec/techo5-cooking.md).
+		PlanChanged: func(th store.Thread) {
+			if a.cookPages != nil {
+				a.cookPages.Changed(th)
+			}
+		},
 		Ended: func(ctx context.Context, th store.Thread) {
+			if a.cookPages != nil {
+				a.cookPages.Ended(th)
+			}
 			if a.voicemail != nil && th.Target == voicemail.Skill {
 				a.voicemail.ThreadEnded(ctx, th.ID)
 			}
@@ -1719,6 +1737,7 @@ func (a *app) startProactive(parent context.Context) {
 	})
 	a.notifier = n
 	a.startChoices(ctx)
+	a.startCookPage(ctx)
 	if a.voicemailOn() {
 		a.goProactive(ctx, "voicemail-watch", func(ctx context.Context) error { a.watchPhone(ctx, n); return nil })
 	}

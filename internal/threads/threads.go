@@ -134,6 +134,10 @@ type Options struct {
 	// runs on its behalf outside it: the answering machine's recordings stop
 	// with their thread. The thread's State is how it ended.
 	Ended func(ctx context.Context, th store.Thread)
+	// PlanChanged is told after every saved change of a plan thread, for a
+	// display of the plan outside Mira's page (docs/spec/techo5-cooking.md,
+	// step 2). It must not block: it runs in the turn that changed the plan.
+	PlanChanged func(th store.Thread)
 	// Record writes a thread's summary into a participant's own history as
 	// one turn: the record and the answer that closes it
 	// (docs/spec/thread-history.md). Without it nothing is written.
@@ -442,7 +446,18 @@ func (m *Manager) current(ctx context.Context, inv tools.Invocation) (store.Thre
 
 func (m *Manager) save(ctx context.Context, th *store.Thread) error {
 	m.extend(th)
-	return m.opts.Store.PutThread(ctx, th)
+	if err := m.opts.Store.PutThread(ctx, th); err != nil {
+		return err
+	}
+	m.planChanged(*th)
+	return nil
+}
+
+// planChanged tells PlanChanged of a saved plan thread.
+func (m *Manager) planChanged(th store.Thread) {
+	if m.opts.PlanChanged != nil && m.isPlan(th) {
+		m.opts.PlanChanged(th)
+	}
 }
 
 // extend sets when a thread expires after being worked on now.
@@ -479,6 +494,9 @@ func (m *Manager) change(ctx context.Context, id string, fn func(*store.Thread) 
 			return store.Thread{}, err
 		}
 		err = m.opts.Store.PutThread(ctx, &th)
+		if err == nil {
+			m.planChanged(th)
+		}
 		if !errors.Is(err, store.ErrConflict) || try == maxChangeTries-1 {
 			return th, err
 		}

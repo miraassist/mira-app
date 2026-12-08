@@ -41,6 +41,7 @@ type fake struct {
 	shown      []Card
 	actions    []string
 	waited     time.Duration
+	onPage     bool // the device shows the cooking page
 }
 
 func env() (map[string]tools.InternalTool, *fake) {
@@ -71,6 +72,7 @@ func env() (map[string]tools.InternalTool, *fake) {
 			f.waited += d
 			return nil
 		},
+		OnPage: func(string) bool { return f.onPage },
 	})
 	out := map[string]tools.InternalTool{}
 	for _, tool := range list {
@@ -168,5 +170,15 @@ func TestSA09_a_sound_plays_as_music_unless_something_plays(t *testing.T) {
 		if len(f.announced) != 1 || f.announced[0] != c.announce {
 			t.Errorf("%s: announce %v, want %v", name, f.announced, c.announce)
 		}
+	}
+}
+
+// docs/spec/techo5-cooking.md: no picture card covers the cooking page.
+func TestTK05_NoPictureCardWhereThePageShows(t *testing.T) {
+	tl, f := env()
+	f.onPage = true
+	out := call(t, tl[ToolCard], "show", `{"title":"T","line":"L","picture":"https://x/y.jpg"}`)
+	if len(f.actions) != 0 || !strings.Contains(out, "Kochseite") {
+		t.Errorf("actions %v: %q", f.actions, out)
 	}
 }

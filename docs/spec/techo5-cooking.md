@@ -1,0 +1,140 @@
+# The cooking page on a TECHO5 screen
+
+Status 2026-12-08: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built, Step 4 (the evals) and Step 5 (the
+catalog) open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
+
+## Goal
+
+While Mira cooks with someone ([Cooking](cooking.md)), a TECHO5 device in the kitchen shows the whole recipe at a
+glance instead of a picture card per step: the current step in large letters, how far along it is, the servings and
+the ingredients, with Back and Next to tap. A tap does what the words would do: "Weiter" on the screen is "weiter"
+said at that device. TECHO5's add-on API (TECHO5's `docs/addon-api.md`) lets a program on the device draw such a page
+in the device's own look; Mira's add-on is that program.
+
+## Building blocks
+
+- **The thread with a plan** of the skill `kochen` as it is ([Threads](threads.md), Plans): the plan is the one
+  truth; the page only shows it. No new concept: the page is one more **display** of a plan, as the Plans tab on
+  Mira's page is ([Threads](threads.md), Display), drawn on a device instead.
+- **A turn**, for a tap: the tap turn is a turn of the voice channel with the device of the tap, as one through the
+  conversation API is; it finds the thread as any turn in that area does ([Threads](threads.md), Assignment). The
+  model decides what "weiter" means, with the plan in its context; no fixed handling of the tap in code.
+- **The picture card** (`display_card`, [Sounds and cards](satellite.md)) stays for devices without Mira's add-on.
+- **Departure:** a TECHO5 add-on is a program on the device, outside Home Assistant and outside the Mira service.
+  Nothing in Home Assistant draws a page of buttons on a satellite; the add-on API is TECHO5's own way, and the device
+  reaches it through Home Assistant's ESPHome link, so Mira talks to it only through Home Assistant (decision 1).
+
+## Decisions (2026-12-08, the maintainer: "alles A")
+
+1. **The way between Mira and the add-on is Home Assistant.** Mira calls the device's ESPHome action
+   `esphome.<node>_addon_command` (addon `mira`); the add-on fires its taps as the event `esphome.techo5_addon` on
+   Home Assistant's bus, which Mira subscribes to by its type. No connection of its own, no token in the add-on.
+2. **A fixed cooking page in the add-on; Mira sends data, not layout.** The add-on draws the page from the command's
+   arguments (title, picture, servings, the step, the ingredients); the model writes no scenes.
+3. **The timer stays Home Assistant's**, as the skill sets it now; the page shows no countdown.
+4. **A tap acts as the words would.** Next is "weiter", Back is "zurück", the servings stepper is "für N Portionen",
+   each as a tap turn at the device of the tap, whose answer is spoken there.
+5. **Devices without Mira's add-on** keep the picture card as before.
+
+Decided while building (2026-12-08, to be confirmed):
+
+6. **Which devices show it:** every device in the thread's area that has the action `esphome.<node>_addon_command`
+   (a TECHO5 device); one whose call answers that the add-on is not running is left out for the rest of that thread.
+7. **The picture is fetched by the add-on**, as the device fetches pictures only from the LAN and chefkoch's are on
+   the internet (TECHO5's `docs/addon-api.md`, Scenes, an image's `url`).
+8. **Only the skill `kochen`** has a page: the page is a cooking page (decision 2). The target is named once in the
+   wiring.
+
+## What the page shows
+
+Mira reads the plan as the skill writes it ([skills/kochen](../../skills/kochen/SKILL.md)): the title is the first
+`# ` heading; the ingredients are the list items that are no checkboxes; the servings are the first number, the
+recipe's servings the second, of the line before the first ingredient ("Zutaten für 2 Portionen (Rezept für 4)");
+the steps are the checkboxes, the current step the first open one, its words without a note (` → …`). The picture is
+the first address in the thread's request that ends in `.jpg`, `.jpeg`, `.png` or `.webp`. A plan that has none of
+these shows what it has: no servings without the line, no picture without the address.
+
+The add-on draws: on the left the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back
+and Next; on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
+card with the title and "Schritt 3 von 8: <step>". Every step is shown when all are ticked ("Alle Schritte erledigt").
+At the end the page and the card say "Guten Appetit!" (all ticked) or "Kochen beendet" (cancelled or expired), and the
+screen may sleep again.
+
+## State table
+
+Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-on put on it by hand
+(2026-12-08).
+
+| # | Transition | Trigger | Signal | How Mira learns of it | Checked on the test HA |
+|---|---|---|---|---|---|
+| 1 | The page comes up with the plan | `esphome.show_addon_command` `{addon: mira, command: cook, args: '{…}'}`, with `return_response` | the action answers `{"text": "ok"}` (0.3 s); the page is in view (screenshot) | the action's answer | 2026-12-08 |
+| 2 | A tap on Next | a touch on the page's Next | `esphome.techo5_addon` `{device_id, addon: mira, name: tap, action: next}` on the bus, at the tap | subscription to the event type | 2026-12-08 |
+| 3 | A tap on the servings stepper | a touch on its + | the same event with `action: servings, value: "3"` | subscription to the event type | 2026-12-08 |
+| 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
+
+**Interrupting:** the device's own screens come first (a ring, a call, the settings); the page waits behind them and
+the card shows. The owner puts the page away with its ×; the next change of the plan brings it up again (the add-on
+asks within 5 s of the command, as the API allows). **Cancelling:** ending the thread (`thread_cancel`, the plan's
+end on Mira's page, its expiry) sends `cook_end`.
+
+## Steps
+
+1. **The add-on** (`techo5-addon/`, built): a Go program for TECHO5's add-on API, level 1 with the screen
+   (`api1`, `screen1`), capabilities `commands`, `events`, `keepawake`, `screen`. Commands `cook` (title, picture,
+   servings, base, step, steps, text, ingredients; every argument at most 1024 characters) and `cook_end` (text).
+   - `cook`: fetches the picture when its address changed (https only, 10 s, at most 256 KB) and puts it on the
+     device; sets the page and the card; keeps the screen awake for 30 minutes from each command; asks for the page
+     to come up. A picture that does not load or that the device refuses leaves it out and writes a line in the
+     add-on's log with the address and why; a page or card the device refuses fails the command with the device's
+     words, which Home Assistant's action fails with. A page that cannot come up (busy) writes a line; the card shows.
+   - `cook_end`: the last words on the page and the card; lets the screen sleep.
+   - A tap on Next, Back or the stepper fires `tap` with `action` (`next`, `back`, `servings`) and `value` (the
+     servings). A fire the device refuses writes a line with the tap and why; the tap is lost and the cook taps
+     again.
+   - The connection to the device ending is written and tried again after 5 s; the device restarts an add-on that
+     exits.
+   - Tests: the scenes are valid for the device (`addonapi.ValidScene`), the page names the step, the arguments are
+     read.
+2. **The page follows the plan** (`internal/cookpage`, built): the threads call back after every saved change of a
+   plan thread and at its end (`Options.PlanChanged`, `Options.Ended`). The callback only passes the thread on; one
+   loop of `cookpage` works through them, the latest state of a thread replacing an older one still waiting.
+   - For a thread of `kochen` placed in an area: for each device of the area with the action, `cook` with the plan
+     read as above, at most once per change; at its end `cook_end`.
+   - Costs: one action call per device in the area per change of the plan (ticking a step is one change); the
+     devices are found in the structure Mira keeps (no call). Nothing waits for it: the turn that changed the plan
+     has answered or answers meanwhile.
+   - A call that fails with `unavailable` (decision 6): the device is left out for the rest of the thread, with one
+     line in the log. Any other failure: a line with the device, the command and the error; the next change tries
+     again. No retry of its own: the next change sends the whole state anyway.
+   - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
+     cooking page (the model is told so in the tool's answer; decision 5 for the others).
+3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only
+   passes an event of addon `mira` and name `tap` on (a queue of 8; a full queue drops it with a line); one loop
+   runs the tap turns one after another.
+   - The words: Next "weiter", Back "zurück", the stepper "für N Portionen" (English: "next", "back", "for N
+     servings"), in Mira's language. An event without a device or with another action is dropped with a line naming
+     it.
+   - The turn: the voice channel, the device of the tap, the conversation `screen-<device>`, the words as its text.
+   - The answer is spoken at the device's satellite, after the satellite is out of a conversation (at most a minute,
+     else dropped with a line): as a conversation that listens afterwards (`assist_satellite.start_conversation`)
+     when the turn asks to keep listening, else as an announcement (`assist_satellite.announce`). A turn that fails,
+     or a satellite that cannot be found, writes a line; nothing is said, and the page shows the plan as it is.
+   - Costs: one turn (a model call) per tap, as for the words said; one action call to speak.
+4. **The evals** (open): a scenario of cooking with taps, once the eval runner can send a tap turn.
+5. **The catalog** (open): listing Mira's add-on in TECHO5's catalog (a release with `arm` and `arm64` builds, the
+   submission form); until then it is put on a device by hand for tests.
+
+## Example dialogues
+
+The skill's dialogues stay as they are ([skills/kochen](../../skills/kochen/SKILL.md)); what changes:
+
+- **Starting:** "Lass uns Pfannkuchen backen" … "Das erste." – the recipe loads; the kitchen's Show brings up the
+  cooking page with the recipe's picture, its servings and ingredients, "Schritt 1 von 8".
+- **The usual step, by tap:** the cook taps Next – the Show says the next step ("Jetzt die Eier unterrühren.") and the
+  page shows step 2.
+- **Back, by tap:** Back – "Noch mal: Mehl und Milch glatt rühren." and the page shows step 1 again.
+- **Servings, by tap:** + on the stepper (3) – "Für drei Portionen: 190 g Mehl, 3 Eier …"; the page shows the new
+  amounts.
+- **Asking back after a tap:** a step with a waiting time, by tap – "Jetzt 30 Minuten ruhen lassen. Soll ich einen
+  Timer stellen?" and the Show listens; "Ja" said.
+- **Ending:** "Wir hören auf" – "Kochen beendet" on the page and the card.

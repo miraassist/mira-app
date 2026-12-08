@@ -1,0 +1,255 @@
+package cookpage
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"sync"
+	"testing"
+
+	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/store"
+)
+
+const plan = `# Der perfekte Pfannkuchen
+
+Zutaten für 2 Portionen (Rezept für 4)
+- 125 g Mehl
+- 2 Eier
+- 1 Prise Salz
+
+- [x] Mehl und Milch glatt rühren → gut
+- [x] Eier unterrühren
+- [ ] Den Teig 10 Minuten quellen lassen → zu dick
+- [ ] Butter erhitzen
+- [ ] Teig in die Pfanne
+- [ ] Wenden
+- [ ] Fertig backen
+- [ ] Servieren
+`
+
+const request = "Der perfekte Pfannkuchen, https://www.chefkoch.de/rezepte/123/x.html, Bild: https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg, für 2 Portionen"
+
+func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
+	v := Read(plan, request)
+	want := View{Title: "Der perfekte Pfannkuchen", Picture: "https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg",
+		Servings: 2, Base: 4, Step: 3, Steps: 8, Text: "Den Teig 10 Minuten quellen lassen",
+		Ingredients: []string{"125 g Mehl", "2 Eier", "1 Prise Salz"}}
+	if !reflect.DeepEqual(v, want) {
+		t.Errorf("Read =\n%+v\nwant\n%+v", v, want)
+	}
+	a := v.Args()
+	if a["ingredients"] != "125 g Mehl\n2 Eier\n1 Prise Salz" || a["step"] != 3 || a["servings"] != 2 || a["picture"] != want.Picture {
+		t.Errorf("Args = %v", a)
+	}
+	// A plan without the servings line or a picture shows what it has.
+	bare := Read("# Kakao\n\n- [ ] Milch erhitzen\n- [ ] Kakao einrühren\n", "Kakao, https://www.chefkoch.de/rezepte/1/k.html")
+	if bare.Servings != 0 || bare.Picture != "" || bare.Step != 1 || bare.Steps != 2 {
+		t.Errorf("bare = %+v", bare)
+	}
+	if _, ok := bare.Args()["servings"]; ok {
+		t.Errorf("servings sent without a line: %v", bare.Args())
+	}
+}
+
+type call struct {
+	device, command string
+	args            map[string]any
+}
+
+type env struct {
+	mu      sync.Mutex
+	calls   []call
+	called  chan call
+	fail    map[string]error
+	block   chan struct{} // when set, the first call waits for it
+	devices map[string][]string
+}
+
+func newEnv() *env {
+	return &env{called: make(chan call, 16), fail: map[string]error{},
+		devices: map[string][]string{"kitchen": {"show1", "show2"}, "bedroom": {"show3"}}}
+}
+
+func (e *env) pages() *Pages {
+	return NewPages(PagesOptions{Lang: i18n.DE, Target: "kochen",
+		Devices: func(_ context.Context, area string) []string { return e.devices[area] },
+		Command: func(_ context.Context, device, command string, args map[string]any) error {
+			e.mu.Lock()
+			block := e.block
+			e.block = nil
+			e.calls = append(e.calls, call{device, command, args})
+			err := e.fail[device]
+			e.mu.Unlock()
+			e.called <- call{device, command, args}
+			if block != nil {
+				<-block
+			}
+			return err
+		}})
+}
+
+func thread(state, p string) store.Thread {
+	c, _ := json.Marshal(map[string]string{"plan": p})
+	return store.Thread{ID: "t1", Target: "kochen", Place: "area:kitchen", State: state, Request: request, Content: c}
+}
+
+func run(t *testing.T, p *Pages) (stop func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { p.Run(ctx); close(done) }()
+	return func() { cancel(); <-done }
+}
+
+func TestTK02_AChangeIsShownOnTheAreasDevices(t *testing.T) {
+	e := newEnv()
+	p := e.pages()
+	stop := run(t, p)
+	p.Changed(thread(store.ThreadCollecting, plan))
+	got := []string{(<-e.called).device, (<-e.called).device}
+	stop()
+	if !reflect.DeepEqual(got, []string{"show1", "show2"}) || len(e.calls) != 2 || e.calls[0].command != CmdCook {
+		t.Errorf("calls %v", e.calls)
+	}
+	if !p.Shows("show1") || p.Shows("show3") {
+		t.Errorf("shows show1 %v, show3 %v", p.Shows("show1"), p.Shows("show3"))
+	}
+	// Another skill's plan is not shown.
+	other := thread(store.ThreadCollecting, plan)
+	other.Target = "vokabeln"
+	p.Changed(other)
+	if len(p.order) != 0 {
+		t.Errorf("another skill's plan waits: %v", p.order)
+	}
+}
+
+func TestTK03_ADeviceWithoutTheAddonIsLeftOut(t *testing.T) {
+	e := newEnv()
+	e.fail["show2"] = errors.New("esphome.show2_addon_command cook: addon_command: unavailable: the add-on mira is not running, or not connected to the device")
+	p := e.pages()
+	stop := run(t, p)
+	p.Changed(thread(store.ThreadCollecting, plan))
+	<-e.called
+	<-e.called
+	p.Changed(thread(store.ThreadCollecting, plan))
+	if c := <-e.called; c.device != "show1" {
+		t.Errorf("called %s again", c.device)
+	}
+	stop()
+	if len(e.calls) != 3 || p.Shows("show2") || !p.Shows("show1") {
+		t.Errorf("calls %v, shows show2 %v", e.calls, p.Shows("show2"))
+	}
+}
+
+func TestTK04_TheEndIsShown(t *testing.T) {
+	done := "# Kakao\n\n- [x] Milch erhitzen\n- [x] Kakao einrühren\n"
+	for state, want := range map[string]string{store.ThreadDone: "Guten Appetit!", store.ThreadCancelled: "Kochen beendet"} {
+		e := newEnv()
+		e.devices["kitchen"] = []string{"show1"}
+		p := e.pages()
+		stop := run(t, p)
+		p.Changed(thread(store.ThreadCollecting, done))
+		<-e.called
+		p.Ended(thread(state, done))
+		c := <-e.called
+		stop()
+		if c.command != CmdCookEnd || c.args["text"] != want || p.Shows("show1") {
+			t.Errorf("%s: %v, shows %v", state, c, p.Shows("show1"))
+		}
+	}
+}
+
+func TestTK06_ChangesWaitingAreMerged(t *testing.T) {
+	e := newEnv()
+	e.devices["kitchen"] = []string{"show1"}
+	release := make(chan struct{})
+	e.block = release
+	p := e.pages()
+	stop := run(t, p)
+	p.Changed(thread(store.ThreadCollecting, "# A\n- [ ] eins\n"))
+	<-e.called // the first call waits
+	p.Changed(thread(store.ThreadCollecting, "# B\n- [ ] zwei\n"))
+	p.Changed(thread(store.ThreadCollecting, "# C\n- [ ] drei\n"))
+	close(release)
+	c := <-e.called
+	stop()
+	if len(e.calls) != 2 || c.args["title"] != "C" {
+		t.Errorf("calls %v", e.calls)
+	}
+}
+
+type tapEnv struct {
+	turns  chan string
+	said   chan string
+	listen bool
+}
+
+func (te *tapEnv) taps() *Taps {
+	return NewTaps(TapsOptions{Lang: i18n.DE,
+		Turn: func(_ context.Context, device, text string) (string, bool, error) {
+			te.turns <- device + " " + text
+			return "Jetzt die Eier unterrühren.", te.listen, nil
+		},
+		Say: func(_ context.Context, device, text string, listen bool) error {
+			if listen {
+				text += " (listens)"
+			}
+			te.said <- device + " " + text
+			return nil
+		}})
+}
+
+func runTaps(tp *Taps) func() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { tp.Run(ctx); close(done) }()
+	return func() { cancel(); <-done }
+}
+
+func TestTK07_ATapIsATurnWhoseAnswerIsSpoken(t *testing.T) {
+	for _, listen := range []bool{false, true} {
+		te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4), listen: listen}
+		tp := te.taps()
+		stop := runTaps(tp)
+		tp.Event(map[string]any{"device_id": "show1", "addon": "mira", "name": "tap", "action": "next"})
+		turn, said := <-te.turns, <-te.said
+		stop()
+		want := "show1 Jetzt die Eier unterrühren."
+		if listen {
+			want += " (listens)"
+		}
+		if turn != "show1 weiter" || said != want {
+			t.Errorf("listen %v: turn %q, said %q", listen, turn, said)
+		}
+	}
+}
+
+func TestTK08_TapsThatAreNotMiraOrUnreadableAreDropped(t *testing.T) {
+	te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4)}
+	tp := te.taps()
+	for _, ev := range []map[string]any{
+		{"device_id": "show1", "addon": "plex", "name": "tap", "action": "next"},
+		{"addon": "mira", "name": "tap", "action": "next"},
+		{"device_id": "show1", "addon": "mira", "name": "tap", "action": "jump"},
+		{"device_id": "show1", "addon": "mira", "name": "tap", "action": "servings", "value": "viele"},
+	} {
+		tp.Event(ev)
+	}
+	if n := len(tp.queue); n != 0 {
+		t.Errorf("%d taps queued", n)
+	}
+}
+
+func TestTK09_TheStepperIsTheServingsSaid(t *testing.T) {
+	te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4)}
+	tp := te.taps()
+	stop := runTaps(tp)
+	tp.Event(map[string]any{"device_id": "show1", "addon": "mira", "name": "tap", "action": "servings", "value": "3"})
+	turn := <-te.turns
+	<-te.said
+	stop()
+	if turn != "show1 für 3 Portionen" {
+		t.Errorf("turn %q", turn)
+	}
+}

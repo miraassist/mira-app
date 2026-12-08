@@ -109,6 +109,10 @@ type Options struct {
 	CardAction func(ctx context.Context, deviceID string) string
 	// Show calls a card action.
 	Show func(ctx context.Context, action string, c Card) error
+	// OnPage says whether a device shows the cooking page of Mira's add-on
+	// (docs/spec/techo5-cooking.md, decision 5): no picture card covers it
+	// there. Nil for none.
+	OnPage func(deviceID string) bool
 	// Wait waits for a sound to end; nil waits for real.
 	Wait func(ctx context.Context, d time.Duration) error
 }
@@ -117,7 +121,7 @@ type texts struct {
 	soundDesc, nameDesc, sounds                     string
 	cardDesc, titleDesc, lineDesc, picDesc, secDesc string
 	noSatellite, noSpeaker, unknown, played         string
-	noScreen, noPicture, shown                      string
+	noScreen, noPicture, shown, onPage              string
 	listenDesc, listening                           string
 	// stay_silent (docs/spec/streaming.md, Silence when asked for it).
 	silentDesc, silent, silentNoSatellite string
@@ -140,6 +144,7 @@ var catalog = map[i18n.Lang]texts{
 		noScreen:          "Dieser Satellit hat keinen Bildschirm für Karten. Mach ohne weiter und erwähne es nicht.",
 		noPicture:         "Das Bild braucht eine Adresse mit https:// oder http://.",
 		shown:             "Die Karte steht auf dem Bildschirm.",
+		onPage:            "Keine Karte nötig: Dieses Gerät zeigt die Kochseite, und dort steht der Schritt schon, sobald der Plan stimmt. Mach weiter wie sonst.",
 		listenDesc:        "Lässt den Satelliten nach deiner Antwort noch einmal zuhören, ohne Aufwachwort, wenn du gleich ein kurzes Wort erwartest, ohne zu fragen („weiter“ nach einem kurzen Handgriff). Nach einer Frage hört er ohnehin zu. Nur dort, wo ein Skill es sagt.",
 		listening:         "Der Satellit hört nach deiner Antwort noch einmal zu. Frag deshalb nicht extra.",
 		silentDesc:        "Beendet den Turn ohne ein einziges Wort, auch ohne „Okay“: wenn der Nutzer nur will, dass du still bist („Stopp“, „sei still“, „genug“, „lass gut sein“), vor allem gleich nachdem er eine Antwort von dir unterbrochen hat. Ruf es allein auf, ohne Text davor. Nie, wenn er etwas wissen oder getan haben will.",
@@ -162,6 +167,7 @@ var catalog = map[i18n.Lang]texts{
 		noScreen:          "This satellite has no screen for cards. Go on without it and do not mention it.",
 		noPicture:         "The picture needs an address with https:// or http://.",
 		shown:             "The card is on the screen.",
+		onPage:            "No card needed: this device shows the cooking page, which has the step as soon as the plan is right. Go on as usual.",
 		listenDesc:        "Makes the satellite listen again after your answer, without the wake word, when you expect a quick word without asking (\"next\" after a short step). After a question it listens anyway. Only where a skill says so.",
 		listening:         "The satellite listens again after your answer, so you need not ask.",
 		silentDesc:        "Ends the turn without a single word, not even \"okay\": when the user only wants you to be quiet (\"stop\", \"be quiet\", \"enough\", \"leave it\"), above all right after they interrupted an answer of yours. Call it alone, without text before it. Never when they want something known or done.",
@@ -267,6 +273,9 @@ func cardTool(o Options, t texts) tools.InternalTool {
 			}
 			if inv.DeviceID == "" {
 				return t.noSatellite, nil
+			}
+			if o.OnPage != nil && o.OnPage(inv.DeviceID) {
+				return t.onPage, nil
 			}
 			action := o.CardAction(ctx, inv.DeviceID)
 			if action == "" {
