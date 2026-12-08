@@ -41,7 +41,7 @@ func (c *Client) DeleteAutomationConfig(ctx context.Context, id string) error {
 }
 
 // ErrNoAutomation: Home Assistant has no automation of that id (its config
-// API answered 404).
+// API answered 404 to a read, 400 "Resource not found" to a delete).
 var ErrNoAutomation = errors.New("home assistant has no automation of that id")
 
 // AutomationConfig reads one automation as Home Assistant's config API
@@ -53,7 +53,7 @@ func (c *Client) AutomationConfig(ctx context.Context, id string) (map[string]an
 }
 
 // ErrNoScript: Home Assistant has no script of that id (its script config
-// API answered 404).
+// API answered 404 to a read, 400 "Resource not found" to a delete).
 var ErrNoScript = errors.New("home assistant has no script of that id")
 
 // SaveScriptConfig writes one script through Home Assistant's script config
@@ -66,6 +66,14 @@ func (c *Client) SaveScriptConfig(ctx context.Context, id string, config map[str
 		return err
 	}
 	_, err = c.configRequest(ctx, "script", http.MethodPost, id, body)
+	return err
+}
+
+// DeleteScriptConfig removes one script through the script config API; Home
+// Assistant removes its registry entry right after, as for an automation
+// (docs/spec/removal.md).
+func (c *Client) DeleteScriptConfig(ctx context.Context, id string) error {
+	_, err := c.configRequest(ctx, "script", http.MethodDelete, id, nil)
 	return err
 }
 
@@ -133,11 +141,15 @@ func (c *Client) configRequest(ctx context.Context, kind, method, id string, bod
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized:
 		return nil, fmt.Errorf("%w: %s %s answered %s", ErrNotAdmin, method, id, resp.Status)
-	case resp.StatusCode == http.StatusNotFound && method == http.MethodGet:
+	case resp.StatusCode == http.StatusNotFound && method == http.MethodGet,
+		// A delete of one that is not there: Home Assistant's config view
+		// answers 400 "Resource not found" (docs/spec/removal.md).
+		resp.StatusCode == http.StatusBadRequest && method == http.MethodDelete && strings.Contains(string(answer), "Resource not found"):
+		missing := ErrNoAutomation
 		if kind == "script" {
-			return nil, fmt.Errorf("%w: %s", ErrNoScript, id)
+			missing = ErrNoScript
 		}
-		return nil, fmt.Errorf("%w: %s", ErrNoAutomation, id)
+		return nil, fmt.Errorf("%w: %s %s answered %s %s", missing, method, id, resp.Status, excerpt.Bytes(answer))
 	case resp.StatusCode >= 300:
 		return nil, &ConfigError{Kind: kind, Method: method, ID: id, Status: resp.Status, Answer: excerpt.Bytes(answer), Code: resp.StatusCode}
 	}

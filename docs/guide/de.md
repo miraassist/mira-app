@@ -1894,6 +1894,16 @@ Miras Daten kommen mit in die Backups von Home Assistant (Einstellungen → Syst
 - **Die Schlüssel** stehen im Backup ohne eigene Verschlüsselung in Miras Daten. Geschützt sind sie durch die Verschlüsselung der Backups von Home Assistant, genau wie die Schlüssel von Home Assistant selbst; lass sie deshalb eingeschaltet (das ist der Standard). Bewahre deshalb den **Backup-Schlüssel** von Home Assistant sicher auf, etwa in einem Passwort-Manager; ohne ihn lässt sich kein Backup öffnen. `MIRA_SECRET_KEY` brauchst du fürs Wiederherstellen nicht.
 - Ist die `mira.yaml` nur lesbar (im Container so eingebunden), lässt Mira sie beim Wiederherstellen, wie sie ist, und legt die aus dem Backup als `mira.yaml.restored` in ihren Datenordner, zum Vergleichen.
 
+### Mira entfernen
+
+Willst du Mira nicht mehr, entferne zuerst die **Integration**: Einstellungen → Geräte & Dienste → Mira → ⋮ → **Löschen**. Dabei räumt Mira hinter sich auf:
+
+- Deine **Assistenten** bekommen den Gesprächsagenten zurück, den sie vor Mira hatten.
+- **Alles, was Mira in Home Assistant angelegt hat, wird gelöscht**: ihre Aufgaben und Wächter, Wecker und Einschlaf-Timer, die Automationen und Skripte der Skills, ihre Blueprints und ihre Labels („Mira“, „Mira: nachfragen“ und die anderen). Ohne Mira würden sie ohnehin nicht mehr laufen. Auch die Aufgaben, die du Mira per Sprache gegeben hast, sind danach weg.
+- **Hast du selbst eine Automation aus einem von Miras Blueprints gebaut**, bleiben sie und der Blueprint stehen. Das Protokoll von Home Assistant nennt sie dann.
+
+Erst danach deinstallierst du die **HA-App** (Einstellungen → Apps → Mira → **Deinstallieren**) oder stoppst deinen Container. In dieser Reihenfolge, weil das Aufräumen über den Mira-Service läuft: Ist er schon weg, bleiben Miras Automationen, Skripte und Blueprints stehen, und im Protokoll steht eine Warnung. Dann löschst du sie von Hand (Einstellungen → Automationen & Szenen, Filter nach dem Label „Mira“).
+
 ### Einen Begleit-Service verbinden
 
 Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten bringt, etwa Mira Pro. Er bekommt Miras Zugang zu Home Assistant, deshalb verbindet er sich nur mit deinem Ja.

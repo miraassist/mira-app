@@ -25,6 +25,7 @@ import (
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/updates"
 	"github.com/miraassist/mira-app/internal/mailcal"
+	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/tasks"
 	"github.com/miraassist/mira-app/internal/trace"
@@ -79,6 +80,11 @@ type Options struct {
 	// extra context (docs/spec/urgent-calls.md, decision 10); "" for any
 	// other. Nil: nothing.
 	CallNote func(conversationID string) string
+	// Cleanup deletes Mira's automations, skill scripts and blueprints in
+	// Home Assistant when the integration is removed
+	// (docs/spec/removal.md); an error is Home Assistant not connected, and
+	// nothing was deleted. Nil: the route answers 404.
+	Cleanup func(ctx context.Context) (removal.Result, error)
 	// Diagnostics is the diagnostics file (docs/spec/diagnostics.md); nil:
 	// the route answers 404, as a service before it.
 	Diagnostics func(ctx context.Context) any
@@ -825,6 +831,21 @@ func (s *Server) diagnostics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, s.opts.Diagnostics(r.Context()))
+}
+
+// cleanup is POST /v1/cleanup (docs/spec/removal.md): it answers when done.
+func (s *Server) cleanup(w http.ResponseWriter, r *http.Request) {
+	if s.opts.Cleanup == nil {
+		http.NotFound(w, r)
+		return
+	}
+	res, err := s.opts.Cleanup(r.Context())
+	if err != nil {
+		s.log.Warn("the integration asked mira to clean up home assistant, but she cannot reach it; nothing deleted", "error", err)
+		writeError(w, http.StatusServiceUnavailable, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

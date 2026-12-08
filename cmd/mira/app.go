@@ -60,6 +60,7 @@ import (
 	"github.com/miraassist/mira-app/internal/programs"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/radio"
+	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/routes"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/setup"
@@ -187,6 +188,9 @@ type app struct {
 	// skills it does it for, the switched-on ones that loaded.
 	skillHA  *skillha.Sync
 	skillsOn []skills.Skill
+	// removal cleans up Home Assistant when the integration is removed
+	// (docs/spec/removal.md); one cleanup at a time.
+	removal *removal.Cleaner
 	// tools is the registry of the conversation's tools; the skills'
 	// script tools join it once Home Assistant is connected
 	// (docs/spec/skill-files.md, decision 27).
@@ -889,6 +893,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// late: the agent runtime is built after this registry.
 	a.watch = watch.New(watch.Options{HA: a.ha, Templates: a.ha, Lang: a.lang, Logger: a.log})
 	a.skillHA = skillha.New(skillha.Options{HA: a.ha, Own: a.store, Lang: a.lang, Logger: a.log})
+	a.removal = removal.New(removal.Options{HA: a.ha, Own: a.store, Scripts: a.skillScripts, Logger: a.log})
 	profiler := watch.NewProfiler(watch.ProfilerOptions{Recorder: a.ha, Lang: a.lang, Logger: a.log})
 	a.tasks = tasks.New(tasks.Options{
 		Lang: a.lang, Store: a.store, Source: a.ha, HA: a.ha, Snapshot: snapshot, Watch: a.watch,
@@ -1894,7 +1899,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {

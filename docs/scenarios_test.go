@@ -38,6 +38,7 @@ var builtSteps = map[string][]int{
 	"BO": {1, 2},                                           // docs/spec/boerse.md
 	"HB": {2, 3},                                           // docs/spec/homebox.md, Steps; step 1 is SL's step 8
 	"MF": {1},                                              // docs/spec/main-in-file.md; step 2 in Go (MF-10 to 14) and pytest (MF-15)
+	"UN": {1},                                              // docs/spec/removal.md, Steps; step 2 in pytest (UN-07 to 09), step 3 is HC-11
 	"PC": {2, 3, 5, 6},                                     // docs/spec/private-choices.md; step 1 was the check on the test HA
 	"PA": {1},                                              // docs/spec/parsing.md; step 4 is tested in pytest
 	"SU": {1},                                              // docs/spec/setup-recovery.md; step 2 in pytest; step 4 in Go (SU-10) and pytest (SU-11, 12)

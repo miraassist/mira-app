@@ -207,3 +207,64 @@ func TestHC10_WeatherForecastsReadByTheTool(t *testing.T) {
 		t.Errorf("an answer that cannot be read passed: %v", r)
 	}
 }
+
+// blueprintFake is Home Assistant's blueprint and automation side for
+// HC-11: an automation uses the blueprint until it is deleted and the
+// automations reloaded; ignoresUse makes it delete a blueprint in use.
+type blueprintFake struct {
+	blueprint, automation, loaded, ignoresUse bool
+}
+
+func (b *blueprintFake) Call(_ context.Context, cmd map[string]any) (json.RawMessage, error) {
+	switch cmd["type"] {
+	case "blueprint/save":
+		b.blueprint = true
+	case "blueprint/delete":
+		if !b.blueprint {
+			return nil, &haws.Error{Command: "blueprint/delete", Code: "unknown_error", Message: "No such file"}
+		}
+		if b.loaded && !b.ignoresUse {
+			return nil, &haws.Error{Command: "blueprint/delete", Code: "home_assistant_error", Message: "Blueprint in use"}
+		}
+		b.blueprint = false
+	}
+	return json.RawMessage(`null`), nil
+}
+
+func (b *blueprintFake) CallService(_ context.Context, domain, service string, _ map[string]any, _ *haws.Target) error {
+	b.loaded = b.automation
+	return nil
+}
+
+func (b *blueprintFake) SaveAutomationConfig(context.Context, string, map[string]any) error {
+	b.automation = true
+	return nil
+}
+
+func (b *blueprintFake) DeleteAutomationConfig(context.Context, string) error {
+	if !b.automation {
+		return haws.ErrNoAutomation
+	}
+	b.automation = false
+	return nil
+}
+
+// HC-11: the check passes when Home Assistant refuses a blueprint in use
+// and deletes it after its automation, and fails when it deletes one in
+// use; the probe is gone afterwards either way.
+func TestHC11_ABlueprintInUseIsRefusedAndFreedAfterItsAutomation(t *testing.T) {
+	ha := &blueprintFake{}
+	if r := checkBlueprintRemoval(context.Background(), ha); !r.ok {
+		t.Errorf("check %v", r)
+	}
+	if ha.blueprint || ha.automation {
+		t.Errorf("probe left: %+v", ha)
+	}
+	ha = &blueprintFake{ignoresUse: true}
+	if r := checkBlueprintRemoval(context.Background(), ha); r.ok || !strings.Contains(r.detail, "while in use") {
+		t.Errorf("a blueprint deleted in use passed: %v", r)
+	}
+	if ha.blueprint || ha.automation {
+		t.Errorf("probe left: %+v", ha)
+	}
+}

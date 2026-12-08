@@ -42,4 +42,7 @@ func TestOwnAutomations(t *testing.T) {
 			t.Errorf("%s not taken over", id)
 		}
 	}
+	if ids, err := s.OwnAutomations(ctx); err != nil || len(ids) != 2 || ids[0] != "b" || ids[1] != "c" {
+		t.Errorf("listed %v %v", ids, err)
+	}
 }
