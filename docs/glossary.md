@@ -110,7 +110,7 @@ is used in a spec; a term that is not here is not a term yet.
 | English | German | Meaning | Code / database | Not |
 |---|---|---|---|---|
 | TECHO5 add-on | TECHO5-Add-on | A program installed on a TECHO5 device from TECHO5's catalog that talks to the device through TECHO5's add-on API | TECHO5's `docs/addon-api.md` | app, HA app (that is Mira's in Home Assistant) |
-| Mira's add-on | Miras Add-on | Mira's own TECHO5 add-on (id `mira`): it draws the cooking page and passes taps on it to Home Assistant | `techo5-addon/` | the add-on (alone, where unclear) |
+| Mira's add-on | Miras Add-on | Mira's own TECHO5 add-on (id `techo5-mira`): it draws the cooking page and passes taps on it to Home Assistant | repository miraassist/mira-techo5 | the add-on (alone, where unclear) |
 | cooking page | Kochseite | The page Mira's add-on shows while a thread of `kochen` runs in the device's area: the recipe, the current step, the servings, the ingredients, Back and Next; with a card over the clock | `internal/cookpage` | card (that is `display_card`'s picture card) |
 | tap turn | Tipp-Turn | A turn Mira runs for a tap on the cooking page, with the words the tap stands for ("weiter"), as if they had been said at that device; its answer is spoken there | `internal/cookpage` (`Taps`) | |
 

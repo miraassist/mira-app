@@ -26,7 +26,7 @@ var builtSteps = map[string][]int{
 	"BE": {2, 4},                                                // docs/spec/editing.md, Steps; step 1 predates the map; step 3 in Go (BE-22, 23) and pytest (BE-24, 25)
 	"AP": {1},                                                   // docs/spec/app.md, Found by Home Assistant; step 2 in pytest (AP-05 to 07)
 	"KO": {1},                                                   // docs/spec/cooking.md, Steps; step 3 is the evals
-	"TK": {2, 3},                                                // docs/spec/techo5-cooking.md, Steps; step 1 is tested in techo5-addon/
+	"TK": {2, 3},                                                // docs/spec/techo5-cooking.md, Steps; step 1 is tested in miraassist/mira-techo5
 	"WT": {1},                                                   // docs/spec/weather.md, Steps; step 3 is HC-10, step 4 the evals
 	"HK": {1, 2, 4},
 	"HW": {1, 2, 3},                                            // docs/spec/hooks.md, Steps

@@ -27,7 +27,7 @@ in the device's own look; Mira's add-on is that program.
 ## Decisions (2026-12-08, the maintainer: "alles A")
 
 1. **The way between Mira and the add-on is Home Assistant.** Mira calls the device's ESPHome action
-   `esphome.<node>_addon_command` (addon `mira`); the add-on fires its taps as the event `esphome.techo5_addon` on
+   `esphome.<node>_addon_command` (addon `techo5-mira`); the add-on fires its taps as the event `esphome.techo5_addon` on
    Home Assistant's bus, which Mira subscribes to by its type. No connection of its own, no token in the add-on.
 2. **A fixed cooking page in the add-on; Mira sends data, not layout.** The add-on draws the page from the command's
    arguments (title, picture, servings, the step, the ingredients); the model writes no scenes.
@@ -67,8 +67,8 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 
 | # | Transition | Trigger | Signal | How Mira learns of it | Checked on the test HA |
 |---|---|---|---|---|---|
-| 1 | The page comes up with the plan | `esphome.show_addon_command` `{addon: mira, command: cook, args: '{…}'}`, with `return_response` | the action answers `{"text": "ok"}` (0.3 s); the page is in view (screenshot) | the action's answer | 2026-12-08 |
-| 2 | A tap on Next | a touch on the page's Next | `esphome.techo5_addon` `{device_id, addon: mira, name: tap, action: next}` on the bus, at the tap | subscription to the event type | 2026-12-08 |
+| 1 | The page comes up with the plan | `esphome.show_addon_command` `{addon: techo5-mira, command: cook, args: '{…}'}`, with `return_response` | the action answers `{"text": "ok"}` (0.3 s); the page is in view (screenshot) | the action's answer | 2026-12-08 |
+| 2 | A tap on Next | a touch on the page's Next | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: tap, action: next}` on the bus, at the tap | subscription to the event type | 2026-12-08 |
 | 3 | A tap on the servings stepper | a touch on its + | the same event with `action: servings, value: "3"` | subscription to the event type | 2026-12-08 |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
@@ -79,13 +79,20 @@ end on Mira's page, its expiry) sends `cook_end`.
 
 ## Steps
 
-1. **The add-on** (`techo5-addon/`, built): a Go program for TECHO5's add-on API, level 1 with the screen
-   (`api1`, `screen1`), capabilities `commands`, `events`, `keepawake`, `screen`. Commands `cook` (title, picture,
+1. **The add-on** (built; its own repository [miraassist/mira-techo5](https://github.com/miraassist/mira-techo5),
+   id `techo5-mira`, MIT, decided 2026-12-08 with the catalog's naming): a Go program for TECHO5's add-on API, level
+   1 with the screen (`api1`, `screen1`, and `page1` for `"drawer": false`: no tile in the Add-ons tab, the page
+   comes up only when Mira asks), capabilities `commands`, `events`, `keepawake`, `screen`. Commands `cook` (title, picture,
    servings, base, step, steps, text, ingredients; every argument at most 1024 characters) and `cook_end` (text).
-   - `cook`: fetches the picture when its address changed (https only, 10 s, at most 256 KB) and puts it on the
-     device; sets the page and the card; keeps the screen awake for 30 minutes from each command; asks for the page
-     to come up. A picture that does not load or that the device refuses leaves it out and writes a line in the
-     add-on's log with the address and why; a page or card the device refuses fails the command with the device's
+   - `cook`: sets the page and the card at once, keeps the screen awake for 30 minutes from each command, asks for
+     the page to come up, and answers; Home Assistant waits 4 s for the answer. When the picture's address changed,
+     a download of its own loads it (https only, 10 s a try, at most 256 KB) and the loop puts it on the device and
+     draws the page again; a download for an address no longer wanted is cancelled, and its result dropped.
+   - **The picture's retries** ([Retries](retry.md)): a lost connection, a timeout, a 429 or a 5xx is tried again,
+     at most three tries in all, waiting 2 s and then 4 s (exponential), or what a 429 or 503 names in
+     `Retry-After`, at most 30 s; anything else (another 4xx, not https, larger than 256 KB) ends at once. Each try
+     again writes a line with the address, the try, the error and the wait. Giving up, or a picture the device
+     refuses, leaves the page without it and writes a line in the add-on's log with the address and why; a page or card the device refuses fails the command with the device's
      words, which Home Assistant's action fails with. A page that cannot come up (busy) writes a line; the card shows.
    - `cook_end`: the last words on the page and the card; lets the screen sleep.
    - A tap on Next, Back or the stepper fires `tap` with `action` (`next`, `back`, `servings`) and `value` (the
@@ -93,8 +100,10 @@ end on Mira's page, its expiry) sends `cook_end`.
      again.
    - The connection to the device ending is written and tried again after 5 s; the device restarts an add-on that
      exits.
-   - Tests: the scenes are valid for the device (`addonapi.ValidScene`), the page names the step, the arguments are
-     read.
+   - Tests (in its repository; CI on every push, releases from a tag with SHA256SUMS and build provenance): the
+     scenes are valid for the device (`addonapi.ValidScene`), the page names the step, the arguments are read, the
+     command is answered before the picture loads, a stale picture is dropped, taps are fired, the retries are
+     classified and bounded; `mkcatalog -manifest` checks `addon.json` as a device does.
 2. **The page follows the plan** (`internal/cookpage`, built): the threads call back after every saved change of a
    plan thread and at its end (`Options.PlanChanged`, `Options.Ended`). The callback only passes the thread on; one
    loop of `cookpage` works through them, the latest state of a thread replacing an older one still waiting.
@@ -109,7 +118,7 @@ end on Mira's page, its expiry) sends `cook_end`.
    - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
      cooking page (the model is told so in the tool's answer; decision 5 for the others).
 3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only
-   passes an event of addon `mira` and name `tap` on (a queue of 8; a full queue drops it with a line); one loop
+   passes an event of addon `techo5-mira` and name `tap` on (a queue of 8; a full queue drops it with a line); one loop
    runs the tap turns one after another.
    - The words: Next "weiter", Back "zurück", the stepper "für N Portionen" (English: "next", "back", "for N
      servings"), in Mira's language. An event without a device or with another action is dropped with a line naming
@@ -121,8 +130,8 @@ end on Mira's page, its expiry) sends `cook_end`.
      or a satellite that cannot be found, writes a line; nothing is said, and the page shows the plan as it is.
    - Costs: one turn (a model call) per tap, as for the words said; one action call to speak.
 4. **The evals** (open): a scenario of cooking with taps, once the eval runner can send a tap turn.
-5. **The catalog** (open): listing Mira's add-on in TECHO5's catalog (a release with `arm` and `arm64` builds, the
-   submission form); until then it is put on a device by hand for tests.
+5. **The catalog** (open): listing Mira's add-on in TECHO5's catalog (HuskerMinion/techo5-addons, its form "Submit
+   an add-on", with a release of `arm` and `arm64` builds); until then it is put on a device by hand for tests.
 
 ## Example dialogues
 

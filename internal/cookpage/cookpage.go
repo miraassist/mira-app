@@ -21,7 +21,7 @@ import (
 )
 
 // Addon is Mira's add-on's id on a TECHO5 device.
-const Addon = "mira"
+const Addon = "techo5-mira"
 
 // Commands of the add-on.
 const (

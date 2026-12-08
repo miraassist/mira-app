@@ -212,7 +212,7 @@ func TestTK07_ATapIsATurnWhoseAnswerIsSpoken(t *testing.T) {
 		te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4), listen: listen}
 		tp := te.taps()
 		stop := runTaps(tp)
-		tp.Event(map[string]any{"device_id": "show1", "addon": "mira", "name": "tap", "action": "next"})
+		tp.Event(map[string]any{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "next"})
 		turn, said := <-te.turns, <-te.said
 		stop()
 		want := "show1 Jetzt die Eier unterrühren."
@@ -230,9 +230,9 @@ func TestTK08_TapsThatAreNotMiraOrUnreadableAreDropped(t *testing.T) {
 	tp := te.taps()
 	for _, ev := range []map[string]any{
 		{"device_id": "show1", "addon": "plex", "name": "tap", "action": "next"},
-		{"addon": "mira", "name": "tap", "action": "next"},
-		{"device_id": "show1", "addon": "mira", "name": "tap", "action": "jump"},
-		{"device_id": "show1", "addon": "mira", "name": "tap", "action": "servings", "value": "viele"},
+		{"addon": "techo5-mira", "name": "tap", "action": "next"},
+		{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "jump"},
+		{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "servings", "value": "viele"},
 	} {
 		tp.Event(ev)
 	}
@@ -245,7 +245,7 @@ func TestTK09_TheStepperIsTheServingsSaid(t *testing.T) {
 	te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4)}
 	tp := te.taps()
 	stop := runTaps(tp)
-	tp.Event(map[string]any{"device_id": "show1", "addon": "mira", "name": "tap", "action": "servings", "value": "3"})
+	tp.Event(map[string]any{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "servings", "value": "3"})
 	turn := <-te.turns
 	<-te.said
 	stop()
