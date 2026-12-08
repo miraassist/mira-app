@@ -36,7 +36,7 @@ in the device's own look; Mira's add-on is that program.
    each as a tap turn at the device of the tap, whose answer is spoken there.
 5. **Devices without Mira's add-on** keep the picture card as before.
 
-Decided while building (2026-12-08, to be confirmed):
+Decided while building (2026-12-08, confirmed by the maintainer the same day: "1a, 2a, 3a"):
 
 6. **Which devices show it:** every device in the thread's area that has the action `esphome.<node>_addon_command`
    (a TECHO5 device); one whose call answers that the add-on is not running is left out for the rest of that thread.
