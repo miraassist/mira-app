@@ -400,3 +400,76 @@ func hasContent(msgs []llm.Message, text string) bool {
 	}
 	return false
 }
+
+func TestSC23_ATakenRunsLineSaysWhatItSaved(t *testing.T) {
+	h := newHarness(t)
+	warm(t, h)
+	taken, hold := make(chan struct{}), make(chan struct{})
+	h.llm.Push(fakellm.Step{Content: "Es ist 7:12 Uhr.", Taken: taken, Hold: hold})
+	ready := h.logs.Await("speculative run ready")
+	h.engine.Speculate(reading("s1", 1, "Wie spät ist es?", 0.8), sat)
+	<-taken
+	h.clock.Advance(400 * time.Millisecond) // the model's time of the run's round
+	close(hold)
+	<-ready
+	h.clock.Advance(100 * time.Millisecond) // the turn begins 500 ms after the run started
+	logged := h.logs.Await("speculation", "ended=taken")
+	atSatellite(t, h, "c1", "Wie spät ist es?", nil)
+	<-logged
+	line := h.logs.Line("msg=speculation", "ended=taken")
+	for _, want := range []string{"rounds_taken=1", "waited_ms=0", "run_round_ms=400", "saved_ms=400", "lead_ms=500"} {
+		if !strings.Contains(line, want) {
+			t.Fatalf("%s missing in:\n%s", want, line)
+		}
+	}
+}
+
+// turnDone is the last "turn done" line.
+func turnDone(t *testing.T, h *harness) string {
+	t.Helper()
+	last := ""
+	for _, l := range strings.Split(h.logs.String(), "\n") {
+		if strings.Contains(l, `msg="turn done"`) {
+			last = l
+		}
+	}
+	if last == "" {
+		t.Fatal("no turn done line")
+	}
+	return last
+}
+
+func TestSC24_AVoiceTurnsLineNamesItsSideChannelTurnAndItsFirstText(t *testing.T) {
+	h := newHarness(t)
+	warm(t, h)
+	// The side channel's final transcript at the kitchen satellite starts a
+	// run; the turn's text differs from it, so the turn asks the model.
+	h.llm.Push(fakellm.Step{Content: "Welches Licht?"})
+	ready := h.logs.Await("speculative run ready")
+	h.engine.Speculate(sidechannel.Event{Kind: sidechannel.TurnFinal, Turn: "s1", Rev: 1, Text: "Licht an",
+		Source: "speculative"}, sat)
+	<-ready
+	began := h.clock.Now()
+	taken, hold := make(chan struct{}), make(chan struct{})
+	h.llm.Push(fakellm.Step{Content: "Das Licht in der Küche ist an.", Taken: taken, Hold: hold})
+	got := make(chan conversation.Response)
+	go func() { got <- atSatellite(t, h, "c1", "Mach das Licht in der Küche an", func(conversation.Piece) {}) }()
+	<-taken
+	h.clock.Advance(300 * time.Millisecond) // the model's first text comes 300 ms after the turn began
+	close(hold)
+	<-got
+	line := turnDone(t, h)
+	for _, want := range []string{"side_turn=s1", "first_text_ms=300", "began=" + began.Format("2006-01-02T15:04:05.000Z07:00")} {
+		if !strings.Contains(line, want) {
+			t.Fatalf("%s missing in:\n%s", want, line)
+		}
+	}
+
+	// More than 10 seconds after the last final transcript: no side_turn.
+	h.clock.Advance(11 * time.Second)
+	h.llm.Push(fakellm.Step{Content: "Gern."})
+	atSatellite(t, h, "c1", "Danke", func(conversation.Piece) {})
+	if line := turnDone(t, h); strings.Contains(line, "side_turn=") {
+		t.Fatalf("a side_turn without a final transcript in the last 10 seconds:\n%s", line)
+	}
+}

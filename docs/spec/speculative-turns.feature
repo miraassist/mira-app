@@ -132,3 +132,16 @@ Feature: SC Speculative turns
     When the next reading comes 16 seconds later and Home Assistant sends the turn in the same conversation
     Then the run's request has that conversation's history and the turn takes the run's round
     And a reading more than five minutes after the last turn builds on a new conversation
+
+  @step6
+  Scenario: SC-23 A taken run's line says what it saved
+    Given a run whose round took 400 ms at the model and was done before its turn
+    When the turn begins 500 ms after the run started and takes the round
+    Then the speculation line says run_round_ms=400, waited_ms=0, saved_ms=400 and lead_ms=500
+
+  @step6
+  Scenario: SC-24 A voice turn's line names its side-channel turn and its first text
+    Given the side channel's final transcript of turn "s1" at the kitchen satellite
+    When Home Assistant sends the turn there and the model's first text comes 300 ms after the turn began
+    Then the turn done line says side_turn=s1, when the turn began and first_text_ms=300
+    And a turn at a satellite without a final transcript in the last 10 seconds names no side_turn

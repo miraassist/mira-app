@@ -726,11 +726,11 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	var pass *passer
 	switch req.Channel {
 	case config.ChannelVoice:
-		pass = newPasser(req.Stream, true)
+		pass = newPasser(req.Stream, true, e.clock)
 	case config.ChannelTelegram:
-		pass = newPasser(req.Stream, false)
+		pass = newPasser(req.Stream, false, e.clock)
 	}
-	adopt := adoption{differed: -1}
+	adopt := adoption{differed: -1, began: turnBegan}
 	defer e.doneWith(&adopt)
 	var final llm.Message
 	// silent: the model asked to say nothing (stay_silent).
@@ -951,13 +951,27 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	if e.spoke != nil && !ended && !silent && req.Channel == config.ChannelVoice && req.DeviceID != "" && strings.TrimSpace(heard) != "" {
 		e.spoke(key, req.DeviceID, heard, turnBegan)
 	}
-	e.log.Info("turn done",
-		"session", key, "model", resp.Model, "rounds", resp.ToolRounds, "prefix_hash", resp.PrefixHash,
+	attrs := []any{"session", key, "model", resp.Model, "rounds", resp.ToolRounds, "prefix_hash", resp.PrefixHash,
 		"prompt_tokens", resp.PromptTokens, "cached_tokens", resp.CachedTokens,
 		"more_prompt_tokens", resp.MorePromptTokens, "completion_tokens", resp.CompletionTokens,
-		"ms", e.clock().Sub(turnBegan).Milliseconds())
+		"ms", e.clock().Sub(turnBegan).Milliseconds()}
+	// What a voice turn's timing is measured by (docs/spec/speculative-
+	// turns.md, decision 9).
+	if req.Channel == config.ChannelVoice {
+		attrs = append(attrs, "began", turnBegan.Format(logTime))
+		if first := pass.firstAt(); !first.IsZero() {
+			attrs = append(attrs, "first_text_ms", first.Sub(turnBegan).Milliseconds())
+		}
+		if side := e.sideTurnAt(req.DeviceID, turnBegan); side != "" {
+			attrs = append(attrs, "side_turn", side)
+		}
+	}
+	e.log.Info("turn done", attrs...)
 	return resp, nil
 }
+
+// logTime is how a time stands in a log line: as the line's own time.
+const logTime = "2006-01-02T15:04:05.000Z07:00"
 
 // logRound is one call to the model: how long it took and what it cost. With
 // the tool times it shows where the time of a turn went.
