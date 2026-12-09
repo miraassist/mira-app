@@ -745,6 +745,9 @@ type Telemetry struct {
 	// spans. Off by default: the content is the user's private household data.
 	CaptureContent bool   `yaml:"capture_content"`
 	LogLevel       string `yaml:"log_level"`
+	// LogFile, when set, gets every log line too, appended; rotating it is
+	// the host's (docs/spec/diagnostics.md, decision 10).
+	LogFile string `yaml:"log_file"`
 }
 
 // Default returns the configuration the service runs with when the YAML says

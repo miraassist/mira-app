@@ -1,7 +1,8 @@
 # Diagnostics – spec
 
 Status 2026-12-01: built, steps 1 to 4; run on the test HA (the file from the service and from Home Assistant's
-"Download diagnostics", the tab's parts). Scenarios: [diagnostics.feature](diagnostics.feature).
+"Download diagnostics", the tab's parts). 2026-12-09: step 5 (the log in a file) built. Scenarios:
+[diagnostics.feature](diagnostics.feature).
 
 ## Goal
 
@@ -43,6 +44,12 @@ Taken while specifying (2026-12-01), to be confirmed by the maintainer:
 | 7 | How much the view shows | Each part newest first, at most 100 rows; a part with more says "and N more" |
 | 8 | Names on the page | The page shows the household's own data as it is (names, rooms, texts): it is for the household's admin, as the run view. Only the file is cleaned |
 | 9 | A part that cannot be read | It is left out of the file with its error (`{"error": "…"}` in its place); the rest is still written. On the page the part says what failed |
+
+Decided 2026-12-09 (the maintainer, choice 1A):
+
+| # | Question | Decision |
+|---|---|---|
+| 10 | Where the whole log is kept | Where the service runs in a container, its log lives as long as the container: an update that makes a new one loses the log of before, and with it the evidence a later evaluation needs. `telemetry.log_file` names a file the service also writes every log line to, as on standard error, appended. Without it nothing changes. Rotating it is the host's (logrotate with `copytruncate`): the service keeps the file open and writes at its end, so a file emptied under it goes on from its start. Not chosen: Docker's journald driver (the log in the journal, no file); a job on the host that copies `docker logs` (lines twice or lost) |
 
 ## What it does
 
@@ -120,6 +127,16 @@ warnings from memory). Nothing grows but with the rows shown.
 What it costs: one request; the service reads the runs (one query, at most 200 rows), the ring, the configuration in
 memory and the counts (one query each). Nothing is written.
 
+## The log in a file
+
+With `telemetry.log_file` set, the service opens the file at its start (its folder is made if missing) and writes
+every line it logs to standard error to the file too, the same text, appended; the file is closed when the service
+stops. A restart of the service opens it again and goes on at its end. The lines of the time before the service
+reads its configuration (the start until `mira.yaml` is read, the setup mode) stay on standard error only.
+
+What it costs: one write to the file per log line, beside the one to standard error. The file grows with the log
+(on a household with a few dozen voice turns a day a few MB a day at `info`); rotating it is the host's.
+
 ## Errors
 
 | Where | What fails | What happens | Who learns of it |
@@ -128,6 +145,8 @@ memory and the counts (one query each). Nothing is written.
 | File | the service is not reachable or older than the endpoint (404) | the integration's part says `"service": {"error": "not reachable: …"}` or `"older than 0.45.0"`; the rest of Home Assistant's file is there | the user, in the file |
 | View | a part cannot be read | that card says what failed; the others show | the admin on the page |
 | Ring | more than 500 warnings since the start | the oldest go; the file and the view name how many went | the user, by the count |
+| Log file | `telemetry.log_file` cannot be opened (no right, a folder that cannot be made) | the service runs and logs to standard error only | a warning naming the file and the error, at the start (also in the ring) |
+| Log file | a write to it fails (the disk is full) | the line is on standard error all the same; the service goes on | nothing more: standard error has every line |
 
 ## The interface between the integration and the service
 
@@ -145,3 +164,4 @@ new minimum version.
    DG-09 (in the integration's repository).
 4. **The guide** (both languages): where the view is, how to download the file and attach it; the issue template's
    field "Diagnostics" beside the log. Run on the test HA: a job that failed shows on the tab and in the file.
+5. **The log in a file** (decision 10): `telemetry.log_file`, in `mira.example.yaml`. DG-10 and DG-11.

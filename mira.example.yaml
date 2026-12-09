@@ -261,6 +261,7 @@ telemetry:
   service_name: mira
   capture_content: false            # prompts are private household data
   log_level: info
+  # log_file: /var/lib/mira/logs/mira.log   # every log line also here, appended; rotate it on the host (logrotate, copytruncate)
 
 # Agents: how deep agents may call each other, and agents described in YAML
 # (docs/spec/agents.md, Factory). Call them from automations with mira.agent.

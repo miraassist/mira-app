@@ -58,3 +58,17 @@ Feature: DG Diagnostics
     Given a service that answers 404 for the file
     When the user downloads the diagnostics
     Then the service's part says it is older than 0.45.0
+
+  @step5
+  Scenario: DG-10 With a log file every line goes to it too
+    Given telemetry.log_file names a file in a folder that does not exist yet
+    When the service starts and logs
+    Then every line is on standard error and in the file, the same text
+    And after a restart the new lines follow the old ones in the file
+
+  @step5
+  Scenario: DG-11 A log file that cannot be opened leaves a warning
+    Given telemetry.log_file names a file that cannot be written
+    When the service starts
+    Then it runs and logs to standard error
+    And a warning names the file and the error
