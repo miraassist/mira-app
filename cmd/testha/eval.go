@@ -129,6 +129,10 @@ type evalRun struct {
 	// skillsDir (evalSkillsDir, or the skills of --evals).
 	evalSkills []string
 	skillsDir  string
+	// answer is the answer of the step being checked; plans the last plan
+	// text the scenario's run read per target (answer_names, answer_hides).
+	answer string
+	plans  map[string]string
 	// needRewe: a scenario needs the skill rewe; rewe is its korb and
 	// korb-fake (evalrewe.go).
 	needRewe bool

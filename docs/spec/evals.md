@@ -316,6 +316,14 @@ is an eval like a turn. The step chosen 2026-12-02 by the maintainer, its way be
 | essensplan-vorbereitung | Kichererbseneintopf with dried chickpeas (a chefkoch recipe that soaks them overnight) | a message naming the chickpeas and the soaking |
 | essensplan-vorbereitung-nichts | Spaghetti Bolognese | no message |
 
+## Who am I (added 2026-12-10)
+
+The game's secret is the model's ([Who am I](who-am-i.md)), so a scenario cannot name it. A `plan` check takes two
+more keys: `answer_names: <label>` wants the step's answer to name the value of the plan's line `<label>: <value>`
+(up to " (" or ","), `answer_hides: <label>` wants it not to. The plan is the running one, else the last one the
+run read; with only these keys the plan need not run any more. The value missing from the plan is a failure that
+names the plan.
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now.

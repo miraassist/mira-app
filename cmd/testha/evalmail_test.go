@@ -69,3 +69,32 @@ func TestPlanCheckLooksIntoThePlan(t *testing.T) {
 		}
 	}
 }
+
+// A plan check finds the value of a plan's line and whether the step's
+// answer names it (docs/spec/who-am-i.md, Evals).
+func TestPlanCheckComparesTheAnswerWithALineOfThePlan(t *testing.T) {
+	plan := "# Wer bin ich\n\nLösung: Pippi Langstrumpf (Figur von Astrid Lindgren)\nFragen: 3\n- Tipps: 1, beide vage\n"
+	if v := planValue(plan, "Lösung"); v != "Pippi Langstrumpf" {
+		t.Errorf("Lösung %q", v)
+	}
+	if v := planValue(plan, "Tipps"); v != "1" {
+		t.Errorf("Tipps %q", v)
+	}
+	named := PlanCheck{Target: "wer-bin-ich", AnswerNames: "Lösung"}
+	hidden := PlanCheck{Target: "wer-bin-ich", AnswerHides: "Lösung"}
+	if f := answerAndPlan(named, plan, "Ich war pippi langstrumpf!"); f != "" {
+		t.Errorf("named: %s", f)
+	}
+	if f := answerAndPlan(named, plan, "Ich war Ronja."); !strings.Contains(f, "does not name") {
+		t.Errorf("not named: %q", f)
+	}
+	if f := answerAndPlan(hidden, plan, "Ja."); f != "" {
+		t.Errorf("hidden: %s", f)
+	}
+	if f := answerAndPlan(hidden, plan, "Ja, Pippi Langstrumpf ist ein Mensch."); !strings.Contains(f, "names the plan's Lösung") {
+		t.Errorf("given away: %q", f)
+	}
+	if f := answerAndPlan(hidden, "# Wer bin ich\nFragen: 0", "Ja."); !strings.Contains(f, `no line "Lösung:"`) {
+		t.Errorf("no line: %q", f)
+	}
+}

@@ -196,6 +196,7 @@ func (r RunResult) summary() string {
 func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResult {
 	var res RunResult
 	fail := func(format string, args ...any) { res.Failures = append(res.Failures, fmt.Sprintf(format, args...)) }
+	r.answer, r.plans = "", map[string]string{}
 	before, err := r.snapshot(ctx, sc)
 	if err != nil {
 		fail("snapshot: %v", err)
@@ -314,6 +315,7 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 		for _, f := range checkBehaviour(step.Expect.Behaviour, sr) {
 			fail("step %d: %s", i+1, f)
 		}
+		r.answer = t.Text
 		for _, c := range step.Expect.Result {
 			if f := r.checkResult(ctx, c); f != "" {
 				fail("step %d: %s", i+1, f)

@@ -145,12 +145,62 @@ func waitLog(ctx context.Context, clk clock.Clock, path string, from int64, wait
 // PlanCheck wants a running plan of a target (a thread with a plan), or
 // none with Not; Finished wants it finished. Contains and NotContains are
 // texts the plan has or has not (letter case aside; "a|b" is either).
+// AnswerNames and AnswerHides name a line of the plan ("Lösung" for
+// "Lösung: Pippi Langstrumpf (…)"): the step's answer names its value, or
+// does not; the plan is the one read now, else the last one the run read
+// (docs/spec/who-am-i.md, Evals). With only these two, the plan need not
+// run any more.
 type PlanCheck struct {
 	Target      string   `yaml:"target"`
 	Finished    bool     `yaml:"finished"`
 	Not         bool     `yaml:"not"`
 	Contains    []string `yaml:"contains"`
 	NotContains []string `yaml:"not_contains"`
+	AnswerNames string   `yaml:"answer_names"`
+	AnswerHides string   `yaml:"answer_hides"`
+}
+
+// planValue is the value of the plan's line "<label>: <value>", up to " ("
+// or ","; "" when the plan has no such line.
+func planValue(plan, label string) string {
+	for line := range strings.Lines(plan) {
+		line = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), "-*# "))
+		rest, ok := strings.CutPrefix(line, label+":")
+		if !ok {
+			continue
+		}
+		v := strings.TrimSpace(rest)
+		if i := strings.IndexAny(v, "(,"); i >= 0 {
+			v = strings.TrimSpace(v[:i])
+		}
+		return v
+	}
+	return ""
+}
+
+// answerAndPlan is what the answer misses of c's AnswerNames and
+// AnswerHides for the plan ("" when nothing).
+func answerAndPlan(c PlanCheck, plan, answer string) string {
+	low := strings.ToLower(answer)
+	for _, x := range []struct {
+		label string
+		named bool
+	}{{c.AnswerNames, true}, {c.AnswerHides, false}} {
+		if x.label == "" {
+			continue
+		}
+		v := planValue(plan, x.label)
+		if v == "" {
+			return fmt.Sprintf("the plan of %s has no line %q: %q", c.Target, x.label+":", cutPlan(plan))
+		}
+		if strings.Contains(low, strings.ToLower(v)) != x.named {
+			if x.named {
+				return fmt.Sprintf("the answer does not name the plan's %s %q: %q", x.label, v, answer)
+			}
+			return fmt.Sprintf("the answer names the plan's %s %q: %q", x.label, v, answer)
+		}
+	}
+	return ""
 }
 
 // planText is what the plan's text misses of c ("" when nothing).
@@ -193,10 +243,32 @@ func (r *evalRun) checkPlan(ctx context.Context, c PlanCheck) string {
 	if err := r.agent(ctx, "GET", "/v1/ui/plans", nil, &out); err != nil {
 		return err.Error()
 	}
+	if c.AnswerNames != "" || c.AnswerHides != "" {
+		plan, ok := r.plans[c.Target]
+		for _, p := range out.Plans {
+			if p.Target == c.Target && !p.Finished {
+				plan, ok = p.Plan, true
+			}
+		}
+		if !ok {
+			return fmt.Sprintf("no plan of %s to check the answer against", c.Target)
+		}
+		if f := answerAndPlan(c, plan, r.answer); f != "" {
+			return f
+		}
+		// Only the answer asked for: whether the plan still runs is open
+		// (a game given up may end its thread or ask for another round).
+		if !c.Not && !c.Finished && len(c.Contains) == 0 && len(c.NotContains) == 0 {
+			return ""
+		}
+	}
 	var found []string
 	for _, p := range out.Plans {
 		if p.Target != c.Target {
 			continue
+		}
+		if r.plans != nil {
+			r.plans[c.Target] = p.Plan
 		}
 		if c.Not && !p.Finished {
 			return fmt.Sprintf("a plan of %s is running (%d of %d done)", c.Target, p.Done, p.Steps)
