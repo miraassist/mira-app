@@ -1,8 +1,9 @@
 # Skills in several languages
 
-Status 2026-10-26: first step built: a translation's description and guide, in `skill_open`, `thread_start` and a
-thread's context; question 1 decided (A). Settings, fields, schedules and agents in a translation, the skills view,
-`languages` and questions 2–4 are open. First translation: `quiz`. See also [Language](language.md) (which language Mira speaks when)
+Status 2026-12-10: first step built (2026-10-26): a translation's description and guide, in `skill_open`,
+`thread_start` and a thread's context; question 1 decided (A). Since then a translation also carries the skill's
+chapter and its random axes ([Random pick](random-pick.md)); translated so far: `quiz`, `musikquiz`, `vokabeln`. Settings, fields, schedules and agents in a translation, the skills view,
+`languages` and questions 2–4 are open. See also [Language](language.md) (which language Mira speaks when)
 and the guide, "Eigenen Skill erstellen"; every place where Mira depends on the language: [Language](language.md),
 Where Mira depends on the language.
 

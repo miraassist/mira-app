@@ -1,7 +1,8 @@
 # Choices in a private question (buttons) – Spec
 
 Status 2026-11-24: decided (decision 1 by the maintainer, 2 to 12 taken while writing); the state table checked on
-the test HA (2026-11-24, the test HA's Telegram bot and the maintainer's phone); steps 2, 3 and 5 built; step 4 withdrawn; step 6 being built. Scenarios: [private-choices.feature](private-choices.feature) (PC-01 to
+the test HA (2026-11-24, the test HA's Telegram bot and the maintainer's phone); steps 2, 3, 5 and 6 built (released
+in 0.41.0); step 4 withdrawn. Scenarios: [private-choices.feature](private-choices.feature) (PC-01 to
 PC-10; PC-07 and PC-08 withdrawn).
 
 ## Goal
@@ -103,3 +104,4 @@ with the number of questions but the ids of the open ones.
    finish tool's `_meta`. PC-09, PC-10, PC-11. Built 2026-11-24.
 6. **Buttons that say what they do** (decisions 16 to 21): `labels` on a target, the button "other", new proposals
    asked again, a chosen proposal as the yes, "dismiss" while waiting, the mark of the proposals. PC-12 to PC-18.
+   Built 2026-11-24.
