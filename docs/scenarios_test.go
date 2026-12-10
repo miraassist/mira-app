@@ -33,7 +33,7 @@ var builtSteps = map[string][]int{
 	"SC": {1, 2, 3, 6},                                     // docs/spec/speculative-turns.md
 	"SH": {1, 2, 3, 7, 8, 9},                               // docs/spec/schemas.md, Steps
 	"SM": {1, 2, 3, 4, 5},                                   // docs/spec/skill-mcp.md
-	"MX": {1, 2},                                           // docs/spec/mcp-connections.md
+	"MX": {1, 2, 3},                                 // docs/spec/mcp-connections.md
 	"EN": {1},                                              // docs/spec/endings.md
 	"BO": {1, 2},                                           // docs/spec/boerse.md
 	"HB": {2, 3},                                           // docs/spec/homebox.md, Steps; step 1 is SL's step 8

@@ -641,7 +641,18 @@ func (h *Host) CallServer(ctx context.Context, serverName, toolName string, args
 func (h *Host) callOn(ctx context.Context, s *server, qualified, toolName string, args json.RawMessage) (Result, error) {
 	serverName := s.cfg.Name
 	if !s.connectedOrReplacing() {
-		return Result{}, fmt.Errorf("%w: %s", ErrServerDown, serverName)
+		// Known as down: connected once at once (docs/spec/mcp-connections.md,
+		// decision 10); a fatal server is not tried.
+		switch err := s.connectForCall(ctx); {
+		case errors.Is(err, errAlready):
+		case errors.Is(err, errFatal):
+			return Result{}, fmt.Errorf("%w: %s", ErrServerDown, serverName)
+		case err != nil:
+			return Result{}, fmt.Errorf("%w: %s: %w", ErrServerDown, serverName, err)
+		default:
+			h.log.Info("mcp server reconnected", "server", serverName, "reason", "a call found it down")
+			h.rebuild()
+		}
 	}
 
 	var arguments map[string]any

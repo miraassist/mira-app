@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -271,5 +272,92 @@ func TestPC11_AThreadsFinishToolSaysTheThreadAModelsCallDoesNot(t *testing.T) {
 	// And a call of a turn has no such field
 	if _, ok := calls[1].Meta["io.mira-assist/thread"]; ok {
 		t.Errorf("a turn's call has the thread: %v", calls[1].Meta)
+	}
+}
+
+// downHost is a host whose one server was connected at the start and whose
+// session then ended; refuse decides what its next connects get.
+func downHost(t *testing.T, refuse func() error) (*Host, *server, *atomic.Int32) {
+	t.Helper()
+	srv := fakemcp.HA("Küche: Licht an")
+	t.Cleanup(srv.Close)
+	var dials atomic.Int32
+	h := New(Options{Logger: slog.New(slog.DiscardHandler), Servers: []config.MCPServer{
+		{Name: "ha", Transport: config.TransportHTTP, URL: srv.Endpoint()},
+	}, Connector: func(ctx context.Context, client *sdk.Client, cfg config.MCPServer) (*sdk.ClientSession, error) {
+		if dials.Add(1) > 1 {
+			if err := refuse(); err != nil {
+				return nil, err
+			}
+		}
+		return DialTransport(ctx, client, cfg)
+	}})
+	if err := h.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(h.Close)
+	s := h.byName["ha"]
+	end(s)
+	return h, s, &dials
+}
+
+// end lets the server's session end as the server dropping it does, and
+// returns when the loop has handled it.
+func end(s *server) {
+	s.in.put(endedIn{conn: current(s)})
+	ask(s, func(r chan *transport.Conn) any { return currentIn{reply: r} })
+}
+
+// MX-07 A call on a server known as down connects it once
+func TestMX07_ACallOnAServerKnownAsDownConnectsItOnce(t *testing.T) {
+	var refuse atomic.Bool
+	h, s, dials := downHost(t, func() error {
+		if refuse.Load() {
+			return errors.New("connection refused")
+		}
+		return nil
+	})
+	// Given a server whose session ended and that Run has not connected again yet
+	if s.connected() {
+		t.Fatal("still connected")
+	}
+	// When a tool of it is called
+	res, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+	// Then Mira connects the server at once and the call runs on that connection
+	if err != nil || res.Text != "Küche: Licht an" || dials.Load() != 2 || !s.connected() {
+		t.Fatalf("call: %+v %v, dialled %d", res, err, dials.Load())
+	}
+	// And when the connect fails, the call's error names it and Run's waits go on growing
+	end(s)
+	refuse.Store(true)
+	for want := 1; want <= 2; want++ {
+		_, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+		if !errors.Is(err, ErrServerDown) || !strings.Contains(err.Error(), "connection refused") {
+			t.Fatalf("call %d: %v", want, err)
+		}
+		s.mu.Lock()
+		failed := s.failed
+		s.mu.Unlock()
+		if failed != want {
+			t.Errorf("after call %d: %d failed connects", want, failed)
+		}
+	}
+}
+
+// MX-08 A call on a server with a fatal error does not try it
+func TestMX08_ACallOnAServerWithAFatalErrorDoesNotTryIt(t *testing.T) {
+	h, s, dials := downHost(t, func() error { return &TokenRefused{Status: 401, URL: "http://ha/mcp"} })
+	// Given a server whose token was refused (the first call's connect)
+	if _, err := h.Call(context.Background(), "ha__GetLiveContext", nil); !errors.Is(err, ErrServerDown) {
+		t.Fatalf("first call: %v", err)
+	}
+	if n := dials.Load(); n != 2 {
+		t.Fatalf("dialled %d", n)
+	}
+	// When a tool of it is called again
+	_, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+	// Then Mira does not connect it, and the call fails at once as "mcp server not connected"
+	if !errors.Is(err, ErrServerDown) || dials.Load() != 2 || s.connected() {
+		t.Errorf("call: %v, dialled %d", err, dials.Load())
 	}
 }

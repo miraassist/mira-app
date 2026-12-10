@@ -85,7 +85,10 @@ type (
 	connectIn struct {
 		ctx         context.Context
 		wake, fresh bool
-		reply       chan error
+		// call: a call found no connection (decision 10): a fatal server
+		// is not tried, and Run's waits go on growing.
+		call  bool
+		reply chan error
 	}
 	// replaceIn: a call failed on a lost session (decision 6).
 	replaceIn struct {
@@ -185,7 +188,7 @@ func (s *server) connectStep(v connectIn) error {
 	case current != nil:
 		s.mu.Unlock()
 		return errAlready
-	case v.wake && fatal:
+	case (v.wake || v.call) && fatal:
 		s.mu.Unlock()
 		return errFatal
 	case v.wake:
@@ -327,6 +330,16 @@ func ask[T any](s *server, put func(chan T) any) (T, bool) {
 
 func (s *server) connectNow(ctx context.Context, wake, fresh bool) error {
 	err, ok := ask(s, func(r chan error) any { return connectIn{ctx: ctx, wake: wake, fresh: fresh, reply: r} })
+	if !ok {
+		return errors.New("the mcp host is closed")
+	}
+	return err
+}
+
+// connectForCall connects a server a call found without a connection, once
+// (decision 10): errAlready when another call connected it meanwhile.
+func (s *server) connectForCall(ctx context.Context) error {
+	err, ok := ask(s, func(r chan error) any { return connectIn{ctx: ctx, call: true, reply: r} })
 	if !ok {
 		return errors.New("the mcp host is closed")
 	}

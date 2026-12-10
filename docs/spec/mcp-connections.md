@@ -1,7 +1,7 @@
 # MCP servers: transport and session – Spec
 
 Status 2026-11-23: specified (decisions 1 and 2 by the maintainer, 3 to 9 taken while writing, as they follow from
-them); steps 1 and 2 built. Scenarios: [mcp-connections.feature](mcp-connections.feature) (MX-01 to MX-05).
+them); steps 1 and 2 built; step 3 (decision 10) built 2026-12-10. Scenarios: [mcp-connections.feature](mcp-connections.feature) (MX-01 to MX-05).
 
 ## Goal
 
@@ -41,10 +41,17 @@ retries of [Retries](retry.md), row 6, stay as they are; the official Go SDK sta
 | 8 | The server's connection changes (`Reconnect`, a skill's login) | The current connection is retired, not closed: calls on it finish (MX-05); the loop connects anew |
 | 9 | Run's rounds | Run asks the loops to connect a server that is due and waits for each, so a round is over when its connects are; the waits of [Retries](retry.md), row 6, are unchanged |
 
+### Added 2026-12-10 (the maintainer: "alle", on the proposal to connect once and call again)
+
+| # | Question | Decision |
+|---|---|---|
+| 10 | A call on a server known as down (its session ended, the next round of Run not yet come; seen 2026-11-24: after a restart of a companion the first call failed with "mcp server not connected") | The call asks the loop to connect the server once at once and runs on that connection (MX-07). A server whose last error is fatal (a refused token, a skill not connected, its program still loading) is not tried: the call fails at once as before (MX-08). The connect counts as one of Run's tries: a failure is kept and logged as there, and its waits go on growing; the call's error names the connect's error. Two calls at once: the loop connects one after the other; the second finds the first's connection |
+
 ## What it does, step by step
 
 1. **A call** (`Call`, `CallServer`, `CallSetup`, `Prompt`): it takes the server's current connection and uses it
-   (one more use). None: `ErrServerDown`. The connection was retired meanwhile: it takes the current one again.
+   (one more use). None: it asks the loop to connect once (decision 10); still none: `ErrServerDown` with the
+   connect's error. The connection was retired meanwhile: it takes the current one again.
 2. It calls the tool (or gets the prompt) within `CallTimeout` and ends its use. A retired connection whose last use
    ended is closed then.
 3. **Failed on a lost session** (not an answer of the server, not a timeout, not a connection Mira closed): it asks
@@ -64,10 +71,14 @@ own (the caller logs it).
 ## What it costs
 
 Per server one goroutine for its loop and one that notices a dropped connection; no new calls to the servers. A
-retired connection lives until its last call ended, at most `CallTimeout`.
+retired connection lives until its last call ended, at most `CallTimeout`. A call on a server known as down (decision 10) waits
+for one connect: at once when the server answers or refuses, at most `CallTimeout` (30 s) when its machine does not
+answer at all; before, it failed at once.
 
 ## Steps
 
 1. **The transport** (`internal/mcp/transport`): open, use, retire, close; who closed it. MX-01 in Go.
 2. **The loop per server** in `internal/mcp`, the host on it; calls take the current connection. MX-02 to MX-05 in Go;
    the tests of the host and RY-40 to RY-42 stay green.
+3. **A call on a server known as down connects it once** (decision 10). Fails: the connect's failure is kept and
+   logged as a round of Run's, the call gets `ErrServerDown` with it; a fatal server is not tried. MX-07, MX-08.
