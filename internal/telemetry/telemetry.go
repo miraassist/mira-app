@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -31,6 +32,9 @@ type Options struct {
 	LogLevel     string
 	// LogTo is where the log goes; standard error when nil. Tests read it.
 	LogTo io.Writer
+	// LogFile, when set, gets every log line too, appended
+	// (docs/spec/diagnostics.md, decision 10). Its folder is made if missing.
+	LogFile string
 	// CaptureContent enables recording prompt and completion text on spans.
 	// Off by default because that text is the household's private data.
 	CaptureContent bool
@@ -40,6 +44,10 @@ type Options struct {
 type Provider struct {
 	Tracer trace.Tracer
 	Logger *slog.Logger
+	// LogFileErr is why Options.LogFile could not be opened; the log then
+	// goes to LogTo only. The caller warns of it once its log is complete
+	// (the ring of the diagnostics comes after Setup).
+	LogFileErr error
 
 	captureContent bool
 
@@ -59,8 +67,25 @@ func Setup(ctx context.Context, opts Options) (*Provider, error) {
 	if opts.ServiceName == "" {
 		opts.ServiceName = "mira"
 	}
-	logger := newLogger(opts.LogLevel, opts.LogTo)
-	p := &Provider{Logger: logger, captureContent: opts.CaptureContent}
+	to := opts.LogTo
+	if to == nil {
+		to = os.Stderr
+	}
+	var file *os.File
+	var fileErr error
+	if opts.LogFile != "" {
+		file, fileErr = openLogFile(opts.LogFile)
+		if fileErr == nil {
+			// Standard error first: a write to the file that fails (a full
+			// disk) leaves the line there all the same.
+			to = io.MultiWriter(to, file)
+		}
+	}
+	logger := newLogger(opts.LogLevel, to)
+	p := &Provider{Logger: logger, captureContent: opts.CaptureContent, LogFileErr: fileErr}
+	if file != nil {
+		p.shutdown = append(p.shutdown, func(context.Context) error { return file.Close() })
+	}
 
 	if opts.OTLPEndpoint == "" {
 		p.Tracer = noop.NewTracerProvider().Tracer(opts.ServiceName)
@@ -204,6 +229,16 @@ func (p *Provider) Shutdown(ctx context.Context) error {
 		}
 	}
 	return firstErr
+}
+
+// openLogFile opens the log file for appending, making its folder. Appending
+// keeps a file that logrotate empties under it (copytruncate) going on from
+// its start.
+func openLogFile(path string) (*os.File, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return nil, err
+	}
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
 }
 
 func newLogger(level string, to io.Writer) *slog.Logger {

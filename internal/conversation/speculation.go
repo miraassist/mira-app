@@ -55,6 +55,9 @@ type specRound struct {
 	done chan struct{}
 	out  *llm.ChatResponse
 	err  error
+	// took is how long the model took for the round, set before done is
+	// closed (decision 9).
+	took time.Duration
 }
 
 // specRun is one speculative run.
@@ -94,6 +97,15 @@ type speculation struct {
 	// conversation; convAt is when that turn ended.
 	voice, lang, conv map[string]string
 	convAt            map[string]time.Time
+	// lastFinal is per device the side-channel turn whose final transcript
+	// came last, and when: the turn's log line names it (decision 9).
+	lastFinal map[string]sideFinal
+}
+
+// sideFinal is a side-channel turn's final transcript at a satellite.
+type sideFinal struct {
+	turn string
+	at   time.Time
 }
 
 // haConversationTimeout is how long Home Assistant keeps a satellite's
@@ -106,7 +118,8 @@ const haConversationTimeout = 5 * time.Minute
 func (e *Engine) spec() *speculation {
 	e.specOnce.Do(func() {
 		e.specs = &speculation{runs: map[string]*specRun{}, final: map[string]string{},
-			voice: map[string]string{}, lang: map[string]string{}, conv: map[string]string{}, convAt: map[string]time.Time{}}
+			voice: map[string]string{}, lang: map[string]string{}, conv: map[string]string{}, convAt: map[string]time.Time{},
+			lastFinal: map[string]sideFinal{}}
 	})
 	return e.specs
 }
@@ -205,6 +218,7 @@ func (e *Engine) Speculate(ev sidechannel.Event, device string) {
 		s.mu.Lock()
 		r := s.runs[ev.Turn]
 		s.final[ev.Turn] = ev.Text
+		s.lastFinal[device] = sideFinal{turn: ev.Turn, at: e.clock()}
 		s.mu.Unlock()
 		if r == nil || r.text != ev.Text {
 			r = e.startRun(ev.Turn, ev.Rev, device, ev.Text)
@@ -279,7 +293,7 @@ func (e *Engine) endRun(r *specRun, why string) {
 		delete(s.final, r.side)
 	}
 	s.mu.Unlock()
-	e.logRun(r, 0, 0, -1)
+	e.logRun(r, nil)
 }
 
 func (r *specRun) isTaken() bool {
@@ -440,9 +454,10 @@ func (e *Engine) runRounds(ctx context.Context, r *specRun) error {
 			close(sr.done)
 			return errNoRun{"no free place at the model"}
 		}
+		began := e.clock()
 		out, err := b.client.Chat(ctx, chatReq)
 		release()
-		sr.out, sr.err = out, err
+		sr.out, sr.err, sr.took = out, err, e.clock().Sub(began)
 		close(sr.done)
 		if err != nil {
 			return err
@@ -478,6 +493,10 @@ type adoption struct {
 	run    *specRun
 	taken  int
 	waited time.Duration
+	// ran is the model's time of the taken rounds in the run; began is when
+	// the turn began (decision 9).
+	ran   time.Duration
+	began time.Time
 	// differed is the round whose request was not the run's, -1 for none.
 	differed int
 }
@@ -550,7 +569,25 @@ func (e *Engine) takeRound(ctx context.Context, a *adoption, req Request, n int,
 	}
 	a.taken++
 	a.waited += e.clock().Sub(began)
+	a.ran += sr.took
 	return sr.out, true
+}
+
+// sideTurnAt is the side-channel turn whose final transcript came last at
+// the device, at most keepAfterFinal before the turn began; "" for none
+// (decision 9).
+func (e *Engine) sideTurnAt(device string, began time.Time) string {
+	if device == "" {
+		return ""
+	}
+	s := e.spec()
+	s.mu.Lock()
+	f, ok := s.lastFinal[device]
+	s.mu.Unlock()
+	if !ok || began.Sub(f.at) > keepAfterFinal {
+		return ""
+	}
+	return f.turn
 }
 
 // doneWith ends a turn's run: its log line and its place.
@@ -568,11 +605,12 @@ func (e *Engine) doneWith(a *adoption) {
 		delete(s.final, r.side)
 	}
 	s.mu.Unlock()
-	e.logRun(r, a.taken, a.waited, a.differed)
+	e.logRun(r, a)
 }
 
-// logRun writes the run's one line (docs/spec/speculative-turns.md, 3).
-func (e *Engine) logRun(r *specRun, taken int, waited time.Duration, differed int) {
+// logRun writes the run's one line (docs/spec/speculative-turns.md, 3); a is
+// the turn that took it, nil for none.
+func (e *Engine) logRun(r *specRun, a *adoption) {
 	r.mu.Lock()
 	if r.logged {
 		r.mu.Unlock()
@@ -586,10 +624,12 @@ func (e *Engine) logRun(r *specRun, taken int, waited time.Duration, differed in
 	r.mu.Unlock()
 	attrs := []any{"side_turn", r.side, "rev", r.rev, "device", r.device, "text", excerpt.Of(r.text), "ended", why,
 		"rounds", rounds, "rounds_ended", how, "ms", e.clock().Sub(r.started).Milliseconds()}
-	if why == "taken" {
-		attrs = append(attrs, "rounds_taken", taken, "waited_ms", waited.Milliseconds())
-		if differed >= 0 {
-			attrs = append(attrs, "differed_at_round", differed)
+	if why == "taken" && a != nil {
+		attrs = append(attrs, "rounds_taken", a.taken, "waited_ms", a.waited.Milliseconds(),
+			"run_round_ms", a.ran.Milliseconds(), "saved_ms", (a.ran - a.waited).Milliseconds(),
+			"lead_ms", a.began.Sub(r.started).Milliseconds())
+		if a.differed >= 0 {
+			attrs = append(attrs, "differed_at_round", a.differed)
 		}
 	}
 	e.log.Info("speculation", attrs...)

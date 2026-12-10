@@ -30,7 +30,7 @@ var builtSteps = map[string][]int{
 	"HW": {1, 2, 3},                                        // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                        // docs/spec/kurioses.md; step 5 is the eval
 	"MO": {1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13},         // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)
-	"SC": {1, 2, 3},                                        // docs/spec/speculative-turns.md
+	"SC": {1, 2, 3, 6},                                     // docs/spec/speculative-turns.md
 	"SH": {1, 2, 3, 7, 8, 9},                               // docs/spec/schemas.md, Steps
 	"SM": {1, 2, 3, 4},                                     // docs/spec/skill-mcp.md
 	"MX": {1, 2},                                           // docs/spec/mcp-connections.md
@@ -102,7 +102,7 @@ var builtSteps = map[string][]int{
 	"DL": {1, 2, 3},                                        // docs/spec/deadlines.md, Steps; step 4 is the run on the test HA, step 5 the guide
 	"EP": {1, 2, 3, 4},                                     // docs/spec/meal-plan.md, Steps
 	"RC": {1, 2, 3, 4},                                     // docs/spec/calculating.md, Steps
-	"DG": {1, 2},                                           // docs/spec/diagnostics.md, Steps; step 3 is tested in pytest in miraassist/mira (DG-08, DG-09)
+	"DG": {1, 2, 5},                                        // docs/spec/diagnostics.md, Steps; step 3 is tested in pytest in miraassist/mira (DG-08, DG-09)
 }
 
 var (

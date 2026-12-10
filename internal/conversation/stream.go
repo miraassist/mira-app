@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/miraassist/mira-app/internal/llm"
 )
@@ -48,13 +49,27 @@ type passer struct {
 	said  strings.Builder
 	// fresh is set at the start of a round, until its first visible text.
 	fresh bool
+	// now is the engine's clock; first is when the first text was handed on
+	// (docs/spec/speculative-turns.md, decision 9).
+	now   func() time.Time
+	first time.Time
 }
 
-func newPasser(sink func(Piece), voice bool) *passer {
+func newPasser(sink func(Piece), voice bool, now func() time.Time) *passer {
 	if sink == nil {
 		return nil
 	}
-	return &passer{sink: sink, voice: voice}
+	return &passer{sink: sink, voice: voice, now: now}
+}
+
+// firstAt is when the first text was handed on; zero when none was.
+func (p *passer) firstAt() time.Time {
+	if p == nil {
+		return time.Time{}
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.first
 }
 
 // aloud reports whether something was handed on that the user heard: a
@@ -124,6 +139,9 @@ func (p *passer) emit(s string) {
 	}
 	if s == "" {
 		return
+	}
+	if p.said.Len() == 0 && p.now != nil {
+		p.first = p.now()
 	}
 	p.said.WriteString(s)
 	p.sink(Piece{Text: s})

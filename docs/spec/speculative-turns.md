@@ -1,6 +1,6 @@
 # Speculative turns
 
-Status 2026-11-25: decisions 1 to 7 decided; steps 1 to 3 built (the subscription, the runs, taking over); decision 8 (the conversation Home Assistant keeps) decided and built 2026-12-02; step 4 (through Mira on the test HA) open. Optional: without
+Status 2026-11-25: decisions 1 to 7 decided; steps 1 to 3 built (the subscription, the runs, taking over); decision 8 (the conversation Home Assistant keeps) decided and built 2026-12-02; step 4 (through Mira on the test HA) open; step 6 (log lines to measure what it saves) built 2026-12-09. Optional: without
 `speculation.events_url` in `mira.yaml` nothing changes. Scenarios: [speculative-turns.feature](speculative-turns.feature).
 
 ## Goal
@@ -56,6 +56,7 @@ helper with a job of its own; it writes no run row and has no result of its own.
 | 6 | The model's places | A run takes a place only when one is free, never waits for one. A turn that waits for a place ends the runs on its model that hold one |
 | 7 | Setting | `speculation.events_url` in `mira.yaml`; off without it. Not on Mira's page: it is for a few setups with such a speech service |
 | 8 | The conversation a run builds on (2026-12-02, the maintainer, A) | The conversation of the satellite's last turn while that turn ended at most five minutes ago, else a new one, whether the answer left the satellite listening or not. Home Assistant does the same: a satellite keeps its conversation id and sends it with the next run while the conversation was used less than five minutes ago (`homeassistant/helpers/chat_session.py`, `CONVERSATION_TIMEOUT`; `assist_satellite/entity.py`). Until then a run built on that conversation only after an answer that left the satellite listening: on the live system on 2026-12-02 every next turn after an answer that ended (music started, `stay_silent`, a phone call's first answer) differed in its messages (`speculation request differed … where=messages`) and was never taken. The five minutes are Home Assistant's rule, not a wait of Mira's; a guess wrong at the edge costs a model round, never a wrong answer (decision 2) |
+| 9 | What the log tells to measure it (2026-12-09, the maintainer, choice 2d) | Measured on the live system (2026-12-05 to 12-09, 38 runs taken): a run started a median 17 ms before its turn, so it saved hardly anything, but the log could only show this by subtracting timestamps, and the model's time of a taken round was not in it at all (`model round … ms` of a taken round is the turn's wait). The `speculation` line of a taken run says how long the run's rounds took at the model, what that saved the turn, and how far the run was ahead; the `turn done` line of a voice turn names the side-channel turn of its satellite (the id the speech service logs too), when the turn began and when its first text went to Home Assistant |
 
 ## What it does
 
@@ -124,13 +125,24 @@ In `turn`, before each model round:
 From the first round not taken on, the turn is a normal turn. Everything a turn stores, it stores as today.
 
 One log line per run: `speculation` with the side-channel turn, the device, the text's start, how it ended
-(`taken` with `rounds_taken`, `waited_ms` and the round that differed, if one; `stale`, `replaced`, `no_match`,
+(`taken` with `rounds_taken`, `waited_ms`, `run_round_ms`, `saved_ms`, `lead_ms` and the round that differed, if one; `stale`, `replaced`, `no_match`,
 `expired`, `yielded`, `skipped: <reason>` for decision 5 and a model without a free place, `failed`), and how its
 rounds ended (`done`: an answer or a call that does not only read). A failed run's error has a line of its own; each
 round a turn took logs `model round taken from a speculative run`; a turn whose request differs from a run's logs
 `speculation request differed` with the round and the first message that differs, both texts from where they part
 (or the tools and settings). A run whose rounds are done logs `speculative run ready` with the number of rounds
 at debug: the trace that it only waits to be taken (and the signal a test waits for).
+
+What a taken run's line measures (decision 9): `run_round_ms` is how long the taken rounds took at the model in the
+run (from the request to its answer); `waited_ms` how long the turn still waited for them; `saved_ms` the difference,
+the model's time the turn did not wait for (negative when waiting for the run cost more than it saved); `lead_ms` how
+long before the turn began the run started (negative when the turn came first).
+
+The `turn done` line of a voice turn carries `began` (when the turn began), `first_text_ms` (from then until its first
+text went to Home Assistant; left out when nothing was said) and `side_turn`: the side-channel turn whose final
+transcript came last at the turn's satellite, at most 10 seconds before the turn began (as long as a run waits for its
+turn); left out without one. The speech service logs the same id with the times of the turn's audio (in
+`ha-voice-rocm`, its `docs/side-channel.md`), so a turn can be followed from the end of speech to its first word.
 
 ### 4. What the model is told
 
@@ -181,3 +193,5 @@ as a turn that read it a second earlier.
    scenario once end to end; the log lines.
 5. **At home** (the maintainer): the reference server with `ASR_SPECULATE=1`, a week of turns; the share of runs
    taken and the time saved from the log lines.
+6. **Log lines to measure it** (decision 9): `run_round_ms`, `saved_ms`, `lead_ms` on the `speculation` line;
+   `side_turn`, `began`, `first_text_ms` on `turn done`. SC-23, SC-24 (built 2026-12-09).

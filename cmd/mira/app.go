@@ -292,7 +292,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	tel, err := telemetry.Setup(ctx, telemetry.Options{
 		ServiceName: cfg.Telemetry.ServiceName, Version: version,
 		OTLPEndpoint: otlpEndpoint(cfg.Telemetry.OTLPEndpoint), LogLevel: cfg.Telemetry.LogLevel, LogTo: opts.logTo,
-		CaptureContent: cfg.Telemetry.CaptureContent,
+		LogFile: cfg.Telemetry.LogFile, CaptureContent: cfg.Telemetry.CaptureContent,
 	})
 	if err != nil {
 		return nil, err
@@ -302,6 +302,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	ring := diag.NewRing()
 	tel.Logger = slog.New(ring.Handler(tel.Logger.Handler()))
 	slog.SetDefault(tel.Logger)
+	if tel.LogFileErr != nil {
+		tel.Logger.Warn("log file cannot be opened; the log goes to standard error only",
+			"file", cfg.Telemetry.LogFile, "error", tel.LogFileErr)
+	}
 	a := &app{restartAsked: make(chan struct{}), ring: ring, startedAt: clock.Or(nil).Now(), places: newCharacterPlaces(), cfg: cfg, log: tel.Logger, tel: tel, warmup: func(string) {}, pairing: opts.pairing, configPath: opts.configPath, haFromSetup: opts.haFromSetup,
 		mainMoveErr: opts.mainMoveErr, speaker: speakerid.New(cfg.SpeakerID.URL, cfg.SpeakerID.Token)}
 
