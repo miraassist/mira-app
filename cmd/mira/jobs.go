@@ -273,10 +273,9 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 	}
 	now := a.store.Now()
 	for _, s := range scheds {
-		if s.Name == "" {
-			continue
-		}
-		ji := ui.JobInfo{Name: s.Name, Template: s.Template, Cron: s.Cron, Enabled: !s.Off, Params: s.Params}
+		// A schedule without a name is listed too, but cannot be changed
+		// here (docs/spec/scheduled-jobs.md, step 5).
+		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Template: s.Template, Cron: s.Cron, Enabled: !s.Off, Params: s.Params}
 		ji.Time, ji.Days, _ = timeOfCron(s.Cron)
 		if s.Issue != nil {
 			ji.Problem = s.Issue.Text(a.lang)

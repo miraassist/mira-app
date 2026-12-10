@@ -19,15 +19,17 @@ type TemplateInfo struct {
 
 // JobInfo is a scheduled job of a skill as the page shows it.
 type JobInfo struct {
-	Name     string            `json:"name"`
-	Template string            `json:"template"`
-	Cron     string            `json:"cron"`
-	Time     string            `json:"time,omitempty"`
-	Days     []int             `json:"days,omitempty"`
-	Enabled  bool              `json:"enabled"`
-	Params   map[string]string `json:"params,omitempty"`
-	Problem  string            `json:"problem,omitempty"`
-	Next     string            `json:"next,omitempty"`
+	// Name is empty for a schedule without a name: it is shown, not changed.
+	Name        string            `json:"name"`
+	Description string            `json:"description,omitempty"`
+	Template    string            `json:"template"`
+	Cron        string            `json:"cron"`
+	Time        string            `json:"time,omitempty"`
+	Days        []int             `json:"days,omitempty"`
+	Enabled     bool              `json:"enabled"`
+	Params      map[string]string `json:"params,omitempty"`
+	Problem     string            `json:"problem,omitempty"`
+	Next        string            `json:"next,omitempty"`
 }
 
 // JobEdit is a scheduled job as the page saves it: its template, its time

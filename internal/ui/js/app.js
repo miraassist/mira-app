@@ -402,7 +402,13 @@ class MiraSkills extends EditPage {
   jobs(s) {
     const form = this.jobForm[s.name], err = this.jobError[s.name];
     const tpl = k => (s.templates || []).find(t => t.key === k);
+    // A schedule without a name is shown with the hint, not changed here.
+    const unnamed = j => html`<div class="job-line">
+        <strong>${j.description || T.sch_unnamed}</strong> · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
+        ${j.problem ? html`<div class="msg err">${j.problem}</div>` : nothing}
+        <div class="hint">${T.sch_no_name}</div></div>`;
     const line = j => {
+      if (!j.name) return unnamed(j);
       const t = tpl(j.template);
       const params = Object.entries(j.params || {}).map(([k, v]) => html` · <code>${k}</code> ${v}`);
       return html`<div class="job-line">

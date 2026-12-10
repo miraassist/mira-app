@@ -1,5 +1,6 @@
 # Scenarios of docs/spec/scheduled-jobs.md. Every scenario has a number (SJ-01, …); the Go test that checks it carries
-# the number in its name (TestSJ01_…). @step1 is the service, @step2 the page, @step3 the shipped skills.
+# the number in its name (TestSJ01_…). @step1 is the service, @step2 the page, @step3 the shipped skills, @step4
+# {{since_utc}}, @step5 a schedule without a name on the page.
 
 Feature: SJ Scheduled jobs
 
@@ -105,3 +106,10 @@ Feature: SJ Scheduled jobs
     Given a job whose task says {{since_utc}}, with a last run at 07:00 Berlin summer time
     When it runs
     Then its task says 2026-10-21T05:00:00Z, the same time as {{since}} in UTC
+
+  @step5
+  Scenario: SJ-23 A schedule without a name has its line on the skill's entry
+    Given a switched-on skill whose SKILL.md has a schedule without a name
+    When the page shows the skill's entry
+    Then "Geplante Aufträge" lists that schedule with when and the next run
+    And it has no buttons to change, run or delete it, only the hint to give it a name in SKILL.md

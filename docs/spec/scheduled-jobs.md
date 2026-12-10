@@ -1,6 +1,6 @@
 # Scheduled jobs – spec
 
-Status 2026-11-20: steps 1 to 3 built (not released). Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
+Status 2026-12-10: steps 1 to 4 built and released; step 5 built 2026-12-10. Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
 
 ## Goal
 
@@ -132,6 +132,10 @@ On the skill's entry in "Fähigkeiten", a section **Geplante Aufträge**; the en
 - one line per scheduled job: name, template, when in words, on/off, the last run (as on "Zeitplan");
 - **Neu**: choose a template (when the skill has more than one), a name, its parameters (a form as for settings),
   time of day and weekdays; **Speichern**;
+- a schedule without a name ([Schedules](schedules.md), A schedule has a name) has its line too, under its
+  description or "ohne Namen", with when, on/off and the next run, and the hint "Gib dem Zeitplan im SKILL.md einen
+  Namen (name), um ihn hier zu ändern." in place of the buttons, as on "Zeitplan" (added 2026-12-10, step 5; until
+  then it was missing here, SJ-23);
 - per job: **Ändern** (the job's form: the parameters and the time, on and off), **Löschen** (with the page's
   dialog), **Jetzt ausführen**.
 - A job made, changed or deleted here holds after Mira's restart, which the page offers as for a changed setting; a
@@ -169,3 +173,6 @@ As today per run. Loading reads the jobs from `mira.yaml`; nothing grows but wit
    topics and recipient become the job's parameters, its search takes `seit`); the guide (de, en). Scenarios SJ-20
    and SJ-21.
 4. **`{{since_utc}}`** (decision 14) in the runner, the guide's list of placeholders. Scenario SJ-22.
+5. **A schedule without a name on the skill's entry** (the page, `cmd/mira` jobs): its line with the hint, no
+   buttons. Fails: nothing beyond the line; a schedule that cannot be read is the skill's problem as before. Scenario
+   SJ-23.

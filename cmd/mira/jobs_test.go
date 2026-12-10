@@ -212,3 +212,33 @@ func TestSJ14_ThePageZeitplanChangesAJobsTimeInJobs(t *testing.T) {
 		t.Errorf("running at %s", sc[0].Cron)
 	}
 }
+
+// SJ-23 A schedule without a name has its line on the skill's entry
+func TestSJ23_AScheduleWithoutANameHasItsLineOnTheSkillsEntry(t *testing.T) {
+	a, _, _ := jobsApp(t, "skills:\n  alt: {}\n")
+	dir := t.TempDir()
+	writeSkill(t, dir, "ohne", `---
+name: ohne
+description: Ein Skill mit einem Zeitplan ohne Namen.
+metadata:
+  mira:
+    schedules:
+      - cron: "0 8 * * *"
+        description: Morgens etwas
+        task: Morgens.
+---
+Anleitung.
+`)
+	loaded, problems := skills.Load([]string{dir}, map[string]map[string]any{"ohne": {}})
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	a.skills = &skills.Set{Skills: loaded}
+	a.runner = &skills.Runner{Set: a.skills, Store: a.store, Logger: a.log}
+	var info ui.SkillInfo
+	a.jobsInfo(loaded[0], a.runner.Schedules("ohne"), &info)
+	if len(info.Jobs) != 1 || info.Jobs[0].Name != "" || info.Jobs[0].Description != "Morgens etwas" ||
+		info.Jobs[0].Cron != "0 8 * * *" || !info.Jobs[0].Enabled || info.Jobs[0].Next == "" {
+		t.Errorf("jobs %+v", info.Jobs)
+	}
+}
