@@ -33,8 +33,16 @@ def env() -> dict[str, str]:
     for line in (ROOT / "testenv" / ".env").read_text().splitlines():
         key, sep, value = line.partition("=")
         if sep and not key.startswith("#"):
-            out[key.strip()] = value.strip()
+            out[key.strip()] = unquote(value)
     return out
+
+
+def unquote(value: str) -> str:
+    """A value of testenv/.env as the shell reads it: quotes around it go."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    return value
 
 
 class Session:

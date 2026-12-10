@@ -96,7 +96,16 @@ CURSOR = """
 
 
 def env() -> dict[str, str]:
-    return dict(l.split("=", 1) for l in (ROOT / "testenv/.env").read_text().splitlines() if "=" in l and not l.startswith("#"))
+    lines = (ROOT / "testenv/.env").read_text().splitlines()
+    return {k.strip(): unquote(v) for k, v in (l.split("=", 1) for l in lines if "=" in l and not l.startswith("#"))}
+
+def unquote(value: str) -> str:
+    """A value of testenv/.env as the shell reads it: quotes around it go."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    return value
+
 
 
 def tts(text: str, out: pathlib.Path) -> float:

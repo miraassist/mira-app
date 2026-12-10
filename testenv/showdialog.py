@@ -28,6 +28,14 @@ import wave
 import requests
 import websockets
 
+
+def unquote(value: str) -> str:
+    """A value of testenv/.env as the shell reads it: quotes around it go."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+        return value[1:-1]
+    return value
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HA = os.environ.get("TESTHA_URL", "http://localhost:8123")
 ON_SHOW = "/data/misc/techo5"  # recordings/ and wake-clips/wake/
@@ -35,7 +43,7 @@ SWITCHES = {"switch.show_screen_web_access": "on", "switch.show_microphone_keep_
 KEPT = "number.show_assistant_1_recordings_kept"
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "demo" / "show-dialog"
 SECONDS = float(sys.argv[2]) if len(sys.argv) > 2 else 90
-env = dict(l.split("=", 1) for l in (ROOT / "testenv/.env").read_text().splitlines() if "=" in l and not l.startswith("#"))
+env = {k.strip(): unquote(v) for k, v in (l.split("=", 1) for l in (ROOT / "testenv/.env").read_text().splitlines() if "=" in l and not l.startswith("#"))}
 SHOW = f"http://{env['TESTHA_SHOW_HOST']}:8181"
 KEY = os.path.expanduser(env.get("TESTHA_SHOW_SSH_KEY", "~/.ssh/id_ed25519"))
 SSH = ["ssh", "-i", KEY, "-o", "IdentitiesOnly=yes", f"root@{env['TESTHA_SHOW_HOST']}"]
