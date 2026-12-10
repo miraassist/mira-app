@@ -1146,7 +1146,7 @@ Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stund
 - „Wie viel Milch brauche ich?“ Mira antwortet aus dem Rezept.
 - „Wir sind doch nur zu dritt.“ Mira rechnet die Mengen aller Zutaten für die neue Zahl um und macht dort weiter, wo ihr seid. Eier und Knoblauchzehen rundet sie auf ganze auf.
 - Bei Wartezeiten bietet sie einen Timer an: „Soll ich einen Timer auf 30 Minuten stellen?“
-- Im Reiter **Pläne** auf Miras Seite siehst du das Rezept mit allen Schritten; die erledigten sind abgehakt.
+- Im Reiter **Pläne** auf Miras Seite siehst du das Rezept mit allen Schritten; die erledigten sind abgehakt. Klappst du den Plan auf, steht darüber das Bild des Rezepts und ein Link **Rezept** zur Seite bei Chefkoch.
 - „Hör auf mit dem Kochen“ beendet es. Sonst endet es von selbst eine halbe Stunde nach dem letzten Schritt, oder nach einer Stunde ohne „weiter“.
 
 Mira braucht dafür ihre Internetsuche; sie ist eingebaut und an, solange du sie nicht ausschaltest.

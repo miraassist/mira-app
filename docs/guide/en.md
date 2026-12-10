@@ -1146,7 +1146,7 @@ Mira cooks with you, step by step, even when a step takes half an hour.
 - "How much milk do I need?" Mira answers from the recipe.
 - "There are only three of us after all." Mira works out the amounts of all ingredients for the new number and goes on where you are. She rounds eggs and garlic cloves up to whole ones.
 - When something has to wait, she offers a timer: "Shall I set a timer for 30 minutes?"
-- The **Plans** tab on Mira's page shows the recipe with all its steps; the ones done are ticked off.
+- The **Plans** tab on Mira's page shows the recipe with all its steps; the ones done are ticked off. When you open the plan, the recipe's picture is above it, with a link **Recipe** to its page on Chefkoch.
 - "Stop cooking" ends it. Otherwise it ends by itself half an hour after the last step, or after an hour without "next".
 
 Mira needs her web search for this; it is built in and on unless you switch it off.
