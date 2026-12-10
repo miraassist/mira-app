@@ -3,6 +3,17 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.49.0
+
+- **Who am I** (skill `wer-bin-ich`): "Let's play Who am I." – "Think of a fairy-tale character." Mira draws a
+  well-known person or character and answers your yes/no questions; she gives a hint when you ask, and a fanfare for
+  whoever names the right one.
+- **Removing Mira cleans up.** When you delete the Mira integration, Mira first deletes what she made in Home
+  Assistant: her automations, the skills' scripts, her blueprints and her labels. The guide says in which order to
+  remove the integration and the app.
+- **Keeping the whole log.** With `telemetry.log_file` Mira also writes her log to a file, so an update of her
+  container no longer loses it.
+
 ## 0.48.0
 
 - **More models tested.** 84 everyday scenarios (calendar, lists, mail and post, devices, cooking, weather, timers
