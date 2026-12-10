@@ -87,3 +87,10 @@ Feature: PG Programs for skills (docs/spec/skill-programs.md)
   Scenario: PG-13 The delivery service without a terminal
     When store_search is called with a postcode and store_set with the delivery service's id
     Then korb's status names the delivery service
+
+  @step3
+  Scenario: PG-14 A skill's server waits for its program's download
+    Given the program of rewe is still being downloaded
+    When Mira starts
+    Then she does not start rewe's MCP server, and logs no warning for it, only that it waits for its program
+    And when the download is done, the server is connected at once

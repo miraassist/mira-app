@@ -85,7 +85,9 @@ metadata:
 
 **When Mira gets it:** at start and when a skill is switched on or its file changes (the skills are loaded anew),
 before its MCP server is started. Until the program is there the skill's tools are missing, as for a server that
-cannot be reached; the skill shows "Programm wird geladen" on its entry.
+cannot be reached; the skill shows "Programm wird geladen" on its entry. Mira does not try the server meanwhile: the
+log says once that it waits for its program, and the end of the download connects it at once (PG-14; added
+2026-12-10: until then Mira tried it at the start, warned "no such file or directory" and tried again after 30 s).
 
 **Where:** `<config>/programs/<name>-<version>-<first 12 hex of the sum>` (`korb-0.9.0-3fa4…`), mode 0755, written
 to a temporary name in the same folder and renamed only after the sum matched. A file that is already there with the

@@ -102,6 +102,10 @@ type Options struct {
 	// answer of it where nothing succeeded but an area is an error
 	// (docs/spec/intent-results.md). "" for none.
 	IntentServer string
+	// Loading says whether a skill's program is still being downloaded: its
+	// server is not started until Reconnect after the download
+	// (docs/spec/skill-programs.md, The program). Nil: none is.
+	Loading func(skill string) bool
 	// Clock is what the waits between connects and the refresh wait on;
 	// nil is the real one. A call's CallTimeout is a context deadline of
 	// the connection and stays real time.
@@ -120,6 +124,10 @@ type Connections interface {
 // ErrNoConnection: a server with token: oauth whose skill is not connected;
 // it is not tried.
 var ErrNoConnection = retry.Fatal(errors.New("the skill is not connected"))
+
+// ErrProgramLoading: a skill's server whose program is still being
+// downloaded; it is started when the download is done (Reconnect).
+var ErrProgramLoading = retry.Fatal(errors.New("the skill's program is still being downloaded"))
 
 // TokenRefused is a server's 401 or 403: its token is refused, and only a
 // change of its connection or config can help (docs/spec/retry.md, row 6).
@@ -217,6 +225,7 @@ type Host struct {
 	connect      Connector
 	version      string
 	devices      func() []string
+	loading      func(skill string) bool
 	refreshEvery time.Duration
 	clock        clock.Clock
 	conns        Connections
@@ -259,6 +268,7 @@ func New(opts Options) *Host {
 		connect:      opts.Connector,
 		version:      opts.Version,
 		devices:      opts.Devices,
+		loading:      opts.Loading,
 		refreshEvery: opts.RefreshInterval,
 		clock:        clock.Or(opts.Clock),
 		toolIndex:    map[string]Tool{},
@@ -303,7 +313,7 @@ func (h *Host) Start(ctx context.Context) error {
 			return nil
 		}
 		s.mu.Lock()
-		if !errors.Is(s.lastErr, ErrNoConnection) {
+		if !errors.Is(s.lastErr, ErrNoConnection) && !errors.Is(s.lastErr, ErrProgramLoading) {
 			tried++
 		}
 		s.mu.Unlock()
@@ -380,6 +390,11 @@ func (h *Host) failedConnect(s *server, err error) {
 	s.mu.Unlock()
 	switch {
 	case errors.Is(err, ErrNoConnection):
+	case errors.Is(err, ErrProgramLoading):
+		if before == nil || before.Error() != err.Error() {
+			h.log.Info("mcp server waits for its program", "server", s.cfg.Name, "skill", s.cfg.Skill,
+				"next", "started when the download is done")
+		}
 	case !retry.Retryable(err):
 		if before == nil || before.Error() != err.Error() {
 			h.log.Error("mcp server refused the token; not tried again until its connection changes",

@@ -429,6 +429,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	}
 	a.mcp = mcp.New(mcp.Options{
 		Servers: servers, Logger: a.log, Version: version, Connections: a.oauth,
+		// A skill's server waits for its program's download (set up below,
+		// before the host starts; docs/spec/skill-programs.md, The program).
+		Loading:       func(skill string) bool { return a.programs != nil && a.programs.Loading(skill) },
 		ReadOnlyTools: cfg.Security.ReadOnlyTools,
 		// An intent answer of Home Assistant where only an area "succeeded"
 		// is an error (docs/spec/intent-results.md).

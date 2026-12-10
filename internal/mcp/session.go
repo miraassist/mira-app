@@ -244,6 +244,10 @@ func (s *server) connect(ctx context.Context) error {
 	// real time: a bound of a call to an MCP server or of its process ending; no test waits for it
 	cctx, cancel := context.WithTimeout(ctx, h.callTimeout)
 	defer cancel()
+	if s.cfg.Skill != "" && h.loading != nil && h.loading(s.cfg.Skill) {
+		h.failedConnect(s, ErrProgramLoading)
+		return ErrProgramLoading
+	}
 	session, err := h.connect(cctx, client, s.cfg)
 	if err != nil {
 		h.failedConnect(s, err)
