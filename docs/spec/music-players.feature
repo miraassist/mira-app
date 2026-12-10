@@ -434,8 +434,9 @@ Feature: MU Music with Music Assistant
     Given the music plays in the bedroom
     When music_move moves it to the kitchen
     Then Mira subscribes to the kitchen's player before transfer_queue is called
-    And the answer says the music was moved only after a state of the kitchen's player with playing comes after the call's answer
-    And a playing state that came before the call's answer does not count
+    And the answer says the music was moved only after a state of the kitchen's player with playing and the source's media_content_id comes
+    And that state counts also when it comes before the call's answer
+    And the first state of the subscription (the state the player had) does not count, nor a playing state with other media
     And the subscription is closed when the tool answers
 
   @step14

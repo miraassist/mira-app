@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, on live (seen 2026-12-10). Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) decided, not built; step 14 waits for row T2 to be tried on the test HA. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, on live (seen 2026-12-10). Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) decided, not built; row T2 tried on the test HA. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -82,12 +82,12 @@ and that the others cannot.
 | # | Transition | Signal | How Mira learns of it | Checked on live |
 |---|---|---|---|---|
 | T1 | transfer called | HTTP 200 / the action's success | the call's answer, under 2 s | 2026-11-20 18:16: Show Five (kitchen) → Dot 2 (Bad unten) |
-| T2 | the target plays | the target's state `playing`, the same title, the position carried on (17 s after 17 s in the kitchen) | since decision 58: the first state of the target with `playing` after the call, from a subscription opened before it (step 6) | as T1; on live 2026-12-10 08:04:54 Schlafzimmer → Show Five: the call took 448 ms, `playing` in the same second (state history). **The wait on the subscription: open, to be tried on the test HA** |
+| T2 | the target plays | the target's state `playing`, the same title, the position carried on (17 s after 17 s in the kitchen) | since decision 58: from a subscription opened before the call (step 6), the first state of the target after the subscription's first (the state it had) with `playing` and the source's `media_content_id`; it may come before the call's answer | as T1; on live 2026-12-10 08:04:54 Schlafzimmer → Show Five: the call took 448 ms, `playing` in the same second (state history). On the test HA 2026-12-10 08:28:39 Echo Sauna → Show Bad (radio `library://radio/1`): call sent at .213, the target's `media_content_id` at .563 (still `idle`), `playing` at .571, the call's answer at .576: the signal comes **before** the answer (state history) |
 | T3 | the source stops | the source's state `idle`, no title | not waited for | as T1 |
 | T4 | transfer to an unavailable target | HTTP 200, the action's success (9 ms); the target stays `unavailable`, the source plays on; Music Assistant logs nothing | none: decision 57 keeps such a target out before the call | on live 2026-12-10 08:04:08 and 08:04:28 Schlafzimmer → "wohnzimmer" (state history, Music Assistant's log) |
 
 The target keeps its own volume. Until 2026-12-10 nothing waited for a state; since decision 58 the tool waits for
-row T2 (step 6). Built only when row T2's wait is checked on the test HA.
+row T2 (step 6).
 
 Interrupting and cancelling: the turn ending or cancelled while the tool waits ends the wait and closes the
 subscription; the move is not undone (it was asked for), and a log line says the wait was cut, with the target. A
@@ -122,8 +122,9 @@ that sentence was taken as "unpause").
    the source, the target, `to` as the model gave it (or none) and how the target was found (the device's own
    player, a name, an area, the room the user speaks in), so a later case shows what the model passed.
 6. **The target plays** (decision 58, row T2): before the call Mira subscribes to the target's state
-   (`subscribe_entities` filtered to that one entity). The first state with `playing` that comes after the call's
-   answer ends the wait; the answer names source and target by their names and areas, for the model to say in its
+   (`subscribe_entities` filtered to that one entity). Its first state is the one the target had and does not count;
+   the first later state with `playing` and the source's `media_content_id` (read in step 3) ends the wait, also
+   when it comes before the call's answer (row T2), and the tool answers once both are in; the answer names source and target by their names and areas, for the model to say in its
    words. The bound is 10 s (`// real time:` a safety net, as nothing reports that a player will never start; on live
    the target played within the second of the call); then the tool says the move was asked for but the target has
    not started playing, with its name, and the model tells the user. The target turning `unavailable` while Mira
@@ -662,6 +663,5 @@ prefix.
     `internal/music`, `cmd/mira`). Scenarios MU-59 to MU-61. The tool's description says the room the user speaks
     in stands for the device (MU-61): what the code models, the model is told. The log line of step 5 with `to`.
 14. **"Moved" only when the target plays** (decision 58, row T2; `internal/music`, `cmd/mira`). Scenarios MU-62 and
-    MU-63. First the trial on the test HA: a `transfer_queue` to a Music Assistant player with a subscription to it,
-    and the `playing` state seen coming after the call's answer (it plays music in the house: with the maintainer's
-    go). Built only when row T2 is checked.
+    MU-63. Row T2 tried on the test HA 2026-12-10 with the maintainer's go: the signal comes before the call's
+    answer, so the subscription is opened first and its states count from then on.
