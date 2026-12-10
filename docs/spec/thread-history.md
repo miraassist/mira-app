@@ -85,6 +85,10 @@ ran in its own history. When it is done:
 
 1. Its messages (the user's, the tool calls and results, the answer) move from the own history into the thread's
    history: added there, taken out of the own history, in one transaction. The turn counts whole or not at all.
+   The turn's messages are those written after the own history's last message before the turn, by the database's
+   row id, which is never used again. Not by their place in the history: a turn after the own history ran out
+   empties it first, and the places start anew (TV-16; until 2026-12-10 only the turn's last messages moved, the
+   thread's history began with a tool's result, and Gemini refused every later turn with a 400).
 2. Its conversation is linked to the thread, so the next turn of the conversation is 3b.
 3. The speaker's own history key is recorded as a participant.
 

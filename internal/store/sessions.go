@@ -205,26 +205,28 @@ func (s *Store) DeleteSession(ctx context.Context, key string) error {
 	})
 }
 
-// LastChatSeq is the sequence number of a session's last message, 0 for
-// none.
-func (s *Store) LastChatSeq(ctx context.Context, key string) (int, error) {
-	var seq int
-	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) FROM chat_messages WHERE session_key = ?`, key).Scan(&seq)
-	return seq, err
+// LastChatID is the row id of a session's last message, 0 for none. Row ids
+// are never used again (AUTOINCREMENT): a message written after it has a
+// greater one even when the session was emptied meanwhile, where its
+// sequence numbers start anew (TV-16).
+func (s *Store) LastChatID(ctx context.Context, key string) (int64, error) {
+	var id int64
+	err := s.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM chat_messages WHERE session_key = ?`, key).Scan(&id)
+	return id, err
 }
 
-// MoveChatMessages moves a session's messages after seq to the end of
-// another session's transcript, in one transaction: all of them or none
-// (docs/spec/thread-history.md, a turn that comes into a thread late).
-// It returns how many moved.
-func (s *Store) MoveChatMessages(ctx context.Context, from, to string, afterSeq int) (int, error) {
+// MoveChatMessages moves a session's messages written after the message
+// afterID (LastChatID) to the end of another session's transcript, in one
+// transaction: all of them or none (docs/spec/thread-history.md, a turn
+// that comes into a thread late). It returns how many moved.
+func (s *Store) MoveChatMessages(ctx context.Context, from, to string, afterID int64) (int, error) {
 	moved := 0
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
 		var next int
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq), 0) + 1 FROM chat_messages WHERE session_key = ?`, to).Scan(&next); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT id FROM chat_messages WHERE session_key = ? AND seq > ? ORDER BY seq`, from, afterSeq)
+		rows, err := tx.QueryContext(ctx, `SELECT id FROM chat_messages WHERE session_key = ? AND id > ? ORDER BY seq`, from, afterID)
 		if err != nil {
 			return err
 		}

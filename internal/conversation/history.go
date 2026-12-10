@@ -27,8 +27,10 @@ type turnPre struct {
 	// history; own is the speaker's own history's key.
 	thread string
 	own    string
-	// seq is the last message of the turn's history before the turn.
-	seq int
+	// lastID is the row id of the last message of the turn's history before
+	// the turn; taken before the turn opens its session, which may empty an
+	// expired one (TV-16).
+	lastID int64
 }
 
 // threadHistoryKey is a thread's history's session key.
@@ -121,12 +123,12 @@ func withinBorder(th store.Thread, area string, snap structure.Snapshot) bool {
 
 // lastSeq is where a history ends before a turn; 0 when it cannot be read
 // (then a late turn moves whole history with it, which the log says).
-func (e *Engine) lastSeq(ctx context.Context, key string) int {
-	seq, err := e.store.LastChatSeq(ctx, key)
+func (e *Engine) lastID(ctx context.Context, key string) int64 {
+	id, err := e.store.LastChatID(ctx, key)
 	if err != nil {
 		e.log.Warn("could not read where the history ends", "session", key, "error", err)
 	}
-	return seq
+	return id
 }
 
 // joinHistory makes the thread's history belong to its thread, records the
@@ -197,7 +199,7 @@ func (e *Engine) afterTurn(ctx context.Context, key, own string, pre turnPre, re
 		e.join(ctx, key, threadID, req.Channel, req.ConversationID, own)
 		return
 	}
-	moved, err := e.store.MoveChatMessages(ctx, key, to, pre.seq)
+	moved, err := e.store.MoveChatMessages(ctx, key, to, pre.lastID)
 	if err != nil {
 		e.log.Error("could not move the turn into the thread's history", "thread", threadID, "session", key, "error", err)
 	}

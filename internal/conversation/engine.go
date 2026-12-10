@@ -411,7 +411,7 @@ func (e *Engine) Handle(ctx context.Context, req Request) (Response, error) {
 	var held []tools.HeldSummary
 	defer func() { e.writeHeld(context.WithoutCancel(ctx), held) }()
 	defer e.sessions.lock(key, e.log)()
-	pre.seq = e.lastSeq(ctx, key)
+	pre.lastID = e.lastID(ctx, key)
 
 	ctx, span := e.tel.Tracer.Start(ctx, "invoke_agent mira", trace.WithSpanKind(trace.SpanKindInternal))
 	defer span.End()

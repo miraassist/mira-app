@@ -50,6 +50,13 @@ Feature: The thread's history (docs/spec/thread-history.md)
     And its conversation is linked to the thread
 
   @step2
+  Scenario: TV-16 A turn that starts a thread after its session ran out moves whole
+    Given a speaker's own history that ran out since its last turn
+    When the next turn starts a thread
+    Then the whole turn is in the thread's history, beginning with its question
+    And nothing of it stays in the own history
+
+  @step2
   Scenario: TV-08 Mira's announcement of a thread is in the thread's history
     Given an open thread
     When Mira announces a question of the thread by herself and the answer comes

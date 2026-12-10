@@ -351,6 +351,38 @@ func TestTV07_ATurnThatStartsAThreadMovesIntoTheThreadsHistory(t *testing.T) {
 	}
 }
 
+// TV-16 A turn that starts a thread after its session ran out moves whole
+// (seen 2026-12-10 on the test HA: only its last messages moved, the
+// thread's history began with a tool's result, and the model refused it).
+func TestTV16_ATurnThatStartsAThreadAfterItsSessionRanOutMovesWhole(t *testing.T) {
+	h := newHistoryHouse(t)
+	h.say(t, "anna", "c5", "Wie spät ist es?")
+	h.say(t, "anna", "c5", "Und morgen?")
+	// Given the own history ran out since
+	h.clk.Advance(24 * time.Hour)
+	// When the next turn starts a thread
+	h.say(t, "anna", "c6", "Lass uns kochen")
+	open, _ := h.st.OpenThreads(context.Background(), "")
+	if len(open) != 1 {
+		t.Fatalf("open threads: %+v", open)
+	}
+	// Then the whole turn is in the thread's history, from its question on
+	msgs, err := h.st.ChatMessages(context.Background(), "voice:thread:"+open[0].ID)
+	if err != nil || len(msgs) == 0 {
+		t.Fatalf("thread's history: %v %v", msgs, err)
+	}
+	if msgs[0].Role != "user" || !strings.Contains(msgs[0].Content, "Lass uns kochen") {
+		t.Errorf("the thread's history begins with %s %q", msgs[0].Role, msgs[0].Content)
+	}
+	if got := h.history(t, "voice:thread:"+open[0].ID); !strings.Contains(got, "Gut.") {
+		t.Errorf("thread's history: %q", got)
+	}
+	// And nothing of it stays in the own history
+	if own := h.history(t, "voice:person:anna"); strings.Contains(own, "Lass uns kochen") {
+		t.Errorf("Anna's own history: %q", own)
+	}
+}
+
 // TV-09 A done thread's summary goes into every participant's own history
 func TestTV09_ADoneThreadsSummaryGoesIntoEveryParticipantsOwnHistory(t *testing.T) {
 	h := newHistoryHouse(t)
