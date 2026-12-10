@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-11-30: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, not on live. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, on live (seen 2026-12-10). Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) decided, not built; step 14 waits for row T2 to be tried on the test HA. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -71,6 +71,9 @@ and that the others cannot.
 | 6 | Where it goes | A room or a player: a room with one Music Assistant player is that player; with several the model names one (3A), knowing them from part 1 |
 | 49 | A word that is both a player's name and an area's (added 2026-11-20 after live) | Where a tool looks for the player that plays (`music_move`'s `from`, the `player` of `music_queue`, `music_more` and `music_seek`), the word stands for both: the named player and all players of that area are the candidates, and among them the one that plays is taken as in step 3. Where music goes (`music_move`'s `to`, the players `music_group` adds or takes out), a name wins over an area as before. Reason, seen on live: "Spring zehn Sekunden vor" in the living room, the model called `music_seek` with `player` "Wohnzimmer"; a Music Assistant player named "Wohnzimmer" (an Echo Dot, idle) is in the area Wohnzimmer beside the Onkyo, which played. The name won, only the idle Dot was a candidate, and the tool answered that no music plays there (the maintainer) |
 | 50 | "Hier", "auf diesem Gerät" (added 2026-11-29 after live) | The player of the device the user speaks to, never the room: a room is said by its name ("spiel im Wohnzimmer weiter"). The model leaves `to` out for it. That device's own Music Assistant player is found from Home Assistant's device registry: a Music Assistant player on the same device, else the one whose device has the same name as the integration gave it (not the name a user gave it), the same manufacturer and the same model (1A); Home Assistant links the two devices in no other way. Without exactly one such player (a phone, a device without one, a turn without a device, two that match), nothing moves: the tool says so and names the players of the turn's area, else all, and the model asks (2A). Only for `music_move` for now (3B). Reason, seen on live: "Spiele die Musik hier weiter" at an Echo Dot in the living room; the model passed the room, a player named "Wohnzimmer" (another Echo of that room) won by its name, and the speaker behind the user played (the maintainer) |
+| 56 | The room the user speaks in, as `to` (added 2026-12-10 after live) | Mira, not the model, keeps "hier" to the device (1A): when `to` is the area of the turn (its name or alias), or the name of a player named like that area (decision 49's case), and the turn's device has its own player as decision 50 finds it, that player is the target. A player with a name of its own in the same room ("auf dem Onkyo") stays the target, and so does a room the user does not speak in. Without a player of the device, `to` is taken as before. Reason, seen on live (2026-12-10 08:04): "Bitte Musik hier weiter abspielen" and "Bitte die Musik hierher transferieren" at the Dot 2 in the living room; the music went twice to the player named "Wohnzimmer" (another Echo of that room, unavailable since 2026-12-05), not to the Dot 2's own player. That the model passed "Wohnzimmer" is an assumption: without `to` the tool would have taken the Dot 2's player, and the arguments were not logged (the maintainer: "Hier ist hier und nicht irgendwo im Raum") |
+| 57 | A target that is not there (added 2026-12-10 after live) | Never a target (2B): a player whose state is `unavailable`, or that Home Assistant does not report, is not moved to. Named, the tool says it is not reachable and names the players of the turn's area that are there; within an area, it is left out before the area's players are counted (decision 6). Nothing moves. Reason, seen on live (2026-12-10): `music_assistant.transfer_queue` to an unavailable player succeeded in 9 ms, the source played on, and the tool said the music was moved; Home Assistant does not refuse such a move, as this part assumed until then |
+| 58 | When the tool says "moved" (added 2026-12-10 after live) | Only when the target reports `playing` after the call (2B); the action's success alone is no longer the result. Without that signal within the bound of step 6, the tool says the move was asked for but the target has not started playing, and the model tells the user. Replaces "not waited for" of row T2 |
 
 ### What Music Assistant does (checked on live, 2026-11-20)
 
@@ -79,10 +82,16 @@ and that the others cannot.
 | # | Transition | Signal | How Mira learns of it | Checked on live |
 |---|---|---|---|---|
 | T1 | transfer called | HTTP 200 / the action's success | the call's answer, under 2 s | 2026-11-20 18:16: Show Five (kitchen) → Dot 2 (Bad unten) |
-| T2 | the target plays | the target's state `playing`, the same title, the position carried on (17 s after 17 s in the kitchen) | not waited for: the action's success is the result | as T1 |
+| T2 | the target plays | the target's state `playing`, the same title, the position carried on (17 s after 17 s in the kitchen) | since decision 58: the first state of the target with `playing` after the call, from a subscription opened before it (step 6) | as T1; on live 2026-12-10 08:04:54 Schlafzimmer → Show Five: the call took 448 ms, `playing` in the same second (state history). **The wait on the subscription: open, to be tried on the test HA** |
 | T3 | the source stops | the source's state `idle`, no title | not waited for | as T1 |
+| T4 | transfer to an unavailable target | HTTP 200, the action's success (9 ms); the target stays `unavailable`, the source plays on; Music Assistant logs nothing | none: decision 57 keeps such a target out before the call | on live 2026-12-10 08:04:08 and 08:04:28 Schlafzimmer → "wohnzimmer" (state history, Music Assistant's log) |
 
-The target keeps its own volume. Nothing waits for a state: the tool answers when the action succeeded.
+The target keeps its own volume. Until 2026-12-10 nothing waited for a state; since decision 58 the tool waits for
+row T2 (step 6). Built only when row T2's wait is checked on the test HA.
+
+Interrupting and cancelling: the turn ending or cancelled while the tool waits ends the wait and closes the
+subscription; the move is not undone (it was asked for), and a log line says the wait was cut, with the target. A
+second `music_move` while one waits opens its own subscription; neither touches the other's.
 
 ### What the tool does
 
@@ -95,17 +104,30 @@ that sentence was taken as "unpause").
 2. **The target** (`to`): left out, it is the player of the device the user speaks to (decision 50): the Music Assistant player on the turn's device (`DeviceID`), else the one whose device has the same name as the integration gave it, the same manufacturer and the same model, read from the house structure (no call). Not exactly one: the tool says the device has no player of its own, names the players of the turn's area (all when the area has none or the turn has none) and nothing is moved; with two that match, a log line names the device and both. Given, `to` is a player's name (as the house structure has its names and aliases) or an area (its name or
    alias). An area with one Music Assistant player is that player; with several, the tool answers with their names
    and nothing is moved, so the model names one; an area or name without one: the tool says so. A player named like
-   an area ("Wohnzimmer") is that player: a name wins over an area.
+   an area ("Wohnzimmer") is that player: a name wins over an area. **The room the user speaks in** (decision 56):
+   when `to` is the turn's area, or a player named like it, and the device has its own player (as without `to`),
+   that player is the target; a player with a name of its own stays the target. **Not there** (decision 57): a
+   target whose state (read in step 3) is `unavailable` or missing is no target: named, the tool says it is not
+   reachable and names the players of the turn's area that are there; in an area, such players are left out before
+   they are counted. Nothing moves.
 3. **The source** (`from`, optional; a room or a player): given, the candidates are the player of that name and the
    players of that area alike (decision 49: a player named like its area does not hide the area's other players);
    neither: the tool says so with the players. Without `from`, the candidates are all Music Assistant players. Mira
-   reads the states of the candidates (one `GetStates`, filtered to them). Those that play count; when none
+   reads the states of the candidates and of the target's candidates (one `GetStates`, filtered to them). Those that play count; when none
    plays, those paused. One of them: that one. Several: the one in the area of the turn's satellite; when that is
    none of them, the tool answers with their names and areas, and the model asks. None: the tool says that no music
    plays.
 4. **Source and target the same**: the tool says that it plays there already; nothing is called.
-5. **The move:** `music_assistant.transfer_queue` with the target as entity and `source_player`; the answer names
-   both by their names and areas, for the model to say in its words.
+5. **The move:** `music_assistant.transfer_queue` with the target as entity and `source_player`. A log line names
+   the source, the target, `to` as the model gave it (or none) and how the target was found (the device's own
+   player, a name, an area, the room the user speaks in), so a later case shows what the model passed.
+6. **The target plays** (decision 58, row T2): before the call Mira subscribes to the target's state
+   (`subscribe_entities` filtered to that one entity). The first state with `playing` that comes after the call's
+   answer ends the wait; the answer names source and target by their names and areas, for the model to say in its
+   words. The bound is 10 s (`// real time:` a safety net, as nothing reports that a player will never start; on live
+   the target played within the second of the call); then the tool says the move was asked for but the target has
+   not started playing, with its name, and the model tells the user. The target turning `unavailable` while Mira
+   waits ends the wait at once with the same sentence. The subscription is closed when the wait ends, in every case.
 
 ### Its errors
 
@@ -115,11 +137,16 @@ that sentence was taken as "unpause").
 | Home Assistant refuses the move | the tool's error with Home Assistant's message | one line with the source, the target and the error |
 | An unknown room or player, several in an area, none playing | a sentence saying so, with the names to choose from | nothing (no error) |
 | "Here" without exactly one player of the device | a sentence saying so, with the players of the area to choose from | one line when two match, with the device and both; none is no error |
+| The target is not reachable (decision 57) | a sentence saying so, with the players of the turn's area that are there | one line with the target and its state |
+| The subscription to the target cannot be opened | the tool's error: the move cannot be watched; nothing is called | one line with the target and the error |
+| The target does not play within 10 s, or turns unavailable (decision 58) | a sentence: the move was asked for, the target has not started playing | one line with source, target, its last state and the time waited |
+| The turn ends or is cancelled while the tool waits | nothing (the turn is gone) | one line: the wait was cut, with the target |
 
 ### Its costs
 
-Per call: one `GetStates` filtered to the candidates of step 3 and one
-`call_service`; the turn waits for both, under 2 s on live. Nothing runs afterwards.
+Per call: one `GetStates` filtered to the candidates of step 3 and the target's, one subscription filtered to the
+target, and one `call_service`; the turn waits for the call and for the target to play (within the second on live,
+at most 10 s). The subscription is closed when the tool answers; nothing runs afterwards.
 
 ## Part 3: a player more, a player less (`music_group`)
 
@@ -631,3 +658,10 @@ prefix.
 12. **One tool for every volume** (`volume`, decisions 51 to 55; `internal/music`, `internal/tools`, `cmd/mira`).
     Scenarios MU-53 to MU-58; MU-40 narrowed to setting back. Built 2026-11-30 as a fix after live (0.43.2); the run
     on live ("Musik lauter", "Musik auf 20 Prozent" while the Onkyo plays) is left for the maintainer.
+13. **The room the user speaks in is the device; a target not there is none** (decisions 56 and 57;
+    `internal/music`, `cmd/mira`). Scenarios MU-59 to MU-61. The tool's description says the room the user speaks
+    in stands for the device (MU-61): what the code models, the model is told. The log line of step 5 with `to`.
+14. **"Moved" only when the target plays** (decision 58, row T2; `internal/music`, `cmd/mira`). Scenarios MU-62 and
+    MU-63. First the trial on the test HA: a `transfer_queue` to a Music Assistant player with a subscription to it,
+    and the `playing` state seen coming after the call's answer (it plays music in the house: with the maintainer's
+    go). Built only when row T2 is checked.

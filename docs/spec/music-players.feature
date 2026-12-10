@@ -403,3 +403,46 @@ Feature: MU Music with Music Assistant
     Then HassSetVolume and HassSetVolumeRelative of Home Assistant's server, with or without the domain before the intent, are not listed and a call of one is an unknown tool
     And muting and the tools of other servers stay
     And the description of volume says the tool finds the music's player itself and steps 10 % from the volume before Mira listened; its arguments are step, level, name and area
+
+  @step13
+  Scenario: MU-59 The room the user speaks in is the device's own player
+    Given the living room with the Music Assistant players "Wohnzimmer" (another Echo), "Dot 2" and "Onkyo"
+    And the turn comes from the Dot 2's satellite, whose device matches the player "Dot 2"
+    When music_move runs with to "Wohnzimmer" (the area's name, also the other Echo's name)
+    Then the music moves to "Dot 2"
+    And with to "Onkyo" it moves to the Onkyo, and with to "Küche" to the kitchen's player
+    And from a device without a player of its own, to "Wohnzimmer" is taken as before (a name wins over an area)
+    And the log line of the move names to as given and that the target is the room the user speaks in
+
+  @step13
+  Scenario: MU-60 A target that is not there is none
+    Given the player "Show Five" in the kitchen is unavailable, and in the bathroom one of two players is
+    When music_move runs with to "Show Five"
+    Then nothing moves, transfer_queue is not called
+    And the answer says Show Five is not reachable and names the players of the turn's area that are there
+    And a log line names the target and its state
+    And with to "Bad" the unavailable player is left out and the music moves to the other one
+    And a player that Home Assistant does not report counts as not there
+
+  @step13
+  Scenario: MU-61 The tool tells the model that the room the user speaks in is the device
+    When Mira offers music_move
+    Then the description of to says that the room the user speaks in stands for the device the user speaks to
+
+  @step14
+  Scenario: MU-62 "Moved" only when the target plays
+    Given the music plays in the bedroom
+    When music_move moves it to the kitchen
+    Then Mira subscribes to the kitchen's player before transfer_queue is called
+    And the answer says the music was moved only after a state of the kitchen's player with playing comes after the call's answer
+    And a playing state that came before the call's answer does not count
+    And the subscription is closed when the tool answers
+
+  @step14
+  Scenario: MU-63 The target does not start
+    Given the music plays in the bedroom and the kitchen's player takes the move but does not play
+    When the bound of 10 s passes on the test's clock, or the player turns unavailable first
+    Then the answer says the move was asked for but the kitchen's player has not started playing
+    And a log line names source, target, the last state and the time waited
+    And when the turn is cancelled while the tool waits, the wait ends, the subscription is closed and a log line says so
+    And a subscription that cannot be opened is the tool's error, and transfer_queue is not called
