@@ -1,6 +1,6 @@
 # Who am I – spec
 
-Status 2026-12-10: built (steps 1 to 3; decisions taken while writing, to be confirmed by the maintainer); the evals
+Status 2026-12-10: built (steps 1 to 3; the decisions confirmed by the maintainer); the evals
 passed once each on `gemini-flash-lite-voice`. Evals:
 `evals/scenarios/86-wer-bin-ich-start.yaml` to `89-wer-bin-ich-aufgeben.yaml`.
 
@@ -18,7 +18,7 @@ the plan holding what the game needs across turns, the model answering each turn
 new code in the service: the skill is a `SKILL.md` (German, with `SKILL.en.md`). The only code is a check of the evals
 (below), because a test cannot know the secret beforehand.
 
-## Decided (2026-12-10, taken while writing, to be confirmed)
+## Decided (2026-12-10, taken while writing, confirmed by the maintainer the same day)
 
 | # | Question | Decision |
 |---|---|---|
