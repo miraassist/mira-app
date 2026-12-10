@@ -23,6 +23,7 @@ import pathlib
 import subprocess
 import sys
 import time
+import urllib.parse
 import wave
 
 import requests
@@ -85,6 +86,26 @@ def sh(cmd):
     return subprocess.run([*SSH, cmd], capture_output=True, text=True, check=True).stdout
 
 
+def screen_url():
+    """/screen.png with the key the Show asks for since it guards its screen (the address its setup
+    page shows): read from the Show's state over SSH."""
+    key = (json.loads(sh(f"cat {ON_SHOW}/state.json")).get("security") or {}).get("screen_key")
+    if not key:
+        sys.exit(f"no screen key in {ON_SHOW}/state.json on the Show: is \"Screen web access\" on?")
+    return f"{SHOW}/screen.png?key={urllib.parse.quote(key)}"
+
+
+def screen_check(url):
+    """One picture of the Show's screen before anybody speaks: without it the recording would have
+    no picture. Ends the script with the Show's answer (the key stays out)."""
+    try:
+        r = requests.get(url, timeout=5)
+    except requests.RequestException as e:
+        sys.exit(f"the Show gives no picture at {SHOW}/screen.png: {type(e).__name__}")
+    if r.status_code != 200:
+        sys.exit(f"the Show gives no picture at {SHOW}/screen.png: {r.status_code} {r.text[:200]!r}")
+
+
 def ts(iso):
     return datetime.datetime.fromisoformat(iso.replace("Z", "+00:00")).timestamp()
 
@@ -102,13 +123,15 @@ def main():
     time.sleep(10)
     clips_before = set(sh(f"ls {ON_SHOW}/wake-clips/wake/ 2>/dev/null; true").split())
     try:
+        screen = screen_url()
+        screen_check(screen)
         # The screen, frame by frame, with the wall clock (HA runs on the same machine).
         frames, s = [], requests.Session()
         start = time.time()
         print(f"recording {SECONDS:.0f}s, speak now", flush=True)
         while time.time() - start < SECONDS:
             t = time.time()
-            r = s.get(f"{SHOW}/screen.png", timeout=5)
+            r = s.get(screen, timeout=5)
             if r.status_code == 200:
                 f = OUT / "frames" / f"{len(frames):05d}.png"
                 f.write_bytes(r.content)

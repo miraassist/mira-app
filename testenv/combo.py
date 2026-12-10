@@ -28,9 +28,12 @@ They are lowered while the Show listens, thinks or speaks, as the device does.
 
 Esc ends any scene: the video is built from what was recorded so far. (Ctrl+C
 reaches the browser too and stops everything.)
-Meanwhile the Show's screen is fetched; afterwards the pipeline runs, the
-Show's recordings and wake clips, and Mira's answers are fetched and laid
-under the picture: the page as background, the Show top right. Out: combo.mp4,
+Before anybody speaks the script fetches one picture of the Show's screen (with
+the key the Show asks for, read over SSH) and ends at once if none comes.
+Meanwhile the Show's screen is fetched, and after each turn its pipeline run and
+the Show's recording (Home Assistant keeps only the last 10 runs, the Show at
+most 10 recordings); afterwards the wake clips and Mira's answers are fetched
+and everything is laid under the picture: the page as background, the Show top right. Out: combo.mp4,
 and every part on its own (raw/, frames/, timeline.json, turns.json,
 sounds.json, the WAVs) to put it together differently.
 """
@@ -146,6 +149,7 @@ class Satellite(threading.Thread):
     def __init__(self):
         super().__init__(daemon=True)
         self.stop = threading.Event()
+        self.turned = threading.Event()  # a turn is over: Mira has thought and spoken
 
     def run(self):
         last = None
@@ -155,6 +159,8 @@ class Satellite(threading.Thread):
             except Exception:  # noqa: BLE001  a missed poll is no reason to stop
                 now = last
             if now != last:
+                if last in ("processing", "responding") and now not in ("processing", "responding"):
+                    self.turned.set()
                 print(f"    [{time.strftime('%H:%M:%S')}] Show: {STATES.get(now, now)}", flush=True)
                 last = now
             time.sleep(0.3)
@@ -163,9 +169,9 @@ class Satellite(threading.Thread):
 class Screen(threading.Thread):
     """Fetches the Show's screen until stopped, with the wall clock."""
 
-    def __init__(self):
+    def __init__(self, url):
         super().__init__(daemon=True)
-        self.frames, self.stop = [], threading.Event()
+        self.url, self.frames, self.stop = url, [], threading.Event()
         (OUT / "frames").mkdir(parents=True, exist_ok=True)
 
     def run(self):
@@ -173,7 +179,7 @@ class Screen(threading.Thread):
         while not self.stop.is_set():
             t = time.time()
             try:
-                r = s.get(f"{D.SHOW}/screen.png", timeout=5)
+                r = s.get(self.url, timeout=5)
             except requests.RequestException:
                 continue
             if r.status_code == 200:
@@ -203,6 +209,53 @@ def runs_since(t):
                 if any(e["type"] == "run-end" for e in ev):
                     out.append(ev)
     return sorted(out, key=lambda ev: ev[0]["timestamp"])
+
+
+class Collector(threading.Thread):
+    """Keeps the pipeline runs and the Show's recordings while the scene goes on: Home Assistant keeps
+    only the last 10 runs of a pipeline and the Show at most 10 recordings, so a longer scene fetched
+    only at its end would lose its beginning. Collects each time a turn is over (the satellite's
+    signal) and once more at the end (collect())."""
+
+    def __init__(self, satellite, since):
+        super().__init__(daemon=True)
+        self.satellite, self.since, self.stop = satellite, since, threading.Event()
+        self.runs, self.recs = {}, {}  # run id -> its events; recording name -> (saved at, local WAV)
+        self.recs_before = set(D.sh(f"ls {D.ON_SHOW}/recordings/ | grep json$; true").split())
+
+    def run(self):
+        while not self.stop.is_set():
+            if self.satellite.turned.wait(0.5):
+                self.satellite.turned.clear()
+                try:
+                    self.collect()
+                except Exception as e:  # noqa: BLE001  the next turn, or the end, collects again
+                    print(f"    collecting the last turn failed ({type(e).__name__}: {e}); tried again after the next turn", flush=True)
+
+    def collect(self):
+        pipes = ws([{"type": "assist_pipeline/pipeline/list"}])[0]["pipelines"]
+        for p in pipes:
+            lst = ws([{"type": "assist_pipeline/pipeline_debug/list", "pipeline_id": p["id"]}])[0]
+            for run in lst.get("pipeline_runs", []):
+                rid = run["pipeline_run_id"]
+                if rid in self.runs or D.ts(run["timestamp"]) < self.since - 2:
+                    continue
+                ev = ws([{"type": "assist_pipeline/pipeline_debug/get", "pipeline_id": p["id"],
+                          "pipeline_run_id": rid}])[0]["events"]
+                if any(e["type"] == "run-end" for e in ev):
+                    self.runs[rid] = ev
+        for name in D.sh(f"ls {D.ON_SHOW}/recordings/ | grep json$; true").split():
+            if name in self.recs or name in self.recs_before:
+                continue
+            at = json.loads(D.sh(f"cat {D.ON_SHOW}/recordings/{name}"))["at"]
+            f = OUT / name.replace(".json", ".wav")
+            subprocess.run([*D.SCP, f"{D.SSH[-1]}:{D.ON_SHOW}/recordings/{f.name}", str(f)], check=True)
+            self.recs[name] = (at, f)
+
+    def turns(self, t):
+        """The runs that began after t (wall clock), oldest first."""
+        return sorted((ev for ev in self.runs.values() if D.ts(ev[0]["timestamp"]) >= t - 2),
+                      key=lambda ev: ev[0]["timestamp"])
 
 
 def announcements(start, end):
@@ -713,8 +766,12 @@ def main():
     D.call("number", "set_value", {"entity_id": D.KEPT, "value": 10})
     enabled = time.time()
     clips_before = set(D.sh(f"ls {D.ON_SHOW}/wake-clips/wake/ 2>/dev/null; true").split())
-    screen, satellite = Screen(), Satellite()
     try:
+        url = D.screen_url()
+        D.screen_check(url)
+        screen, satellite = Screen(url), Satellite()
+        collector = Collector(satellite, enabled)
+        collector.start()
         if prepare:
             start, end, video = record_with_browser(prepare, run, enabled, screen, satellite)
         else:
@@ -723,12 +780,16 @@ def main():
                 time.sleep(wait_left)
             start, end, video = *play(run, None, screen, satellite), None
         screen.join(5)
+        collector.stop.set()
+        collector.join(30)
+        collector.collect()
         # The Show saves a wake clip only 30 s after the wake (until then the turn may still call it a
         # mistake), and switching clips off would drop it: wait for the last one before fetching.
-        last = max((D.ts(ev[0]["timestamp"]) for ev in runs_since(start - 5)), default=time.time())
+        last = max((D.ts(ev[0]["timestamp"]) for ev in collector.turns(start - 5)), default=time.time())
         if last + 32 > time.time():
             say(f"Warte noch {last + 32 - time.time():.0f} s auf den letzten Aktivierungswort-Clip der Show …")
             time.sleep(last + 32 - time.time())
+            collector.collect()
         # Everything needed to put it together differently later, on the same clock (seconds from start).
         json.dump({"scene": ARGS.scene, "start": start, "enabled": enabled - start, "end": end - start, "browser": str(video) if video else None,
                    "show_gone": SHOW_GONE[0] - start if SHOW_GONE else None,
@@ -736,7 +797,7 @@ def main():
                   open(OUT / "timeline.json", "w"), indent=1)
 
         # What happened when, Mira's audio, your sentences and the wake word.
-        runs = runs_since(start - 5)
+        runs = collector.turns(start - 5)
         turns = []
         for ev in runs:
             at = {e["type"]: e for e in ev}
@@ -757,14 +818,9 @@ def main():
         for i, (at, text) in enumerate(announcements(start, end)):
             print(f"announcement at {at:.1f}s: {text}", flush=True)
             sounds.append((at, say_again(text, OUT / f"announce{i}")))
-        recs = []
-        for name in D.sh(f"ls {D.ON_SHOW}/recordings/ | grep json$; true").split():
-            recs.append((json.loads(D.sh(f"cat {D.ON_SHOW}/recordings/{name}"))["at"], name.replace(".json", ".wav")))
-        recs.sort()
+        recs = sorted(collector.recs.values())
         since = [x for x in turns if x["stt"] >= enabled - start]
-        for (_, name), x in zip(recs[-len(since):] if since else [], since[-len(recs):] if recs else []):
-            f = OUT / name
-            subprocess.run([*D.SCP, f"{D.SSH[-1]}:{D.ON_SHOW}/recordings/{name}", str(f)], check=True)
+        for (_, f), x in zip(recs[-len(since):] if since else [], since[-len(recs):] if recs else []):
             sounds.append((x["stt"], f))
         for name in D.sh(f"ls {D.ON_SHOW}/wake-clips/wake/ 2>/dev/null; true").split():
             if name in clips_before or not name.endswith(".json"):
@@ -784,6 +840,8 @@ def main():
 
     # The Show: each frame as long as until the next, from `start`.
     frames = screen.frames
+    if not frames:
+        sys.exit(f"no picture of the Show's screen came in; the sounds are kept in {OUT} (sounds.json, media.json)")
     with open(OUT / "frames.txt", "w") as f:
         for i, (ft, path) in enumerate(frames):
             f.write(f"file '{path}'\nduration {(frames[i + 1][0] - ft) if i + 1 < len(frames) else 0.2:.3f}\n")
