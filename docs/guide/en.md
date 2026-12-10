@@ -1518,6 +1518,8 @@ Mira always fetches values fresh instead of guessing. If she cannot check someth
 
 **Confirming important actions**: locks, the alarm system and everything that carries the label "Mira: confirm first" in Home Assistant (such as the garage door) Mira only operates after you explicitly say "Yes" to her question.
 
+▶ [Garage door and alarm system: Mira asks first (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=675,717)
+
 
 ## What happened? Questions about the past
 

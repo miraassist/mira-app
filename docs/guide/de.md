@@ -1518,6 +1518,8 @@ Mira fragt Werte immer frisch ab, statt sie zu schätzen. Kann sie etwas nicht n
 
 **Wichtige Aktionen bestätigen**: Schlösser, die Alarmanlage und alles, was in Home Assistant das Label „Mira: nachfragen“ trägt (etwa das Garagentor), schaltet Mira erst, wenn du auf ihre Rückfrage ausdrücklich „Ja“ sagst.
 
+▶ [Garagentor und Alarmanlage: Mira fragt vorher nach](https://mira-assist.com/videos/mira-chat-de.mp4#t=675,717)
+
 
 ## Was war? Fragen nach dem Verlauf
 
