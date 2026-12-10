@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,6 +34,10 @@ type Set struct {
 	// "connected", "expired" or "none"; opening a skill with a login that
 	// is not connected says so. Nil: all connected.
 	Connection func(skill string) string
+	// Targets are the switched-on skills with a target: one that is not in
+	// Skills (no tools of its own) starts with thread_start, and asking
+	// skill_open for it says so (docs/spec/skill-mcp.md, decision 9).
+	Targets []string
 }
 
 // connectionNote is what opening a skill says about its missing connection.
@@ -128,8 +133,12 @@ func (s *Set) Tools() []tools.InternalTool {
 			if err := tools.ParseArgs(inv, &a); err != nil {
 				return "", err
 			}
-			sk, ok := s.Get(strings.TrimSpace(a.Name))
+			name := strings.TrimSpace(a.Name)
+			sk, ok := s.Get(name)
 			if !ok {
+				if slices.Contains(s.Targets, name) {
+					return "", fmt.Errorf(t.startsWith, name, name)
+				}
 				return "", fmt.Errorf(t.noSkill, a.Name)
 			}
 			if s.OnOpen != nil && inv.SessionKey != "" {
@@ -149,6 +158,7 @@ func (s *Set) Tools() []tools.InternalTool {
 
 type texts struct {
 	openDesc, openName, noSkill string
+	startsWith                  string
 	taskIntro, taskRules        string
 	taskRulesUrgent             string
 	personContext, noProfile    string
@@ -161,7 +171,8 @@ var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		openDesc:      "Öffnet einen Skill: liefert seine Anleitung, die du dann befolgst. Öffne den passenden Skill, bevor du eine Frage aus seinem Bereich beantwortest. Verfügbare Skills:",
 		openName:      "Name des Skills.",
-		noSkill:       "keinen Skill %q gibt es nicht",
+		noSkill:       "einen Skill %q gibt es nicht",
+		startsWith:    "den Skill %q öffnest du nicht, er beginnt mit thread_start (target %q)",
 		pickDesc:      "Zieht per Zufall Vorgaben aus den Achsen eines Skills (etwa Thema, Schwierigkeit, Frageart), damit Fragen, Wörter oder Geschichten jedes Mal anders ausfallen. Was der Nutzer festgelegt hat oder du weißt, gibst du unter fixed mit; der Rest wird gezogen. Liefert eine Zeile je Frage (count); halte dich an jede Zeile. Wann du es aufrufst, sagt die Anleitung des Skills.",
 		pickSkill:     "Name des Skills.",
 		pickFixed:     "Festgelegte Achsen: Name der Achse → Wert, z. B. {\"schwierigkeit\": \"leicht\"}.",
@@ -191,6 +202,7 @@ Antworte am Ende nur mit einem JSON-Objekt:
 		openDesc:      "Opens a skill: returns its instructions, which you then follow. Open the matching skill before answering a question in its area. Available skills:",
 		openName:      "Name of the skill.",
 		noSkill:       "there is no skill %q",
+		startsWith:    "skill %q is not opened, it starts with thread_start (target %q)",
 		pickDesc:      "Draws by chance from a skill's axes (such as topic, difficulty, kind of question), so that questions, words or stories come out different every time. What the user fixed or you know goes under fixed; the rest is drawn. Returns one line per question (count); follow each line. When to call it, the skill's instructions say.",
 		pickSkill:     "Name of the skill.",
 		pickFixed:     "Fixed axes: the axis's name → value, e.g. {\"difficulty\": \"easy\"}.",

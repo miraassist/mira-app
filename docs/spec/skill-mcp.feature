@@ -1,5 +1,5 @@
 # Scenarios of docs/spec/skill-mcp.md. Every scenario has a number (SM-01, …); the Go test that checks it carries the
-# number in its name (TestSM01_…). @step1 is the server in the skill, @step2 its agents.
+# number in its name (TestSM01_…). @step1 is the server in the skill, @step2 its agents, @step5 skill_open's errors.
 
 Feature: SM MCP servers in skills
 
@@ -111,3 +111,14 @@ Feature: SM MCP servers in skills
     When its model calls a tool of another skill, or a name Mira does not know
     Then the model reads that the tool is unknown
     And Mira logs a warning with the agent, the tool and the run's skill
+
+  @step5
+  Scenario: SM-18 Asking skill_open for a target skill without tools of its own points to thread_start
+    Given the switched-on skill quiz has a target and no tools of its own
+    When the model calls skill_open with quiz
+    Then the tool's error says that quiz is not opened but starts with thread_start, target quiz
+
+  @step5
+  Scenario: SM-19 Asking skill_open for no skill says there is none
+    When the model calls skill_open with a name that is no switched-on skill
+    Then the tool's error says "einen Skill "<name>" gibt es nicht", in English "there is no skill "<name>""

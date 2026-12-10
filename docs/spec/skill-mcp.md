@@ -1,6 +1,6 @@
 # MCP servers in skills
 
-Status: built; step 3 (read-only per tool, decision 7) built 2026-11-24; step 4 (third-party text in a call's `_meta`, decision 8) built 2026-11-24. Scenarios: [skill-mcp.feature](skill-mcp.feature).
+Status: built; step 3 (read-only per tool, decision 7) built 2026-11-24; step 4 (third-party text in a call's `_meta`, decision 8) built 2026-11-24. Step 5 (`skill_open`'s errors, decision 9) built 2026-12-10. Scenarios: [skill-mcp.feature](skill-mcp.feature).
 
 ## Goal
 
@@ -65,6 +65,13 @@ skills:
   the rest of the conversation, to the skill's schedules and agents. The script is not exposed to Assist, so Home
   Assistant's MCP server does not list it; exposed, it would be in every turn and the model would call it without
   the skill's prose.
+- **A name `skill_open` cannot open** (added 2026-12-10, step 5) is the tool's error to the model, as for Mira's other
+  tools (a wrong call of the model, not a failure of Mira; the model chooses again): a skill with a target that has no
+  tools of its own is not in the list (it starts with `thread_start`, [Threads](threads.md), Tools and context of a
+  turn), and asking for it says so: "den Skill "quiz" öffnest du nicht, er beginnt mit thread_start (target "quiz")"
+  (SM-18); a name that is no switched-on skill says "einen Skill "x" gibt es nicht" (SM-19). Until then the first case
+  got the second sentence, which was wrong and in German not even a sentence. When the target tools come ([Target
+  tools](target-tools.md), step 3), the first sentence names the target's tool instead.
 - **The skill's schedules** (`skill.task` running for that skill) get its tools.
 - **A run that calls a tool it was not given** (an unknown name, or a skill's tool outside the run's skill and the
   skills its job uses) reads "Unbekanntes Werkzeug …" as the tool's result, and Mira logs a warning with the agent,
@@ -134,3 +141,5 @@ skills:
    Calls of Mira's own code without a turn (`CallServer`, the inbox) carry none. So a server can be stricter with
    what it does after third-party text (judge it, refuse it, ask), on top of Mira's own lock. Cost: one field per
    call.
+9. **`skill_open` names why it cannot open a skill** (2026-12-10, the maintainer, B; step 5): a target skill without
+   tools of its own points to `thread_start`, any other name is no skill (SM-18, SM-19).

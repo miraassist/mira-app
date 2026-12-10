@@ -220,7 +220,7 @@ func TestRP14_WrongCallsAreToldToTheModel(t *testing.T) {
 	without.Name = "ohne"
 	tool := pickTool(t, loadRandom(t, quizAxes, ""), without)
 	for args, want := range map[string]string{
-		`{"skill":"gibtsnicht"}`:              `keinen Skill "gibtsnicht"`,
+		`{"skill":"gibtsnicht"}`:              `einen Skill "gibtsnicht" gibt es nicht`,
 		`{"skill":"ohne"}`:                    `"ohne" hat keine Achsen`,
 		`{"skill":"spiel","fixed":{"x":"1"}}`: `keine Achse "x"; seine Achsen: alter, schwierigkeit, thema, frageart`,
 		`{"skill":"spiel","count":0}`:         "zwischen 1 und 30",

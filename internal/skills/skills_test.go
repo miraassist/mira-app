@@ -577,3 +577,42 @@ func TestChapters(t *testing.T) {
 		t.Errorf("without a chapter: %v", sk.Chapters())
 	}
 }
+
+// SM-18 Asking skill_open for a target skill without tools of its own points
+// to thread_start.
+func TestSM18_SkillOpenForATargetSkillPointsToThreadStart(t *testing.T) {
+	for _, c := range []struct {
+		lang i18n.Lang
+		want string
+	}{
+		{i18n.DE, `den Skill "quiz" öffnest du nicht, er beginnt mit thread_start (target "quiz")`},
+		{i18n.EN, `skill "quiz" is not opened, it starts with thread_start (target "quiz")`},
+	} {
+		set := &Set{Lang: c.lang, Skills: []Skill{loadAbfall(t, abfallCalendar)}, Targets: []string{"quiz", "abfall"}}
+		_, err := set.Tools()[0].Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{"name":" quiz "}`)})
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s: %v", c.lang, err)
+		}
+		// A target skill with tools of its own is opened as any other.
+		if body, err := set.Tools()[0].Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{"name":"abfall"}`)}); err != nil || body == "" {
+			t.Errorf("%s: abfall not opened: %v", c.lang, err)
+		}
+	}
+}
+
+// SM-19 Asking skill_open for no skill says there is none.
+func TestSM19_SkillOpenForNoSkillSaysThereIsNone(t *testing.T) {
+	for _, c := range []struct {
+		lang i18n.Lang
+		want string
+	}{
+		{i18n.DE, `einen Skill "gibtsnicht" gibt es nicht`},
+		{i18n.EN, `there is no skill "gibtsnicht"`},
+	} {
+		set := &Set{Lang: c.lang, Skills: []Skill{loadAbfall(t, abfallCalendar)}, Targets: []string{"quiz"}}
+		_, err := set.Tools()[0].Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{"name":"gibtsnicht"}`)})
+		if err == nil || err.Error() != c.want {
+			t.Errorf("%s: %v", c.lang, err)
+		}
+	}
+}

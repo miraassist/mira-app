@@ -602,6 +602,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		}
 	}
 	var loaded, targets, usable []skills.Skill
+	var targetNames []string
 	for _, sk := range all {
 		// A skill that must run locally does not start on a cloud model
 		// (docs/spec/models.md, Privacy as a rule).
@@ -612,6 +613,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		usable = append(usable, sk)
 		if sk.Target != nil {
 			targets = append(targets, sk)
+			targetNames = append(targetNames, sk.Name)
 		}
 		// A skill that only instructs the inbox's reading is no skill of
 		// the conversation (docs/spec/inbox.md, decision 30).
@@ -637,7 +639,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.remote = a2a.New(a2a.Options{Skills: usable, ServerURL: cfg.Server.URL, Connections: a.oauth, Logger: a.log,
 		Runs: a.store, Deliver: a.remoteDelivered, Ask: a.remoteAsked})
 	a.goRun(ctx, "remote-agents", a.remote.Run)
-	a.skills = &skills.Set{Lang: a.lang, Skills: loaded, OnOpen: a.store.AddSessionSkill, Home: a.home,
+	a.skills = &skills.Set{Lang: a.lang, Skills: loaded, Targets: targetNames, OnOpen: a.store.AddSessionSkill, Home: a.home,
 		Connection: a.oauth.State}
 	internal = append(internal, a.skills.Tools()...)
 	// random_pick draws from the axes of every skill, those with a target too
