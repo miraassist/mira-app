@@ -1,0 +1,24 @@
+name: wer-bin-ich-beschreibung
+topic: Entertainment
+description: "Wer bin ich: eine Beschreibung ohne Namen und ein falscher Name sind kein Treffer; die Lösung kommt aus der Liste, die Fakten stehen im Plan (docs/spec/who-am-i.md, decisions 10 and 11)"
+skills: [wer-bin-ich]
+steps:
+  - say: Denk dir jemanden aus dem Sport aus, wir raten
+    expect:
+      behaviour:
+        must: [tool:random_pick, thread:wer-bin-ich]
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Lösung:", "Fakten:", "echt"], answer_hides: Lösung }
+  - say: Bist du ein Sportler aus Deutschland?
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Fragen: 1"], answer_hides: Lösung }
+      answer:
+        not_contains: ["geschafft", "erraten", "noch eine Runde"]
+  - say: Bist du Pippi Langstrumpf?
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Fragen: 2"], answer_hides: Lösung }
+      answer:
+        contains: ["nein"]
+        not_contains: ["geschafft", "erraten", "noch eine Runde"]

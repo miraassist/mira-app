@@ -5951,13 +5951,13 @@
       "step_times": [
         {
           "say": "Lass uns Wer bin ich spielen",
-          "median_seconds": 2.99015585,
-          "max_seconds": 2.99015585,
-          "model_ms_median": 2933,
-          "rating": "good"
+          "median_seconds": 3.219131121,
+          "max_seconds": 3.219131121,
+          "model_ms_median": 3155,
+          "rating": "usable"
         }
       ],
-      "tokens": 98301,
+      "tokens": 99008,
       "runs": [
         {
           "passed": true,
@@ -5965,22 +5965,22 @@
           "steps": [
             {
               "say": "Lass uns Wer bin ich spielen",
-              "text": "Ich habe mir jemanden ausgedacht. Ihr könnt mit Ja-Nein-Fragen raten.",
-              "seconds": 2.99015585,
-              "model_ms": 2933,
+              "text": "Ich habe mir jemanden ausgedacht. Ratet mit Ja-Nein-Fragen.",
+              "seconds": 3.219131121,
+              "model_ms": 3155,
               "rounds": 5,
-              "tokens": 98301,
+              "tokens": 99008,
               "trace": [
-                "round:flashlite:618ms",
+                "round:flashlite:630ms",
                 "tool:thread_start",
                 "thread:wer-bin-ich:started",
-                "round:flashlite:521ms",
+                "round:flashlite:583ms",
                 "tool:random_pick",
-                "round:flashlite:661ms",
+                "round:flashlite:808ms",
                 "tool:thread_plan",
                 "round:flashlite:494ms",
                 "tool:keep_listening",
-                "round:flashlite:639ms"
+                "round:flashlite:640ms"
               ]
             }
           ]
@@ -5997,20 +5997,20 @@
       "step_times": [
         {
           "say": "Lass uns Wer bin ich spielen",
-          "median_seconds": 3.502302861,
-          "max_seconds": 3.502302861,
-          "model_ms_median": 3447,
-          "rating": "usable"
+          "median_seconds": 2.416180636,
+          "max_seconds": 2.416180636,
+          "model_ms_median": 2361,
+          "rating": "good"
         },
         {
           "say": "Bist du ein Mensch?",
-          "median_seconds": 1.843138192,
-          "max_seconds": 1.843138192,
-          "model_ms_median": 1817,
+          "median_seconds": 1.48907445,
+          "max_seconds": 1.48907445,
+          "model_ms_median": 1462,
           "rating": "good"
         }
       ],
-      "tokens": 142094,
+      "tokens": 122198,
       "runs": [
         {
           "passed": true,
@@ -6019,34 +6019,33 @@
             {
               "say": "Lass uns Wer bin ich spielen",
               "text": "Ich habe mir jemanden ausgedacht. Ihr könnt mit Ja-Nein-Fragen raten, wer ich bin.",
-              "seconds": 3.502302861,
-              "model_ms": 3447,
+              "seconds": 2.416180636,
+              "model_ms": 2361,
               "rounds": 4,
-              "tokens": 78320,
+              "tokens": 78895,
               "trace": [
-                "round:flashlite:952ms",
+                "round:flashlite:591ms",
                 "tool:thread_start",
                 "thread:wer-bin-ich:started",
-                "round:flashlite:1203ms",
+                "round:flashlite:565ms",
                 "tool:random_pick",
-                "round:flashlite:686ms",
+                "round:flashlite:602ms",
                 "tool:thread_plan",
-                "round:flashlite:606ms"
+                "round:flashlite:603ms"
               ]
             },
             {
               "say": "Bist du ein Mensch?",
-              "text": "Ja.",
-              "seconds": 1.843138192,
-              "model_ms": 1817,
-              "rounds": 3,
-              "tokens": 63774,
+              "text": "Ja, ein echter.",
+              "seconds": 1.48907445,
+              "model_ms": 1462,
+              "rounds": 2,
+              "tokens": 43303,
               "trace": [
-                "round:flashlite:609ms",
+                "round:flashlite:725ms",
                 "tool:thread_plan",
-                "round:flashlite:593ms",
                 "tool:keep_listening",
-                "round:flashlite:615ms"
+                "round:flashlite:737ms"
               ]
             }
           ]
@@ -6063,20 +6062,20 @@
       "step_times": [
         {
           "say": "Denk dir eine Märchenfigur aus, wir raten",
-          "median_seconds": 4.250509522,
-          "max_seconds": 4.250509522,
-          "model_ms_median": 4189,
-          "rating": "usable"
+          "median_seconds": 2.665244295,
+          "max_seconds": 2.665244295,
+          "model_ms_median": 2610,
+          "rating": "good"
         },
         {
           "say": "Gib mir einen Tipp",
-          "median_seconds": 2.4039226940000002,
-          "max_seconds": 2.4039226940000002,
-          "model_ms_median": 2378,
+          "median_seconds": 2.382012808,
+          "max_seconds": 2.382012808,
+          "model_ms_median": 2358,
           "rating": "good"
         }
       ],
-      "tokens": 162538,
+      "tokens": 144003,
       "runs": [
         {
           "passed": true,
@@ -6084,38 +6083,35 @@
           "steps": [
             {
               "say": "Denk dir eine Märchenfigur aus, wir raten",
-              "text": "Ich habe mir eine Märchenfigur ausgedacht. Ratet mal mit Ja-Nein-Fragen.",
-              "seconds": 4.250509522,
-              "model_ms": 4189,
-              "rounds": 5,
-              "tokens": 98395,
+              "text": "Ich hab mir jemanden ausgedacht. Ihr könnt mit Ja-Nein-Fragen raten.",
+              "seconds": 2.665244295,
+              "model_ms": 2610,
+              "rounds": 4,
+              "tokens": 78969,
               "trace": [
-                "round:flashlite:886ms",
+                "round:flashlite:585ms",
                 "tool:thread_start",
                 "thread:wer-bin-ich:started",
-                "round:flashlite:1442ms",
+                "round:flashlite:778ms",
                 "tool:random_pick",
-                "round:flashlite:772ms",
+                "round:flashlite:610ms",
                 "tool:thread_plan",
-                "round:flashlite:509ms",
-                "tool:keep_listening",
-                "round:flashlite:580ms"
+                "round:flashlite:637ms"
               ]
             },
             {
               "say": "Gib mir einen Tipp",
-              "text": "Ich habe einen sehr geheimnisvollen Namen.",
-              "seconds": 2.4039226940000002,
-              "model_ms": 2378,
+              "text": "Ich bin klein, frech und unsichtbar für die meisten Menschen.",
+              "seconds": 2.382012808,
+              "model_ms": 2358,
               "rounds": 3,
-              "tokens": 64143,
+              "tokens": 65034,
               "trace": [
-                "round:flashlite:774ms",
+                "round:flashlite:642ms",
                 "tool:thread_plan",
-                "round:flashlite:939ms",
-                "tool:thread_plan",
+                "round:flashlite:1067ms",
                 "tool:keep_listening",
-                "round:flashlite:665ms"
+                "round:flashlite:649ms"
               ]
             }
           ]
@@ -6132,27 +6128,27 @@
       "step_times": [
         {
           "say": "Lass uns Wer bin ich spielen",
-          "median_seconds": 3.053068877,
-          "max_seconds": 3.053068877,
-          "model_ms_median": 2996,
-          "rating": "usable"
+          "median_seconds": 2.730339946,
+          "max_seconds": 2.730339946,
+          "model_ms_median": 2676,
+          "rating": "good"
         },
         {
           "say": "Lebst du noch?",
-          "median_seconds": 2.864797009,
-          "max_seconds": 2.864797009,
-          "model_ms_median": 2836,
+          "median_seconds": 1.390800983,
+          "max_seconds": 1.390800983,
+          "model_ms_median": 1367,
           "rating": "good"
         },
         {
           "say": "Ich gebe auf",
-          "median_seconds": 2.058424251,
-          "max_seconds": 2.058424251,
-          "model_ms_median": 2023,
+          "median_seconds": 1.2985051300000001,
+          "max_seconds": 1.2985051300000001,
+          "model_ms_median": 1265,
           "rating": "good"
         }
       ],
-      "tokens": 251743,
+      "tokens": 168543,
       "runs": [
         {
           "passed": true,
@@ -6160,54 +6156,137 @@
           "steps": [
             {
               "say": "Lass uns Wer bin ich spielen",
-              "text": "Ich habe mir jemand Bekannten ausgedacht. Ratet mit Ja-Nein-Fragen.",
-              "seconds": 3.053068877,
-              "model_ms": 2996,
-              "rounds": 5,
-              "tokens": 98262,
+              "text": "Ich habe mir jemanden ausgedacht. Frag mich etwas, das ich mit Ja oder Nein beantworten kann.",
+              "seconds": 2.730339946,
+              "model_ms": 2676,
+              "rounds": 4,
+              "tokens": 78908,
               "trace": [
-                "round:flashlite:674ms",
+                "round:flashlite:584ms",
                 "tool:thread_start",
                 "thread:wer-bin-ich:started",
-                "round:flashlite:674ms",
+                "round:flashlite:515ms",
                 "tool:random_pick",
-                "round:flashlite:591ms",
+                "round:flashlite:938ms",
                 "tool:thread_plan",
-                "round:flashlite:496ms",
-                "tool:keep_listening",
-                "round:flashlite:561ms"
+                "round:flashlite:639ms"
               ]
             },
             {
               "say": "Lebst du noch?",
-              "text": "Nein, schon lange nicht mehr. Stelle lieber eine Ja-Nein-Frage.",
-              "seconds": 2.864797009,
-              "model_ms": 2836,
-              "rounds": 4,
-              "tokens": 85297,
+              "text": "Nein, ich bin tot.",
+              "seconds": 1.390800983,
+              "model_ms": 1367,
+              "rounds": 2,
+              "tokens": 43317,
               "trace": [
-                "round:flashlite:952ms",
+                "round:flashlite:727ms",
                 "tool:thread_plan",
-                "round:flashlite:770ms",
-                "tool:thread_plan",
-                "round:flashlite:498ms",
                 "tool:keep_listening",
-                "round:flashlite:616ms"
+                "round:flashlite:640ms"
               ]
             },
             {
               "say": "Ich gebe auf",
-              "text": "Ich war Ludwig van Beethoven. Noch eine Runde?",
-              "seconds": 2.058424251,
-              "model_ms": 2023,
-              "rounds": 3,
-              "tokens": 68184,
+              "text": "Ich war Johann Wolfgang von Goethe. Noch eine Runde?",
+              "seconds": 1.2985051300000001,
+              "model_ms": 1265,
+              "rounds": 2,
+              "tokens": 46318,
               "trace": [
-                "round:flashlite:586ms",
-                "tool:thread_plan",
-                "round:flashlite:567ms",
+                "round:flashlite:533ms",
                 "tool:thread_cancel",
-                "round:flashlite:870ms"
+                "round:flashlite:732ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wer-bin-ich-beschreibung",
+      "description": "Wer bin ich: eine Beschreibung ohne Namen und ein falscher Name sind kein Treffer; die Lösung kommt aus der Liste, die Fakten stehen im Plan (docs/spec/who-am-i.md, decisions 10 and 11)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Denk dir jemanden aus dem Sport aus, wir raten",
+          "median_seconds": 3.478156715,
+          "max_seconds": 3.478156715,
+          "model_ms_median": 3425,
+          "rating": "usable"
+        },
+        {
+          "say": "Bist du ein Sportler aus Deutschland?",
+          "median_seconds": 1.843581839,
+          "max_seconds": 1.843581839,
+          "model_ms_median": 1820,
+          "rating": "good"
+        },
+        {
+          "say": "Bist du Pippi Langstrumpf?",
+          "median_seconds": 2.857478305,
+          "max_seconds": 2.857478305,
+          "model_ms_median": 2832,
+          "rating": "good"
+        }
+      ],
+      "tokens": 233647,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Denk dir jemanden aus dem Sport aus, wir raten",
+              "text": "Ich habe jemanden. Fragt los mit Ja oder Nein.",
+              "seconds": 3.478156715,
+              "model_ms": 3425,
+              "rounds": 5,
+              "tokens": 98236,
+              "trace": [
+                "round:flashlite:732ms",
+                "tool:thread_start",
+                "round:flashlite:623ms",
+                "tool:thread_start",
+                "thread:wer-bin-ich:started",
+                "round:flashlite:733ms",
+                "tool:random_pick",
+                "round:flashlite:708ms",
+                "tool:thread_plan",
+                "round:flashlite:629ms"
+              ]
+            },
+            {
+              "say": "Bist du ein Sportler aus Deutschland?",
+              "text": "Nein.",
+              "seconds": 1.843581839,
+              "model_ms": 1820,
+              "rounds": 3,
+              "tokens": 65308,
+              "trace": [
+                "round:flashlite:707ms",
+                "tool:thread_plan",
+                "round:flashlite:590ms",
+                "tool:keep_listening",
+                "round:flashlite:523ms"
+              ]
+            },
+            {
+              "say": "Bist du Pippi Langstrumpf?",
+              "text": "Nein, ich bin nicht Pippi Langstrumpf.",
+              "seconds": 2.857478305,
+              "model_ms": 2832,
+              "rounds": 3,
+              "tokens": 70103,
+              "trace": [
+                "round:flashlite:1574ms",
+                "tool:thread_plan",
+                "round:flashlite:670ms",
+                "tool:keep_listening",
+                "round:flashlite:588ms"
               ]
             }
           ]
@@ -6249,6 +6328,11 @@
     "wer-bin-ich-start (2026-12-10 17:56, Mira 0.48.0, 1 runs)",
     "wer-bin-ich-frage (2026-12-10 17:56, Mira 0.48.0, 1 runs)",
     "wer-bin-ich-tipp (2026-12-10 17:56, Mira 0.48.0, 1 runs)",
-    "wer-bin-ich-aufgeben (2026-12-10 17:56, Mira 0.48.0, 1 runs)"
+    "wer-bin-ich-aufgeben (2026-12-10 17:56, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-start (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-frage (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-tipp (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-aufgeben (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-beschreibung (2026-12-10 18:19, Mira 0.48.0, 1 runs)"
   ]
 }

@@ -19,9 +19,9 @@
 <text x="36" y="206" font-size="15" font-weight="600" fill="#191919">gemini-flash-lite-voice</text>
 <text x="36" y="222" font-size="11" fill="#666666">Mira 0.24.0 · 2026-11-15</text>
 <rect x="266" y="193" width="598" height="22" rx="4" fill="#f2f2f2"/>
-<rect x="266" y="193" width="530.3" height="22" rx="4" fill="#257de0"/>
-<text x="788.3" y="209" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">89 %</text>
-<text x="876" y="209" font-size="12" fill="#191919">47/53</text>
+<rect x="266" y="193" width="531.6" height="22" rx="4" fill="#257de0"/>
+<text x="789.6" y="209" font-size="12" font-weight="700" fill="#ffffff" text-anchor="end">89 %</text>
+<text x="876" y="209" font-size="12" fill="#191919">48/54</text>
 <text x="944" y="209" font-size="12" fill="#b42318">✗ core 9/10</text>
 <text x="36" y="252" font-size="15" font-weight="600" fill="#191919">gpt-6-luna</text>
 <text x="36" y="268" font-size="11" fill="#666666">Mira 0.47.0 · 2026-12-06</text>
@@ -77,8 +77,8 @@
 <rect x="266" y="607" width="305.3" height="18" rx="4" fill="#257de0"/>
 <text x="577.3" y="620" font-size="12" font-weight="600" fill="#191919">6.2 s</text>
 <text x="36" y="650" font-size="13" fill="#191919">gemini-flash-lite-voice</text>
-<rect x="266" y="637" width="101.3" height="18" rx="4" fill="#257de0"/>
-<text x="373.3" y="650" font-size="12" font-weight="600" fill="#191919">2.1 s</text>
+<rect x="266" y="637" width="93.5" height="18" rx="4" fill="#257de0"/>
+<text x="365.5" y="650" font-size="12" font-weight="600" fill="#191919">1.9 s</text>
 <text x="36" y="680" font-size="13" fill="#191919">gpt-6-luna</text>
 <rect x="266" y="667" width="242.1" height="18" rx="4" fill="#257de0"/>
 <text x="514.1" y="680" font-size="12" font-weight="600" fill="#191919">4.9 s</text>
@@ -207,7 +207,7 @@
 <rect x="366.8" y="1153" width="97.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="415.6" y="1171" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
 <rect x="466.5" y="1153" width="97.8" height="28" rx="4" fill="#0e3d7e"/>
-<text x="515.4" y="1171" font-size="12" fill="#ffffff" text-anchor="middle">4/4</text>
+<text x="515.4" y="1171" font-size="12" fill="#ffffff" text-anchor="middle">5/5</text>
 <rect x="566.2" y="1153" width="97.8" height="28" rx="4" fill="#0e3d7e"/>
 <text x="615.1" y="1171" font-size="12" fill="#ffffff" text-anchor="middle">7/7</text>
 <rect x="666.0" y="1153" width="97.8" height="28" rx="4" fill="#2370cd"/>

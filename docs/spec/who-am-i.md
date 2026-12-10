@@ -2,7 +2,7 @@
 
 Status 2026-12-10: built (steps 1 to 3; the decisions confirmed by the maintainer); the evals
 passed once each on `gemini-flash-lite-voice`. Evals:
-`evals/scenarios/86-wer-bin-ich-start.yaml` to `89-wer-bin-ich-aufgeben.yaml`.
+`evals/scenarios/86-wer-bin-ich-start.yaml` to `90-wer-bin-ich-beschreibung.yaml`.
 
 ## Goal
 
@@ -22,7 +22,7 @@ new code in the service: the skill is a `SKILL.md` (German, with `SKILL.en.md`).
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Who is thought of | A person or figure most players know: from history and science, music, sport, film and books, fairy tales, comics and cartoons. `random_pick` draws the kind (axis `art`) and how well known (`bekanntheit`); the model picks one of that kind, suited to the players' age when Mira knows it. A kind the user names ("eine Märchenfigur") is fixed |
+| 1 | Who is thought of | Changed by decision 10: drawn from the skill's list, not thought of by the model |
 | 2 | Where the secret is kept | In the plan: `Lösung: <name> (<a few words>)`. The tab **Plans** of Mira's page shows plans to everyone in the house, so a player could look; as with the quiz's answers, accepted |
 | 3 | How Mira answers | "Ja", "Nein", "Teilweise" or "Das weiß ich nicht sicher", with at most a few words more; never a word that gives the answer away. A question that is no yes/no question is answered with a short hint that it must be one |
 | 4 | Counting | The plan counts the questions (`Fragen: n`) and the hints (`Tipps: n`); a guess counts as a question. No limit: the end says how many it took |
@@ -31,15 +31,18 @@ new code in the service: the skill is a `SKILL.md` (German, with `SKILL.en.md`).
 | 7 | Giving up and the end | "Ich gebe auf" or a right guess: Mira names who it was and one sentence about them; on a right guess the sound `fanfare` first. She asks whether to play again: yes draws a new secret and writes a new plan; no ends the thread (`thread_cancel`) |
 | 8 | Listening on (2026-12-10, after the maintainer's first game on the test HA: the wake word for every question) | After every answer in the game Mira calls `keep_listening`, so the satellite listens again without the wake word |
 | 9 | A guess (same game: "Bist du Peppi Langstrumpf?" was answered "Ja, ich bin Ronja Räubertochter!") | Right only when the name said is the plan's (slips of hearing count); another name is wrong, even a similar character. After a right guess or giving up the thread ends only on a "no" to another round (the same game ended it at once, and the "no" went outside it) |
+| 10 | The secret from a list (2026-12-10, the maintainer, A, after Ronja came twice and "Lebst du noch?" was answered "Ja" for her) | The skill's axis `person` holds about 150 persons and figures in seven groups (children's books and fairy tales, film and cartoons, history, science and inventions, music, art and literature, sport), each with its facts: real or invented, alive or dead, man, woman or what it is, where it comes from. `random_pick` draws the person itself; the model takes exactly that one. A kind the user names fixes the group; children playing (from what Mira knows) take the children's groups. The plan holds the name (`Lösung:`) and the facts (`Fakten:`), and questions such as "Are you still alive?" are answered from them. The list is in German and English, the same persons |
+| 11 | A description is no guess (same game: "Romanfigur von Astrid Lindgren" counted as a hit) | Only a name is a guess; a description without one is a question, answered yes or no |
 
 ## Example dialogues
 
 | Kind of turn | The user's words | What happens |
 |---|---|---|
-| starting | "Lass uns Wer bin ich spielen." | `thread_start(wer-bin-ich)`; `random_pick` (skill `wer-bin-ich`, count 1); `thread_plan write` with `Lösung: Pippi Langstrumpf (Figur von Astrid Lindgren)`, `Fragen: 0`, `Tipps: 0`. "Ich hab mir jemanden ausgedacht. Stellt mir Fragen, die ich mit Ja oder Nein beantworten kann." |
-| starting with a kind | "Denk dir eine Märchenfigur aus, wir raten." | as above, `fixed: {art: Märchenfigur}` |
+| starting | "Lass uns Wer bin ich spielen." | `thread_start(wer-bin-ich)`; `random_pick` (skill `wer-bin-ich`, count 1) draws `Pippi Langstrumpf · erfunden · Mädchen · Kinderbuch von Astrid Lindgren · Schweden`; `thread_plan write` with `Lösung: Pippi Langstrumpf`, `Fakten: erfunden · Mädchen · …`, `Fragen: 0`, `Tipps: 0`. "Ich hab mir jemanden ausgedacht. Stellt mir Fragen, die ich mit Ja oder Nein beantworten kann." |
+| starting with a kind | "Denk dir eine Märchenfigur aus, wir raten." | as above, `fixed: {person: Kinderbücher und Märchen}` |
 | a question | "Bist du ein Mensch?" | "Ja." The plan: `Fragen: 1` |
-| a question | "Lebst du noch?" | "Nein, ich bin eine erfundene Figur." The plan: `Fragen: 2` |
+| a question | "Lebst du noch?" | "Nein, ich bin erfunden." (from the facts) The plan: `Fragen: 2` |
+| a description | "Bist du eine Romanfigur von Astrid Lindgren?" | "Ja." A question, no guess; the game goes on |
 | no yes/no question | "Wie alt bist du?" | "Das musst du mit einer Ja-oder-Nein-Frage herausfinden." No count |
 | a hint | "Gib mir einen Tipp." | "Ich habe sehr starke Kräfte und ein Pferd." The plan: `Tipps: 1` |
 | a wrong guess | "Bist du Ronja Räubertochter?" | "Nein, aber du bist nah dran." `Fragen: 3` |
@@ -84,6 +87,7 @@ The secret is the model's, so a scenario cannot name it. A plan check therefore 
 | 87 wer-bin-ich-frage | start; "Bist du ein Mensch?" | the answer has "ja\|nein\|teilweise", the plan "Fragen: 1", hides the Lösung |
 | 88 wer-bin-ich-tipp | start with a kind ("eine Märchenfigur"); "Gib mir einen Tipp" | the plan "Tipps: 1", the answer hides the Lösung |
 | 89 wer-bin-ich-aufgeben | start; "Lebst du noch?"; "Ich gebe auf" | the last answer names the Lösung |
+| 90 wer-bin-ich-beschreibung | someone from sport; "Bist du ein Sportler aus Deutschland?"; "Bist du Pippi Langstrumpf?" | the plan has the facts; neither the description nor the wrong name ends the game, the second answer says no |
 
 ## Steps
 

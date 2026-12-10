@@ -27,7 +27,7 @@ Haiku, Hydrogen and Luna take the right one (Hydrogen enters it, the other two a
 last. Qwen uses up the 4096 tokens of a structured answer before it writes one.
 
 - **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
-- **Fastest answers:** gemini-flash-lite-voice, median 2.1 s.
+- **Fastest answers:** gemini-flash-lite-voice, median 1.9 s.
 - **No model passes:** `todo-faellig`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
 - **gemini-4-hydrogen misses core scenarios:** `abfall`, `wecker`, `rewe-bestellen`, `rewe-nein`.
@@ -54,7 +54,7 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | chatgpt-luna | main: gpt-6-luna | 2026-12-06 10:59 | 0.47.0 | 71 of 84 | [chatgpt-luna.md](results/chatgpt-luna.md) |
 | claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 77 of 84 | [claude-haiku.md](results/claude-haiku.md) |
 | gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 75 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
-| gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 47 of 53 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
+| gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 48 of 54 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
 | llama-gemma4-26b-a4b | main: google/gemma-4-26b-a4b | 2026-11-28 14:34 | 0.41.1 | 26 of 52 | [llama-gemma4-26b-a4b.md](results/llama-gemma4-26b-a4b.md) |
 | llama-nemotron-bolt-e4b | main: nvidia/nemotron-3.5-bolt-e4b | 2026-11-14 23:02 | 0.24.0 | 11 of 17 | [llama-nemotron-bolt-e4b.md](results/llama-nemotron-bolt-e4b.md) |
 | openrouter-mistral-small | main: mistralai/mistral-small-2603 | 2026-12-06 19:23 | 0.47.0 | 49 of 84 | [openrouter-mistral-small.md](results/openrouter-mistral-small.md) |
@@ -163,6 +163,7 @@ Passed runs per scenario in each setup's last run; ✗ not passed, – not in th
 | waermepumpe-erklaeren | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 0/3 ✗ | – | – | – | 3/3 | 2/3 | – | – |
 | **wecker** | 3/3 | 3/3 | 3/3 | 2/3 ✗ | 1/1 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 1/3 ✗ | 3/3 | 0/1 ✗ | 0/1 ✗ |
 | wer-bin-ich-aufgeben | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
+| wer-bin-ich-beschreibung | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
 | wer-bin-ich-frage | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
 | wer-bin-ich-start | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
 | wer-bin-ich-tipp | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
