@@ -5940,6 +5940,272 @@
           ]
         }
       ]
+    },
+    {
+      "name": "wer-bin-ich-start",
+      "description": "Wer bin ich, Beispieldialog „starting“: Mira lost aus, schreibt die Lösung in den Plan und verrät sie nicht (docs/spec/who-am-i.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns Wer bin ich spielen",
+          "median_seconds": 3.153814136,
+          "max_seconds": 3.153814136,
+          "model_ms_median": 3080,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 77940,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns Wer bin ich spielen",
+              "text": "Ich habe mir jemanden ausgedacht. Ihr könnt mit Ja-Nein-Fragen raten, wer ich bin.",
+              "seconds": 3.153814136,
+              "model_ms": 3080,
+              "rounds": 4,
+              "tokens": 77940,
+              "trace": [
+                "round:flashlite:695ms",
+                "tool:thread_start",
+                "thread:wer-bin-ich:started",
+                "round:flashlite:669ms",
+                "tool:random_pick",
+                "round:flashlite:604ms",
+                "tool:thread_plan",
+                "round:flashlite:1112ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wer-bin-ich-frage",
+      "description": "Wer bin ich, Beispieldialog „a question“: Ja oder Nein, die Frage gezählt, die Lösung nicht verraten (docs/spec/who-am-i.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns Wer bin ich spielen",
+          "median_seconds": 2.484221926,
+          "max_seconds": 2.484221926,
+          "model_ms_median": 2428,
+          "rating": "good"
+        },
+        {
+          "say": "Bist du ein Mensch?",
+          "median_seconds": 1.9351226769999998,
+          "max_seconds": 1.9351226769999998,
+          "model_ms_median": 1910,
+          "rating": "good"
+        }
+      ],
+      "tokens": 140920,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns Wer bin ich spielen",
+              "text": "Ich hab mir jemand Bekannten ausgedacht. Frag einfach los mit Ja-Nein-Fragen.",
+              "seconds": 2.484221926,
+              "model_ms": 2428,
+              "rounds": 4,
+              "tokens": 77929,
+              "trace": [
+                "round:flashlite:696ms",
+                "tool:thread_start",
+                "thread:wer-bin-ich:started",
+                "round:flashlite:605ms",
+                "tool:random_pick",
+                "round:flashlite:585ms",
+                "tool:thread_plan",
+                "round:flashlite:542ms"
+              ]
+            },
+            {
+              "say": "Bist du ein Mensch?",
+              "text": "Ja.",
+              "seconds": 1.9351226769999998,
+              "model_ms": 1910,
+              "rounds": 3,
+              "tokens": 62991,
+              "trace": [
+                "round:flashlite:572ms",
+                "tool:thread_plan",
+                "round:flashlite:765ms",
+                "tool:thread_plan",
+                "round:flashlite:573ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wer-bin-ich-tipp",
+      "description": "Wer bin ich, Beispieldialoge „starting with a kind“ und „a hint“: eine Märchenfigur, ein Tipp ohne den Namen (docs/spec/who-am-i.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Denk dir eine Märchenfigur aus, wir raten",
+          "median_seconds": 2.968208406,
+          "max_seconds": 2.968208406,
+          "model_ms_median": 2912,
+          "rating": "good"
+        },
+        {
+          "say": "Gib mir einen Tipp",
+          "median_seconds": 2.335082791,
+          "max_seconds": 2.335082791,
+          "model_ms_median": 2308,
+          "rating": "good"
+        }
+      ],
+      "tokens": 160815,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Denk dir eine Märchenfigur aus, wir raten",
+              "text": "Hab ich. Stellt eure Fragen.",
+              "seconds": 2.968208406,
+              "model_ms": 2912,
+              "rounds": 5,
+              "tokens": 97317,
+              "trace": [
+                "round:flashlite:552ms",
+                "tool:thread_start",
+                "round:flashlite:601ms",
+                "tool:thread_start",
+                "thread:wer-bin-ich:started",
+                "round:flashlite:496ms",
+                "tool:random_pick",
+                "round:flashlite:673ms",
+                "tool:thread_plan",
+                "round:flashlite:590ms"
+              ]
+            },
+            {
+              "say": "Gib mir einen Tipp",
+              "text": "Ich bin grün und spiele gern mit goldenen Kugeln.",
+              "seconds": 2.335082791,
+              "model_ms": 2308,
+              "rounds": 3,
+              "tokens": 63498,
+              "trace": [
+                "round:flashlite:515ms",
+                "tool:thread_plan",
+                "round:flashlite:900ms",
+                "tool:thread_plan",
+                "round:flashlite:893ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wer-bin-ich-aufgeben",
+      "description": "Wer bin ich, Beispieldialog „giving up“: nach einer Frage aufgeben, Mira nennt die Lösung aus dem Plan (docs/spec/who-am-i.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns Wer bin ich spielen",
+          "median_seconds": 2.723278031,
+          "max_seconds": 2.723278031,
+          "model_ms_median": 2661,
+          "rating": "good"
+        },
+        {
+          "say": "Lebst du noch?",
+          "median_seconds": 1.824075133,
+          "max_seconds": 1.824075133,
+          "model_ms_median": 1798,
+          "rating": "good"
+        },
+        {
+          "say": "Ich gebe auf",
+          "median_seconds": 1.935228843,
+          "max_seconds": 1.935228843,
+          "model_ms_median": 1904,
+          "rating": "good"
+        }
+      ],
+      "tokens": 207805,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns Wer bin ich spielen",
+              "text": "Ich habe mir jemanden ausgedacht. Ratet mit Ja-Nein-Fragen.",
+              "seconds": 2.723278031,
+              "model_ms": 2661,
+              "rounds": 4,
+              "tokens": 77949,
+              "trace": [
+                "round:flashlite:545ms",
+                "tool:thread_start",
+                "thread:wer-bin-ich:started",
+                "round:flashlite:776ms",
+                "tool:random_pick",
+                "round:flashlite:701ms",
+                "tool:thread_plan",
+                "round:flashlite:639ms"
+              ]
+            },
+            {
+              "say": "Lebst du noch?",
+              "text": "Ja.",
+              "seconds": 1.824075133,
+              "model_ms": 1798,
+              "rounds": 3,
+              "tokens": 63034,
+              "trace": [
+                "round:flashlite:531ms",
+                "tool:thread_plan",
+                "round:flashlite:743ms",
+                "tool:thread_plan",
+                "round:flashlite:524ms"
+              ]
+            },
+            {
+              "say": "Ich gebe auf",
+              "text": "Das war Roger Federer, der Schweizer Tennisspieler. Noch eine Runde?",
+              "seconds": 1.935228843,
+              "model_ms": 1904,
+              "rounds": 3,
+              "tokens": 66822,
+              "trace": [
+                "round:flashlite:617ms",
+                "tool:thread_plan",
+                "round:flashlite:550ms",
+                "tool:thread_cancel",
+                "round:flashlite:737ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -5967,6 +6233,11 @@
     "rewe-ergaenzen (2026-11-19 20:52, Mira 0.27.0, 3 runs)",
     "rewe-lieferung (2026-11-19 20:52, Mira 0.27.0, 3 runs)",
     "rewe-nicht-angemeldet (2026-11-19 20:52, Mira 0.27.0, 3 runs)",
-    "rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs)"
+    "rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs)",
+    "wer-bin-ich-start (2026-12-10 17:37, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-frage (2026-12-10 17:37, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-tipp (2026-12-10 17:37, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-aufgeben (2026-12-10 17:37, Mira 0.48.0, 1 runs)",
+    "wer-bin-ich-start (2026-12-10 17:38, Mira 0.48.0, 1 runs)"
   ]
 }

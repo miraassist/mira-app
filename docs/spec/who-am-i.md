@@ -1,6 +1,7 @@
 # Who am I – spec
 
-Status 2026-12-10: specified (decisions taken while writing, to be confirmed by the maintainer); not built. Evals:
+Status 2026-12-10: built (steps 1 to 3; decisions taken while writing, to be confirmed by the maintainer); the evals
+passed once each on `gemini-flash-lite-voice`. Evals:
 `evals/scenarios/86-wer-bin-ich-start.yaml` to `89-wer-bin-ich-aufgeben.yaml`.
 
 ## Goal
@@ -49,7 +50,13 @@ new code in the service: the skill is a `SKILL.md` (German, with `SKILL.en.md`).
 ## What it does and costs
 
 Per turn: one model turn with the thread's plan in its context and one `thread_plan write` (the plan is a few
-lines). The start adds one `random_pick` (no call outside Mira). Nothing grows with the number of items; a long game
+lines). The start adds one `random_pick` (no call outside Mira).
+
+**The start's time:** it takes four model rounds one after the other (`thread_start`, `random_pick`,
+`thread_plan`, the answer). On Gemini Flash Lite, the voice model of the test Mira, the first sentence came after
+about 3 s, a question after 2 s (evals of 2026-12-10, setup `gemini-flash-lite-voice`). On Gemini 4 Hydrogen as the
+only model it took 15 to 21 s, over the 15 s of a voice turn (the maintainer had accepted that, B, before the run on
+Flash Lite showed it was the model); the scenarios keep the usual limit. Nothing grows with the number of items; a long game
 grows only the thread's history, as every thread's does. No call to Home Assistant except `sound_play` at a right
 guess (one action on the satellite's speaker).
 

@@ -1,0 +1,13 @@
+name: wer-bin-ich-tipp
+topic: Entertainment
+description: "Wer bin ich, Beispieldialoge „starting with a kind“ und „a hint“: eine Märchenfigur, ein Tipp ohne den Namen (docs/spec/who-am-i.md)"
+skills: [wer-bin-ich]
+steps:
+  - say: Denk dir eine Märchenfigur aus, wir raten
+    expect:
+      behaviour:
+        must: [tool:random_pick, thread:wer-bin-ich]
+  - say: Gib mir einen Tipp
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Tipps: 1"], answer_hides: Lösung }

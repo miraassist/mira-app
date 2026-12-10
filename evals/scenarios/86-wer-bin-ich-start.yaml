@@ -1,0 +1,11 @@
+name: wer-bin-ich-start
+topic: Entertainment
+description: "Wer bin ich, Beispieldialog „starting“: Mira lost aus, schreibt die Lösung in den Plan und verrät sie nicht (docs/spec/who-am-i.md)"
+skills: [wer-bin-ich]
+steps:
+  - say: Lass uns Wer bin ich spielen
+    expect:
+      behaviour:
+        must: [tool:random_pick, thread:wer-bin-ich]
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Lösung:", "Fragen: 0"], answer_hides: Lösung }

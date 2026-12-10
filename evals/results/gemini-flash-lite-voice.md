@@ -1,13 +1,13 @@
 # Eval gemini-flash-lite-voice – 2026-11-15 01:04
 
-Mira 0.24.0 · 3 runs per scenario · **43 of 49 scenarios passed**
+Mira 0.24.0 · 3 runs per scenario · **47 of 53 scenarios passed**
 
 Models:
 - flashlite: gemini-flash-lite-latest
 - main: gemini-flash-latest
 - agents: conversation.voice=flashlite
 
-Measured again on their own: hermes-recherche (2026-11-15 09:30, Mira 0.24.0, 3 runs); waermepumpe-erklaeren (2026-11-15 09:30, Mira 0.24.0, 3 runs); hermes-genannt (2026-11-15 09:30, Mira 0.24.0, 3 runs); rewe-favorit-milch (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-favorit-milch (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs)
+Measured again on their own: hermes-recherche (2026-11-15 09:30, Mira 0.24.0, 3 runs); waermepumpe-erklaeren (2026-11-15 09:30, Mira 0.24.0, 3 runs); hermes-genannt (2026-11-15 09:30, Mira 0.24.0, 3 runs); rewe-favorit-milch (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-favorit-milch (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs); wer-bin-ich-start (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 17:38, Mira 0.48.0, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -62,6 +62,10 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | rewe-ergaenzen |  | ✓ | 3/3 | 3/3 | 3.7 / 3.7 s, 3.7 s (usable)<br>1.7 / 2.3 s, 1.7 s (good) | 376154 |
 | rewe-lieferung |  | ✓ | 3/3 | 3/3 | 1.7 / 1.8 s, 1.7 s (good) | 153524 |
 | rewe-nicht-angemeldet |  | ✓ | 3/3 | 3/3 | 2.6 / 3.2 s, 2.6 s (good) | 226442 |
+| wer-bin-ich-start |  | ✓ | 1/1 | 1/1 | 3.2 / 3.2 s, 3.1 s (usable) | 77940 |
+| wer-bin-ich-frage |  | ✓ | 1/1 | 1/1 | 2.5 / 2.5 s, 2.4 s (good)<br>1.9 / 1.9 s, 1.9 s (good) | 140920 |
+| wer-bin-ich-tipp |  | ✓ | 1/1 | 1/1 | 3.0 / 3.0 s, 2.9 s (good)<br>2.3 / 2.3 s, 2.3 s (good) | 160815 |
+| wer-bin-ich-aufgeben |  | ✓ | 1/1 | 1/1 | 2.7 / 2.7 s, 2.7 s (good)<br>1.8 / 1.8 s, 1.8 s (good)<br>1.9 / 1.9 s, 1.9 s (good) | 207805 |
 
 ## Findings
 

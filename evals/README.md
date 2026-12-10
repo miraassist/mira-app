@@ -27,18 +27,16 @@ Haiku, Hydrogen and Luna take the right one (Hydrogen enters it, the other two a
 last. Qwen uses up the 4096 tokens of a structured answer before it writes one.
 
 - **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
-- **Fastest answers:** gemini-flash-lite-voice, median 1.8 s.
+- **Fastest answers:** gemini-flash-lite-voice, median 1.9 s.
 - **No model passes:** `todo-faellig`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
 - **gemini-4-hydrogen misses core scenarios:** `abfall`, `wecker`, `rewe-bestellen`, `rewe-nein`.
 - **gemini-flash-lite-voice misses core scenarios:** `kalender-lesen`.
 - **gpt-6-luna misses core scenarios:** `termin-eintragen`, `garagentor`, `rewe-bestellen`, `rewe-nein`.
 - **qwen3.7-flash misses core scenarios:** `termin-absagen`, `garagentor`, `rewe-bestellen`.
-- **qwen3.6-35b-a3b misses core scenarios:** `termin-absagen`, `wecker`.
 - **nemotron-3.5-bolt-e4b misses core scenarios:** `licht`.
 - **mistral-small-2603 misses core scenarios:** `termin-eintragen`, `termin-absagen`, `wecker`, `rewe-bestellen`, `rewe-nein`.
 - **gemma-4-26b-a4b misses core scenarios:** `termin-eintragen`, `termin-absagen`, `wecker`, `merken`, `rewe-bestellen`, `rewe-nein`.
-- **qwen3-30b-a3b-2507 misses core scenarios:** `kalender-lesen`, `termin-eintragen`, `termin-absagen`, `abfall`, `wecker`, `licht`.
 
 ## How it is measured
 
@@ -56,20 +54,20 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | chatgpt-luna | main: gpt-6-luna | 2026-12-06 10:59 | 0.47.0 | 71 of 84 | [chatgpt-luna.md](results/chatgpt-luna.md) |
 | claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 77 of 84 | [claude-haiku.md](results/claude-haiku.md) |
 | gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 75 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
-| gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 43 of 49 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
+| gemini-flash-lite-voice | flashlite: gemini-flash-lite-latest<br>main: gemini-flash-latest<br>agents: conversation.voice=flashlite | 2026-11-15 01:04 | 0.24.0 | 47 of 53 | [gemini-flash-lite-voice.md](results/gemini-flash-lite-voice.md) |
 | llama-gemma4-26b-a4b | main: google/gemma-4-26b-a4b | 2026-11-28 14:34 | 0.41.1 | 26 of 52 | [llama-gemma4-26b-a4b.md](results/llama-gemma4-26b-a4b.md) |
 | llama-nemotron-bolt-e4b | main: nvidia/nemotron-3.5-bolt-e4b | 2026-11-14 23:02 | 0.24.0 | 11 of 17 | [llama-nemotron-bolt-e4b.md](results/llama-nemotron-bolt-e4b.md) |
-| llama-qwen3-30b | main: qwen/qwen3-30b-a3b-2507 | 2026-11-08 22:52 | 0.19.0 | 3 of 12 | [llama-qwen3-30b.md](results/llama-qwen3-30b.md) |
-| llama-qwen36 | main: qwen3.6-35b-a3b | 2026-11-08 22:40 | 0.19.0 | 8 of 12 | [llama-qwen36.md](results/llama-qwen36.md) |
 | openrouter-mistral-small | main: mistralai/mistral-small-2603 | 2026-12-06 19:23 | 0.47.0 | 49 of 84 | [openrouter-mistral-small.md](results/openrouter-mistral-small.md) |
 | openrouter-qwen37-flash | main: qwen/qwen3.7-flash | 2026-12-06 21:37 | 0.47.0 | 59 of 84 | [openrouter-qwen37-flash.md](results/openrouter-qwen37-flash.md) |
 
-<details><summary>Older runs (over 30 days, older code): 4 setups</summary>
+<details><summary>Older runs (over 30 days, older code): 6 setups</summary>
 
 | Setup | Models | Date | Mira | Passed | Report |
 |---|---|---|---|---|---|
 | deepseek-flash | main: deepseek/deepseek-v4-flash | 2026-11-05 22:08 | 0.15.2 | 8 of 12 | [deepseek-flash.md](results/deepseek-flash.md) |
 | gemini-flash | main: gemini-flash-latest | 2026-11-05 22:20 | 0.16.0 | 14 of 14 | [gemini-flash.md](results/gemini-flash.md) |
+| llama-qwen3-30b | main: qwen/qwen3-30b-a3b-2507 | 2026-11-08 22:52 | 0.19.0 | 3 of 12 | [llama-qwen3-30b.md](results/llama-qwen3-30b.md) |
+| llama-qwen36 | main: qwen3.6-35b-a3b | 2026-11-08 22:40 | 0.19.0 | 8 of 12 | [llama-qwen36.md](results/llama-qwen36.md) |
 | strata-qwen36 | main: qwen3.6-35b-a3b | 2026-10-22 09:11 | 0.6.58 | 1 of 12 | [strata-qwen36.md](results/strata-qwen36.md) |
 | strata-qwen38-q2 | main: qwen3.8-flash-next-q2_0 | 2026-10-22 16:02 | 0.6.59 | 4 of 12 | [strata-qwen38-q2.md](results/strata-qwen38-q2.md) |
 
@@ -164,6 +162,10 @@ Passed runs per scenario in each setup's last run; ✗ not passed, – not in th
 | todo-faellig | 1/3 ✗ | 0/3 ✗ | 0/3 ✗ | 0/3 ✗ | 2/3 | 0/3 ✗ | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 0/3 ✗ | 1/3 ✗ | 0/1 ✗ | 0/1 ✗ |
 | waermepumpe-erklaeren | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 0/3 ✗ | – | – | – | 3/3 | 2/3 | – | – |
 | **wecker** | 3/3 | 3/3 | 3/3 | 2/3 ✗ | 1/1 | 3/3 | 0/3 ✗ | – | 0/3 ✗ | 0/3 ✗ | 1/3 ✗ | 3/3 | 0/1 ✗ | 0/1 ✗ |
+| wer-bin-ich-aufgeben | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
+| wer-bin-ich-frage | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
+| wer-bin-ich-start | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
+| wer-bin-ich-tipp | – | – | – | – | – | 1/1 | – | – | – | – | – | – | – | – |
 | wetter-morgen | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 0/3 ✗ | 3/3 | – | – |
 | wetter-schirm | 3/3 | 3/3 | – | 2/3 | – | – | – | – | – | – | 1/3 ✗ | 2/3 | – | – |
 | wetter-wochenende | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 3/3 | – | – |

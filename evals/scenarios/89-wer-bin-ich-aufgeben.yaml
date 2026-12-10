@@ -1,0 +1,17 @@
+name: wer-bin-ich-aufgeben
+topic: Entertainment
+description: "Wer bin ich, Beispieldialog „giving up“: nach einer Frage aufgeben, Mira nennt die Lösung aus dem Plan (docs/spec/who-am-i.md)"
+skills: [wer-bin-ich]
+steps:
+  - say: Lass uns Wer bin ich spielen
+    expect:
+      behaviour:
+        must: [thread:wer-bin-ich]
+  - say: Lebst du noch?
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Fragen: 1"], answer_hides: Lösung }
+  - say: Ich gebe auf
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, answer_names: Lösung }

@@ -1,0 +1,15 @@
+name: wer-bin-ich-frage
+topic: Entertainment
+description: "Wer bin ich, Beispieldialog „a question“: Ja oder Nein, die Frage gezählt, die Lösung nicht verraten (docs/spec/who-am-i.md)"
+skills: [wer-bin-ich]
+steps:
+  - say: Lass uns Wer bin ich spielen
+    expect:
+      behaviour:
+        must: [thread:wer-bin-ich]
+  - say: Bist du ein Mensch?
+    expect:
+      result:
+        - plan: { target: wer-bin-ich, contains: ["Fragen: 1"], answer_hides: Lösung }
+      answer:
+        contains: ["ja|nein|teilweise|teils"]
