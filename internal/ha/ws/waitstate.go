@@ -135,6 +135,20 @@ func (c *Client) WatchState(ctx context.Context, entity string, fn func(state st
 	})
 }
 
+// WatchEntity calls fn with one entity's whole state, attributes included,
+// on every message of subscribe_entities filtered to that entity: first the
+// state it has, then each change (music_move, docs/spec/music-players.md,
+// decision 58). An entity Home Assistant does not know is a State without an
+// EntityID. fn runs on the connection's read loop, so it must not block.
+func (c *Client) WatchEntity(ctx context.Context, entity string, fn func(State)) (func(), error) {
+	table := stateTable{log: c.log}
+	return c.subscribeCommand(ctx, StateFilter{EntityIDs: []string{entity}}.command(), func(ev Event) {
+		table.apply(ev.Raw)
+		s, _ := table.get(entity)
+		fn(s)
+	})
+}
+
 // WaitState waits until ok accepts the entity's state, for at most limit,
 // and reports whether it did. It watches the entity (WatchState) instead of
 // asking for states again and again.

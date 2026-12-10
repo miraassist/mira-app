@@ -9,9 +9,11 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	iclock "github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
@@ -50,6 +52,47 @@ type fakeHA struct {
 	read      [][]string             // the players of each States read
 	refuse    error
 	readError error
+	// missing are players Home Assistant does not report; any other player
+	// not in states is idle.
+	missing map[string]bool
+	// start is what the target of a move reports after transfer_queue, before
+	// the call's answer (row T2): "" playing with the source's content,
+	// "never" nothing, "other" playing with other media, or a state as it is
+	// ("unavailable").
+	start    string
+	watchErr error
+	mu       sync.Mutex
+	watches  map[string]func(music.State)
+	events   []string // "watch X", "transfer", "stop X" in their order
+}
+
+// event records what happened, in order.
+func (ha *fakeHA) event(e string) {
+	ha.mu.Lock()
+	defer ha.mu.Unlock()
+	ha.events = append(ha.events, e)
+}
+
+// state is a player's state as Home Assistant reports it.
+func (ha *fakeHA) state(id string) string {
+	if ha.missing[id] {
+		return ""
+	}
+	if st, ok := ha.states[id]; ok {
+		return st
+	}
+	return "idle"
+}
+
+// emit hands a state of the player to its watch, as Home Assistant's
+// subscription does.
+func (ha *fakeHA) emit(id string, st music.State) {
+	ha.mu.Lock()
+	fn := ha.watches[id]
+	ha.mu.Unlock()
+	if fn != nil {
+		fn(st)
+	}
 }
 
 func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Options {
@@ -63,18 +106,53 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 			}
 			out := map[string]music.State{}
 			for _, id := range ids {
+				if ha.missing[id] {
+					continue
+				}
 				p := ha.places[id]
-				out[id] = music.State{State: ha.states[id], Members: ha.groups[id], Content: ha.contents[id],
+				out[id] = music.State{State: ha.state(id), Members: ha.groups[id], Content: ha.contents[id],
 					Position: p.Position, PositionKnown: p.PositionKnown, PositionAt: p.PositionAt, Duration: p.Duration}
 			}
 			return out, nil
 		},
 		Transfer: func(_ context.Context, target, source string) error {
+			ha.event("transfer")
 			if ha.refuse != nil {
 				return ha.refuse
 			}
 			ha.moves = append(ha.moves, source+" -> "+target)
+			// Music Assistant: the target takes the queue and plays, before
+			// the call's answer (row T2).
+			switch ha.start {
+			case "":
+				ha.emit(target, music.State{State: "idle", Content: ha.contents[source]})
+				ha.emit(target, music.State{State: "playing", Content: ha.contents[source]})
+			case "never":
+			case "other":
+				ha.emit(target, music.State{State: "playing", Content: "library://other"})
+			default:
+				ha.emit(target, music.State{State: ha.start})
+			}
 			return nil
+		},
+		Watch: func(_ context.Context, entity string, fn func(music.State)) (func(), error) {
+			ha.event("watch " + entity)
+			if ha.watchErr != nil {
+				return nil, ha.watchErr
+			}
+			ha.mu.Lock()
+			if ha.watches == nil {
+				ha.watches = map[string]func(music.State){}
+			}
+			ha.watches[entity] = fn
+			ha.mu.Unlock()
+			fn(music.State{State: ha.state(entity), Content: ha.contents[entity]}) // the state it has
+			return func() {
+				ha.event("stop " + entity)
+				ha.mu.Lock()
+				delete(ha.watches, entity)
+				ha.mu.Unlock()
+			}, nil
 		},
 		Join: func(_ context.Context, leader string, members []string) error {
 			if ha.refuse != nil {
@@ -111,7 +189,8 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 			ha.seeks = append(ha.seeks, fmt.Sprintf("%s -> %g", player, position))
 			return nil
 		},
-		Now: func() time.Time { return testNow },
+		Now:   func() time.Time { return testNow },
+		Clock: iclock.NewFake(testNow),
 	}
 }
 

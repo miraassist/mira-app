@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, on live (seen 2026-12-10). Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) decided, not built; row T2 tried on the test HA. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: step 12 (one tool for every volume, decisions 51 to 55) built, not on live; steps 1 and 2 built (on live, not released); step 3, the run on live, is open; step 4 (part 3) built, not on live; step 5 (part 4, radio) built, tried on the test HA; step 6 (part 5, `music_queue`) built, not on live; step 7 (part 6, `music_more`) built, not on live; step 8 (part 7, ducking) built, its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA; step 9 (part 8, `music_seek`) built, not on live; step 10 (decision 49, a player named like its area) built, not on live. Step 11 (decision 50, "hier" is the device the user speaks to) built 2026-11-29, on live (seen 2026-12-10). Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA; not on live. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -113,7 +113,8 @@ that sentence was taken as "unpause").
 3. **The source** (`from`, optional; a room or a player): given, the candidates are the player of that name and the
    players of that area alike (decision 49: a player named like its area does not hide the area's other players);
    neither: the tool says so with the players. Without `from`, the candidates are all Music Assistant players. Mira
-   reads the states of the candidates and of the target's candidates (one `GetStates`, filtered to them). Those that play count; when none
+   reads the states of the candidates, of the target's candidates and of the players of the turn's area, for the
+   answer of decision 57 (one `GetStates`, filtered to them). Those that play count; when none
    plays, those paused. One of them: that one. Several: the one in the area of the turn's satellite; when that is
    none of them, the tool answers with their names and areas, and the model asks. None: the tool says that no music
    plays.
@@ -123,7 +124,8 @@ that sentence was taken as "unpause").
    player, a name, an area, the room the user speaks in), so a later case shows what the model passed.
 6. **The target plays** (decision 58, row T2): before the call Mira subscribes to the target's state
    (`subscribe_entities` filtered to that one entity). Its first state is the one the target had and does not count;
-   the first later state with `playing` and the source's `media_content_id` (read in step 3) ends the wait, also
+   the first later state with `playing` and the source's `media_content_id` (read in step 3; a source without one:
+   `playing` alone) ends the wait, also
    when it comes before the call's answer (row T2), and the tool answers once both are in; the answer names source and target by their names and areas, for the model to say in its
    words. The bound is 10 s (`// real time:` a safety net, as nothing reports that a player will never start; on live
    the target played within the second of the call); then the tool says the move was asked for but the target has
@@ -145,7 +147,8 @@ that sentence was taken as "unpause").
 
 ### Its costs
 
-Per call: one `GetStates` filtered to the candidates of step 3 and the target's, one subscription filtered to the
+Per call: one `GetStates` filtered to the candidates of step 3, the target's and the turn's area's players, one
+subscription filtered to the
 target, and one `call_service`; the turn waits for the call and for the target to play (within the second on live,
 at most 10 s). The subscription is closed when the tool answers; nothing runs afterwards.
 
@@ -662,6 +665,8 @@ prefix.
 13. **The room the user speaks in is the device; a target not there is none** (decisions 56 and 57;
     `internal/music`, `cmd/mira`). Scenarios MU-59 to MU-61. The tool's description says the room the user speaks
     in stands for the device (MU-61): what the code models, the model is told. The log line of step 5 with `to`.
+    Built 2026-12-10; the run on live ("Spiel die Musik hier weiter" at the Dot 2) is left for the maintainer.
 14. **"Moved" only when the target plays** (decision 58, row T2; `internal/music`, `cmd/mira`). Scenarios MU-62 and
     MU-63. Row T2 tried on the test HA 2026-12-10 with the maintainer's go: the signal comes before the call's
-    answer, so the subscription is opened first and its states count from then on.
+    answer, so the subscription is opened first and its states count from then on. Built 2026-12-10
+    (`haws.Client.WatchEntity`); the run on live is left for the maintainer.

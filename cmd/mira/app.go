@@ -796,6 +796,15 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return a.ha.CallService(ctx, "music_assistant", "transfer_queue", map[string]any{"source_player": source},
 				&haws.Target{EntityID: []string{target}})
 		},
+		// music_move waits for the target to play (docs/spec/music-players.md,
+		// decision 58): one subscription filtered to it.
+		Watch: func(ctx context.Context, entity string, fn func(music.State)) (func(), error) {
+			return a.ha.WatchEntity(ctx, entity, func(s haws.State) {
+				content, _ := s.Attributes["media_content_id"].(string)
+				fn(music.State{State: s.State, Content: content})
+			})
+		},
+		Clock: a.clock,
 		Join: func(ctx context.Context, leader string, members []string) error {
 			return a.ha.CallService(ctx, "media_player", "join", map[string]any{"group_members": members},
 				&haws.Target{EntityID: []string{leader}})

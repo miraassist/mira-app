@@ -476,6 +476,40 @@ func TestWaitStateWatchesOneEntity(t *testing.T) {
 	}
 }
 
+// WatchEntity hands on one entity's whole state: the one it has first, then
+// each change with its attributes; other entities do not come in, and an
+// unknown entity is a State without an id.
+func TestWatchEntityHandsOnTheWholeState(t *testing.T) {
+	srv := fakeha.New()
+	defer srv.Close()
+	srv.SetStates([]haws.State{{EntityID: "media_player.bad", State: "idle"}, {EntityID: "media_player.other", State: "idle"}})
+	c, ctx := startClient(t, srv, "test-token")
+	got := make(chan haws.State, 8)
+	stop, err := c.WatchEntity(ctx, "media_player.bad", func(s haws.State) { got <- s })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	if s := <-got; s.EntityID != "media_player.bad" || s.State != "idle" {
+		t.Fatalf("first %+v", s)
+	}
+	srv.SetState("media_player.other", "playing", nil)
+	srv.SetState("media_player.bad", "playing", map[string]any{"media_content_id": "library://radio/1"})
+	s := <-got
+	if s.State != "playing" || s.Attributes["media_content_id"] != "library://radio/1" {
+		t.Fatalf("change %+v", s)
+	}
+	unknown := make(chan haws.State, 1)
+	stopUnknown, err := c.WatchEntity(ctx, "media_player.gone", func(s haws.State) { unknown <- s })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stopUnknown()
+	if s := <-unknown; s.EntityID != "" {
+		t.Errorf("unknown %+v", s)
+	}
+}
+
 // GetStates reads only what Home Assistant filtered for it: the entities
 // and domains asked for, nothing else; an empty filter asks nothing.
 func TestGetStatesReadsOnlyTheFilter(t *testing.T) {
