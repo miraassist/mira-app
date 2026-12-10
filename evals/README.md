@@ -27,7 +27,7 @@ Haiku, Hydrogen and Luna take the right one (Hydrogen enters it, the other two a
 last. Qwen uses up the 4096 tokens of a structured answer before it writes one.
 
 - **Best result:** claude-haiku-5-5 with 77 of 84 scenarios (92 %), core scenarios 9 of 10.
-- **Fastest answers:** gemini-flash-lite-voice, median 1.9 s.
+- **Fastest answers:** gemini-flash-lite-voice, median 2.1 s.
 - **No model passes:** `todo-faellig`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
 - **gemini-4-hydrogen misses core scenarios:** `abfall`, `wecker`, `rewe-bestellen`, `rewe-nein`.

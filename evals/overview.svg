@@ -77,8 +77,8 @@
 <rect x="266" y="607" width="305.3" height="18" rx="4" fill="#257de0"/>
 <text x="577.3" y="620" font-size="12" font-weight="600" fill="#191919">6.2 s</text>
 <text x="36" y="650" font-size="13" fill="#191919">gemini-flash-lite-voice</text>
-<rect x="266" y="637" width="95.2" height="18" rx="4" fill="#257de0"/>
-<text x="367.2" y="650" font-size="12" font-weight="600" fill="#191919">1.9 s</text>
+<rect x="266" y="637" width="101.3" height="18" rx="4" fill="#257de0"/>
+<text x="373.3" y="650" font-size="12" font-weight="600" fill="#191919">2.1 s</text>
 <text x="36" y="680" font-size="13" fill="#191919">gpt-6-luna</text>
 <rect x="266" y="667" width="242.1" height="18" rx="4" fill="#257de0"/>
 <text x="514.1" y="680" font-size="12" font-weight="600" fill="#191919">4.9 s</text>

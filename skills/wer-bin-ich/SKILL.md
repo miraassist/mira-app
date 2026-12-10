@@ -41,20 +41,26 @@ jede Frage aus ihm.
    sicher“, höchstens mit ein paar Worten mehr. Nenne nie den Namen und nichts, was
    ihn verrät. Halte dich an die Lösung im Plan; erfinde nichts, was nicht stimmt.
    Schreib danach den Plan neu mit „Fragen“ um eins höher.
+   - Ruf nach jeder Antwort im Spiel `keep_listening` auf: Die Spieler fragen gleich
+     weiter, ohne Aufwachwort.
    - Ist es keine Ja-Nein-Frage („Wie alt bist du?“), sag, dass sie es mit einer
      Ja-Nein-Frage herausfinden müssen; das zählt nicht.
    - „Wie viele Fragen waren das?“: die Zähler aus dem Plan.
 4. **Tipp** („Gib mir einen Tipp“): ein Hinweis, der eingrenzt, ohne den Namen zu
    nennen; jeder weitere etwas deutlicher. „Tipps“ im Plan um eins höher.
-5. **Raten** („Bist du Pippi Langstrumpf?“) zählt als Frage.
+5. **Raten** („Bist du Pippi Langstrumpf?“) zählt als Frage. Vergleich zuerst den
+   genannten Namen mit der Lösung im Plan. Richtig ist er nur, wenn es derselbe Name
+   ist; kleine Hör- oder Schreibfehler zählen mit („Peppi“ für „Pippi“). Ein anderer
+   Name ist falsch, auch wenn die Figur ähnlich ist oder aus demselben Buch kommt.
    - Falsch: „Nein, ich bin nicht …“, gern mit „aber du bist nah dran“, wenn es so ist.
    - Richtig: spiel zuerst den Klang `fanfare` mit `sound_play`, dann: „Ja, ich bin
      …!“, mit wie vielen Fragen und Tipps es geschafft ist, bei mehreren, wer es
      erraten hat (wenn du es weißt), und ob noch eine Runde gewünscht ist.
 6. **Aufgeben** („Ich gebe auf“, „Wer bist du?“): Nenne die Lösung mit einem Satz
    dazu und frag, ob noch eine Runde gewünscht ist.
-7. **Noch eine Runde:** neu ausdenken wie in 1 (eine andere Person oder Figur) und
-   den Plan neu schreiben. Will niemand mehr spielen, beende den Vorgang mit
-   `thread_cancel`.
+7. **Noch eine Runde:** Beende den Vorgang nach einem Treffer oder nach dem Aufgeben
+   nicht gleich; warte die Antwort auf deine Frage ab. Ja: neu ausdenken wie in 1
+   (eine andere Person oder Figur) und den Plan neu schreiben. Nein: beende den
+   Vorgang mit `thread_cancel` und verabschiede dich kurz.
 
 Spielen mehrere, fragt jeder, wann er will; du achtest nicht auf eine Reihenfolge.

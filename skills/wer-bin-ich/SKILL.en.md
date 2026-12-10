@@ -31,20 +31,26 @@ plan: the plan holds the answer and the counts, and you answer every question fr
    few words more. Never say the name or anything that gives it away. Keep to the
    answer in the plan; invent nothing that is not true. Then write the plan anew with
    "Questions" one higher.
+   - After every answer in the game call `keep_listening`: the players ask on at
+     once, without the wake word.
    - Not a yes/no question ("How old are you?"): say they must find out with a
      yes/no question; it does not count.
    - "How many questions was that?": the counts from the plan.
 4. **Hint** ("Give me a hint"): a hint that narrows it down without the name; each
    further one a little clearer. "Hints" in the plan one higher.
-5. **A guess** ("Are you Pippi Longstocking?") counts as a question.
+5. **A guess** ("Are you Pippi Longstocking?") counts as a question. First compare
+   the name said with the answer in the plan. It is right only if it is the same
+   name; small slips of hearing or spelling count ("Peppi" for "Pippi"). Another name
+   is wrong, even if the character is similar or from the same book.
    - Wrong: "No, I'm not …", with "but you're close" when it is so.
    - Right: first play the sound `fanfare` with `sound_play`, then: "Yes, I'm …!",
      with how many questions and hints it took, with several players who guessed it
      (if you know), and whether another round is wanted.
 6. **Giving up** ("I give up", "Who are you?"): say the answer with one sentence about
    them and ask whether another round is wanted.
-7. **Another round:** think of someone new as in 1 (another person or character) and
-   write the plan anew. If nobody wants to play any more, end the thread with
-   `thread_cancel`.
+7. **Another round:** after a right guess or giving up, do not end the thread at
+   once; wait for the answer to your question. Yes: think of someone new as in 1
+   (another person or character) and write the plan anew. No: end the thread with
+   `thread_cancel` and say a short goodbye.
 
 With several players, each asks when they like; you keep no order.

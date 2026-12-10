@@ -29,6 +29,8 @@ new code in the service: the skill is a `SKILL.md` (German, with `SKILL.en.md`).
 | 5 | Hints | On request ("Gib mir einen Tipp") one hint that narrows it down without naming it; each later hint more telling |
 | 6 | Several players | Anyone asks, in any order; Mira does not keep turns. Whoever guesses it is named, when the voice or the words say who it is |
 | 7 | Giving up and the end | "Ich gebe auf" or a right guess: Mira names who it was and one sentence about them; on a right guess the sound `fanfare` first. She asks whether to play again: yes draws a new secret and writes a new plan; no ends the thread (`thread_cancel`) |
+| 8 | Listening on (2026-12-10, after the maintainer's first game on the test HA: the wake word for every question) | After every answer in the game Mira calls `keep_listening`, so the satellite listens again without the wake word |
+| 9 | A guess (same game: "Bist du Peppi Langstrumpf?" was answered "Ja, ich bin Ronja Räubertochter!") | Right only when the name said is the plan's (slips of hearing count); another name is wrong, even a similar character. After a right guess or giving up the thread ends only on a "no" to another round (the same game ended it at once, and the "no" went outside it) |
 
 ## Example dialogues
 
