@@ -9,6 +9,7 @@ import (
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/oauth"
+	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/tasks"
 )
 
@@ -28,6 +29,10 @@ func (s *Server) routes() {
 		Summary: "What waits, quiet mode, problems for the repairs", Response: Status{}, Errors: []int{500}}, s.status)
 	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Tag: tag,
 		Summary: "The diagnostics file, without personal data (docs/spec/diagnostics.md)", Response: diag.File{}, Errors: []int{404}}, s.diagnostics)
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/cleanup", Tag: tag,
+		Summary:     "Delete Mira's automations, skill scripts and blueprints in Home Assistant (docs/spec/removal.md)",
+		Description: "The integration calls it when it is removed, before /v1/unpair; answers when done. 503: Home Assistant is not connected, nothing deleted.",
+		Response:    removal.Result{}, Errors: []int{404, 503}}, s.cleanup)
 	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Tag: tag,
 		Summary: "Turn quiet mode on or off", Request: QuietModeRequest{}, Response: QuietMode{}, Errors: []int{400, 500}}, s.quietMode)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Tag: tag,

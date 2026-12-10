@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,6 +20,8 @@ import (
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mcp"
+	"github.com/miraassist/mira-app/internal/removal"
+	"github.com/miraassist/mira-app/internal/retry"
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/weather"
 )
@@ -86,7 +89,7 @@ func compatCmd(ctx context.Context, dir string) error {
 	if results[0].ok {
 		results = append(results, checkTools(host.Tools()), checkPrompt(ctx, host, snap.SatelliteDevices))
 	}
-	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()))
+	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()), checkBlueprintRemoval(ctx, c))
 	services, err := c.Services(ctx)
 	if err != nil {
 		results = append(results, check{id: "HC-05", what: "actions Mira calls", detail: err.Error()})
@@ -286,6 +289,77 @@ func checkThread(ctx context.Context, c caller) check {
 	}
 	r.ok = true
 	r.detail = fmt.Sprintf("%d networks, %s given to the matter server", len(list.Datasets), net.Name)
+	return r
+}
+
+// blueprintHA is what HC-11 needs of Home Assistant.
+type blueprintHA interface {
+	removal.Caller
+	CallService(ctx context.Context, domain, service string, data map[string]any, target *haws.Target) error
+	SaveAutomationConfig(ctx context.Context, id string, config map[string]any) error
+	DeleteAutomationConfig(ctx context.Context, id string) error
+}
+
+// The probe of HC-11: a blueprint outside Mira's folders, so a cleanup
+// never takes it, and an automation made from it.
+const (
+	probeBlueprint  = "mira_compat/removal_probe.yaml"
+	probeAutomation = "mira_compat_removal_probe"
+	probeYAML       = `blueprint:
+  name: Mira compat removal probe
+  domain: automation
+  input: {}
+triggers:
+  - trigger: event
+    event_type: mira_compat_removal_probe
+actions: []
+`
+)
+
+// checkBlueprintRemoval: HC-11. The order Mira's cleanup relies on
+// (docs/spec/removal.md): a blueprint in use is refused as "Blueprint in
+// use"; once its automation is deleted and the automations reloaded, it is
+// deleted. The probe is removed in any case.
+func checkBlueprintRemoval(ctx context.Context, c blueprintHA) check {
+	r := check{id: "HC-11", what: "a blueprint is refused while in use, deleted after its automation"}
+	noRetry := retry.Policy{Attempts: 1}
+	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
+	defer func() {
+		_ = c.DeleteAutomationConfig(ctx, probeAutomation)
+		_, _ = c.Call(ctx, map[string]any{"type": "blueprint/delete", "domain": "automation", "path": probeBlueprint})
+	}()
+	if _, err := c.Call(ctx, map[string]any{"type": "blueprint/save", "domain": "automation",
+		"path": strings.TrimSuffix(probeBlueprint, ".yaml"), "yaml": probeYAML, "allow_override": true}); err != nil {
+		r.detail = "blueprint/save: " + err.Error()
+		return r
+	}
+	if err := c.SaveAutomationConfig(ctx, probeAutomation, map[string]any{"alias": "Mira compat removal probe",
+		"use_blueprint": map[string]any{"path": probeBlueprint, "input": map[string]any{}}}); err != nil {
+		r.detail = "saving the automation: " + err.Error()
+		return r
+	}
+	if err := c.CallService(ctx, "automation", "reload", map[string]any{"id": probeAutomation}, nil); err != nil {
+		r.detail = "automation.reload of the probe: " + err.Error()
+		return r
+	}
+	err := removal.DeleteBlueprint(ctx, c, noRetry, quiet, "automation", probeBlueprint)
+	if !errors.Is(err, removal.ErrInUse) {
+		r.detail = fmt.Sprintf("blueprint/delete while in use answered %v, want \"Blueprint in use\"", err)
+		return r
+	}
+	if err := c.DeleteAutomationConfig(ctx, probeAutomation); err != nil {
+		r.detail = "deleting the automation: " + err.Error()
+		return r
+	}
+	if err := c.CallService(ctx, "automation", "reload", map[string]any{}, nil); err != nil {
+		r.detail = "automation.reload: " + err.Error()
+		return r
+	}
+	if err := removal.DeleteBlueprint(ctx, c, noRetry, quiet, "automation", probeBlueprint); err != nil {
+		r.detail = "blueprint/delete after the automation: " + err.Error()
+		return r
+	}
+	r.ok = true
 	return r
 }
 

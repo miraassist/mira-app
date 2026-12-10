@@ -183,7 +183,7 @@ func TestAT13_ThePartnerTokenIsRefusedAtTheSetupAndTheBackup(t *testing.T) {
 	k, _, _ := newKeeper(t)
 	token, _, _ := k.Make(context.Background(), "Elektro Meier")
 	for _, p := range []string{"/v1/pair", "/v1/unpair", "/v1/prove", "/v1/setup", "/v1/setup/models", "/v1/backup",
-		"/v1/restore"} {
+		"/v1/restore", "/v1/cleanup"} {
 		rec, s := serve(k, http.MethodPost, p, token, nil)
 		if rec.Code != http.StatusForbidden || s.called {
 			t.Fatalf("%s: %d, called %v", p, rec.Code, s.called)

@@ -44,3 +44,11 @@ Feature: Compatibility with Home Assistant (docs/spec/ha-compat.md)
     When weather.get_forecasts is asked for each, per day and hour by hour where offered
     Then Mira's tool weather_forecast reads every answer and writes a line for tomorrow
     And an answer it cannot read fails the check, naming the entity
+
+  @step1
+  Scenario: HC-11 A blueprint is refused while in use and deleted after its automation
+    Given a probe blueprint outside Mira's folders and an automation made from it
+    When the blueprint is deleted, then the automation is deleted and the automations reloaded, then the blueprint again
+    Then the first delete is refused as "Blueprint in use" and the second deletes it
+    And a Home Assistant that deletes a blueprint in use fails the check
+    And the probe is gone afterwards either way

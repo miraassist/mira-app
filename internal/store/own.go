@@ -39,6 +39,25 @@ func (s *Store) ForgetOwnAutomation(ctx context.Context, id string) error {
 	return err
 }
 
+// OwnAutomations are the ids of every automation Mira created, sorted, for
+// the cleanup when she is removed (docs/spec/removal.md).
+func (s *Store) OwnAutomations(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM own_automations ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 // OwnAutomationsTakenOver tells whether the automations from before the
 // table were taken over.
 func (s *Store) OwnAutomationsTakenOver(ctx context.Context) (bool, error) {

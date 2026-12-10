@@ -1894,6 +1894,16 @@ Mira's data goes into Home Assistant's backups (Settings → System → Backups)
 - **The keys** are in the backup without encryption of their own. Home Assistant's backup encryption protects them, as it protects Home Assistant's own keys; so leave it on (it is the default). So keep Home Assistant's **backup key** safe, in a password manager say; without it no backup can be opened. You do not need `MIRA_SECRET_KEY` to restore.
 - If `mira.yaml` is read only (mounted so in a container), Mira leaves it as it is at a restore and puts the backup's as `mira.yaml.restored` into her data folder, to compare.
 
+### Removing Mira
+
+If you no longer want Mira, remove the **integration** first: Settings → Devices & services → Mira → ⋮ → **Delete**. Mira cleans up behind herself:
+
+- Your **assistants** get back the conversation agent they had before Mira.
+- **Everything Mira made in Home Assistant is deleted**: her tasks and watches, alarms and sleep timers, the skills' automations and scripts, her blueprints and her labels ("Mira", "Mira: confirm first" and the others). Without Mira they would not run anyway. The tasks you gave Mira by voice are gone too.
+- **If you built an automation of your own from one of Mira's blueprints**, it and the blueprint stay. Home Assistant's log names them.
+
+Only then uninstall the **HA app** (Settings → Apps → Mira → **Uninstall**) or stop your container. In this order, because the cleanup runs through the Mira service: if it is already gone, Mira's automations, scripts and blueprints stay, and the log shows a warning. Then delete them by hand (Settings → Automations & scenes, filtered by the label "Mira").
+
 ### Connecting a companion service
 
 A companion service is a program that runs beside Mira and brings her abilities, Mira Pro for one. It gets Mira's access to Home Assistant, so it connects only with your yes.

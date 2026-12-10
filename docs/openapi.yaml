@@ -580,6 +580,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/cleanup:
+    post:
+      tags:
+        - integration
+      summary: Delete Mira's automations, skill scripts and blueprints in Home Assistant (docs/spec/removal.md)
+      description: 'The integration calls it when it is removed, before /v1/unpair; answers when done. 503: Home Assistant is not connected, nothing deleted.'
+      operationId: postV1Cleanup
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  automations:
+                    type: integer
+                  scripts:
+                    type: integer
+                  blueprints:
+                    type: integer
+                  kept:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
+                  failed:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
+                required:
+                  - automations
+                  - scripts
+                  - blueprints
+                  - kept
+                  - failed
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/conversation:
     post:
       tags:
