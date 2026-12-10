@@ -2761,6 +2761,8 @@ paths:
                             properties:
                               name:
                                 type: string
+                              description:
+                                type: string
                               template:
                                 type: string
                               cron:
