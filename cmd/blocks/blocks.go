@@ -53,8 +53,9 @@ const specHead = "## The building blocks it hangs on"
 // blockLine is a bullet or a table row that begins with a bold name.
 var blockLine = regexp.MustCompile(`^(?:- |\| )\*\*([^*]+)\*\*(.*)`)
 
-// specLink is a link to another spec.
-var specLink = regexp.MustCompile(`\]\(([a-z0-9-]+)\.md\)`)
+// specLink is a link to another spec, or to a document beside the specs
+// ("../database.md").
+var specLink = regexp.MustCompile(`\]\(((?:\.\./)?[a-z0-9-]+)\.md\)`)
 
 // specBlock is a block as the specs hang on it: the spec that describes it
 // (the first spec the entry links to), the names the specs give it, and the
@@ -166,9 +167,18 @@ func readSpecs(dir string) ([]*specBlock, error) {
 func specLinks(set map[string]bool) string {
 	names := sortedSet(set)
 	for i, n := range names {
-		names[i] = fmt.Sprintf("[%s](spec/%s.md)", n, n)
+		names[i] = docLink(n)
 	}
 	return strings.Join(names, ", ")
+}
+
+// docLink links a spec, or a document beside the specs ("../database"),
+// from docs/.
+func docLink(n string) string {
+	if doc, ok := strings.CutPrefix(n, "../"); ok {
+		return fmt.Sprintf("[%s](%s.md)", doc, doc)
+	}
+	return fmt.Sprintf("[%s](spec/%s.md)", n, n)
 }
 
 func writeSpecBlocks(b *bytes.Buffer, blocks []*specBlock) {
@@ -180,7 +190,7 @@ func writeSpecBlocks(b *bytes.Buffer, blocks []*specBlock) {
 			unlinked = append(unlinked, sb)
 			continue
 		}
-		fmt.Fprintf(b, "| [%s](spec/%s.md) | %s | %s |\n", sb.spec, sb.spec, cell(strings.Join(sortedSet(sb.names), "; ")),
+		fmt.Fprintf(b, "| %s | %s | %s |\n", docLink(sb.spec), cell(strings.Join(sortedSet(sb.names), "; ")),
 			specLinks(sb.users))
 	}
 	for _, part := range []struct{ kind, head string }{

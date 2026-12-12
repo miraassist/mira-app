@@ -117,7 +117,7 @@ without an entry.
   chefkoch.de and writes its ingredients. A chefkoch recipe is read by the code from chefkoch's JSON (decision 11).
 - **A job template of a skill** ([Scheduled jobs](scheduled-jobs.md)): `vorbereitung`, the reminder the day before;
   its run may end with "nothing to report" ([Schedules](schedules.md)).
-- **The memory**: likes and dislikes, how many live in the house; as in every turn.
+- **The memory** ([Memory](memory.md)): likes and dislikes, how many live in the house; as in every turn.
 
 Departures, with the reason:
 

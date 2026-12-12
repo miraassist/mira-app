@@ -24,7 +24,7 @@ log, and the job's run was not stored at all ([Agents](agents.md), decided 49 si
   → the integration → ⋮), a JSON file with Home Assistant's version, the installed custom integrations and what the
   integration adds (`async_get_config_entry_diagnostics`). Users know it from other integrations' issues. The
   integration adds the service's file to it; nothing of it is rebuilt.
-- **Mira's status** (`GET /v1/status`): the version and the problems the integration shows as repairs.
+- **Mira's status** ([Problems and repairs](repairs.md), `GET /v1/status`): the version and the problems the integration shows as repairs.
 
 ## Decided (2026-12-01, the maintainer)
 

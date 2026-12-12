@@ -23,7 +23,7 @@ that holds the companion's own page, and passes that page's calls on. Mira knows
 
 ## The building blocks it hangs on
 
-- **Mira's page** (`internal/ui`): its files under `/ui/…` need no token, its data comes from `/v1/ui/…`; tabs fixed in
+- **Mira's page** ([Editing](editing.md), `internal/ui`): its files under `/ui/…` need no token, its data comes from `/v1/ui/…`; tabs fixed in
   `index.html` (`ALL_TABS`).
 - **The integration's panel** (`custom_components/mira/panel.py`): page files at `/api/mira/panel/…` without sign-in
   (only what `PAGE_FILES` lets through), `/api/mira/proxy/v1/ui/…` to Mira with the user and whether they are an

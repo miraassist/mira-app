@@ -27,7 +27,7 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 | **Mira's tasks** ([Tasks](tasks.md), `tasks.Manager`: saving with the integration's check and the label "Mira", switching on and off, deleting) | The automation saved switched off, switched on by a yes, deleted by a no | **The automation is written by code** from the night's draft, not by the planner of `aufgabe` (decision 3) |
 | **The watch offer** ([Device watch](device-watch.md)) | A thread started by code, an entry of a message leading to it, its yes and no as tools of the offer's skill | A target of its own, `routine-anbieten`, built the same way; its field is the routine's key |
 | **Messages** ([Messages](messages.md)) | An entry said with "Übrigens …" after a voice turn or when asked for ("Hast du eine Nachricht?", the LED ring) | None |
-| **Home Assistant's repairs** | The note that the recorder keeps too little (decision 12) | None |
+| **Problems and repairs** ([Problems and repairs](repairs.md)) | The note that the recorder keeps too little (decision 12) | None |
 
 ## Decided
 
