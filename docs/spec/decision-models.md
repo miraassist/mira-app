@@ -228,20 +228,22 @@ the check fails → its message under the model, as today; nothing is saved with
 
 1. `GET /v1/status` gets the optional field `decision_models`: a list of `{name, model, privacy}`, one per model of
    kind `decision` in `mira.yaml`. An older integration ignores it.
-2. A new `POST /v1/decide` takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
+2. A new `POST /v1/evaluate` (named after Home Assistant's action; `POST /v1/decide` is `mira.decide`'s) takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
    `{mime_type, data}` with the bytes in base64) (the questions in Home Assistant's form:
    `noul`, `choice` with `criteria` as a map, `score` with `criteria` as a list), asks the building block, and answers
    `{answers}` in Home Assistant's form: `noul` the probability; `choice` the chosen name and the probabilities;
    `score` the expected level and the probabilities as a list by level. Confidence and cost are not passed on (Home
    Assistant has no field for them); the service's log line of the call names them, with the task name.
-3. Errors of `POST /v1/decide`: an unknown model or one that is not a decision model → 404 naming it; questions that do
-   not read → 400 naming the question; the block's error → 502 with its message (key refused, not reachable, answer
-   not readable). Every one writes its log line in the service.
+3. Errors of `POST /v1/evaluate`: an unknown model or one that is not a decision model → 404 naming it; questions that do
+   not read, or an attachment that is no picture → 400 naming it; the block's error → 502 with its message, the cause
+   first as the user reads it ("the decision model refuses Mira's key", "Mira cannot reach the decision model", "the
+   decision model answers in a form Mira cannot read"). Every one writes its log line in the service. The body may
+   hold up to 32 MiB (OpenRouter's bound of a request), the other routes' 1 MiB being too small for pictures.
 
 **The integration**:
 
 1. A new platform `ai_task`: per entry of `decision_models` one entity "Mira <name>" (`ai_task.mira_<name>`) with the
-   feature `EVALUATE` only. Its `_async_evaluate` sends the task to `POST /v1/decide` and returns Home Assistant's
+   feature `EVALUATE` only. Its `_async_evaluate` sends the task to `POST /v1/evaluate` and returns Home Assistant's
    `EvaluationTaskResult`. An attachment that is a picture (`image/png`, `image/jpeg`, `image/webp`) is read from its
    path and sent along; any other attachment ends the task with an error naming its MIME type, before anything is
    sent (decision 14).
@@ -271,7 +273,7 @@ the model; the caller waits for both. Nothing grows with the number of models bu
    ways (decision model, generation model), the retries and the errors, unit tests against a fake server.
 3. **The page**: provider → kind → model → properties, the filtered list, the check, context and price, the kind in
    the list.
-4. **In Home Assistant**: `decision_models` in the status, `POST /v1/decide`, the integration's `ai_task` entities;
+4. **In Home Assistant**: `decision_models` in the status, `POST /v1/evaluate`, the integration's `ai_task` entities;
    a coded e2e test against the test HA (`ai_task.evaluate` on Mira's entity, answered by a fake decision server).
 5. **Trying the local server** (Open 1), its formats into this spec.
 6. **First use**: in the spec of the feature that uses it.

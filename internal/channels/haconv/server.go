@@ -44,6 +44,11 @@ type Options struct {
 	// Characters are the characters of the running configuration, for the
 	// status (docs/spec/characters.md).
 	Characters func() []config.Character
+	// DecisionModels are the decision models of the running configuration,
+	// for the status; Evaluate asks one (docs/spec/decision-models.md,
+	// decision 11). Without Evaluate no POST /v1/evaluate.
+	DecisionModels func() []StatusDecisionModel
+	Evaluate       Evaluate
 	// Eval is eval mode (docs/spec/evals.md): answers carry their trace,
 	// and POST /v1/eval/reset empties Mira's state between scenarios.
 	Eval bool
@@ -578,6 +583,10 @@ type Status struct {
 	// Characters are Mira's characters beside herself, one agent each in
 	// Home Assistant (docs/spec/characters.md); an older service sends none.
 	Characters []StatusCharacter `json:"characters"`
+	// DecisionModels are offered as ai_task entities
+	// (docs/spec/decision-models.md, decision 11); an older service sends
+	// none.
+	DecisionModels []StatusDecisionModel `json:"decision_models"`
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
@@ -622,6 +631,10 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		for _, c := range s.opts.Characters() {
 			status.Characters = append(status.Characters, StatusCharacter{ID: c.ID, Name: c.Name, TelegramBot: strings.TrimSpace(c.TelegramBot)})
 		}
+	}
+	status.DecisionModels = []StatusDecisionModel{}
+	if s.opts.DecisionModels != nil {
+		status.DecisionModels = append(status.DecisionModels, s.opts.DecisionModels()...)
 	}
 	writeJSON(w, http.StatusOK, status)
 }

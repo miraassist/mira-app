@@ -193,21 +193,21 @@ Feature: DM Decision models
     Then decision_models lists jev with its model and privacy, and not main
 
   @step4
-  Scenario: DM-51 POST /v1/decide answers in Home Assistant's form
+  Scenario: DM-51 POST /v1/evaluate answers in Home Assistant's form
     Given the decision model jev answering as tried at OpenRouter
-    When POST /v1/decide asks a noul, a choice and a score question
+    When POST /v1/evaluate asks a noul, a choice and a score question
     Then the answer has noul as a probability, choice with its probabilities, and score with its probabilities as a list by level
 
   @step4
-  Scenario: DM-52 POST /v1/decide refuses what it cannot ask
+  Scenario: DM-52 POST /v1/evaluate refuses what it cannot ask
     Given a model main of kind generation, and questions with a choice without criteria
-    When POST /v1/decide names main, and then jev with those questions
+    When POST /v1/evaluate names main, and then jev with those questions
     Then the first is 404 naming main, the second 400 naming the question
 
   @step4
   Scenario: DM-53 The block's error is a 502 with its message
     Given jev whose server answers 401
-    When POST /v1/decide asks it
+    When POST /v1/evaluate asks it
     Then the answer is 502 saying the key was refused, and the service logged it
 
   @step4
@@ -230,7 +230,7 @@ Feature: DM Decision models
 
   @step4
   Scenario: DM-57 An error of the service reaches the caller
-    Given POST /v1/decide answering 502 "key refused"
+    Given POST /v1/evaluate answering 502 "key refused"
     When ai_task.evaluate runs on ai_task.mira_jev
     Then Home Assistant raises an error with that message
 

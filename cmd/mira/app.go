@@ -33,6 +33,7 @@ import (
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/deadline"
+	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/devices"
 	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
@@ -1934,7 +1935,19 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	cfg := a.cfg
 	opts := haconv.Options{
 		Characters: func() []config.Character { return a.liveConfig().Characters },
-		Eval:       cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
+		DecisionModels: func() []haconv.StatusDecisionModel {
+			live := a.liveConfig()
+			out := []haconv.StatusDecisionModel{}
+			for _, name := range live.DecisionModels() {
+				m := live.Models[name]
+				out = append(out, haconv.StatusDecisionModel{Name: name, Model: m.Model, Privacy: m.Privacy})
+			}
+			return out
+		},
+		Evaluate: func(ctx context.Context, name string, req decide.Request) (decide.Result, error) {
+			return a.agents.DecideOn(ctx, name, req, agent.CallContext{Origin: agent.FromAutomation})
+		},
+		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,

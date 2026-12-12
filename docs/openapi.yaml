@@ -1065,6 +1065,115 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/evaluate:
+    post:
+      tags:
+        - integration
+      summary: ai_task.evaluate on one of Mira's decision models (docs/spec/decision-models.md)
+      description: |-
+        404: the model is no decision model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.
+
+        Only with the agent runtime.
+      operationId: postV1Evaluate
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                task_name:
+                  type: string
+                state: true
+                questions:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      instructions:
+                        type: string
+                      criteria: true
+                    required:
+                      - type
+                      - instructions
+                pictures:
+                  type:
+                    - "null"
+                    - array
+                  items:
+                    type: object
+                    properties:
+                      mime_type:
+                        type: string
+                      data:
+                        type: string
+                    required:
+                      - mime_type
+                      - data
+              required:
+                - model
+                - task_name
+                - questions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answers:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        noul:
+                          type:
+                            - "null"
+                            - number
+                        choice:
+                          type: string
+                        score:
+                          type:
+                            - "null"
+                            - number
+                        probabilities: true
+                      required:
+                        - type
+                required:
+                  - answers
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ha/services/{domain}/{service}:
     post:
       tags:
@@ -2320,6 +2429,23 @@ paths:
                       required:
                         - id
                         - name
+                  decision_models:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        model:
+                          type: string
+                        privacy:
+                          type: string
+                      required:
+                        - name
+                        - model
+                        - privacy
                 required:
                   - inbox_apps
                   - mail_apps
@@ -2329,6 +2455,7 @@ paths:
                   - min_integration
                   - version
                   - characters
+                  - decision_models
         "401":
           description: Unauthorized
           content:
@@ -2919,6 +3046,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        kind:
                           type: string
                         endpoint:
                           type: string
@@ -4266,6 +4395,8 @@ paths:
                       properties:
                         name:
                           type: string
+                        kind:
+                          type: string
                         endpoint:
                           type: string
                         model:
@@ -4489,6 +4620,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        kind:
                           type: string
                         endpoint:
                           type: string
@@ -4768,6 +4901,8 @@ paths:
                       properties:
                         name:
                           type: string
+                        kind:
+                          type: string
                         endpoint:
                           type: string
                         model:
@@ -4985,6 +5120,8 @@ paths:
               properties:
                 name:
                   type: string
+                kind:
+                  type: string
                 endpoint:
                   type: string
                 model:
@@ -5011,6 +5148,10 @@ paths:
                     type: string
                   context_tokens:
                     type: integer
+                  price_per_million:
+                    type:
+                      - "null"
+                      - number
                 required:
                   - ok
         "400":
@@ -5053,6 +5194,8 @@ paths:
               type: object
               properties:
                 name:
+                  type: string
+                kind:
                   type: string
                 endpoint:
                   type: string
@@ -5141,6 +5284,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        kind:
                           type: string
                         endpoint:
                           type: string
@@ -5357,6 +5502,8 @@ paths:
               properties:
                 name:
                   type: string
+                kind:
+                  type: string
                 endpoint:
                   type: string
                 model:
@@ -5423,6 +5570,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        kind:
                           type: string
                         endpoint:
                           type: string
@@ -5715,6 +5864,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        kind:
                           type: string
                         endpoint:
                           type: string

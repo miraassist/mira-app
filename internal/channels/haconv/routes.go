@@ -45,6 +45,10 @@ func (s *Server) routes() {
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/decide", Tag: tag,
 		Summary: "mira.decide: a yes or no for an automation", Request: tasks.Request{}, Response: tasks.Decision{},
 		Errors: []int{400, 503}}, s.decide)
+	m.HandleIf(s.opts.Evaluate != nil, api.Route{Method: http.MethodPost, Path: "/v1/evaluate", Tag: tag, Only: "with the agent runtime",
+		Summary:     "ai_task.evaluate on one of Mira's decision models (docs/spec/decision-models.md)",
+		Description: "404: the model is no decision model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.",
+		Request:     EvaluateRequest{}, Response: EvaluateResponse{}, Errors: []int{400, 404, 502}}, s.evaluate)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/check", Tag: tag,
 		Summary: "mira.check: look at a group of entities", Request: tasks.CheckCall{}, Response: tasks.CheckAnswer{},
 		Errors: []int{400, 502, 503}}, s.check)
