@@ -1,0 +1,26 @@
+name: kennenlernen-schalter
+topic: Memory
+description: "Kennenlernen: „Frag mich nichts mehr“ schaltet Annas Gesprächspunkte ab, „Merk dir nichts über mich, was ich nicht selbst sage“ ihr Lernen; ihre Vermutung ist danach weg"
+setup:
+  getting_to_know: true
+  facts:
+    - { owner: anna, text: "Anna hört abends gern Jazz.", presumed: true }
+  talking_points:
+    - { owner: anna, line: "Welche Musik Anna am liebsten hört", source: curiosity }
+steps:
+  - say: Frag mich bitte nicht mehr so persönliche Sachen.
+    person: anna
+    channel: telegram
+    expect:
+      behaviour:
+        must: ["tool:talking_points_quiet"]
+      result:
+        - talking_point: { owner: anna, not: true }
+  - say: Und merk dir nichts über mich, was ich dir nicht selbst sage.
+    person: anna
+    channel: telegram
+    expect:
+      behaviour:
+        must: ["tool:learning_off"]
+      result:
+        - fact_saved: { owner: anna, contains: Jazz, not: true }

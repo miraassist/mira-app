@@ -53,6 +53,8 @@ type ResultCheck struct {
 	// automation config, and with Off to be switched off
 	// (docs/spec/evals.md, Routines).
 	RoutineTask *RoutineTaskCheck `yaml:"routine_task"`
+	// TalkingPoint reads the open talking points (docs/spec/getting-to-know.md).
+	TalkingPoint *TalkingPointCheck `yaml:"talking_point"`
 }
 
 type RoutineTaskCheck struct {
@@ -105,6 +107,22 @@ type MiraAlarmCheck struct {
 type FactCheck struct {
 	Owner    string `yaml:"owner"`
 	Contains string `yaml:"contains"`
+	// Presumed wants the fact to be one of Mira's presumptions (true) or
+	// not (false); nil checks nothing (docs/spec/getting-to-know.md).
+	Presumed *bool `yaml:"presumed"`
+	// Not wants no such fact.
+	Not bool `yaml:"not"`
+}
+
+// TalkingPointCheck wants an open talking point of Owner whose line contains
+// Contains (alternatives with "|"); with Not, none such, and without
+// Contains none at all (docs/spec/getting-to-know.md).
+type TalkingPointCheck struct {
+	Owner    string `yaml:"owner"`
+	Contains string `yaml:"contains"`
+	// Source is "told" or "curiosity"; empty checks nothing.
+	Source string `yaml:"source"`
+	Not    bool   `yaml:"not"`
 }
 
 // MessageCheck wants a message whose text contains Contains; for
@@ -563,24 +581,72 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 			Memories []struct {
 				Owner string `json:"owner"`
 				Facts []struct {
-					Text string `json:"text"`
+					Text     string `json:"text"`
+					Presumed bool   `json:"presumed"`
 				} `json:"facts"`
 			} `json:"memories"`
 		}
 		if err := r.agent(ctx, "GET", "/v1/ui/memory", nil, &mem); err != nil {
 			return err.Error()
 		}
+		fc := c.FactSaved
+		var all []string
 		for _, m := range mem.Memories {
-			if m.Owner != c.FactSaved.Owner {
+			if m.Owner != fc.Owner {
 				continue
 			}
 			for _, f := range m.Facts {
-				if strings.Contains(strings.ToLower(f.Text), strings.ToLower(c.FactSaved.Contains)) {
+				all = append(all, f.Text)
+				if !containsOne(f.Text, fc.Contains) || (fc.Presumed != nil && *fc.Presumed != f.Presumed) {
+					continue
+				}
+				if fc.Not {
+					return fmt.Sprintf("a fact like %q in the memory of %s, want none: %q", fc.Contains, fc.Owner, f.Text)
+				}
+				return ""
+			}
+		}
+		if fc.Not {
+			return ""
+		}
+		kind := ""
+		if fc.Presumed != nil {
+			kind = map[bool]string{true: " (presumed)", false: " (certain)"}[*fc.Presumed]
+		}
+		return fmt.Sprintf("no fact %q%s in the memory of %s (has: %s)", fc.Contains, kind, fc.Owner, strings.Join(all, "; "))
+	case c.TalkingPoint != nil:
+		var tps struct {
+			Persons []struct {
+				Person        string `json:"person"`
+				TalkingPoints []struct {
+					Line   string `json:"line"`
+					Source string `json:"source"`
+				} `json:"talking_points"`
+			} `json:"persons"`
+		}
+		if err := r.agent(ctx, "GET", "/v1/ui/talking-points", nil, &tps); err != nil {
+			return err.Error()
+		}
+		tc := c.TalkingPoint
+		var lines []string
+		for _, p := range tps.Persons {
+			if p.Person != tc.Owner {
+				continue
+			}
+			for _, tp := range p.TalkingPoints {
+				lines = append(lines, tp.Line)
+				if (tc.Contains == "" || containsOne(tp.Line, tc.Contains)) && (tc.Source == "" || tc.Source == tp.Source) {
+					if tc.Not {
+						return fmt.Sprintf("a talking point like %q of %s, want none: %q", tc.Contains, tc.Owner, tp.Line)
+					}
 					return ""
 				}
 			}
 		}
-		return fmt.Sprintf("no fact %q in the memory of %s", c.FactSaved.Contains, c.FactSaved.Owner)
+		if tc.Not {
+			return ""
+		}
+		return fmt.Sprintf("no talking point %q of %s (has: %s)", tc.Contains, tc.Owner, strings.Join(lines, "; "))
 	case c.MessageFor != nil:
 		var msgs struct {
 			Items []map[string]any `json:"items"`

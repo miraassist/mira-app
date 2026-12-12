@@ -90,3 +90,18 @@ func TestEmptyAnswerKeepsTheOldProfile(t *testing.T) {
 		t.Errorf("profile = %q", p)
 	}
 }
+
+// The compaction sees a presumption marked and is told to keep it one
+// (docs/spec/getting-to-know.md, decision 21).
+func TestCompactionKeepsAPresumptionAPresumption(t *testing.T) {
+	c, st, ai, _ := setup(t, `{"profile":"- Anna hört vermutlich abends Jazz."}`)
+	ctx := context.Background()
+	st.SaveFact(ctx, store.Fact{ID: "p1", Owner: "anna", Author: store.AuthorMira, Certainty: store.CertaintyPresumed,
+		Text: "Anna hört abends Jazz."})
+	if _, err := c.Rebuild(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(ai.instruction, "(Vermutung) Anna hört abends Jazz.") || !strings.Contains(ai.instruction, "vermutlich") {
+		t.Errorf("instruction:\n%s", ai.instruction)
+	}
+}

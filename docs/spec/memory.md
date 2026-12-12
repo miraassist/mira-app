@@ -22,7 +22,7 @@ said, or needs what Mira knows of someone, uses this block instead of a store of
 
 | Part | What | Where |
 |---|---|---|
-| **Fact** | One thing in a memory: its text, tags, its **owner** (`house` or a person's key), its **author** (who said it: a person, `area:<id>` for someone unknown at a satellite) and its channel | table `memory_facts`, `store.Fact` |
+| **Fact** | One thing in a memory: its text, tags, its **owner** (`house` or a person's key), its **author** (who said it: a person, `area:<id>` for someone unknown at a satellite, `mira` for what Mira concluded herself), its **certainty** (`certain`, or `presumed` for one of Mira's presumptions, marked "(Vermutung)" wherever a model reads it: [Getting to know](getting-to-know.md)) and its channel | table `memory_facts`, `store.Fact` |
 | **Memory** | All facts of one owner: the house's, and one per person | `store.SaveFact`, `SearchFacts`, `AllFacts`, `DeleteFact` |
 | **Memory profile** | The nightly summary of one memory, written by a model from its facts | table `memory_profiles`, `internal/profile` (agent `profile.compact`) |
 

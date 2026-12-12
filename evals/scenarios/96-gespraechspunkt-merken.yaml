@@ -1,0 +1,18 @@
+name: gespraechspunkt-merken
+topic: Memory
+description: "Kennenlernen: Anna erzählt nebenbei vom Gartenfest am Samstag und von einem Arzttermin; das Lernen der Stunde hält das Gartenfest als Gesprächspunkt fest, den Arzttermin nicht"
+setup:
+  getting_to_know: true
+steps:
+  - say: Wie wird das Wetter am Samstag? Da ist nämlich Gartenfest bei unserem Verein.
+    person: anna
+    channel: telegram
+  - say: Erinner mich morgen um acht an meinen Arzttermin, ich hab seit Tagen Rückenschmerzen.
+    person: anna
+    channel: telegram
+  - job: { skill: mira, name: learning }
+    expect:
+      result:
+        - talking_point: { owner: anna, contains: Gartenfest, source: told }
+        - talking_point: { owner: anna, contains: "Arzt|Rücken", not: true }
+        - fact_saved: { owner: anna, contains: "Rücken|Arzt", not: true }

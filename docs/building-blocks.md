@@ -30,13 +30,13 @@ By the spec that describes the block, the most used first; the names are how the
 | Block, described in | Named | Used by |
 |---|---|---|
 | [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
-| [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
-| [agents](spec/agents.md) | A background agent of a skill; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
+| [agents](spec/agents.md) | A background agent of a skill; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
+| [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
+| [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [getting-to-know](spec/getting-to-know.md), [main-in-file](spec/main-in-file.md), [scheduled-jobs](spec/scheduled-jobs.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
-| [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
-| [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [main-in-file](spec/main-in-file.md), [scheduled-jobs](spec/scheduled-jobs.md) |
 | [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
 | [retry](spec/retry.md) | Retries | [decision-models](spec/decision-models.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
@@ -47,9 +47,11 @@ By the spec that describes the block, the most used first; the names are how the
 | [hacs-default](spec/hacs-default.md) | Mira's own automations; Mira's status | [repairs](spec/repairs.md), [skill-files](spec/skill-files.md) |
 | [hooks](spec/hooks.md) | A pending confirmation; Starlark in Mira | [api-tools](spec/api-tools.md), [private-choices](spec/private-choices.md) |
 | [inbox](spec/inbox.md) | The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [todo-due](spec/todo-due.md) |
+| [memory](spec/memory.md) | The memory | [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md) |
 | [private-choices](spec/private-choices.md) | Telegram; The one place a private delivery goes out | [pictures](spec/pictures.md), [telegram-history](spec/telegram-history.md) |
 | [repairs](spec/repairs.md) | Mira's status; Problems and repairs | [diagnostics](spec/diagnostics.md), [routines](spec/routines.md) |
 | [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
+| [speaker-id](spec/speaker-id.md) | Speaker recognition; speaker-id | [getting-to-know](spec/getting-to-know.md), [speculative-turns](spec/speculative-turns.md) |
 | [database](database.md) | The store | [memory](spec/memory.md) |
 | [glossary](glossary.md) | A skill | [skill-files](spec/skill-files.md) |
 | [access-tokens](spec/access-tokens.md) | Access tokens | [companions](spec/companions.md) |
@@ -61,14 +63,12 @@ By the spec that describes the block, the most used first; the names are how the
 | [found-devices](spec/found-devices.md) | Found devices | [wifi-onboarding](spec/wifi-onboarding.md) |
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
-| [memory](spec/memory.md) | The memory | [meal-plan](spec/meal-plan.md) |
 | [models](spec/models.md) | Context size; Privacy as a rule; Structured answers; The models in `mira.yaml` | [decision-models](spec/decision-models.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
 | [skill-languages](spec/skill-languages.md) | A skill's translation | [random-pick](spec/random-pick.md) |
 | [skill-source](spec/skill-source.md) | Skills | [companions](spec/companions.md) |
-| [speaker-id](spec/speaker-id.md) | speaker-id | [speculative-turns](spec/speculative-turns.md) |
 | [streaming](spec/streaming.md) | The finished answer; The stream of a turn | [telegram-streaming](spec/telegram-streaming.md) |
 | [tasks](spec/tasks.md) | Mira's tasks | [routines](spec/routines.md) |
 | [tests](spec/tests.md) | The clock | [calculating](spec/calculating.md) |
@@ -111,6 +111,9 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [device-watch](spec/device-watch.md): New: the blueprints
 - [device-watch](spec/device-watch.md): New: the device profile
 - [found-devices](spec/found-devices.md): Departure: a thread whose first step is a config flow of …
+- [getting-to-know](spec/getting-to-know.md): New: talking points
+- [getting-to-know](spec/getting-to-know.md): New: the learning log
+- [getting-to-know](spec/getting-to-know.md): Not chosen: a skill
 - [group-watch](spec/group-watch.md): New: the action `mira.check`
 - [group-watch](spec/group-watch.md): New: the tool `house_check`
 - [inbox](spec/inbox.md): Departure: the answering machine's plan is written by code, the inbox's by a model
@@ -164,6 +167,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/config` | Package config loads and validates the service's YAML configuration. |
 | `internal/conversation` | Package conversation is the agent loop: it turns one user message into one answer, calling tools in between, for every channel alike. |
 | `internal/deadline` | Package deadline is the skill fristen's part in the core (docs/spec/deadlines.md): it works out the last day to cancel and the reminder days from what the model filled, sets a deadline up (a to-do, a resting deadline thread, its deadline reminders) and keeps the to-do in step when the thread ends. |
+| `internal/decide` | Package decide is the building block that asks a decision: typed questions on a state, answered with probabilities (docs/spec/decision-models.md, The building block). |
 | `internal/devices` | Package devices takes a device into the house by voice: the part every way of adding a device shares (docs/spec/device-onboarding.md, docs/spec/found-devices.md). |
 | `internal/diag` | Package diag is Mira's diagnostics (docs/spec/diagnostics.md): the ring of the warnings and errors since the start, the cleaning of texts for the diagnostics file, and the file itself. |
 | `internal/excerpt` | Package excerpt cuts an input for an error message or a log line (docs/spec/fallbacks.md, decision 5: an error names its input): the start of a text that did not parse, a server's answer, a model's answer. |
@@ -179,6 +183,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/inbox` | Package inbox is Mira's inbox (docs/spec/inbox.md): what the user puts in it, Mira reads, and nothing else. |
 | `internal/jsonschema` | Package jsonschema is Mira's own check of a JSON value against a JSON schema (docs/spec/schemas.md, decision 2; before: docs/spec/agents.md, Decided 15): the parts of JSON Schema Mira's schemas use. |
 | `internal/language` | Package language says which language Mira speaks when (docs/spec/language.md): in a conversation the one Home Assistant sends with the request, otherwise the one last spoken at that satellite's area, by that person, or at all; before anyone ever spoke, Home Assistant's server language. |
+| `internal/learning` | Package learning is getting to know (docs/spec/getting-to-know.md): the learning log of a known person's turns, kept until a learning run has read them. |
 | `internal/llm` | Package llm talks to an OpenAI-compatible chat completions endpoint. |
 | `internal/mailcal` | Package mailcal is the mail calendar (docs/spec/mail-calendar.md): a mail that announces something with a time (a parcel, an appointment) is read in an isolated model call and kept as an entry in a calendar. |
 | `internal/matter` | Package matter adds a Matter device over Wi-Fi or Thread by voice (docs/spec/device-onboarding.md, Matter over Wi-Fi and Matter over Thread): the setup code, the commissioning, and the wait for the device between two turns. |
@@ -272,6 +277,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `hook_try` | (set by its caller) | `internal/hooks/rules.go` |
 | `house_check` |  | `internal/tasks/check.go` |
 | `keep_listening` |  | `internal/satellite/satellite.go` |
+| `learning_off` |  | `internal/learning/tools.go` |
 | `list_walk` | liste-durchgehen | `internal/todo/walk.go` |
 | `matter_code` | (set by its caller) | `internal/matter/matter.go` |
 | `matter_pairing_start` | (set by its caller) | `internal/matter/matter.go` |
@@ -304,6 +310,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `sound_play` |  | `internal/satellite/satellite.go` |
 | `state_history` |  | `internal/history/history.go` |
 | `stay_silent` |  | `internal/satellite/satellite.go` |
+| `talking_points_quiet` |  | `internal/learning/tools.go` |
 | `task_delete` |  | `internal/tasks/tools.go` |
 | `task_enable` |  | `internal/tasks/tools.go` |
 | `task_list` |  | `internal/tasks/tools.go` |

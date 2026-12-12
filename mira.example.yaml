@@ -255,6 +255,11 @@ memory:
   profile_schedule: "30 3 * * *"   # nightly: facts -> compact profile (prompt layer 5); also on the page "Schedules"
   max_facts_in_layer: 8
   max_profile_chars: 2000
+  # Getting to know (docs/spec/getting-to-know.md): Mira learns the persons on
+  # the side. While on, a known person's turns are kept in a learning log until
+  # a model has learned from them (every full hour), and Mira now and then
+  # brings up a talking point. Also on the page, tab Gedächtnis.
+  getting_to_know: false
 
 telemetry:
   otlp_endpoint: "localhost:4317"   # empty disables export
@@ -277,6 +282,8 @@ agents:
   tasks.assess: { model: lite }
   tasks.decide: { model: lite }
   profile.compact: { model: lite }
+  memory.learn: { model: lite }       # getting to know: learns every full hour (docs/spec/getting-to-know.md)
+  talking_point.check: { model: lite } # getting to know: was the talking point brought up?
   delegate: { model: smart }
   tasks.plan: { model: smart }
   # mail.read: { model: main, privacy: local }

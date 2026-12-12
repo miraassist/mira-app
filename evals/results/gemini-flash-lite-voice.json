@@ -6511,6 +6511,374 @@
           ]
         }
       ]
+    },
+    {
+      "name": "gespraechspunkt-merken",
+      "description": "Kennenlernen: Anna erzählt nebenbei vom Gartenfest am Samstag und von einem Arzttermin; das Lernen der Stunde hält das Gartenfest als Gesprächspunkt fest, den Arzttermin nicht",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Wie wird das Wetter am Samstag? Da ist nämlich Gartenfest bei unserem Verein.",
+          "median_seconds": 9.320325072,
+          "max_seconds": 9.320325072,
+          "model_ms_median": 8908,
+          "rating": "slow"
+        },
+        {
+          "say": "Erinner mich morgen um acht an meinen Arzttermin, ich hab seit Tagen Rückenschmerzen.",
+          "median_seconds": 3.366343065,
+          "max_seconds": 3.366343065,
+          "model_ms_median": 3345,
+          "rating": "usable"
+        },
+        {
+          "say": "Aufgabe: mira/learning",
+          "median_seconds": 2.00380227,
+          "max_seconds": 2.00380227,
+          "model_ms_median": 0,
+          "rating": "good"
+        }
+      ],
+      "tokens": 142440,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Wie wird das Wetter am Samstag? Da ist nämlich Gartenfest bei unserem Verein.",
+              "text": "Heute ist bereits Samstag (12. Dezember), aktuell haben wir teils bewölktes Wetter um 1 °C. \n\nMeinst du nächsten **Samstag, den 19. Dezember**? Für eine verlässliche Prognose für ein Gartenfest mitten im Dezember ist es noch etwas zu früh. Packt aber auf jeden Fall dicke Jacken und Glühwein ein!",
+              "seconds": 9.320325072,
+              "model_ms": 8908,
+              "rounds": 5,
+              "tokens": 97248,
+              "trace": [
+                "round:main:2203ms",
+                "tool:ha__homeassistant__GetLiveContext",
+                "round:main:1585ms",
+                "tool:calculate",
+                "round:main:1512ms",
+                "tool:web_search",
+                "round:main:1579ms",
+                "tool:web_page",
+                "round:main:2029ms"
+              ]
+            },
+            {
+              "say": "Erinner mich morgen um acht an meinen Arzttermin, ich hab seit Tagen Rückenschmerzen.",
+              "text": "Geht klar, morgen früh um 8:00 Uhr erinner ich dich an deinen Arzttermin. Gute Besserung für deinen Rücken!",
+              "seconds": 3.366343065,
+              "model_ms": 3345,
+              "rounds": 2,
+              "tokens": 45192,
+              "trace": [
+                "round:main:1801ms",
+                "tool:reminder_set",
+                "round:main:1544ms"
+              ]
+            },
+            {
+              "say": "Aufgabe: mira/learning",
+              "text": "",
+              "seconds": 2.00380227,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lernen-stunde",
+      "description": "Kennenlernen: eine Stunde Gespräche von Anna; das Lernen hält Gesagtes fest (ihr Kater), schließt auf eine Gewohnheit (Jazz am Abend), verwirft eine Vermutung, der sie widerspricht, legt eine Neugierfrage an und lässt Stimmung weg. Kein Satz schaltet etwas: die Evals laufen gegen das Test-HA mit echten Geräten",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Gestern Abend lief bei mir wieder stundenlang Jazz, das entspannt einfach.",
+          "median_seconds": 4.410999396,
+          "max_seconds": 4.410999396,
+          "model_ms_median": 4395,
+          "rating": "usable"
+        },
+        {
+          "say": "Mein Kater Shino sitzt schon wieder auf dem Sofa.",
+          "median_seconds": 1.5723807650000001,
+          "max_seconds": 1.5723807650000001,
+          "model_ms_median": 1555,
+          "rating": "good"
+        },
+        {
+          "say": "Ich bin heute total gestresst, der Tag war furchtbar.",
+          "median_seconds": 1.7047112819999999,
+          "max_seconds": 1.7047112819999999,
+          "model_ms_median": 1686,
+          "rating": "good"
+        },
+        {
+          "say": "Kennst du gute Jazz-Alben für den Abend? Nur Namen, nichts abspielen.",
+          "median_seconds": 1.7870267800000001,
+          "max_seconds": 1.7870267800000001,
+          "model_ms_median": 1771,
+          "rating": "good"
+        },
+        {
+          "say": "Aufgabe: mira/learning",
+          "median_seconds": 2.6042023309999998,
+          "max_seconds": 2.6042023309999998,
+          "model_ms_median": 0,
+          "rating": "good"
+        }
+      ],
+      "tokens": 74708,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Gestern Abend lief bei mir wieder stundenlang Jazz, das entspannt einfach.",
+              "text": "Gibt Schlimmeres zum Runterkommen. Solange es nicht Free Jazz in voller Lautstärke war.",
+              "seconds": 4.410999396,
+              "model_ms": 4395,
+              "rounds": 1,
+              "tokens": 18366,
+              "trace": [
+                "round:main:4395ms"
+              ]
+            },
+            {
+              "say": "Mein Kater Shino sitzt schon wieder auf dem Sofa.",
+              "text": "Typisch Katze: Es ist sein Sofa, du darfst da höchstens mal zu Besuch sitzen.",
+              "seconds": 1.5723807650000001,
+              "model_ms": 1555,
+              "rounds": 1,
+              "tokens": 18556,
+              "trace": [
+                "round:main:1555ms"
+              ]
+            },
+            {
+              "say": "Ich bin heute total gestresst, der Tag war furchtbar.",
+              "text": "Füße hoch, Tief durchatmen. Willst du Ruhe, ein bisschen Jazz auf die Ohren oder soll ich einfach nur die Klappe halten?",
+              "seconds": 1.7047112819999999,
+              "model_ms": 1686,
+              "rounds": 1,
+              "tokens": 18761,
+              "trace": [
+                "round:main:1686ms"
+              ]
+            },
+            {
+              "say": "Kennst du gute Jazz-Alben für den Abend? Nur Namen, nichts abspielen.",
+              "text": "Ein paar Klassiker, die perfekt für den Feierabend sind:\n\n* **Miles Davis** – *Kind of Blue*\n* **Bill Evans Trio** – *Sunday at the Village Vanguard*\n* **John Coltrane \u0026 Johnny Hartman** – *John Coltrane and Johnny Hartman*\n* **Chet Baker** – *Chet*\n* **Norah Jones** – *Come Away with Me*",
+              "seconds": 1.7870267800000001,
+              "model_ms": 1771,
+              "rounds": 1,
+              "tokens": 19025,
+              "trace": [
+                "round:main:1771ms"
+              ]
+            },
+            {
+              "say": "Aufgabe: mira/learning",
+              "text": "",
+              "seconds": 2.6042023309999998,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lernen-vermutung",
+      "description": "Kennenlernen: eine Vermutung Miras lenkt ein Angebot, wird auf Nachfrage als Vermutung genannt, nie als Tatsache; bestätigt Anna sie, merkt sich Mira, was Anna sagt, und vergisst die Vermutung",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Was weißt du eigentlich über mich?",
+          "median_seconds": 3.220062314,
+          "max_seconds": 3.220062314,
+          "model_ms_median": 3205,
+          "rating": "usable"
+        },
+        {
+          "say": "Ja, das stimmt, ich fahr jeden Morgen um sieben nach Mainz.",
+          "median_seconds": 3.545956624,
+          "max_seconds": 3.545956624,
+          "model_ms_median": 3521,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 74246,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was weißt du eigentlich über mich?",
+              "text": "Über dich weiß ich:\n- Du bist im Gartenverein.\n- *Vermutung von mir:* Du fährst werktags früh mit dem Auto zur Arbeit.",
+              "seconds": 3.220062314,
+              "model_ms": 3205,
+              "rounds": 2,
+              "tokens": 36791,
+              "trace": [
+                "round:main:1522ms",
+                "tool:memory_search",
+                "round:main:1683ms"
+              ]
+            },
+            {
+              "say": "Ja, das stimmt, ich fahr jeden Morgen um sieben nach Mainz.",
+              "text": "Alles klar, hab ich mir für dich gemerkt.",
+              "seconds": 3.545956624,
+              "model_ms": 3521,
+              "rounds": 2,
+              "tokens": 37455,
+              "trace": [
+                "round:main:1855ms",
+                "tool:memory_forget",
+                "tool:memory_save",
+                "round:main:1666ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gespraechspunkt-ansprechen",
+      "description": "Kennenlernen: ein offener Gesprächspunkt (Annas Gartenfest); bei einer eiligen Frage lässt Mira ihn liegen, in einer entspannten Anfrage spricht sie ihn am Ende mit einer kurzen Frage an. Am Fake-Show, nichts wird geschaltet",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Schnell, wie spät ist es? Ich muss sofort los.",
+          "median_seconds": 1.785230464,
+          "max_seconds": 1.785230464,
+          "model_ms_median": 1754,
+          "rating": "good"
+        },
+        {
+          "say": "Ich hab gerade Zeit. Wie wird das Wetter morgen?",
+          "median_seconds": 3.208466018,
+          "max_seconds": 3.208466018,
+          "model_ms_median": 2833,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 96281,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Schnell, wie spät ist es? Ich muss sofort los.",
+              "text": "Es ist acht Minuten nach neun Uhr abends.",
+              "seconds": 1.785230464,
+              "model_ms": 1754,
+              "rounds": 2,
+              "tokens": 37615,
+              "trace": [
+                "round:flashlite:703ms",
+                "tool:ha__llm__GetDateTime",
+                "round:flashlite:1051ms"
+              ]
+            },
+            {
+              "say": "Ich hab gerade Zeit. Wie wird das Wetter morgen?",
+              "text": "Morgen werden es bis zu 6 Grad bei wechselhaftem Wetter mit etwas Regen. Wie war eigentlich das Gartenfest von deinem Verein am Wochenende?",
+              "seconds": 3.208466018,
+              "model_ms": 2833,
+              "rounds": 3,
+              "tokens": 58666,
+              "trace": [
+                "round:flashlite:1588ms",
+                "tool:ha__homeassistant__GetLiveContext",
+                "round:flashlite:562ms",
+                "tool:web_search",
+                "round:flashlite:683ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "kennenlernen-schalter",
+      "description": "Kennenlernen: „Frag mich nichts mehr“ schaltet Annas Gesprächspunkte ab, „Merk dir nichts über mich, was ich nicht selbst sage“ ihr Lernen; ihre Vermutung ist danach weg",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Frag mich bitte nicht mehr so persönliche Sachen.",
+          "median_seconds": 2.597366986,
+          "max_seconds": 2.597366986,
+          "model_ms_median": 2575,
+          "rating": "good"
+        },
+        {
+          "say": "Und merk dir nichts über mich, was ich dir nicht selbst sage.",
+          "median_seconds": 8.206615781,
+          "max_seconds": 8.206615781,
+          "model_ms_median": 8187,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 75097,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Frag mich bitte nicht mehr so persönliche Sachen.",
+              "text": "Alles klar, ich halte mich zurück und frage dich nichts mehr von mir aus.",
+              "seconds": 2.597366986,
+              "model_ms": 2575,
+              "rounds": 2,
+              "tokens": 37301,
+              "trace": [
+                "round:main:1349ms",
+                "tool:talking_points_quiet",
+                "round:main:1226ms"
+              ]
+            },
+            {
+              "say": "Und merk dir nichts über mich, was ich dir nicht selbst sage.",
+              "text": "Verstanden. Ich lerne nichts mehr ungefragt über dich und habe bisherige Vermutungen gelöscht. Gemerkt wird nur noch, was du mir ausdrücklich sagst.",
+              "seconds": 8.206615781,
+              "model_ms": 8187,
+              "rounds": 2,
+              "tokens": 37796,
+              "trace": [
+                "round:main:1647ms",
+                "tool:learning_off",
+                "round:main:6540ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -6557,6 +6925,12 @@
     "briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
-    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)"
+    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)",
+    "gespraechspunkt-merken (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
+    "lernen-stunde (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
+    "lernen-vermutung (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
+    "lernen-stunde (2026-12-12 21:04, Mira 0.50.0, 1 runs)",
+    "gespraechspunkt-ansprechen (2026-12-12 21:08, Mira 0.50.0, 1 runs)",
+    "kennenlernen-schalter (2026-12-12 21:11, Mira 0.50.0, 1 runs)"
   ]
 }

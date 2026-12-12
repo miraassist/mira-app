@@ -659,6 +659,20 @@ const I18N = {
   "facts": "Gespeicherte Fakten",
   "no_profile": "Noch kein Profil.",
   "last_compacted": "Zuletzt verdichtet: ",
+  "presumed": "Vermutung",
+  "tp_title": "Gesprächspunkte von {name}",
+  "tp_hint": "Was Mira bei {name} einmal ansprechen möchte, wenn es gerade passt. Danach ist es weg.",
+  "tp_until": "bis",
+  "tp_told": "erzählt",
+  "tp_curiosity": "Neugierfrage",
+  "tp_delete": "Löschen",
+  "tp_delete_confirm": "Diesen Gesprächspunkt löschen? Mira spricht ihn dann nicht mehr an.",
+  "gtk_title": "Kennenlernen",
+  "gtk_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und sie merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Was sie selbst vermutet, steht hier als „Vermutung“. Ausschalten löscht die aufgehobenen Gespräche; Vermutungen bleiben, bis du sie löschst.",
+  "gtk_on": "Kennenlernen eingeschaltet",
+  "learning_title": "Lernprotokoll",
+  "learning_hint": "Gespräche, aus denen Mira beim Kennenlernen noch lernt. Jede volle Stunde liest ein KI-Modell sie, dann verschwinden sie, spätestens nach einem Tag.",
+  "learning_empty": "Nichts wartet.",
   "profile_hint": "Die Profile werden nachts aus den Fakten verdichtet: das des Hauses steht in jedem Prompt, das einer Person in jedem Gespräch mit ihr.",
   "memory_house": "Haus",
   "memory_of": "Gedächtnis von {name}",
@@ -988,7 +1002,9 @@ const I18N = {
     "tasks.assess": "Beurteilt bei einer Aufgabe, ob sich Melden lohnt.",
     "tasks.decide": "Entscheidet bei einer Aufgabe, was zu tun ist.",
     "tasks.plan": "Entwirft die Automation für eine Aufgabe.",
-    "profile.compact": "Fasst nachts das Gedächtnis zu einem Profil zusammen."
+    "profile.compact": "Fasst nachts das Gedächtnis zu einem Profil zusammen.",
+    "memory.learn": "Lernt beim Kennenlernen aus den Gesprächen: was jemand gesagt hat, Vermutungen, Gesprächspunkte.",
+    "talking_point.check": "Prüft nach einer Antwort, ob Mira den Gesprächspunkt angesprochen hat."
   },
   "own_called": {
     "conversation.voice": "von Home Assistant (Sprache)",
@@ -1002,7 +1018,9 @@ const I18N = {
     "tasks.assess": "von den Aufgaben (Automationen)",
     "tasks.decide": "von den Aufgaben (Automationen)",
     "tasks.plan": "vom Vorgang „aufgabe“",
-    "profile.compact": "nachts von Mira"
+    "profile.compact": "nachts von Mira",
+    "memory.learn": "jede volle Stunde von Mira, wenn Kennenlernen an ist",
+    "talking_point.check": "nach einer Sprachanfrage mit Gesprächspunkt"
   },
   "cat_called_conversation": "aus jedem Gespräch",
   "cat_called_conversation_skill": s => `aus dem Gespräch, sobald „${s}“ geöffnet ist`,
@@ -1263,6 +1281,20 @@ const I18N = {
   "facts": "Saved facts",
   "no_profile": "No profile yet.",
   "last_compacted": "Last compacted: ",
+  "presumed": "Presumption",
+  "tp_title": "Talking points of {name}",
+  "tp_hint": "What Mira would like to bring up once with {name} when it fits. After that it is gone.",
+  "tp_until": "until",
+  "tp_told": "told",
+  "tp_curiosity": "curiosity question",
+  "tp_delete": "Delete",
+  "tp_delete_confirm": "Delete this talking point? Mira will not bring it up then.",
+  "gtk_title": "Getting to know",
+  "gtk_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and she remembers what she notices. For that she keeps your conversations until an AI model has learned from them: every full hour, for one day at most. What she presumes herself shows here as \"presumption\". Switching it off deletes the kept conversations; presumptions stay until you delete them.",
+  "gtk_on": "Getting to know switched on",
+  "learning_title": "Learning log",
+  "learning_hint": "Conversations Mira still learns from while getting to know. Every full hour an AI model reads them, then they go, after one day at the latest.",
+  "learning_empty": "Nothing is waiting.",
   "profile_hint": "The profiles are condensed from the facts at night: the house's is part of every prompt, a person's of every conversation with them.",
   "memory_house": "House",
   "memory_of": "Memory of {name}",
@@ -1589,7 +1621,9 @@ const I18N = {
     "tasks.assess": "Judges for a task whether it is worth a word.",
     "tasks.decide": "Decides for a task what to do.",
     "tasks.plan": "Drafts the automation for a task.",
-    "profile.compact": "Sums up the memory into a profile at night."
+    "profile.compact": "Sums up the memory into a profile at night.",
+    "memory.learn": "Learns from the conversations while getting to know: what someone said, presumptions, talking points.",
+    "talking_point.check": "Checks after an answer whether Mira brought the talking point up."
   },
   "own_called": {
     "conversation.voice": "from Home Assistant (voice)",
@@ -1603,7 +1637,9 @@ const I18N = {
     "tasks.assess": "from the tasks (automations)",
     "tasks.decide": "from the tasks (automations)",
     "tasks.plan": "from the thread \"aufgabe\"",
-    "profile.compact": "at night from Mira"
+    "profile.compact": "at night from Mira",
+    "memory.learn": "every full hour from Mira, while getting to know is on",
+    "talking_point.check": "after a voice turn with a talking point"
   },
   "cat_called_conversation": "from every conversation",
   "cat_called_conversation_skill": s => `from the conversation once "${s}" is opened`,
@@ -2887,12 +2923,23 @@ async function memory() {
     // One's own memory is on one's card; this page is the house's.
     const shown = r.memories.filter(m => !r.you || m.owner !== r.you);
     $("#memories").innerHTML = (r.unknown_person ? `<section class="card"><p class="hint">${T.unknown_person}</p></section>` : "")
-      + (r.you ? `<section class="card"><p class="hint">${T.memory_house_only}</p></section>` : "") + shown.map(m => memoryCard(m, r)).join("") + `<section class="card"><p class="hint">${T.profile_hint}</p>
+      + (r.you ? `<section class="card"><p class="hint">${T.memory_house_only}</p></section>` : "")
+      + (r.can_switch_getting_to_know ? `<section class="card"><h3>${T.gtk_title}</h3><p class="hint">${T.gtk_hint}</p>
+        <label class="checkline"><input type="checkbox" ${r.getting_to_know ? "checked" : ""} onchange="gettingToKnowSave(this)"> ${T.gtk_on}</label></section>` : "")
+      + shown.map(m => memoryCard(m, r)).join("") + `<section class="card"><p class="hint">${T.profile_hint}</p>
       ${r.can_compact ? `<div class="actions"><button class="secondary" id="compact" onclick="compact()">${T.compact_now}</button></div>` : ""}</section>
       <section class="card"><p class="hint">${T.mem_file_hint}</p>
       <div class="actions"><button class="secondary" onclick="exportMemory()">${T.mem_export}</button>
       <button class="secondary" onclick="importMemory()">${T.mem_import}</button></div></section>`;
   } catch (e) { message(e.message, false); }
+}
+// gettingToKnowSave switches getting to know (docs/spec/getting-to-know.md,
+// decision 1): written to mira.yaml, it holds after a restart.
+async function gettingToKnowSave(box) {
+  try {
+    await api("PUT", "/v1/ui/edit/getting-to-know", { on: box.checked });
+    message(T.ed_restart_needed, true);
+  } catch (e) { box.checked = !box.checked; message(e.message, false); }
 }
 // memoryCard is one memory: its head with the count, the profile, and each
 // fact a card that opens as a text field to change or forget it.
@@ -2907,15 +2954,27 @@ function memoryCard(m, r) {
   const facts = m.facts.length === 0 ? `<section class="card"><p class="empty">${house ? T.empty_house : yours ? T.empty_yours : T.empty_person.replaceAll("{name}", name)}</p>
     <p class="hint">${house ? T.empty_house_how : yours ? T.empty_yours_how : T.empty_person_how.replaceAll("{name}", name)}</p></section>`
     : m.facts.map(f => cardItem({ kind: "fact", name: esc(f.told || f.updated), short: esc(f.text),
-      tags: f.author ? badge(esc(f.author)) : "", attrs: ` data-fact="${esc(f.id)}"` }, `
+      tags: (f.presumed ? badge(T.presumed, true) : "") + (f.author ? badge(esc(f.author)) : ""), attrs: ` data-fact="${esc(f.id)}"` }, `
       <form class="inline-editor" onsubmit="event.preventDefault(); saveFact('${esc(f.id)}', this)">
         <textarea rows="3" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); saveFact('${esc(f.id)}', this.form); }
           if (event.key === 'Escape') this.value = this.defaultValue;">${esc(f.text)}</textarea>
         ${f.told ? `<p class="hint">${T.edited} ${esc(f.updated)}</p>` : ""}
         ${applyRow(`<button class="danger" type="button" onclick="forget('${esc(f.id)}')">${T.forget}</button>`)}
       </form>`)).join("");
+  // A person's open talking points (docs/spec/getting-to-know.md, decision 20).
+  const tps = (m.talking_points || []);
+  const talking = tps.length === 0 ? "" : `<section class="list-section memory">${listHead(T.tp_title.replace("{name}", name), tps.length, T.tp_hint.replaceAll("{name}", name))}
+    <div class="card-list">${tps.map(tp => cardItem({ kind: "talkingpoint", name: esc(T.tp_until + " " + tp.until), short: esc(tp.line),
+      tags: badge(tp.source === "curiosity" ? T.tp_curiosity : T.tp_told, true), attrs: ` data-tp="${esc(tp.id)}"` },
+      `<p>${esc(tp.line)}</p><div class="actions left"><span class="spacer"></span><button class="danger" type="button" onclick="deleteTalkingPoint('${esc(tp.id)}')">${T.tp_delete}</button></div>`)).join("")}</div></section>`;
   return `<section class="list-section memory">${listHead(esc(title), m.facts.length, hint)}
-    <div class="card-list">${profile}${facts}</div></section>`;
+    <div class="card-list">${profile}${facts}</div></section>${talking}`;
+}
+// deleteTalkingPoint deletes a talking point after asking.
+async function deleteTalkingPoint(id) {
+  if (!await ask({ text: T.tp_delete_confirm, ok: T.tp_delete, danger: true })) return;
+  try { await api("DELETE", "/v1/ui/talking-points/" + encodeURIComponent(id)); } catch (e) { message(e.message, false); return; }
+  render();
 }
 // saveFact stores a fact's new text; the card stays where it is (a fact may
 // be far down, on the card "Ich").
@@ -2997,8 +3056,9 @@ async function agents() {
   clearTimeout(runTimer);
   if (tab !== "agents") return;
   if (!$("#runlist")) {
-    $("#view").innerHTML = `<mira-agent-defs></mira-agent-defs><section class="list-section">${listHead(T.runs_title, undefined, T.agents_hint)}<div id="runlist">${T.loading}</div></section>`;
+    $("#view").innerHTML = `<mira-agent-defs></mira-agent-defs><div id="learninglog"></div><section class="list-section">${listHead(T.runs_title, undefined, T.agents_hint)}<div id="runlist">${T.loading}</div></section>`;
   }
+  learningLog();
   if (!document.querySelector("#runlist details[open]")) {
     try {
       const list = (await api("GET", "/v1/ui/agents")).runs || [];
@@ -3009,6 +3069,19 @@ async function agents() {
     } catch (e) { message(e.message, false); }
   }
   if (tab === "agents") runTimer = setTimeout(agents, 10000);
+}
+// learningLog shows the learning log's waiting rows (docs/spec/getting-to-know.md,
+// decision 27): while getting to know is on, or while rows are left.
+async function learningLog() {
+  const box = $("#learninglog");
+  if (!box) return;
+  try {
+    const r = await api("GET", "/v1/ui/learning-log");
+    const rows = r.rows || [];
+    box.innerHTML = !r.on && rows.length === 0 ? "" : `<section class="list-section">${listHead(T.learning_title, rows.length, T.learning_hint)}
+      ${rows.length === 0 ? `<p class="hint">${T.learning_empty}</p>` : `<table class="facts"><tbody>${rows.map(w =>
+        `<tr><td>${esc(w.at)}</td><td>${esc(w.person)}</td><td>${esc(w.source)}${w.channel ? " · " + esc(w.channel) : ""}</td></tr>`).join("")}</tbody></table>`}</section>`;
+  } catch (e) { box.textContent = e.message; }
 }
 // runDetail shows one run: its call, input, every stored step, the output.
 async function runDetail(el, id) {

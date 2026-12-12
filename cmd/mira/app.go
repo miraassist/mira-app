@@ -46,6 +46,7 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/language"
+	"github.com/miraassist/mira-app/internal/learning"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/matter"
@@ -273,8 +274,12 @@ type app struct {
 	// run stops as at a stop and main starts anew (docs/spec/companions.md,
 	// decision 62).
 	restartAsked chan struct{}
-	restartOnce  sync.Once
-	proactiveOn  bool
+	// learning keeps the learning log (docs/spec/getting-to-know.md); talk
+	// gives the voice turns their talking points, while it is on.
+	learning    *learning.Log
+	talk        *learning.Talk
+	restartOnce sync.Once
+	proactiveOn bool
 
 	// background holds goroutines started by build, stopped through ctx.
 	background sync.WaitGroup
@@ -546,6 +551,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// The calculator (docs/spec/calculating.md): arithmetic and dates of a
 	// person's question, worked out in code.
 	internal = append(internal, calc.New(calc.Options{Lang: a.lang, Clock: a.clock}).Tool())
+	// A person's two switches of getting to know (docs/spec/getting-to-know.md,
+	// decision 23), while it is on.
+	internal = append(internal, gettingToKnowTools(cfg, a.lang, a.store)...)
 	// The answering machine at the satellite (docs/spec/voicemail.md).
 	a.voicemail = a.newVoicemail()
 	internal = append(internal, a.voicemail.Tools()...)
@@ -1102,7 +1110,19 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Watch:   a.watchOne,
 		KV:      a.store, NotFound: store.ErrNotFound, Logger: a.log.With("component", "heard"),
 	})
+	// Getting to know (docs/spec/getting-to-know.md): the learning log takes
+	// the turns only while it is on.
+	a.learning = &learning.Log{Store: a.store, Log: a.log.With("component", "learning")}
+	var learn func(context.Context, conversation.LearnTurn)
+	var talk conversation.TalkingPoints
+	if cfg.Memory.GettingToKnow {
+		learn = a.learning.Note
+		a.talk = &learning.Talk{Store: a.store, Judge: a.talkingPointCheck(), Now: clock.Or(a.clock).Now, Loc: time.Local,
+			Lang: a.lang, Quiet: quietAt(cfg.Notifier.QuietHours), Log: a.log.With("component", "talking-points")}
+		talk = a.talk
+	}
 	a.engine = conversation.New(conversation.Options{
+		Learn: learn, TalkingPoints: talk,
 		Spoke: heardOf.Spoke, Interrupted: heardOf.Take, InterruptionWaits: heardOf.Waits, Timers: a.clock,
 		Config: cfg, LLM: a.llm, Models: models, Store: a.store, Tools: registry,
 		Guard: guard, Agents: a.agents,
@@ -1277,6 +1297,9 @@ func (a *app) close() {
 	if a.mcp != nil {
 		a.mcp.Close()
 	}
+	if a.talk != nil {
+		a.talk.Wait() // the checks of talking points on their way
+	}
 	a.background.Wait()
 	a.proactiveWG.Wait()
 	if a.notifyShared != nil {
@@ -1419,11 +1442,17 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 				} else if n > 0 {
 					a.log.Info("expired sessions purged", "count", n)
 				}
-				if p, err := a.store.PruneFinished(ctx); err != nil {
+				if pr, err := a.store.PruneFinished(ctx); err != nil {
 					a.log.Warn("pruning finished rows failed", "error", err)
-				} else if p != (store.Pruned{}) {
-					a.log.Info("finished rows pruned", "messages", p.Messages, "assessments", p.Assessments,
-						"announcements", p.Announcements, "threads", p.Threads, "partner_calls", p.AccessCalls)
+				} else {
+					if pr != (store.Pruned{}) {
+						a.log.Info("finished rows pruned", "messages", pr.Messages, "assessments", pr.Assessments,
+							"announcements", pr.Announcements, "threads", pr.Threads, "partner_calls", pr.AccessCalls)
+					}
+					if pr.LearningLog > 0 {
+						a.log.Warn("learning log rows deleted unlearned after 24 hours; the learning runs failed meanwhile",
+							"rows", pr.LearningLog)
+					}
 				}
 			}
 		}
@@ -1459,7 +1488,26 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 		a.runner.System = append(a.runner.System, job)
 	}
+	// Getting to know: every full hour, the learning (docs/spec/getting-to-know.md,
+	// decision 12).
+	if cfg.Memory.GettingToKnow {
+		learner := a.learner()
+		job, err := skills.NewSystemJob(learnJob, "Aus den Gesprächen lernen (Kennenlernen)", "0 * * * *", learner.Hour)
+		if err != nil {
+			return err
+		}
+		a.runner.System = append(a.runner.System, job)
+	}
 	a.goRun(ctx, "schedules", a.runner.Run)
+	// Getting to know switched off: its learning log goes, at every start, so
+	// a deletion that failed is tried again (docs/spec/getting-to-know.md,
+	// decision 24).
+	if !cfg.Memory.GettingToKnow {
+		if err := a.learning.SwitchedOff(ctx); err != nil {
+			a.log.Error("getting to know is off, but its learning log or talking points could not be deleted; tried again at the next start",
+				"error", err)
+		}
+	}
 
 	// The persons come from Home Assistant; read them before the notifier
 	// starts with them.
@@ -1471,6 +1519,11 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 	}
 	a.runCtx = ctx
+	// Right after switching on, each known person gets a first curiosity
+	// question (docs/spec/getting-to-know.md, decision 13).
+	if cfg.Memory.GettingToKnow && !cfg.Server.Eval {
+		a.goRun(ctx, "getting-to-know-first", a.firstLearningRuns)
+	}
 	a.goRun(ctx, "people", a.watchPeople)
 	a.goRun(ctx, "services", a.watchServices)
 	// The eval runner's service announces nothing: the test Mira next to it
@@ -2021,7 +2074,8 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
 		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView,
-		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
+		GettingToKnow: cfg.Memory.GettingToKnow,
+		Store:         a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,
 		Persons: func() []string {
@@ -2144,6 +2198,64 @@ func (a *app) profileCompactor() *profile.Compactor {
 
 // profileJob is the name of Mira's own schedule that rebuilds the profiles.
 const profileJob = "profile"
+
+// gettingToKnowTools are a person's two switches, offered only while getting
+// to know is on (docs/spec/getting-to-know.md, decisions 1, 23).
+func gettingToKnowTools(cfg config.Config, lang i18n.Lang, st *store.Store) []tools.InternalTool {
+	if !cfg.Memory.GettingToKnow {
+		return nil
+	}
+	return learning.Tools(lang, st)
+}
+
+// quietAt says whether a time is in the quiet hours (no talking point then,
+// docs/spec/getting-to-know.md, step 4 of What it does).
+func quietAt(q config.QuietHours) func(time.Time) bool {
+	return func(t time.Time) bool {
+		m := t.Hour()*60 + t.Minute()
+		from, to := q.From.MinutesOfDay(), q.To.MinutesOfDay()
+		switch {
+		case from == to:
+			return false
+		case from < to:
+			return m >= from && m < to
+		default:
+			return m >= from || m < to // wraps midnight
+		}
+	}
+}
+
+// learnJob is the name of Mira's own schedule that learns every hour
+// (docs/spec/getting-to-know.md, decision 12).
+const learnJob = "learning"
+
+// learner is the learning run (docs/spec/getting-to-know.md).
+func (a *app) learner() *learning.Learner {
+	return &learning.Learner{Store: a.store, Ask: a.memoryLearn(), Step: a.store.AddAgentStep,
+		Now: clock.Or(a.clock).Now, Loc: time.Local, Lang: a.lang, Log: a.log.With("component", "learning"),
+		Name: func(p string) string { return a.persons()[p].Name }}
+}
+
+// firstLearningRuns gives each known person without one their first run
+// after switching on (decision 13); one that fails is tried at the next
+// start, and the person's next hour with rows makes up for it meanwhile.
+func (a *app) firstLearningRuns(ctx context.Context) error {
+	learner := a.learner()
+	for person := range a.persons() {
+		done, err := a.store.FirstRunDone(ctx, person)
+		if err != nil {
+			a.log.Warn("getting to know: could not read whether the first run was made", "person", person, "error", err)
+			continue
+		}
+		if done {
+			continue
+		}
+		if err := learner.First(ctx, person); err != nil {
+			a.log.Warn("getting to know: the first run failed; tried again at the next start", "person", person, "error", err)
+		}
+	}
+	return nil
+}
 
 // runProfile compacts the profile now and prints it.
 func runProfile(parent context.Context, cfg config.Config) error {

@@ -15,6 +15,7 @@ import (
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // Prefix assembles layers 1 to 5 for a channel. Every channel gets the same
@@ -171,9 +172,28 @@ func (e *Engine) memories(ctx context.Context, text, person string) []string {
 	}
 	out := make([]string, 0, len(facts))
 	for _, f := range facts {
+		if f.Presumed() {
+			out = append(out, e.texts(ctx).presumed+f.Text)
+			continue
+		}
 		out = append(out, f.Text)
 	}
 	return out
+}
+
+// talkingPoint is the line of the speaker's due talking point for a voice
+// turn (docs/spec/getting-to-know.md, decisions 6, 9), noted on the turn so
+// its answer can be heard afterwards; "" for none.
+func (e *Engine) talkingPoint(ctx context.Context, ts *tools.TurnState, ch config.Channel, person string) string {
+	if e.talk == nil || ch != config.ChannelVoice || person == "" {
+		return ""
+	}
+	id, line, ok := e.talk.Due(ctx, person)
+	if !ok {
+		return ""
+	}
+	ts.TalkingPointID, ts.TalkingPointLine = id, line
+	return line
 }
 
 // personProfile is the compacted personal memory of the speaker, if known.

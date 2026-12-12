@@ -12,6 +12,17 @@ import (
 // OwnerHouse owns the household's memory; every other owner is a person key.
 const OwnerHouse = "house"
 
+// AuthorMira is the author of what Mira concluded herself
+// (docs/spec/getting-to-know.md, decision 15).
+const AuthorMira = "mira"
+
+// A fact's certainty (docs/spec/getting-to-know.md, decision 16): what
+// someone said is certain; what Mira concluded herself is presumed.
+const (
+	CertaintyCertain  = "certain"
+	CertaintyPresumed = "presumed"
+)
+
 // Fact is one remembered statement about the household or a person.
 type Fact struct {
 	ID   string
@@ -21,10 +32,23 @@ type Fact struct {
 	Owner string
 	// Author is who said it: a person key, or "area:<id>" for someone
 	// unknown at a satellite; empty when unknown.
-	Author    string
-	Source    string
+	Author string
+	Source string
+	// Certainty is CertaintyCertain (also when empty) or CertaintyPresumed.
+	Certainty string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+// Presumed says whether the fact is one of Mira's presumptions.
+func (f Fact) Presumed() bool { return f.Certainty == CertaintyPresumed }
+
+// certainty is a fact's certainty as stored: certain unless presumed.
+func certainty(c string) string {
+	if c == CertaintyPresumed {
+		return CertaintyPresumed
+	}
+	return CertaintyCertain
 }
 
 // Owners is what a person may read: the house and, when known, their own.
@@ -44,6 +68,7 @@ func (s *Store) SaveFact(ctx context.Context, f Fact) (Fact, error) {
 		return Fact{}, fmt.Errorf("fact needs text")
 	}
 	f.UpdatedAt = now
+	f.Certainty = certainty(f.Certainty)
 	if f.Owner == "" {
 		f.Owner = OwnerHouse
 	}
@@ -52,12 +77,13 @@ func (s *Store) SaveFact(ctx context.Context, f Fact) (Fact, error) {
 	}
 	tags := joinTags(f.Tags)
 	_, err := s.db.ExecContext(ctx, `
-INSERT INTO memory_facts(id, text, tags, owner, author, source, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO memory_facts(id, text, tags, owner, author, source, certainty, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
     text = excluded.text, tags = excluded.tags, owner = excluded.owner,
-    author = excluded.author, source = excluded.source, updated_at = excluded.updated_at`,
-		f.ID, f.Text, tags, f.Owner, f.Author, f.Source, formatTime(f.CreatedAt), formatTime(f.UpdatedAt))
+    author = excluded.author, source = excluded.source, certainty = excluded.certainty,
+    updated_at = excluded.updated_at`,
+		f.ID, f.Text, tags, f.Owner, f.Author, f.Source, certainty(f.Certainty), formatTime(f.CreatedAt), formatTime(f.UpdatedAt))
 	if err != nil {
 		return Fact{}, fmt.Errorf("save fact: %w", err)
 	}
@@ -75,7 +101,7 @@ func (s *Store) DeleteFact(ctx context.Context, id string) error {
 	return nil
 }
 
-const factColumns = `f.id, f.text, f.tags, f.owner, f.author, f.source, f.created_at, f.updated_at`
+const factColumns = `f.id, f.text, f.tags, f.owner, f.author, f.source, f.certainty, f.created_at, f.updated_at`
 
 // ownerClause limits a query to some owners; none means every owner.
 func ownerClause(owners []string) (string, []any) {
@@ -135,7 +161,7 @@ func scanFacts(rows *sql.Rows) ([]Fact, error) {
 	for rows.Next() {
 		var f Fact
 		var tags, created, updated string
-		if err := rows.Scan(&f.ID, &f.Text, &tags, &f.Owner, &f.Author, &f.Source, &created, &updated); err != nil {
+		if err := rows.Scan(&f.ID, &f.Text, &tags, &f.Owner, &f.Author, &f.Source, &f.Certainty, &created, &updated); err != nil {
 			return nil, err
 		}
 		f.Tags = splitTags(tags)
@@ -280,8 +306,8 @@ func (s *Store) ReplaceFacts(ctx context.Context, add, update []Fact, remove []s
 				return fmt.Errorf("fact needs an id and text")
 			}
 			if _, err := tx.ExecContext(ctx, `
-INSERT INTO memory_facts(id, text, tags, owner, author, source, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, f.ID, f.Text, joinTags(f.Tags), f.Owner, f.Author, f.Source, now, now); err != nil {
+INSERT INTO memory_facts(id, text, tags, owner, author, source, certainty, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, f.ID, f.Text, joinTags(f.Tags), f.Owner, f.Author, f.Source, certainty(f.Certainty), now, now); err != nil {
 				return fmt.Errorf("add fact: %w", err)
 			}
 		}

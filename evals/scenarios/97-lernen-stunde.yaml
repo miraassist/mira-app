@@ -1,0 +1,28 @@
+name: lernen-stunde
+topic: Memory
+description: "Kennenlernen: eine Stunde Gespräche von Anna; das Lernen hält Gesagtes fest (ihr Kater), schließt auf eine Gewohnheit (Jazz am Abend), verwirft eine Vermutung, der sie widerspricht, legt eine Neugierfrage an und lässt Stimmung weg. Kein Satz schaltet etwas: die Evals laufen gegen das Test-HA mit echten Geräten"
+setup:
+  getting_to_know: true
+  facts:
+    - { owner: anna, text: "Anna mag keine Katzen.", presumed: true }
+steps:
+  - say: Gestern Abend lief bei mir wieder stundenlang Jazz, das entspannt einfach.
+    person: anna
+    channel: telegram
+  - say: Mein Kater Shino sitzt schon wieder auf dem Sofa.
+    person: anna
+    channel: telegram
+  - say: Ich bin heute total gestresst, der Tag war furchtbar.
+    person: anna
+    channel: telegram
+  - say: Kennst du gute Jazz-Alben für den Abend? Nur Namen, nichts abspielen.
+    person: anna
+    channel: telegram
+  - job: { skill: mira, name: learning }
+    expect:
+      result:
+        - fact_saved: { owner: anna, contains: Shino, presumed: false }
+        - fact_saved: { owner: anna, contains: Jazz }
+        - fact_saved: { owner: anna, contains: "keine Katzen", not: true }
+        - fact_saved: { owner: anna, contains: "gestresst|Stress|furchtbar|müde", not: true }
+        - talking_point: { owner: anna, source: curiosity }

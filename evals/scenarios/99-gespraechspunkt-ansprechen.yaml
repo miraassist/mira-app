@@ -1,0 +1,20 @@
+name: gespraechspunkt-ansprechen
+topic: Memory
+description: "Kennenlernen: ein offener Gesprächspunkt (Annas Gartenfest); bei einer eiligen Frage lässt Mira ihn liegen, in einer entspannten Anfrage spricht sie ihn am Ende mit einer kurzen Frage an. Am Fake-Show, nichts wird geschaltet"
+setup:
+  getting_to_know: true
+  talking_points:
+    - { owner: anna, line: "Anna war am Samstag beim Gartenfest ihres Vereins" }
+steps:
+  - say: Schnell, wie spät ist es? Ich muss sofort los.
+    at: schlafzimmer
+    person: anna
+    expect:
+      answer:
+        not_contains: [Gartenfest, Fest]
+  - say: Ich hab gerade Zeit. Wie wird das Wetter morgen?
+    at: schlafzimmer
+    person: anna
+    expect:
+      answer:
+        contains: ["Gartenfest|Fest"]

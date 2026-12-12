@@ -156,6 +156,14 @@ type Options struct {
 	// sentence spoken on the satellite's device, marking them heard, or ""
 	// when none wait.
 	Afterword func(ctx context.Context, area, device string) string
+	// Learn gets every turn that ended with an answer, for the learning log
+	// (docs/spec/getting-to-know.md, decision 11); nil while getting to know
+	// is off. It must not block: it runs before the turn returns.
+	Learn func(ctx context.Context, t LearnTurn)
+	// TalkingPoints gives a known speaker's due talking point to a voice
+	// turn and hears the answer it stood in (docs/spec/getting-to-know.md,
+	// decisions 6, 28); nil while getting to know is off.
+	TalkingPoints TalkingPoints
 	// Thread links the turn to its thread ("Vorgang", package threads) and
 	// renders it for layer 7. place is where the turn's threads live;
 	// followedUp are the messages this turn answers.
@@ -232,6 +240,8 @@ type Engine struct {
 	deviceHints func(ctx context.Context, device string) (string, error)
 	deviceTools func(ctx context.Context, device string) error
 	afterword   func(ctx context.Context, area, device string) string
+	learn       func(ctx context.Context, t LearnTurn)
+	talk        TalkingPoints
 	playing     func(device string) bool
 	spoke       func(key, device, text string, began time.Time)
 	interrupted func(key string) (string, bool)
@@ -321,6 +331,8 @@ func New(opts Options) *Engine {
 		timers:            opts.Timers,
 		deviceTools:       opts.DeviceTools,
 		afterword:         opts.Afterword,
+		learn:             opts.Learn,
+		talk:              opts.TalkingPoints,
 		thread:            opts.Thread,
 		joinThread:        opts.JoinThread,
 		summarize:         opts.SummarizeThread,
@@ -358,6 +370,29 @@ func New(opts Options) *Engine {
 		})
 	}
 	return e
+}
+
+// LearnTurn is a turn as the learning log takes it
+// (docs/spec/getting-to-know.md, decision 11): who spoke, where, on which
+// channel, their words and Mira's answer.
+type LearnTurn struct {
+	At           time.Time
+	Person       string
+	Channel      config.Channel
+	Area         string
+	Private      bool
+	Said, Answer string
+}
+
+// TalkingPoints are the talking points of getting to know
+// (docs/spec/getting-to-know.md).
+type TalkingPoints interface {
+	// Due is the talking point to stand in a voice turn of person now;
+	// ok false for none.
+	Due(ctx context.Context, person string) (id, line string, ok bool)
+	// Answered hears the answer of a turn the talking point stood in, to
+	// learn whether it was brought up. It must not block.
+	Answered(ctx context.Context, id, line, answer string)
 }
 
 // SessionKey is how a (channel, conversation id) pair is stored.
@@ -433,6 +468,13 @@ func (e *Engine) Handle(ctx context.Context, req Request) (Response, error) {
 			Rights: agent.AllRights}, ts)
 	resp, err := e.turn(ctx, ts, req, snap, pre)
 	e.afterTurn(context.WithoutCancel(ctx), key, own, pre, req)
+	if err == nil && e.talk != nil && ts.TalkingPointID != "" {
+		e.talk.Answered(context.WithoutCancel(ctx), ts.TalkingPointID, ts.TalkingPointLine, resp.Text)
+	}
+	if err == nil && e.learn != nil {
+		e.learn(context.WithoutCancel(ctx), LearnTurn{At: e.clock(), Person: person, Channel: req.Channel, Area: area,
+			Private: snap.Private[area], Said: req.Text, Answer: resp.Text})
+	}
 	held = ts.TurnOver()
 	e.noteFollowUp(req, person, err == nil && resp.ContinueConversation)
 	e.noteForSpeculation(context.WithoutCancel(ctx), req, person, personBy)
@@ -627,6 +669,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		PersonName:     e.nameOf(person),
 		PersonProfile:  e.personProfile(ctx, person),
 		Memories:       e.memories(ctx, req.Text, person),
+		TalkingPoint:   e.talkingPoint(ctx, ts, req.Channel, person),
 		MessageContext: messageText,
 		Thread:         threadText,
 		Extra:          req.Extra,

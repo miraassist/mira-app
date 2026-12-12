@@ -19,19 +19,28 @@ const (
 	// 10), and a routine without an answer the night has not found again
 	// (decision 16).
 	keepUserActions = 42 * 24 * time.Hour
+	// The learning log's rows no learning run read (docs/spec/getting-to-know.md,
+	// decision 11).
+	keepLearningLog = 24 * time.Hour
 )
 
 // Pruned is how many rows of each kind were removed.
 type Pruned struct {
 	Messages, Assessments, Announcements, Threads, AccessCalls, UserActions, Routines int64
+	// LearningLog are rows of the learning log no learning run read within
+	// 24 hours.
+	LearningLog int64
+	// TalkingPoints were brought up more than a day ago, or their time ran
+	// out (docs/spec/getting-to-know.md, decision 11).
+	TalkingPoints int64
 }
 
 // PruneFinished removes what has long been finished: messages no longer
 // pending or scheduled, judgements, announcements and ended threads, each
 // older than it is kept, a partner token's calls after 90 days, Mira's
 // switchings after 6 weeks, and a routine without an answer and without a
-// task waiting for one that was not found again for 6 weeks. Nothing open is
-// ever removed.
+// task waiting for one that was not found again for 6 weeks, and the learning
+// log's rows after 24 hours. Nothing open is ever removed.
 func (s *Store) PruneFinished(ctx context.Context) (Pruned, error) {
 	now := s.now()
 	var p Pruned
@@ -52,6 +61,9 @@ func (s *Store) PruneFinished(ctx context.Context) (Pruned, error) {
 		{&p.UserActions, `DELETE FROM user_actions WHERE at < ?`, []any{formatTime(now.Add(-keepUserActions))}},
 		{&p.Routines, `DELETE FROM routines WHERE answer = '' AND automation = '' AND found_at < ?`,
 			[]any{formatTime(now.Add(-keepUserActions))}},
+		{&p.LearningLog, `DELETE FROM learning_log WHERE at < ?`, []any{formatTime(now.Add(-keepLearningLog))}},
+		{&p.TalkingPoints, `DELETE FROM talking_points WHERE (raised_at != '' AND raised_at < ?) OR due_until < ?`,
+			[]any{formatTime(now.Add(-24 * time.Hour)), formatTime(now)}},
 	}
 	for _, st := range steps {
 		res, err := s.db.ExecContext(ctx, st.stmt, st.args...)

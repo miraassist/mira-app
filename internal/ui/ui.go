@@ -70,6 +70,9 @@ type Config interface {
 }
 
 type Options struct {
+	// GettingToKnow says whether getting to know is on
+	// (docs/spec/getting-to-know.md, decision 1).
+	GettingToKnow bool
 	// Diagnostics is the diagnostics file, Diagnose what the tab "Diagnose"
 	// shows (docs/spec/diagnostics.md); nil: 404.
 	Diagnostics func(ctx context.Context) any
@@ -228,6 +231,7 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/schedules/{skill}/{name}", Summary: "Change a job's time", Request: ScheduleEdit{}, Response: Saved{}, Errors: []int{400, 403, 503}}), h.auth(h.changeSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/schedules/{skill}/{name}/run", Summary: "Run a job now", Response: Started{}, Status: http.StatusAccepted, Errors: []int{400, 403, 409, 503}}), h.auth(h.runSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
+	h.learningRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))
@@ -695,6 +699,9 @@ type MemoryFact struct {
 	// fact was edited after it was told.
 	Author string `json:"author,omitempty"`
 	Told   string `json:"told,omitempty"`
+	// Presumed marks one of Mira's presumptions
+	// (docs/spec/getting-to-know.md, decision 20).
+	Presumed bool `json:"presumed,omitempty"`
 }
 
 // MemoryOf is one owner's memory: the house's or a person's.
@@ -704,6 +711,9 @@ type MemoryOf struct {
 	Profile        string       `json:"profile"`
 	ProfileUpdated string       `json:"profile_updated,omitempty"`
 	Facts          []MemoryFact `json:"facts"`
+	// TalkingPoints are a person's open talking points
+	// (docs/spec/getting-to-know.md, decision 20).
+	TalkingPoints []TalkingPointView `json:"talking_points,omitempty"`
 }
 
 // Memories are the memories the viewer may see.
@@ -715,6 +725,11 @@ type Memories struct {
 	Unknown bool `json:"unknown_person,omitempty"`
 	// You is the viewer's own person inside Home Assistant.
 	You string `json:"you,omitempty"`
+	// GettingToKnow is whether getting to know runs now; CanSwitch whether
+	// the viewer may switch it (an admin, with the page's editing)
+	// (docs/spec/getting-to-know.md, decision 1).
+	GettingToKnow bool `json:"getting_to_know"`
+	CanSwitch     bool `json:"can_switch_getting_to_know"`
 }
 
 // memory lists the memories by owner: the house first, then each person
@@ -727,7 +742,8 @@ func (h *Handler) memory(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	out := Memories{Memories: []MemoryOf{}, CanCompact: h.opts.CompactProfile != nil && v.admin, Unknown: v.limited && v.person == "" && !v.partner, You: v.person}
+	out := Memories{Memories: []MemoryOf{}, CanCompact: h.opts.CompactProfile != nil && v.admin, Unknown: v.limited && v.person == "" && !v.partner, You: v.person,
+		GettingToKnow: h.opts.GettingToKnow, CanSwitch: v.admin && h.opts.Editor != nil}
 	const stamp = "2006-01-02 15:04"
 	for _, owner := range owners {
 		facts, err := h.opts.Store.AllFacts(ctx, owner)
@@ -749,11 +765,23 @@ func (h *Handler) memory(w http.ResponseWriter, r *http.Request) {
 		}
 		for i := len(facts) - 1; i >= 0; i-- { // newest first
 			f := facts[i]
-			item := MemoryFact{ID: f.ID, Text: f.Text, Updated: f.UpdatedAt.In(h.opts.Location).Format(stamp), Author: h.author(f.Author)}
+			item := MemoryFact{ID: f.ID, Text: f.Text, Updated: f.UpdatedAt.In(h.opts.Location).Format(stamp), Author: h.author(f.Author),
+				Presumed: f.Presumed()}
 			if f.UpdatedAt.Sub(f.CreatedAt) > time.Minute {
 				item.Told = f.CreatedAt.In(h.opts.Location).Format(stamp)
 			}
 			m.Facts = append(m.Facts, item)
+		}
+		if owner != store.OwnerHouse {
+			tps, err := h.opts.Store.TalkingPoints(ctx, owner)
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			for _, tp := range tps {
+				m.TalkingPoints = append(m.TalkingPoints, TalkingPointView{ID: tp.ID, Line: tp.Line, Source: tp.Source,
+					From: tp.From.In(h.opts.Location).Format(stamp), Until: tp.Until.In(h.opts.Location).Format(stamp)})
+			}
 		}
 		out.Memories = append(out.Memories, m)
 	}
@@ -933,6 +961,9 @@ func (h *Handler) author(a string) string {
 	}
 	if a == "" {
 		return ""
+	}
+	if a == store.AuthorMira {
+		return "Mira"
 	}
 	return h.personName(a)
 }

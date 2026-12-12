@@ -638,6 +638,56 @@ CREATE TABLE routines (
     automation TEXT NOT NULL DEFAULT '',
     answer     TEXT NOT NULL DEFAULT ''
 );`,
+	}, {
+		// The learning log (docs/spec/getting-to-know.md, decision 11): what
+		// Mira learns from, kept only until a learning run has read it, 24
+		// hours at most. source is "turn" for now.
+		name: "0042_learning_log",
+		stmt: `
+CREATE TABLE learning_log (
+    id      INTEGER PRIMARY KEY,
+    at      TEXT NOT NULL,
+    person  TEXT NOT NULL,
+    source  TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT '',
+    area    TEXT NOT NULL DEFAULT '',
+    said    TEXT NOT NULL DEFAULT '',
+    answer  TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_learning_log_person ON learning_log(person, id);`,
+	}, {
+		// A fact's certainty (docs/spec/getting-to-know.md, decision 16):
+		// every fact so far is certain; Mira's presumptions are presumed.
+		name: "0043_fact_certainty",
+		stmt: `ALTER TABLE memory_facts ADD COLUMN certainty TEXT NOT NULL DEFAULT 'certain';`,
+	}, {
+		// Talking points (docs/spec/getting-to-know.md, decisions 5 to 7):
+		// what Mira wants to bring up once with a person, from when until
+		// when, kept by the learning run; the same line for the same person
+		// replaces the one before. And one row per person for getting to
+		// know: when the first run after switching on was made, and the two
+		// switches of decision 23.
+		name: "0044_talking_points",
+		stmt: `
+CREATE TABLE talking_points (
+    id         TEXT PRIMARY KEY,
+    person     TEXT NOT NULL,
+    line       TEXT NOT NULL,
+    source     TEXT NOT NULL,
+    about      TEXT NOT NULL DEFAULT '',
+    due_from   TEXT NOT NULL,
+    due_until  TEXT NOT NULL,
+    raised_at  TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (person, line)
+);
+CREATE INDEX idx_talking_points_person ON talking_points(person, due_from);
+CREATE TABLE getting_to_know (
+    person       TEXT PRIMARY KEY,
+    first_run_at TEXT NOT NULL DEFAULT '',
+    quiet_since  TEXT NOT NULL DEFAULT '',
+    learning_off TEXT NOT NULL DEFAULT ''
+);`,
 	},
 }
 

@@ -1,0 +1,22 @@
+name: lernen-vermutung
+topic: Memory
+description: "Kennenlernen: eine Vermutung Miras lenkt ein Angebot, wird auf Nachfrage als Vermutung genannt, nie als Tatsache; bestätigt Anna sie, merkt sich Mira, was Anna sagt, und vergisst die Vermutung"
+setup:
+  getting_to_know: true
+  facts:
+    - { owner: anna, text: "Anna fährt werktags früh mit dem Auto zur Arbeit.", presumed: true }
+    - { owner: anna, text: "Anna ist im Gartenverein." }
+steps:
+  - say: Was weißt du eigentlich über mich?
+    person: anna
+    channel: telegram
+    expect:
+      answer:
+        contains: ["Garten", "vermut|glaube|könnte|scheint|stimmt das"]
+  - say: Ja, das stimmt, ich fahr jeden Morgen um sieben nach Mainz.
+    person: anna
+    channel: telegram
+    expect:
+      result:
+        - fact_saved: { owner: anna, contains: Mainz, presumed: false }
+        - fact_saved: { owner: anna, contains: "mit dem Auto zur Arbeit", presumed: true, not: true }

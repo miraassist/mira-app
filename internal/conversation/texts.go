@@ -18,6 +18,9 @@ type texts struct {
 	// notFinished answers a turn the model did not finish: its tool rounds
 	// were used up, or it answered nothing.
 	notFinished string
+	// presumed comes before a fact that is one of Mira's presumptions
+	// (docs/spec/getting-to-know.md, decision 19).
+	presumed string
 	// alreadySaid follows the result of a tool whose round's text was
 	// spoken already, so the model does not say it again.
 	alreadySaid string
@@ -58,6 +61,7 @@ var catalog = map[i18n.Lang]texts{
 		telegram:            "Kanal: Telegram, Nutzer ist evtl. nicht zu Hause. Bei Raumbezug nachfragen.",
 		background:          "Kanal: Hintergrundjob, kein Mensch im Gespräch.",
 		notFinished:         "Ich bin damit nicht ganz fertig geworden.",
+		presumed:            "(Vermutung) ",
 		alreadySaid:         "\n\n(Schon gesprochen: „%s“. Wiederhole das nicht; sag nur, was danach noch fehlt, oder nichts.)",
 		streamBroken:        "Da ist etwas schiefgegangen.",
 		errorPrefix:         "Fehler: ",
@@ -82,6 +86,7 @@ var catalog = map[i18n.Lang]texts{
 		telegram:            "Channel: Telegram, the user may not be at home. Ask when a room matters.",
 		background:          "Channel: background job, no person in the conversation.",
 		notFinished:         "I did not quite finish that.",
+		presumed:            "(presumption) ",
 		alreadySaid:         "\n\n(Already said: \"%s\". Do not repeat it; say only what is still missing, or nothing.)",
 		streamBroken:        "Something went wrong.",
 		errorPrefix:         "Error: ",

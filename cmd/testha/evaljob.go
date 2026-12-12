@@ -35,10 +35,25 @@ var (
 	jobError   = regexp.MustCompile(` error=(.*)$`)
 )
 
+// systemJob is the scheduler's name of one of Mira's own jobs in its line
+// (job=mira/<name>).
+var systemJob = regexp.MustCompile(` job=mira/(\S+)`)
+
 // jobEnd reads a log line: whether it ends the job of skill, whether that
-// left a message, and the error of a failed run.
+// left a message, and the error of a failed run. One of Mira's own jobs
+// (skill "mira") leaves no message.
 func jobEnd(line, skill string) (ended, message bool, err error) {
 	m := jobEnded.FindStringSubmatch(line)
+	if skill == "mira" && m != nil && systemJob.MatchString(line) {
+		if m[1] == "failed" {
+			e := ""
+			if f := jobError.FindStringSubmatch(strings.TrimSpace(line)); f != nil {
+				e = f[1]
+			}
+			return true, false, fmt.Errorf("Mira's job failed: %s", e)
+		}
+		return true, false, nil
+	}
 	s := jobSkill.FindStringSubmatch(line)
 	if m == nil || s == nil || s[1] != skill {
 		return false, false, nil

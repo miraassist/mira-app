@@ -169,6 +169,9 @@ func (r *evalRun) restore(ctx context.Context, s snap) error {
 // setUp puts in what the scenario starts with.
 func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 	body := map[string]any{"facts": sc.Setup.Facts}
+	if len(sc.Setup.TalkingPoints) > 0 {
+		body["talking_points"] = sc.Setup.TalkingPoints
+	}
 	if sc.Setup.RoutineDossiers != "" {
 		// The dossiers routine_dossiers gives in this scenario (docs/spec/evals.md,
 		// Routines), a JSON file beside the scenarios.
