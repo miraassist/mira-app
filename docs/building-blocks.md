@@ -160,6 +160,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/a2a` | Package a2a holds Mira's remote agents (docs/spec/remote-agents.md): the agents of skills that run elsewhere and speak A2A. |
 | `internal/a2a/transport` | Package transport sends to and receives from a remote agent for one call (docs/spec/remote-agent-calls.md): a stream with SSE, or a send with Mira's push route. |
 | `internal/access` | Package access keeps the named access tokens beside the integration's and checks every call of the HTTP interface against them (docs/spec/access-tokens.md). |
+| `internal/access/accesstest` | Package accesstest signs calls as the integration and a companion do (docs/spec/permissions.md, The signed call), for the tests of handlers behind the access check. |
 | `internal/agent` | Package agent is Mira's agent building block (docs/spec/agents.md). |
 | `internal/alarm` | Package alarm is Mira's alarm: "weck mich morgen um 6" at any satellite (docs/spec/alarm.md). |
 | `internal/announce` | Package announce makes the service findable on the local network: it announces the service _mira._tcp by mDNS, and the Mira integration in Home Assistant lists every service it hears under "Discovered". |
