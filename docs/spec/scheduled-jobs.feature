@@ -113,3 +113,15 @@ Feature: SJ Scheduled jobs
     When the page shows the skill's entry
     Then "Geplante Aufträge" lists that schedule with when and the next run
     And it has no buttons to change, run or delete it, only the hint to give it a name in SKILL.md
+
+  @step6
+  Scenario: SJ-24 A job runs on the model it names
+    Given the models main and smart, and a job of the skill youtube with model smart
+    When the job runs
+    Then skill.task runs on smart, and another job without a model on skill.task's model
+
+  @step6
+  Scenario: SJ-25 A model that is not configured is refused, one removed since stops the job
+    Given the models main and smart
+    When the page saves a job with model "gross", and a job names smart after smart was removed
+    Then the page refuses "gross" naming it, and the job's run ends with the missing model in the log and its last result
