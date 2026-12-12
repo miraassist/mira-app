@@ -1987,16 +1987,9 @@ func (u uiConfig) ReleaseHA() {
 func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	cfg := a.cfg
 	opts := haconv.Options{
-		Characters: func() []config.Character { return a.liveConfig().Characters },
-		DecisionModels: func() []haconv.StatusDecisionModel {
-			live := a.liveConfig()
-			out := []haconv.StatusDecisionModel{}
-			for _, name := range live.DecisionModels() {
-				m := live.Models[name]
-				out = append(out, haconv.StatusDecisionModel{Name: name, Model: m.Model, Privacy: m.Privacy})
-			}
-			return out
-		},
+		Characters:   func() []config.Character { return a.liveConfig().Characters },
+		AITaskModels: func() []haconv.StatusModel { return aiTaskModels(a.liveConfig()) },
+		Generate:     a.generate,
 		Evaluate: func(ctx context.Context, name string, req decide.Request) (decide.Result, error) {
 			return a.agents.DecideOn(ctx, name, req, agent.CallContext{Origin: agent.FromAutomation})
 		},
@@ -2736,4 +2729,26 @@ func (a *app) runThreadTool(ctx context.Context, name string, args json.RawMessa
 	// The thread's id tells the server this is a thread's finish, after the
 	// person's yes (docs/spec/private-choices.md, decision 15).
 	return reg.Execute(mcp.WithThread(mcp.WithThirdParty(ctx, thirdParty), thread), tools.Invocation{Name: name, Args: args})
+}
+
+// aiTaskModels are the models the integration offers as ai_task entities,
+// by name, each with its kind (docs/spec/generation-tasks.md, decision 4).
+func aiTaskModels(cfg config.Config) []haconv.StatusModel {
+	out := []haconv.StatusModel{}
+	for _, name := range sortedNames(cfg.Models) {
+		m := cfg.Models[name]
+		kind := config.KindGeneration
+		if m.IsDecision() {
+			kind = config.KindDecision
+		}
+		out = append(out, haconv.StatusModel{Name: name, Model: m.Model, Privacy: m.Privacy, Kind: kind})
+	}
+	return out
+}
+
+// generate is POST /v1/generate's work: Home Assistant's task on one of
+// Mira's generation models (docs/spec/generation-tasks.md).
+func (a *app) generate(ctx context.Context, name, instructions string, schema json.RawMessage) (any, error) {
+	data, _, err := a.agents.GenerateOn(ctx, name, instructions, schema, agent.CallContext{Origin: agent.FromAutomation})
+	return data, err
 }

@@ -190,7 +190,7 @@ Feature: DM Decision models
   Scenario: DM-50 The status names the decision models
     Given mira.yaml has main and the decision model jev
     When the integration asks GET /v1/status
-    Then decision_models lists jev with its model and privacy, and not main
+    Then ai_task_models lists jev with its model, privacy and the kind decision (the field of generation-tasks.md, decision 4)
 
   @step4
   Scenario: DM-51 POST /v1/evaluate answers in Home Assistant's form
@@ -212,7 +212,7 @@ Feature: DM Decision models
 
   @step4
   Scenario: DM-54 Each decision model is an ai_task entity
-    Given a status with decision_models jev
+    Given a status with ai_task_models jev of the kind decision
     When the integration sets up
     Then ai_task.mira_jev exists with the features EVALUATE and SUPPORT_ATTACHMENTS only
 
@@ -224,7 +224,7 @@ Feature: DM Decision models
 
   @step4
   Scenario: DM-56 An older service gives no entities
-    Given a status without decision_models
+    Given a status without ai_task_models
     When the integration sets up
     Then there is no ai_task entity and no error
 

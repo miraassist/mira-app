@@ -11,19 +11,20 @@ import (
 
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/decide"
-	"github.com/miraassist/mira-app/internal/llm"
 )
 
 // Home Assistant's decision tasks (docs/spec/decision-models.md, Mira's
-// decision models in Home Assistant): the status names the decision
-// models, POST /v1/evaluate asks one in Home Assistant's form.
+// decision models in Home Assistant): the status names the models,
+// POST /v1/evaluate asks a decision model in Home Assistant's form.
 
-// StatusDecisionModel is a decision model the integration offers as an
-// ai_task entity.
-type StatusDecisionModel struct {
+// StatusModel is a model the integration offers as an ai_task entity
+// (docs/spec/generation-tasks.md, decision 4): Kind "generation" or
+// "decision" gives the entity its features.
+type StatusModel struct {
 	Name    string `json:"name"`
 	Model   string `json:"model"`
 	Privacy string `json:"privacy"`
+	Kind    string `json:"kind"`
 }
 
 // Evaluate asks the decision model name (agent.ErrNotDecision for a name
@@ -155,16 +156,7 @@ func (s *Server) evaluate(w http.ResponseWriter, r *http.Request) {
 		// The runtime wrote its line with the models tried; the cause
 		// comes first, as the user reads it (docs/spec/models.md, When a
 		// model fails).
-		msg := err.Error()
-		switch llm.Cause(err) {
-		case llm.CauseKey:
-			msg = "the decision model refuses Mira's key: " + msg
-		case llm.CauseUnreachable:
-			msg = "Mira cannot reach the decision model: " + msg
-		case llm.CauseUnreadable:
-			msg = "the decision model answers in a form Mira cannot read: " + msg
-		}
-		writeError(w, http.StatusBadGateway, msg)
+		writeError(w, http.StatusBadGateway, modelCause(err, "decision model")+err.Error())
 		return
 	}
 	attrs := []any{"task", in.TaskName, "model", in.Model, "answered_by", res.Model, "input_tokens", res.InputTokens}

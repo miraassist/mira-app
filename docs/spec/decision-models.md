@@ -25,7 +25,7 @@ one directly, in the cloud or in the house.
   Assistant 2026.11): the integration offers each of Mira's decision models as an `ai_task` entity, so the household
   can use them anywhere in Home Assistant (decision 11).
 - **The integration's status** (`GET /v1/status`, read by the coordinator every 60 s): carries the decision models
-  the integration offers. **New:** an optional field `decision_models`.
+  the integration offers. **New:** an optional field `ai_task_models`.
 - **Structured answers** ([Models](models.md), steps 10 and 12; `internal/llm`): a generation model answers to a JSON
   schema. Used when a decision has no decision model (decision 7).
 - **Retries** ([Retries](retry.md), `internal/retry`): retryable and fatal errors, bounds, waits.
@@ -228,8 +228,9 @@ the check fails → its message under the model, as today; nothing is saved with
 
 **The service**:
 
-1. `GET /v1/status` gets the optional field `decision_models`: a list of `{name, model, privacy}`, one per model of
-   kind `decision` in `mira.yaml`. An older integration ignores it.
+1. `GET /v1/status` gets the optional field `ai_task_models`: a list of `{name, model, privacy, kind}`, one per model
+   in `mira.yaml` (renamed from `decision_models` before any release: [Generation tasks](generation-tasks.md),
+   decision 4). An older integration ignores it.
 2. A new `POST /v1/evaluate` (named after Home Assistant's action; `POST /v1/decide` stays `mira.decide`'s, decision 16) takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
    `{mime_type, data}` with the bytes in base64) (the questions in Home Assistant's form:
    `noul`, `choice` with `criteria` as a map, `score` with `criteria` as a list), asks the building block, and answers
@@ -244,7 +245,7 @@ the check fails → its message under the model, as today; nothing is saved with
 
 **The integration**:
 
-1. A new platform `ai_task`: per entry of `decision_models` one entity "Mira <name>" (`ai_task.mira_<name>`) with the
+1. A new platform `ai_task`: per entry of `ai_task_models` one entity "Mira <name>" (`ai_task.mira_<name>`) with the
    features `EVALUATE` and `SUPPORT_ATTACHMENTS` (Home Assistant refuses any attachment before the entity is called
    unless it says it takes them: `ai_task/task.py`, checked 2026-12-12 in 2026.12). Its `_async_evaluate` sends the task to `POST /v1/evaluate` and returns Home Assistant's
    `EvaluationTaskResult`. An attachment that is a picture (`image/png`, `image/jpeg`, `image/webp`) is read from its
@@ -252,7 +253,7 @@ the check fails → its message under the model, as today; nothing is saved with
    sent (decision 14).
 2. The entities follow the status: a decision model added to or removed from `mira.yaml` appears or goes with the
    coordinator's next update (at most 60 s). Removed, its entity is removed from the registry.
-3. A service without `decision_models` (older than this step) gives no entities and no error.
+3. A service without `ai_task_models` (older than this step) gives no entities and no error.
 4. **When it fails**: the service's error becomes Home Assistant's `HomeAssistantError` with its message (Home
    Assistant shows it to whoever called the action); the service not reachable → the entities are unavailable, as
    Mira's other entities.
@@ -274,7 +275,7 @@ the model; the caller waits for both. Nothing grows with the number of models bu
    ways (decision model, generation model), the retries and the errors, unit tests against a fake server.
 3. **The page**: provider → kind → model → properties, the filtered list, the check, context and price, the kind in
    the list.
-4. **In Home Assistant**: `decision_models` in the status, `POST /v1/evaluate`, the integration's `ai_task` entities;
+4. **In Home Assistant**: `ai_task_models` in the status, `POST /v1/evaluate`, the integration's `ai_task` entities;
    a coded e2e test against the test HA (`ai_task.evaluate` on Mira's entity, answered by a fake decision server).
 5. **Trying the local server** (Open 1, deferred), its formats into this spec.
 6. **First use**: in the spec of the feature that uses it; `mira.decide` (`tasks.decide`) is a candidate (decision 16).

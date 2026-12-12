@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -139,4 +140,38 @@ func (r *Runtime) decideOnce(ctx context.Context, use, name string, mustBeLocal 
 		return decide.Result{}, fmt.Errorf("model %s: %w", name, err)
 	}
 	return res, nil
+}
+
+// ErrNotGeneration: a model asked for a text that is a decision model, or
+// none at all, where only a generation model will do.
+var ErrNotGeneration = errors.New("not a generation model")
+
+// generateSystem is what a model sees beside Home Assistant's instructions
+// (docs/spec/generation-tasks.md, decision 3): no house, no memory, no
+// tools.
+const generateSystem = "You do a task for Home Assistant. Do what the instructions ask and answer only with the result."
+
+// GenerateOn has the generation model name do Home Assistant's task
+// (docs/spec/generation-tasks.md): one isolated run without tools, the
+// instructions as its input; with a schema its answer is the checked JSON,
+// else the text. ErrNotGeneration for a name that is no generation model.
+func (r *Runtime) GenerateOn(ctx context.Context, name, instructions string, schema json.RawMessage, cc CallContext) (any, Result, error) {
+	if m, ok := r.o.Config().Model(name); !ok || m.IsDecision() {
+		return nil, Result{}, fmt.Errorf("model %q: %w", name, ErrNotGeneration)
+	}
+	spec := Spec{Name: "ha.generate", Model: name, Profile: Isolated, Instructions: generateSystem,
+		Output: schema, Limits: Limits{MaxRounds: 1}}
+	res, err := r.Call(ctx, spec, instructions, cc)
+	if err != nil {
+		return nil, res, err
+	}
+	if len(schema) == 0 {
+		return res.Text, res, nil
+	}
+	var data any
+	if err := json.Unmarshal([]byte(res.Text), &data); err != nil {
+		// The run checked it against the schema; this does not happen.
+		return nil, res, fmt.Errorf("%w: %w", ErrOutput, err)
+	}
+	return data, res, nil
 }

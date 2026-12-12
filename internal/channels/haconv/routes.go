@@ -49,6 +49,10 @@ func (s *Server) routes() {
 		Summary:     "ai_task.evaluate on one of Mira's decision models (docs/spec/decision-models.md)",
 		Description: "404: the model is no decision model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.",
 		Request:     EvaluateRequest{}, Response: EvaluateResponse{}, Errors: []int{400, 404, 502}}, s.evaluate)
+	m.HandleIf(s.opts.Generate != nil, api.Route{Method: http.MethodPost, Path: "/v1/generate", Tag: tag, Only: "with the agent runtime",
+		Summary:     "ai_task.generate_data on one of Mira's generation models (docs/spec/generation-tasks.md)",
+		Description: "404: the model is no generation model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.",
+		Request:     GenerateRequest{}, Response: GenerateResponse{}, Errors: []int{400, 404, 502}}, s.generate)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/check", Tag: tag,
 		Summary: "mira.check: look at a group of entities", Request: tasks.CheckCall{}, Response: tasks.CheckAnswer{},
 		Errors: []int{400, 502, 503}}, s.check)

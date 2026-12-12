@@ -1192,6 +1192,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/generate:
+    post:
+      tags:
+        - integration
+      summary: ai_task.generate_data on one of Mira's generation models (docs/spec/generation-tasks.md)
+      description: |-
+        404: the model is no generation model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.
+
+        Only with the agent runtime.
+      operationId: postV1Generate
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                task_name:
+                  type: string
+                instructions:
+                  type: string
+                structure: true
+              required:
+                - model
+                - task_name
+                - instructions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: true
+                required:
+                  - data
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ha/services/{domain}/{service}:
     post:
       tags:
@@ -2447,7 +2512,7 @@ paths:
                       required:
                         - id
                         - name
-                  decision_models:
+                  ai_task_models:
                     type:
                       - "null"
                       - array
@@ -2460,10 +2525,13 @@ paths:
                           type: string
                         privacy:
                           type: string
+                        kind:
+                          type: string
                       required:
                         - name
                         - model
                         - privacy
+                        - kind
                 required:
                   - inbox_apps
                   - mail_apps
@@ -2473,7 +2541,7 @@ paths:
                   - min_integration
                   - version
                   - characters
-                  - decision_models
+                  - ai_task_models
         "401":
           description: Unauthorized
           content:

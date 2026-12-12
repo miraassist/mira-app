@@ -1,6 +1,6 @@
 # Generation tasks in Home Assistant – Spec
 
-Status 2026-12-12: spec; nothing built. Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
+Status 2026-12-12: step 1 built (the service). Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
 
 ## Goal
 

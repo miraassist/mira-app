@@ -26,8 +26,8 @@ func evalServer(t *testing.T, evaluate Evaluate) *httptest.Server {
 	}
 	t.Cleanup(func() { st.Close() })
 	srv := httptest.NewServer(New(Options{Token: "secret", Conversation: &fakeConversation{}, Store: st,
-		DecisionModels: func() []StatusDecisionModel {
-			return []StatusDecisionModel{{Name: "jev", Model: "typesafe/jev-1.14", Privacy: "cloud"}}
+		AITaskModels: func() []StatusModel {
+			return []StatusModel{{Name: "jev", Model: "typesafe/jev-1.14", Privacy: "cloud", Kind: "decision"}}
 		}, Evaluate: evaluate}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -44,14 +44,15 @@ func TestDM50_TheStatusNamesTheDecisionModels(t *testing.T) {
 	srv := evalServer(t, nil)
 	// When the integration asks GET /v1/status
 	_, status := do(t, srv, "GET", "/v1/status", "secret", "")
-	// Then decision_models lists jev with its model and privacy, and not main
-	if got := fmt.Sprint(status["decision_models"]); got != "[map[model:typesafe/jev-1.14 name:jev privacy:cloud]]" {
-		t.Errorf("decision_models %s", got)
+	// Then ai_task_models lists jev as a decision model with its model and privacy
+	// (the field of generation-tasks.md, decision 4)
+	if got := fmt.Sprint(status["ai_task_models"]); got != "[map[kind:decision model:typesafe/jev-1.14 name:jev privacy:cloud]]" {
+		t.Errorf("ai_task_models %s", got)
 	}
-	// Without decision models the list is empty, not missing.
+	// Without models the list is empty, not missing.
 	srv2, _, _ := setup(t)
-	if _, status := do(t, srv2, "GET", "/v1/status", "secret", ""); fmt.Sprint(status["decision_models"]) != "[]" {
-		t.Errorf("without: %v", status["decision_models"])
+	if _, status := do(t, srv2, "GET", "/v1/status", "secret", ""); fmt.Sprint(status["ai_task_models"]) != "[]" {
+		t.Errorf("without: %v", status["ai_task_models"])
 	}
 }
 
