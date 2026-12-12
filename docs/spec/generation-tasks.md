@@ -1,7 +1,6 @@
 # Generation tasks in Home Assistant – Spec
 
-Status 2026-12-12: draft; nothing built. Decision 1 by the maintainer, the rest proposed; the questions are under
-Open. Scenarios: [generation-tasks.feature](generation-tasks.feature).
+Status 2026-12-12: spec; nothing built. Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
 
 ## Goal
 
@@ -40,10 +39,10 @@ anywhere in Home Assistant.
 | # | Question | Decision |
 |---|---|---|
 | 1 | What (2026-12-12, maintainer) | Mira's generation models become `ai_task` entities with `GENERATE_DATA`, as her decision models have `EVALUATE` |
-| 2 | Which models (proposed) | Every generation model in `mira.yaml`, `main` too; no setting. A household that does not want one in Home Assistant hides or disables its entity there |
-| 3 | What the model sees (proposed) | Home Assistant's instructions as the user message, a short fixed system message ("You do a task for Home Assistant: …"); no house prompt, no memory, no tools, no history. As Home Assistant's own integrations without an `llm_api` |
-| 4 | The status (proposed) | `decision_models` becomes `ai_task_models: [{name, model, privacy, kind}]`, `kind` `generation` or `decision`; one list for both kinds, the integration gives each entity the features of its kind |
-| 5 | Attachments (proposed) | Not now: the generation entity does not say `SUPPORT_ATTACHMENTS`, so Home Assistant refuses a task with attachments with its own message before Mira is asked. Mira's model client sends text only ([Decision models](decision-models.md), decision 17) |
+| 2 | Which models (2026-12-12, maintainer) | Every generation model in `mira.yaml`, `main` too; no setting. A household that does not want one in Home Assistant hides or disables its entity there |
+| 3 | What the model sees (2026-12-12, maintainer) | Home Assistant's instructions as the user message, a short fixed system message ("You do a task for Home Assistant: …"); no house prompt, no memory, no tools, no history. As Home Assistant's own integrations without an `llm_api` |
+| 4 | The status (2026-12-12, maintainer) | `decision_models` becomes `ai_task_models: [{name, model, privacy, kind}]`, `kind` `generation` or `decision`; one list for both kinds, the integration gives each entity the features of its kind |
+| 5 | Attachments (2026-12-12, maintainer) | Not now: the generation entity does not say `SUPPORT_ATTACHMENTS`, so Home Assistant refuses a task with attachments with its own message before Mira is asked. Mira's model client sends text only ([Decision models](decision-models.md), decision 17) |
 
 ## What it does
 
@@ -92,13 +91,6 @@ response_variable: answer
 ```
 
 With `structure: {title: {selector: {text:}, required: true}}`, `answer.data` is `{"title": "…"}`.
-
-## Open
-
-1. Which models (decision 2): A every generation model, B only those the household marks for Home Assistant.
-2. What the model sees (decision 3): A only the task, B Mira's house context with it.
-3. The status (decision 4): A one list with the kind, B a second list `generation_models` beside `decision_models`.
-4. Attachments (decision 5): A not now, B pictures through Mira's model client (a building block of its own).
 
 ## Steps
 
