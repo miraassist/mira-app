@@ -30,15 +30,15 @@ By the spec that describes the block, the most used first; the names are how the
 | Block, described in | Named | Used by |
 |---|---|---|
 | [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [agents](spec/agents.md) | A background agent of a skill; An agent's run with an output schema; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [generation-tasks](spec/generation-tasks.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
 | [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
-| [agents](spec/agents.md) | A background agent of a skill; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
 | [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [getting-to-know](spec/getting-to-know.md), [main-in-file](spec/main-in-file.md), [scheduled-jobs](spec/scheduled-jobs.md) |
+| [retry](spec/retry.md) | Retries | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
 | [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
-| [retry](spec/retry.md) | Retries | [decision-models](spec/decision-models.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
@@ -48,6 +48,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [hooks](spec/hooks.md) | A pending confirmation; Starlark in Mira | [api-tools](spec/api-tools.md), [private-choices](spec/private-choices.md) |
 | [inbox](spec/inbox.md) | The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [todo-due](spec/todo-due.md) |
 | [memory](spec/memory.md) | The memory | [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md) |
+| [models](spec/models.md) | Context size; Privacy as a rule; Structured answers; The models in `mira.yaml` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md) |
 | [private-choices](spec/private-choices.md) | Telegram; The one place a private delivery goes out | [pictures](spec/pictures.md), [telegram-history](spec/telegram-history.md) |
 | [repairs](spec/repairs.md) | Mira's status; Problems and repairs | [diagnostics](spec/diagnostics.md), [routines](spec/routines.md) |
 | [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
@@ -59,11 +60,11 @@ By the spec that describes the block, the most used first; the names are how the
 | [calculating](spec/calculating.md) | A tool | [random-pick](spec/random-pick.md) |
 | [day-overview](spec/day-overview.md) | The briefing's job `morgen` | [kurioses](spec/kurioses.md) |
 | [deadlines](spec/deadlines.md) | Deterministic is code | [calculating](spec/calculating.md) |
+| [decision-models](spec/decision-models.md) | Mira's decision models in Home Assistant | [generation-tasks](spec/generation-tasks.md) |
 | [endings](spec/endings.md) | The one place where a thread ends | [thread-history](spec/thread-history.md) |
 | [found-devices](spec/found-devices.md) | Found devices | [wifi-onboarding](spec/wifi-onboarding.md) |
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
-| [models](spec/models.md) | Context size; Privacy as a rule; Structured answers; The models in `mira.yaml` | [decision-models](spec/decision-models.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
@@ -87,6 +88,7 @@ What Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what
 - [device-onboarding](spec/device-onboarding.md): Home Assistant's own APIs: nothing rebuilt: `mqtt.publish` to talk to Zigbee2MQTT, the device registry …
 - [diagnostics](spec/diagnostics.md): Home Assistant's diagnostics: every integration can offer "Download diagnostics" (Settings → Devices & …
 - [found-devices](spec/found-devices.md): Home Assistant's own APIs: nothing rebuilt: its config flows for the yes (the frontend's …
+- [generation-tasks](spec/generation-tasks.md): Home Assistant's AI tasks
 - [list-walk](spec/list-walk.md): Home Assistant's to-do actions: `todo.get_items` reads the list (every status, in its order), `todo.update_item` …
 - [list-walk](spec/list-walk.md): Home Assistant's to-do list is the one truth: It holds the state; the plan is written anew from …
 - [meal-plan](spec/meal-plan.md): Home Assistant's to-do list: is the shopping list; adding an item is `todo.add_item`
@@ -111,6 +113,8 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [device-watch](spec/device-watch.md): New: the blueprints
 - [device-watch](spec/device-watch.md): New: the device profile
 - [found-devices](spec/found-devices.md): Departure: a thread whose first step is a config flow of …
+- [generation-tasks](spec/generation-tasks.md): Not chosen: `GENERATE_IMAGE` – Mira has no model that draws; an entity offers it …
+- [generation-tasks](spec/generation-tasks.md): Not chosen: `mira.agent` – It runs one of Mira's agents (with its instructions, tools …
 - [getting-to-know](spec/getting-to-know.md): New: talking points
 - [getting-to-know](spec/getting-to-know.md): New: the learning log
 - [getting-to-know](spec/getting-to-know.md): Not chosen: a skill
