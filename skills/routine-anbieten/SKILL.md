@@ -1,13 +1,13 @@
 ---
 name: routine-anbieten
-description: "Wiederkehrende Abläufe im Haus erkennen und anbieten, sie zu übernehmen: nachts beurteilt Mira, was die Bewohner immer wieder von Hand oder per Sprache schalten. Den Vorgang eines Angebots legt Mira selbst an, nie mit thread_start."
+description: "Wiederkehrende Abläufe im Haus erkennen und anbieten, sie zu übernehmen: nachts beurteilt Mira, was die Bewohner immer wieder von Hand oder per Sprache schalten, und bietet eine vorbereitete Aufgabe an. Die Antwort auf ein Angebot („Mir ist aufgefallen …“): ja mit routine_accept, nein mit routine_decline. Den Vorgang eines Angebots legt Mira selbst an, nie mit thread_start."
 license: MIT
 metadata:
   mira:
     category: Haus und Geräte
     target:
       plan: true
-      timeout: 168h
+      timeout: 12h
       done_after: 5m
     jobs:
       suchen:
@@ -26,7 +26,7 @@ metadata:
 Eine **Routine** ist etwas, das jemand im Haus immer wieder gleich tut: das Licht im
 Wohnzimmer um halb elf aus, die Rollläden eine Stunde nach Sonnenuntergang runter, das
 Flurlicht an, wenn abends die Haustür aufgeht. Mira bietet an, so etwas zu übernehmen:
-erst als Aufgabe, die vorher fragt.
+mit einer Aufgabe, die sie vorbereitet hat und die erst auf ein Ja eingeschaltet wird.
 
 ## Nachts: die Dossiers beurteilen
 
@@ -38,6 +38,10 @@ wie vielen Tagen sie kam, ihre Szenen und was der Code gezählt hat:
 - `before`: was in den 15 Minuten davor kam, in wie vielen Szenen (`in_scenes`) und in
   wie vielen Kontrollfenstern ohne die Schaltung (`in_controls`, von `controls`).
 - `weekdays`: die Szenen je Wochentag, Sonntag zuerst.
+- `already_answered`: was zu dieser Schaltung schon beantwortet ist, nach dem, woran es
+  hängt: „no: time“ (abgelehnt), „task: sunset“ (schon eine Aufgabe), „cannot: …“.
+  Dasselbe behältst du nicht noch einmal; dieselbe Schaltung an etwas anderem hängend
+  darfst du behalten, wenn das Dossier es trägt.
 
 Entscheide für jedes Dossier, ob es eine Routine ist, die ein Mensch gern abgeben würde.
 Keine Routine ist: ein Besuch, ein Urlaub, eine Woche mit Ausnahmen, ein Zufall („der
@@ -57,37 +61,24 @@ Woran sie hängt, wählst du so:
 - **Tage**: `daily`, `workdays`, `weekends` oder Wochentage wie `mon,tue`, nach
   `weekdays` und `always`.
 
-`wording` ist ein kurzer Satz für das Angebot, wie man ihn sagt, ohne Entitäts-ids:
-„Du machst fast jeden Abend um halb elf das Wohnzimmerlicht aus.“ `question` ist die
-Frage zu ihrem Zeitpunkt: „Soll ich das Wohnzimmerlicht ausmachen?“ `offer` ist die Frage
-des Angebots, die nach `wording` kommt: „Soll ich dich künftig um die Zeit fragen, ob ich es
-ausmachen soll?“; bei einem Ereignis: „Soll ich dich künftig fragen, ob ich es einschalte,
-wenn du heimkommst?“
+`wording` ist ein kurzer Satz, wie man ihn sagt, ohne Entitäts-ids: was die Person tut,
+nicht was Mira tun würde: „Du machst fast jeden Abend um halb elf das Wohnzimmerlicht
+aus.“ Die Aufgabe dazu entwirft Mira danach selbst.
 
 Lehnt `routine_found` den Entwurf ab, sagt es den Grund und was das Dossier hat:
 korrigiere ihn danach oder lass die Routine weg. Erfinde nichts, was nicht im Dossier
 steht.
 
-## Am Ende eines Zugs: das Angebot
-
-Nach einer Schaltung kann im Ergebnis eine Zeile „Routine aus der Nacht: …“ stehen. Dann
-darfst du am Ende deiner Antwort anbieten, die Routine zu übernehmen: erst
-`routine_offer` mit dem key aus der Zeile, dann sagst du die Antwort auf den Wunsch und
-stellst die Frage aus der Zeile („Erledigt. Das sagst du fast jeden Abend um halb elf.
-Soll ich dich künftig um die Zeit fragen, ob ich es ausmachen soll?“). Lass das Angebot
-weg, wenn die Antwort eilt oder noch etwas anderes offen ist. Ohne diese Zeile bietest du
-nie eine Routine an.
-
 ## Die Antwort auf ein Angebot
 
-Ein offenes Angebot gehört zu diesem Vorgang; den key brauchst du nur, wenn der Zug kein
-eigenes Angebot hat.
-- **Ja** („Ja“, „Gern“, „Mach das“): `routine_accept`. Mira speichert eine Aufgabe, die zu
-  ihrem Zeitpunkt fragt und nur auf ein Ja schaltet. Sag in einem Satz, wann und wo du
-  künftig fragst: „Gut. Ab morgen frage ich dich um halb elf im Wohnzimmer.“
-- **Nein** („Nein“, „Das will ich selbst“): `routine_decline`. Sag kurz, dass du es nicht
-  wieder anbietest.
-- **Später** („Frag mich später nochmal“, „Jetzt nicht“): `routine_decline` mit
-  `later: true`. Sag, dass du in zwei Wochen noch einmal fragst.
-- Meldet `routine_accept` einen Fehler, sag, dass die Aufgabe nicht gespeichert werden
-  konnte, und warum; das Angebot bleibt offen.
+Ein Angebot kommt als Nachricht: „Mir ist aufgefallen: … Mein Vorschlag für die
+Aufgabe …: … Soll ich so vorgehen?“ Die Aufgabe ist schon vorbereitet und
+ausgeschaltet. Den key brauchst du nur, wenn der Zug kein eigenes Angebot hat.
+- **Ja** („Ja“, „Gern“, „Mach das“): `routine_accept`. Die Aufgabe ist dann eingeschaltet;
+  sag in einem Satz, dass du das ab jetzt machst.
+- **Nein** („Nein“, „Das will ich selbst“): `routine_decline`. Die Aufgabe wird gelöscht;
+  sag kurz, dass du es nicht wieder vorschlägst.
+- Will der Nutzer etwas daran ändern („Ja, aber erst um elf“), sag Ja mit
+  `routine_accept` und ändere die Aufgabe danach wie jede Aufgabe.
+- Meldet ein Werkzeug einen Fehler, sag, dass es nicht geklappt hat, und warum; das
+  Angebot bleibt offen.

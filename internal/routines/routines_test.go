@@ -218,14 +218,15 @@ func TestRO05_ADossierShowsTheSunsOffsetAndWhatCameBefore(t *testing.T) {
 	}
 }
 
-// RO-06 What is declined, a task already, excluded or too rare is no
-// candidate.
-func TestRO06_WhatIsDeclinedAutomatedExcludedOrRareIsNoCandidate(t *testing.T) {
+// RO-06 What an automation does too, what is excluded or too rare is no
+// candidate; what was declined still is, and its dossier names the no
+// (decision 8: the no holds for the routine, the model sees it).
+func TestRO06_WhatIsAutomatedExcludedOrRareIsNoCandidate(t *testing.T) {
 	f := &fakeSource{}
 	withSun(f, 30)
 	for n := 1; n <= 6; n++ {
 		f.log = append(f.log,
-			LogEntry{EntityID: "light.wohnzimmer", State: "off", At: daysAgo(n, 22, 30)}, // declined
+			LogEntry{EntityID: "light.wohnzimmer", State: "off", At: daysAgo(n, 22, 30)}, // declined at a time
 			LogEntry{EntityID: "light.kueche", State: "on", At: daysAgo(n, 7, 0)},        // an automation does it too
 			LogEntry{EntityID: "light.kueche", State: "on", At: daysAgo(n, 7, 1), EventType: "automation_triggered"},
 			LogEntry{EntityID: "light.garten", State: "on", At: daysAgo(n, 20, 0)}, // not in Switched (labelled)
@@ -234,13 +235,17 @@ func TestRO06_WhatIsDeclinedAutomatedExcludedOrRareIsNoCandidate(t *testing.T) {
 	for n := 1; n <= 4; n++ {
 		f.log = append(f.log, LogEntry{EntityID: "light.flur", State: "on", At: daysAgo(n, 19, 0)}) // 4 days only
 	}
-	res, err := Search(context.Background(), f, house(), nil, now, func(entity, action string) bool {
-		return entity == "light.wohnzimmer" && action == "off"
+	res, err := Search(context.Background(), f, house(), nil, now, func(entity, action string) []string {
+		if entity == "light.wohnzimmer" && action == "off" {
+			return []string{"no: time"}
+		}
+		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Dossiers) != 0 {
+	if len(res.Dossiers) != 1 || res.Dossiers[0].Entity != "light.wohnzimmer" ||
+		strings.Join(res.Dossiers[0].Answered, ",") != "no: time" {
 		t.Errorf("dossiers %+v", res.Dossiers)
 	}
 }

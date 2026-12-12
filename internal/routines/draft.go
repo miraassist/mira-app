@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Trigger is what a routine hangs on (docs/spec/routines.md, decision 18):
+// Trigger is what a routine hangs on (docs/spec/routines.md, decision 6):
 // a time, the sun with an offset, or an event of its dossier.
 type Trigger struct {
 	// Kind is "time", "sun" or "event".
@@ -32,12 +32,9 @@ type Draft struct {
 	Conditions []string `json:"conditions,omitempty"`
 	// Days is "daily", "workdays", "weekends" or weekdays ("mon,tue").
 	Days string `json:"days"`
-	// Wording is the routine in one sentence, for the offer; Offer the
-	// offer's question ("Soll ich dich künftig um die Zeit fragen, ob ich es
-	// ausmachen soll?"); Question the asking task's question at its moment.
-	Wording  string `json:"wording"`
-	Offer    string `json:"offer"`
-	Question string `json:"question"`
+	// Wording is the routine in one sentence, for the offer ("Du machst
+	// fast jeden Abend um halb elf das Wohnzimmerlicht aus.").
+	Wording string `json:"wording"`
 }
 
 // Routine is a routine kept: the dossier's entity and action with the
@@ -45,47 +42,9 @@ type Draft struct {
 type Routine struct {
 	Key            string
 	Entity, Action string
-	// Person is whose it is, "" the house's (decision 8); Voice: found in
-	// voice actions, offered at the end of a turn (decision 2).
+	// Person is whose it is, "" the house's (decision 7).
 	Person string
-	Voice  bool
 	Draft  Draft
-	// Moment is the median time of day of its scenes; a switching within
-	// MomentMinutes of it repeats the routine (decision 24).
-	Moment        string
-	MomentMinutes int
-	// Area is the entity's area, where its asking task asks when the
-	// routine is nobody's.
-	Area string
-}
-
-// MinMoment is the least distance from a routine's median time that still
-// counts as its moment; a wider spread widens it to twice the spread.
-const MinMoment = 30
-
-// InMoment says whether the time of day hhmm ("22:40") lies within the
-// routine's moment, on the clock (23:50 and 00:10 are 20 minutes apart).
-func InMoment(median string, minutes int, hhmm string) bool {
-	a, ok1 := clockMinutes(median)
-	b, ok2 := clockMinutes(hhmm)
-	if !ok1 || !ok2 {
-		return false
-	}
-	d := a - b
-	if d < 0 {
-		d = -d
-	}
-	if d > 720 {
-		d = 1440 - d
-	}
-	return d <= minutes
-}
-
-func clockMinutes(hhmm string) (int, bool) {
-	if !clock.MatchString(hhmm) {
-		return 0, false
-	}
-	return int(hhmm[0]-'0')*600 + int(hhmm[1]-'0')*60 + int(hhmm[3]-'0')*10 + int(hhmm[4]-'0'), true
 }
 
 var (
@@ -137,14 +96,11 @@ func (d Dossier) Check(dr Draft) error {
 				listOr(d.Always))
 		}
 	}
-	if _, err := YesAction(d.Entity, d.Action); err != nil {
-		return err
-	}
 	if err := checkDays(dr.Days); err != nil {
 		return err
 	}
-	if strings.TrimSpace(dr.Wording) == "" || strings.TrimSpace(dr.Offer) == "" || strings.TrimSpace(dr.Question) == "" {
-		return fmt.Errorf("wording, offer and question are all needed")
+	if strings.TrimSpace(dr.Wording) == "" {
+		return fmt.Errorf("wording is needed")
 	}
 	return nil
 }
@@ -172,7 +128,7 @@ func listOr(list []string) string {
 }
 
 // Key is a routine's key, the same each night: entity, action and what it
-// hangs on, not its minute (decision 9).
+// hangs on, not its minute (decision 15).
 func (d Dossier) Key(t Trigger) string {
 	on := t.Kind
 	switch t.Kind {
@@ -185,23 +141,24 @@ func (d Dossier) Key(t Trigger) string {
 }
 
 // Routine is the draft kept for the dossier: whose it is by its scenes, a
-// person's when at least half of them are theirs, and found in voice
-// actions when more than half came by voice (decisions 2 and 8).
+// person's when at least half of them are theirs (decision 7).
 func (d Dossier) Routine(dr Draft) Routine {
-	r := Routine{Key: d.Key(dr.Trigger), Entity: d.Entity, Action: d.Action, Draft: dr, Moment: d.Time.Median,
-		MomentMinutes: max(MinMoment, 2*d.Time.Minutes), Area: d.Area}
+	r := Routine{Key: d.Key(dr.Trigger), Entity: d.Entity, Action: d.Action, Draft: dr}
 	n := len(d.Scenes)
 	for _, p := range sortedKeys(d.Persons) {
 		if c := d.Persons[p]; p != "-" && 2*c >= n && (r.Person == "" || c > d.Persons[r.Person]) {
 			r.Person = p
 		}
 	}
-	voice := 0
-	for _, s := range d.Scenes {
-		if s.Voice {
-			voice++
-		}
-	}
-	r.Voice = 2*voice > n
 	return r
+}
+
+// HangsOn is what a key hangs on, as Dossier.Answered names it: "time",
+// "sunset", "event:…".
+func HangsOn(key string) string {
+	parts := strings.SplitN(key, "|", 3)
+	if len(parts) < 3 {
+		return ""
+	}
+	return parts[2]
 }

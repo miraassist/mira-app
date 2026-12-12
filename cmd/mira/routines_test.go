@@ -61,23 +61,21 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 		return found.Run(ctx, tools.Invocation{Name: "routine_found", Args: json.RawMessage(args)})
 	}
 	out, err := call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.haustuer → on"},
-		"conditions":["sun below horizon"],"days":"daily","wording":"Wenn du abends heimkommst, machst du das Flurlicht an.",
-		"offer":"Soll ich dich künftig fragen, ob ich es einschalte, wenn du heimkommst?",
-		"question":"Soll ich das Flurlicht einschalten?"}`)
+		"conditions":["sun below horizon"],"days":"daily","wording":"Wenn du abends heimkommst, machst du das Flurlicht an."}`)
 	if err != nil || !strings.Contains(out, "light.flur|on|event:"+door) {
 		t.Fatalf("the front door: %q %v", out, err)
 	}
 	_, err = call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.flur_bewegung → on"},
-		"days":"daily","wording":"x","offer":"o","question":"y"}`)
+		"days":"daily","wording":"x"}`)
 	if err == nil || !strings.Contains(err.Error(), "binary_sensor.flur_bewegung") || !strings.Contains(err.Error(), door) {
 		t.Errorf("the motion sensor: %v", err)
 	}
 	_, err = call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.haustuer → on"},
-		"conditions":["workday"],"days":"daily","wording":"x","offer":"o","question":"y"}`)
+		"conditions":["workday"],"days":"daily","wording":"x"}`)
 	if err == nil || !strings.Contains(err.Error(), `"workday"`) {
 		t.Errorf("a condition not in always: %v", err)
 	}
-	if _, err := call(`{"dossier":2,"trigger":{"kind":"time","time":"22:30"},"days":"daily","wording":"x","offer":"o","question":"y"}`); err == nil {
+	if _, err := call(`{"dossier":2,"trigger":{"kind":"time","time":"22:30"},"days":"daily","wording":"x"}`); err == nil {
 		t.Error("a dossier that is not tonight's was taken")
 	}
 	kept, err := st.Routines(ctx)
@@ -85,8 +83,8 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 		t.Fatalf("kept %+v %v", kept, err)
 	}
 	r := kept[0]
-	if r.Entity != "light.flur" || r.Person != "stefan" || r.Voice || !r.FoundAt.Equal(now) ||
-		!strings.Contains(r.Draft, `"question":"Soll ich das Flurlicht einschalten?"`) {
+	if r.Entity != "light.flur" || r.Person != "stefan" || !r.FoundAt.Equal(now) ||
+		!strings.Contains(r.Draft, `"wording":"Wenn du abends heimkommst, machst du das Flurlicht an."`) {
 		t.Errorf("kept %+v", r)
 	}
 }
@@ -98,7 +96,7 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 func TestRoutineDossiersOfAnEval(t *testing.T) {
 	ctx := context.Background()
 	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	if err := a.evalRoutines(ctx, json.RawMessage(`[{"entity":"light.flur","action":"on","days":8,"scenes":[{}]}]`), nil); err != nil {
+	if err := a.evalRoutines(ctx, json.RawMessage(`[{"entity":"light.flur","action":"on","days":8,"scenes":[{}]}]`)); err != nil {
 		t.Fatal(err)
 	}
 	var run func(context.Context, tools.Invocation) (string, error)
@@ -114,10 +112,10 @@ func TestRoutineDossiersOfAnEval(t *testing.T) {
 	if d, ok := a.routineNight.get(1); !ok || d.Entity != "light.flur" {
 		t.Errorf("tonight's dossier 1: %+v %v", d, ok)
 	}
-	if err := a.evalRoutines(ctx, json.RawMessage(`{"entity":`), nil); err == nil || !strings.Contains(err.Error(), `{\"entity\":`) {
+	if err := a.evalRoutines(ctx, json.RawMessage(`{"entity":`)); err == nil || !strings.Contains(err.Error(), `{\"entity\":`) {
 		t.Errorf("a broken file: %v", err)
 	}
-	if err := a.evalRoutines(ctx, nil, nil); err != nil {
+	if err := a.evalRoutines(ctx, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := run(ctx, tools.Invocation{}); err == nil || !strings.Contains(err.Error(), "Home Assistant") {

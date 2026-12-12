@@ -222,9 +222,9 @@ type app struct {
 	routineProblem routineProblem
 	// routineNight is the last search's dossiers, for routine_found.
 	routineNight routineNight
-	// routineTaskHooks replace the house and the saving of an asking task
-	// in tests.
-	routineTaskHooks routineTaskHooks
+	// routineTaskHooks replace Mira's tasks for the routines' offer in
+	// tests.
+	routineTaskHooks routineTasks
 	structure        *structure.Cache
 	// pictures draws and shows pictures (docs/spec/pictures.md).
 	pictures *picture.Drawer
@@ -1119,7 +1119,6 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		},
 		ModelFor:    func(agent string) string { return a.liveConfig().ModelFor(agent) },
 		HAServer:    haServer,
-		RoutineHint: a.routineHint,
 		CharacterAt: a.places.At,
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,

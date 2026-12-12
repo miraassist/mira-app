@@ -50,38 +50,10 @@ func (n *routineNight) give(raw json.RawMessage) error {
 	return nil
 }
 
-// evalRoutines takes an eval scenario's dossiers and the routines it
-// starts with (docs/spec/evals.md, Routines), after the store's reset.
-func (a *app) evalRoutines(ctx context.Context, dossiers, found json.RawMessage) error {
-	if err := a.routineNight.give(dossiers); err != nil {
-		return err
-	}
-	if len(found) == 0 || string(found) == "null" {
-		return nil
-	}
-	var list []struct {
-		Key           string          `json:"key"`
-		Area          string          `json:"area"`
-		Entity        string          `json:"entity"`
-		Action        string          `json:"action"`
-		Person        string          `json:"person"`
-		Voice         bool            `json:"voice"`
-		Draft         json.RawMessage `json:"draft"`
-		Moment        string          `json:"moment"`
-		MomentMinutes int             `json:"moment_minutes"`
-	}
-	if err := json.Unmarshal(found, &list); err != nil {
-		return fmt.Errorf("routines %q not understood: %w", excerpt.Bytes(found), err)
-	}
-	now := a.store.Now()
-	for _, r := range list {
-		if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
-			Voice: r.Voice, Draft: string(r.Draft), FoundAt: now.Add(-time.Hour), Moment: r.Moment,
-			MomentMinutes: r.MomentMinutes, Area: r.Area}); err != nil {
-			return fmt.Errorf("the routine %s: %w", r.Key, err)
-		}
-	}
-	return nil
+// evalRoutines takes an eval scenario's dossiers (docs/spec/evals.md,
+// Routines), after the store's reset.
+func (a *app) evalRoutines(_ context.Context, dossiers json.RawMessage) error {
+	return a.routineNight.give(dossiers)
 }
 
 // eval are the eval's dossiers, if it gave some.
@@ -138,7 +110,6 @@ func (a *app) routineTools() []tools.InternalTool {
 				return a.routineFound(ctx, inv.Args)
 			},
 		},
-		a.routineOfferTool(),
 	}
 	out = append(out, a.routineAnswerTools()...)
 	return out
@@ -180,15 +151,23 @@ func (a *app) routineFound(ctx context.Context, args json.RawMessage) (string, e
 		return "", err
 	}
 	r := d.Routine(in.Draft)
+	// A routine already answered is not kept again (decision 8).
+	if old, err := a.store.Routine(ctx, r.Key); err == nil && old.Answer != "" {
+		err := fmt.Errorf("the routine %s was answered already (%s); leave it out", r.Key, old.Answer)
+		a.log.Info("routines: a draft refused", "entity", d.Entity, "action", d.Action, "reason", err)
+		return "", err
+	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return "", fmt.Errorf("reading the routine %s: %w", r.Key, err)
+	}
 	draft, err := json.Marshal(r.Draft)
 	if err != nil {
 		return "", err
 	}
 	if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
-		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now(), Moment: r.Moment, MomentMinutes: r.MomentMinutes, Area: r.Area}); err != nil {
+		Draft: string(draft), FoundAt: a.store.Now()}); err != nil {
 		return "", fmt.Errorf("keeping the routine %s: %w", r.Key, err)
 	}
-	a.log.Info("routines: a routine kept", "key", r.Key, "person", r.Person, "voice", r.Voice)
+	a.log.Info("routines: a routine kept", "key", r.Key, "person", r.Person)
 	return "kept: " + r.Key, nil
 }
 
@@ -203,21 +182,19 @@ var routineFoundSchema = `{"type":"object","properties":{
   "required":["kind"]},
 "conditions":{"type":"array","items":{"type":"string"},"description":"What must hold, each exactly as in the dossier's always; none when nothing is needed."},
 "days":{"type":"string","description":"daily, workdays, weekends, or weekdays such as mon,tue,wed."},
-"wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer."},
-"offer":{"type":"string","description":"The offer's question after the wording: whether Mira should ask at the routine's moment from now on."},
-"question":{"type":"string","description":"The question Mira asks at the routine's moment, before she acts."}},
-"required":["dossier","trigger","days","wording","offer","question"]}`
+"wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer: what the person does, not what Mira would do."}},
+"required":["dossier","trigger","days","wording"]}`
 
 type routineTexts struct{ dossiers, found string }
 
 var routineToolTexts = map[i18n.Lang]routineTexts{
 	i18n.DE: {
 		dossiers: "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
-		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz für das Angebot, die Frage des Angebots und die Frage, die Mira zu ihrem Zeitpunkt stellt. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt.",
+		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage und ein Satz für das Angebot. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
 	},
 	i18n.EN: {
 		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
-		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence for the offer, the offer's question and the question Mira asks at its moment. Mira checks the draft against the dossier and says what does not fit.",
+		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days and one sentence for the offer. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
 	},
 }
 
@@ -243,16 +220,18 @@ func (s routineSource) History(ctx context.Context, ids []string, start, end tim
 	return s.ha.Histories(ctx, ids, start, end)
 }
 
-// The domains whose switchings count (docs/spec/routines.md, decisions 5
-// and 21) and the device classes a scene reads around an action.
+// The domains whose switchings count (docs/spec/routines.md, decisions 4
+// and 5: no media players, locks or alarm panels) and the device classes a
+// scene reads around an action.
 var (
-	routineDomains = []string{"light", "switch", "cover", "climate", "fan", "lock", "alarm_control_panel", "scene", "script"}
+	routineDomains = []string{"light", "switch", "cover", "climate", "fan", "scene", "script"}
 	openingClasses = []string{"door", "window", "garage_door", "opening"}
 	motionClasses  = []string{"motion", "occupancy", "presence"}
 )
 
 // routineHouse is what the search needs of the house: the switched
-// entities without the label "Mira: nicht überwachen", their names and
+// entities without the labels "Mira: nicht überwachen" and "Mira:
+// nachfragen" (decision 4), their names and
 // areas, the persons, and the sensors a scene reads, from the registries
 // and one read of the states of the domains they are in.
 func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
@@ -261,7 +240,7 @@ func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
 		Persons: map[string]string{}, Motion: map[string][]string{}, Lux: map[string]string{}, Location: time.Local}
 	for id, e := range snap.Entities {
 		domain, _, _ := strings.Cut(id, ".")
-		if !slices.Contains(routineDomains, domain) || slices.Contains(e.Labels, watch.LabelDontWatch) {
+		if !slices.Contains(routineDomains, domain) || slices.Contains(e.Labels, watch.LabelDontWatch) || snap.Confirm[id] {
 			continue
 		}
 		h.Switched = append(h.Switched, id)
@@ -316,7 +295,7 @@ func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
 
 // routineSearch is a night's search (docs/spec/routines.md, step 2): the
 // house, Mira's switchings of the window, the dossiers. It keeps the repair
-// when the recorder reaches less than 3 weeks (decision 17) and names every
+// when the recorder reaches less than 3 weeks (decision 12) and names every
 // scene it had to leave out.
 func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if a.ha == nil {
@@ -331,20 +310,21 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if err != nil {
 		return routines.Result{}, fmt.Errorf("Mira's switchings: %w", err)
 	}
-	// What was offered is not judged again (step 4); a no is kept with it
-	// (step 5).
+	// What was answered goes into the dossiers (decisions 8 and 11).
 	found, err := a.store.Routines(ctx)
 	if err != nil {
 		return routines.Result{}, fmt.Errorf("the routines found: %w", err)
 	}
-	offered := map[string]bool{}
+	answered := map[string][]string{}
 	for _, r := range found {
-		if !r.OfferedAt.IsZero() {
-			offered[r.Entity+"\x00"+r.Action] = true
+		if r.Answer != "" {
+			k := r.Entity + "\x00" + r.Action
+			answered[k] = append(answered[k], answerWord(r.Answer)+": "+routines.HangsOn(r.Key))
 		}
 	}
-	skip := func(entity, action string) bool { return offered[entity+"\x00"+action] }
-	res, err := routines.Search(ctx, routineSource{a.ha}, h, own, now, skip)
+	res, err := routines.Search(ctx, routineSource{a.ha}, h, own, now, func(entity, action string) []string {
+		return answered[entity+"\x00"+action]
+	})
 	if err != nil {
 		return res, err
 	}
@@ -354,6 +334,14 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	}
 	a.log.Info("routines searched", "result", res.Describe())
 	return res, nil
+}
+
+// answerWord names an answer in a dossier: a no, a task, no task possible.
+func answerWord(answer string) string {
+	if answer == store.RoutineYes {
+		return "task"
+	}
+	return answer
 }
 
 // routineProblem is the repair of a recorder that keeps too little.

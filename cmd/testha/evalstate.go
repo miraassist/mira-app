@@ -182,13 +182,6 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 		}
 		body["routine_dossiers"] = json.RawMessage(raw)
 	}
-	if sc.Setup.Routines != "" {
-		found, err := routinesFile(filepath.Join(r.root, "evals", "scenarios", sc.Setup.Routines), time.Now())
-		if err != nil {
-			return err
-		}
-		body["routines"] = found
-	}
 	if err := r.agent(ctx, "POST", "/v1/eval/reset", body, nil); err != nil {
 		return err
 	}
@@ -398,24 +391,4 @@ func (sc Scenario) checksRemote() bool {
 		}
 	}
 	return false
-}
-
-// routinesFile reads a scenario's routines found (docs/spec/evals.md,
-// Routines); a moment "now" becomes the time of day of now, so a turn of
-// the scenario lies within it.
-func routinesFile(path string, now time.Time) (json.RawMessage, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("the routines: %w", err)
-	}
-	var list []map[string]any
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return nil, fmt.Errorf("the routines %s: %w", path, err)
-	}
-	for _, r := range list {
-		if r["moment"] == "now" {
-			r["moment"] = now.Format("15:04")
-		}
-	}
-	return json.Marshal(list)
 }

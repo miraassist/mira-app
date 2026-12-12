@@ -18,7 +18,7 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-// The numbers of decisions 6, 16, 17 and 19.
+// The numbers of decisions 6, 11, 12 and 13.
 const (
 	// Window is how far back the search reads, at most.
 	Window = 42 * 24 * time.Hour
@@ -33,7 +33,7 @@ const (
 	// Before is how long before a user action its scene looks back.
 	Before = 15 * time.Minute
 	// ownWindow is how long after one of Mira's calls a logbook entry of
-	// the same entity counts as hers (decision 22).
+	// the same entity counts as hers (decision 14).
 	ownWindow = 5 * time.Second
 )
 
@@ -94,7 +94,7 @@ type Action struct {
 	Voice bool
 }
 
-// Scene is one user action with what surrounded it (decision 16).
+// Scene is one user action with what surrounded it (decision 11).
 type Scene struct {
 	At      string `json:"at"` // local time, "2006-01-02 15:04 Mon"
 	Person  string `json:"person,omitempty"`
@@ -107,7 +107,7 @@ type Scene struct {
 	Home    []string `json:"home,omitempty"`
 	Lux     *float64 `json:"lux,omitempty"`
 	// Sun is sun.sun's state at the action: "below_horizon" is dark where
-	// no illuminance sensor tells (decision 16, the sun for brightness).
+	// no illuminance sensor tells (decision 11).
 	Sun     string `json:"sun,omitempty"`
 	Weather string `json:"weather,omitempty"`
 	// Before are the changes in the 15 minutes before: "binary_sensor.haustuer → on".
@@ -151,15 +151,19 @@ type Dossier struct {
 	LuxRange []float64 `json:"lux_range,omitempty"`
 	Before   []Event   `json:"before,omitempty"`
 	// Controls is how many control windows were read.
-	Controls int     `json:"controls"`
-	Scenes   []Scene `json:"scenes"`
+	Controls int `json:"controls"`
+	// Answered is what of this entity and action was already answered, by
+	// what it hangs on: "no: time" (declined), "task: event:…" (a task),
+	// "cannot: sunset" (no task could be drafted) (decision 11).
+	Answered []string `json:"already_answered,omitempty"`
+	Scenes   []Scene  `json:"scenes"`
 }
 
 // Result is a night's search.
 type Result struct {
 	Dossiers []Dossier
 	// Reach is how far back the recorder has states; Short when it is
-	// less than MinReach (the repair, decision 17).
+	// less than MinReach (the repair, decision 12).
 	Reach time.Duration
 	Short bool
 	// Waiting are the candidates beyond MaxDossiers.
@@ -169,13 +173,13 @@ type Result struct {
 }
 
 // Search reads the window up to now and builds the night's dossiers. own
-// are Mira's switchings of the window (store.UserActions); skip says
-// whether a candidate (entity, action) is not to be offered (declined,
-// offered, already a task). A history call that fails for one scene leaves
-// the scene out (Result.Skipped); a logbook or sun call that fails ends the
-// search with the error.
+// are Mira's switchings of the window (store.UserActions); answered names
+// what of an entity and action was already answered (Dossier.Answered), nil
+// for nothing. A history call that fails for one scene leaves the scene out
+// (Result.Skipped); a logbook or sun call that fails ends the search with
+// the error.
 func Search(ctx context.Context, src Source, h House, own []store.UserAction, now time.Time,
-	skip func(entity, action string) bool) (Result, error) {
+	answered func(entity, action string) []string) (Result, error) {
 	start := now.Add(-Window)
 	var res Result
 	sun, err := src.History(ctx, []string{Sun}, start, now)
@@ -201,10 +205,10 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 	days := map[key]int{}
 	for k, list := range groups {
 		d := dayCount(list, h.loc())
-		if d < MinDays || (skip != nil && skip(k.entity, k.action)) {
+		if d < MinDays {
 			continue
 		}
-		// Already done by an automation on most of these days (decision 11).
+		// Already done by an automation on most of these days (decision 9).
 		if 2*automatedDays(automated[k.entity+"\x00"+k.action], list, h.loc()) >= d {
 			continue
 		}
@@ -225,6 +229,9 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 	for _, k := range cands {
 		d, skipped := dossier(ctx, src, h, groups[k], actions, sun[Sun], sunsets, sunrises, days[k])
 		res.Skipped = append(res.Skipped, skipped...)
+		if answered != nil {
+			d.Answered = answered(k.entity, k.action)
+		}
 		if len(d.Scenes) > 0 {
 			res.Dossiers = append(res.Dossiers, d)
 		}
@@ -240,7 +247,7 @@ func (h House) loc() *time.Location {
 }
 
 // userActions are the logbook's switchings by a person or the device,
-// with Mira's own put in their place (decision 22): one through Mira by
+// with Mira's own put in their place (decision 14): one through Mira by
 // voice or Telegram counts once, as hers with its person; one of hers in
 // the background not at all. automated are the switchings an automation or
 // a script did, by entity and state.

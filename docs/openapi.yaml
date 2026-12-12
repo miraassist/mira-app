@@ -1033,7 +1033,6 @@ paths:
                       - owner
                       - text
                 routine_dossiers: true
-                routines: true
               required:
                 - facts
       responses:

@@ -1,6 +1,7 @@
 Feature: RO Routines (docs/spec/routines.md)
 
-  Mira notices what people do again and again and offers once to take it over, as a task that asks first.
+  Mira notices what people do again and again and offers once to take it over, as a task she drafted and
+  switched off; a yes switches it on.
   Counting is code, judging is the model's.
 
   @step1
@@ -34,46 +35,28 @@ Feature: RO Routines (docs/spec/routines.md)
     Then the shutters' dossier gives the offset from sunset with its spread, and the hall light's names the front door before it and how much more often than at other times
 
   @step2
-  Scenario: RO-06 What is declined, a task already, excluded or too rare is no candidate
-    Given a declined routine, an action an automation of the house does at that moment, an entity labelled "Mira: nicht überwachen", and an action on 4 days only
+  Scenario: RO-06 What a task already does, what is excluded or too rare is no candidate
+    Given an action an automation of the house does at that moment, an entity labelled "Mira: nicht überwachen", an action on 4 days only, and a declined routine
     When the night's dossiers are built
-    Then none of them is in a dossier
+    Then the first three are in no dossier, and the declined one's dossier names the no
 
   @step4
-  Scenario: RO-07 A turn that repeats a routine may offer it
-    Given a voice routine found the night before
-    When Anna's turn switches the same light within the routine's moment
-    Then the turn's context says the routine and that it may be offered at the end of the answer
-
-  @step4
-  Scenario: RO-08 A routine by hand is offered in a message
-    Given a routine found in switchings by hand, of Stefan
+  Scenario: RO-08 A routine is offered in a message, with its task drafted and switched off
+    Given a routine of Stefan found by the night
     When the nightly job ends
-    Then an entry to Stefan offers it, with its thread waiting for the answer
+    Then its task is drafted through Mira's drafting of a task and saved switched off, and an entry to Stefan offers it, leading to its thread
 
   @step4
   Scenario: RO-09 At most one offer a day
     Given an offer made today
-    When a second routine could be offered the same day
-    Then it waits for the next day
+    When the nightly job ends again the same day
+    Then no second routine is offered, and the next day one is
 
   @step5
-  Scenario: RO-10 A yes drafts an asking task, a no is kept, later waits
-    Given an open routine offer
-    When the user says yes, no or "später"
-    Then a yes saves an asking task, a no is kept for good, and "später" offers it again after 14 days
-
-  @step6
-  Scenario: RO-11 The asking task asks and acts on a yes
-    Given an asking task "living room light off at 22:30"
-    When its moment comes
-    Then Mira asks at the living room's satellite and switches the light off only on a yes
-
-  @step7
-  Scenario: RO-12 An asking task becomes one that acts, except for a device for safety
-    Given an asking task for a light and one for the front door's lock
-    When the user says "Mach das ab jetzt einfach" for each
-    Then the light's task acts without asking and the lock's keeps asking, and Mira says why
+  Scenario: RO-10 A yes switches the task on, a no deletes it and is kept
+    Given two open offers of routines
+    When the user says yes to one and no to the other
+    Then the first task is switched on and its offer done, the second task deleted and its routine never offered again
 
   @step2
   Scenario: RO-13 A recorder that keeps less than 3 weeks makes a repair
@@ -92,3 +75,15 @@ Feature: RO Routines (docs/spec/routines.md)
     Given a dossier of the hall light with the front door before it
     When the model's routine_found names the front door as its event, and then a motion sensor that is not in the dossier
     Then the first is kept and the second is refused with the reason
+
+  @step5
+  Scenario: RO-16 A no holds for the routine, not for the entity; an unanswered offer comes again
+    Given a no to "hall light on at 19:00", and an offer of the living room light nobody answered in 12 hours
+    When the night finds the hall light on the front door's event, and the living room light again
+    Then the dossier names the no, routine_found refuses the hall light at 19:00 but keeps it on the event, and the living room light's switched-off task is deleted and the routine offered again
+
+  @step5
+  Scenario: RO-17 The table of routines is cleaned up
+    Given a routine without an answer not found for 6 weeks, a declined one as old, and one whose light is gone from Home Assistant
+    When the nightly cleanup runs
+    Then the first and the third are deleted and the declined one stays

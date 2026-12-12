@@ -196,7 +196,7 @@ func (f editFinisher) Work(ctx context.Context, th store.Thread) (threads.Result
 		return threads.Result{Question: question.Question}, nil
 	case errors.As(err, &cannot):
 		return threads.Result{Cancel: fmt.Sprintf(t.cannot, th.Request, cannot.Reason)}, nil
-	case errors.Is(err, errNoValid):
+	case errors.Is(err, ErrNoValid):
 		// Refused twice, such as a new critical action: the reason is said.
 		_, reason, _ := strings.Cut(err.Error(), ": ")
 		return threads.Result{Cancel: fmt.Sprintf(t.cannot, th.Request, reason)}, nil
