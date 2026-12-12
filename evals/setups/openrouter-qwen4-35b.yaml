@@ -1,0 +1,10 @@
+# Everything on Qwen4 35B-A3B (cloud) through OpenRouter. The key comes from the environment.
+models:
+  main:
+    endpoint: "https://openrouter.ai/api/v1"
+    token: ${OPEN_ROUTER_API_KEY}
+    model: "qwen/qwen4-35b-a3b"
+    context_tokens: 1048576   # context_length from OpenRouter's /models, asked 2026-12-12
+    privacy: cloud
+    reasoning_effort: low
+    timeout: 2m
