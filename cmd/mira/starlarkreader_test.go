@@ -109,3 +109,30 @@ func TestSL22_ThirdPartyTextIsNotPassedOn(t *testing.T) {
 		t.Errorf("lesen: %q %v", res.Text, res.Err)
 	}
 }
+
+// DO-02 mira.tool calls Mira's tool with the turn's person, area and device
+// (docs/spec/day-overview.md, decision 1).
+func TestDO02_MiraToolCallsWithTheTurn(t *testing.T) {
+	var got tools.Invocation
+	probe := tools.InternalTool{Name: "calendar_events", ReadOnly: true, Schema: `{"type":"object"}`,
+		Run: func(_ context.Context, inv tools.Invocation) (string, error) { got = inv; return "ok", nil }}
+	var r starlarkReader
+	r.reg.Store(tools.NewRegistry(nil, probe))
+	log, _ := logcap.Logger()
+	f, err := startools.Load("briefing", []byte(`
+def lesen():
+    """Liest."""
+    return mira.tool("calendar_events", {}).text
+`), nil, log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := startools.Env{Reader: &r, Reads: []string{"calendar_events"},
+		Turn: startools.Turn{Person: "anna", Area: "kueche", DeviceID: "sat-kueche"}}
+	if res := f.Call(context.Background(), "lesen", []byte(`{}`), env); res.Err != nil {
+		t.Fatal(res.Err)
+	}
+	if got.Person != "anna" || got.Area != "kueche" || got.DeviceID != "sat-kueche" || got.Name != "calendar_events" {
+		t.Errorf("invocation %+v", got)
+	}
+}

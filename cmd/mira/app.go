@@ -649,6 +649,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// (docs/spec/random-pick.md).
 	internal = append(internal, skills.RandomTools(a.lang, usable)...)
 	// The skills' tools in tools.star (docs/spec/api-tools.md).
+	// mira.turn() finds the speaker's own calendar and list
+	// (docs/spec/day-overview.md, decision 1).
+	a.reader.speaker = a.turnSpeaker
 	internal = append(internal, skills.StarlarkTools(loaded, a.oauth, &a.reader, a.log)...)
 	for _, sk := range loaded {
 		a.log.Info("skill enabled", "skill", sk.Name, "schedules", len(sk.Schedules))

@@ -2,6 +2,7 @@ package skills_test
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
+	"github.com/miraassist/mira-app/internal/startools"
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
@@ -250,5 +252,47 @@ func TestChosenNamesAFieldOfATargetWithProposals(t *testing.T) {
 		if !c.ok && !strings.Contains(problemText(ps), "chosen") {
 			t.Errorf("the problem does not name chosen: %s", problemText(ps))
 		}
+	}
+}
+
+// speakerReader reads nothing and finds Anna's speaker; it counts how often
+// it was asked.
+type speakerReader struct{ asked []string }
+
+func (r *speakerReader) ReadTool(context.Context, string, json.RawMessage, startools.Turn) (string, bool, error) {
+	return "", false, nil
+}
+
+func (r *speakerReader) Speaker(_ context.Context, person string) startools.Speaker {
+	r.asked = append(r.asked, person)
+	if person != "anna" {
+		return startools.Speaker{}
+	}
+	return startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna", List: "Anna"}
+}
+
+// DO-01 A Starlark tool learns who speaks (docs/spec/day-overview.md)
+func TestDO01_AStarlarkToolLearnsWhoSpeaks(t *testing.T) {
+	loaded, ps := dienst(t, dienstOAuth, `
+def wer():
+    """Wer spricht."""
+    s = mira.turn()
+    return {"person": s.person, "login": s.login, "calendar": s.calendar, "list": s.list}
+`)
+	if len(ps) > 0 {
+		t.Fatal(problemText(ps))
+	}
+	var r speakerReader
+	wer := byName(skills.StarlarkTools(loaded, connector{on: true}, &r, nil))["dienst__wer"]
+	out, err := wer.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{}`), Person: "anna"})
+	if err != nil || out != `{"calendar":"Anna","list":"Anna","login":"anna","person":"Anna"}` {
+		t.Errorf("anna: %s %v", out, err)
+	}
+	out, err = wer.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{}`)})
+	if err != nil || out != `{"calendar":"","list":"","login":"","person":""}` {
+		t.Errorf("nobody: %s %v", out, err)
+	}
+	if len(r.asked) != 1 || r.asked[0] != "anna" {
+		t.Errorf("the speaker was looked for %v; only for a known person", r.asked)
 	}
 }

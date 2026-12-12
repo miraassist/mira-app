@@ -62,7 +62,22 @@ type Requester interface {
 // error. ErrNoTool when there is no such tool now, ErrNotReadOnly when it may
 // change something.
 type Reader interface {
-	ReadTool(ctx context.Context, name string, args json.RawMessage) (text string, isError bool, err error)
+	ReadTool(ctx context.Context, name string, args json.RawMessage, turn Turn) (text string, isError bool, err error)
+}
+
+// Turn is the turn a call runs in (docs/spec/day-overview.md, decision 1):
+// who speaks (Person, the person's key) and where (Area, DeviceID); all ""
+// without one (an anonymous satellite, a job without a person). mira.tool
+// calls Mira's tools with it.
+type Turn struct {
+	Person, Area, DeviceID string
+}
+
+// Speaker is the speaker as mira.turn() gives it: the name Mira knows, the
+// Home Assistant user's login, and the person's own calendar and to-do list
+// (found as the jobs find them); "" for what there is not.
+type Speaker struct {
+	Person, Login, Calendar, List string
 }
 
 var (
@@ -86,6 +101,11 @@ type Env struct {
 	// Writes: the tool is under writes in SKILL.md and may use a method
 	// other than GET (decision 15).
 	Writes bool
+	// Turn is the turn the call runs in; Speaker finds its speaker for
+	// mira.turn(), only when the file asks (it reads Home Assistant's
+	// calendars and lists); nil gives an empty speaker.
+	Turn    Turn
+	Speaker func(ctx context.Context) Speaker
 	// Now is the clock of time.now(); nil is the real one.
 	Now func() time.Time
 	// Clock is what the call's Timeout and its looks at the memory wait
@@ -365,12 +385,36 @@ func (f *File) predeclared() starlark.StringDict {
 		"api": &starlarkstruct.Module{Name: "api", Members: methods},
 		"mira": &starlarkstruct.Module{Name: "mira", Members: starlark.StringDict{
 			"tool": starlark.NewBuiltin("mira.tool", miraTool),
+			"turn": starlark.NewBuiltin("mira.turn", miraTurn),
 		}},
 		"json":     jsonModule,
 		"math":     starmath.Module,
 		"time":     starlarktime.Module,
 		"settings": f.settings,
 	}
+}
+
+// miraTurn is mira.turn(): the turn's speaker (docs/spec/day-overview.md,
+// decision 1), a struct with person, login, calendar and list; all "" when
+// nobody is known. A function, as a file's globals are fixed when it loads.
+func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	if err := starlark.UnpackArgs(b.Name(), args, kwargs); err != nil {
+		return nil, err
+	}
+	c, _ := thread.Local("call").(*call)
+	if c == nil {
+		return nil, fmt.Errorf("%s works only inside a tool, not while %s loads", b.Name(), FileName)
+	}
+	var sp Speaker
+	if c.env.Speaker != nil && c.env.Turn.Person != "" {
+		sp = c.env.Speaker(c.ctx)
+	}
+	return starlarkstruct.FromStringDict(starlark.String("turn"), starlark.StringDict{
+		"person":   starlark.String(sp.Person),
+		"login":    starlark.String(sp.Login),
+		"calendar": starlark.String(sp.Calendar),
+		"list":     starlark.String(sp.List),
+	}), nil
 }
 
 // miraTool is mira.tool(name, args): one of Mira's read-only tools under
@@ -404,7 +448,7 @@ func miraTool(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		payload = []byte(enc.(starlark.String))
 	}
 	start := clock.Or(c.env.Clock).Now()
-	text, isError, err := c.env.Reader.ReadTool(c.ctx, name, payload)
+	text, isError, err := c.env.Reader.ReadTool(c.ctx, name, payload, c.env.Turn)
 	ev := Event{Kind: "tool", Tool: name, MS: clock.Or(c.env.Clock).Since(start).Milliseconds(), Size: len(text)}
 	if errors.Is(err, ErrNotReadOnly) || errors.Is(err, ErrWebContent) {
 		ev.Error = err.Error()

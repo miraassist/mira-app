@@ -1,6 +1,6 @@
 # The day's overview in one read – spec
 
-Status 2026-12-12: decided (the maintainer); nothing built. Candidate 2 of
+Status 2026-12-12: decided (the maintainer); steps 1 and 2 built; step 3 waits for how the waste calendar is found. Candidate 2 of
 [Tools cut by the user's intent](intent-tools.md).
 
 ## Goal
@@ -39,8 +39,8 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | Where the tool is built | A Starlark tool of the skill `briefing`, `briefing__tag` (A); Starlark tools learn who speaks: `turn.person` and `turn.login` ("" when nobody is known), and `mira.tool` calls Mira's tools with the turn's person, area and device instead of an empty invocation. Not chosen: a tool of Mira's own in Go (B) |
-| 2 | The other persons' calendars | Left out by `calendar_events` itself, for every call where the speaker is known (A): a calendar named like another person ("Elke"), or "Pakete <login>" of another person, is not read. So the rule holds also when the model reads the calendar directly. Not chosen: a filter in the briefing's tool only (B). Consequence, named: "Was hat Elke morgen?" asked by a known Stefan no longer reads Elke's calendar |
+| 1 | Where the tool is built | A Starlark tool of the skill `briefing`, `briefing__tag` (A); Starlark tools learn who speaks with `mira.turn()` (below), and `mira.tool` calls Mira's tools with the turn's person, area and device instead of an empty invocation. Not chosen: a tool of Mira's own in Go (B) |
+| 2 | The other persons' calendars | Left out by `calendar_events` itself when it reads without a calendar named and the speaker is known: a calendar of another person (named like that person's login or name, as the jobs find a person's own calendar) and "Pakete <login or name>" of another person are not read. A calendar the user names ("Was hat Elke morgen?") is read as before (the maintainer, B, 2026-12-12: first A, the filter for every call; changed when its consequence was named) |
 | 3 | The jobs | The jobs run with a person as the speaker where they have one (`persoenlich`, `per_person`), and call the same tool (A); `morgen` and `abend` run without a person (the house's sources only) |
 | 4 | Which sources | The weather of the day, the day's events of every calendar the speaker may see (decision 2) that the setting `kalender` names or, when it is empty, all; plus the speaker's own and own parcels' calendars; the due and overdue todos of the speaker's list. Waste and parcels need no source of their own: they are calendars ("Abfuhrtermine", "Pakete stefan"), read in the same call with their names |
 | 5 | The news | Not in the tool: third-party text, read with `web_page` or `web_search`, which `mira.tool` may not call ([API tools](api-tools.md), decision 19). The model reads them as today |
@@ -50,22 +50,22 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
 
 ### 1. Starlark tools learn who speaks ([API tools](api-tools.md))
 
-- A Starlark tool's function sees `turn`: `turn.person` (the person's name as Mira knows it) and `turn.login` (the
-  person's login, for names like "Pakete <login>"); both "" when nobody is known (an anonymous satellite, a job
-  without a person).
+- `mira.turn()` gives the turn's speaker as a struct: `person` (the name Mira knows), `login` (the Home Assistant
+  user's login), `calendar` and `list` (the person's own calendar and to-do list, found as the jobs find them: one
+  named like the login, else like the person, case and spaces aside); all "" when nobody is known (an anonymous
+  satellite, a job without a person) or when the person has no own calendar or list. A function, not a global: a
+  file's globals are fixed when it loads, the speaker changes per call.
 - `mira.tool(name, args)` calls Mira's tool with the turn's person, area and device (`tools.Invocation` `Person`,
   `Area`, `DeviceID`), so the called tool applies its rules for the speaker (decision 2). Without a turn (a job
   without a person) they stay empty, as today.
 
 ### 2. `calendar_events` leaves out the other persons' calendars (decision 2)
 
-- With a known speaker, a calendar whose name is another known person's name, or "Pakete <login>" of another
-  person, is not read; with an unknown speaker nothing changes (the setting decides, as the briefing's prose says).
-- "Known persons": the persons Mira knows (their names and logins). Names compared without case.
-- The tool's description says it reads the house's calendars and the speaker's own, not other persons'. What the
-  code models, the model is told.
-- A calendar the model names that is another person's: the tool says it reads only the speaker's own and the
-  house's (a sentence, no error), names nothing of it, and logs one line with the calendar and the speaker.
+- Without `calendar` and with a known speaker: a calendar of another person Mira knows (named like that person's
+  login or name, case and spaces aside), and "Pakete <login or name>" of another person, is not read. With
+  `calendar` named, or with an unknown speaker, nothing changes.
+- The description of `calendar` says that without it the tool reads the house's calendars and the speaker's own,
+  and that another person's calendar is read when the user names it. What the code models, the model is told.
 
 ### 3. `briefing__tag(tag?)` in `skills/briefing/tools.star`
 
@@ -79,9 +79,9 @@ the calendar or the list.
    - `calendar_events` with `from` and `to` the day, without `calendar`: every calendar the speaker may see, each
      event with its calendar's name (decision 2 leaves the others' out);
    - `weather_forecast` for the day;
-   - `todo_due` with `list` the speaker's name and `until` the day, only when `turn.person` is not "".
+   - `todo_due` with `list` the speaker's own list and `until` the day, only when `mira.turn().list` is not "".
 3. **The filter** of the events: those of the calendars of the setting `kalender` (all when it is empty), of the
-   calendar named like `turn.person`, and of "Pakete" and "Pakete <turn.login>".
+   speaker's own calendar, and of the calendars that begin with "Pakete" (other persons' are gone by decision 2).
 4. **The answer**: facts per source, as the tools gave them:
    - "Wetter:" with the day's forecast;
    - "Termine:" per calendar with times;
@@ -111,8 +111,8 @@ the calendar or the list.
 - **A source fails** (the calendars cannot be read) → the facts say so; the model says the weather and the todos
   and that the calendar could not be read.
 - **A single question** ("Hab ich heute Termine?") → no overview: `calendar_events` as today.
-- **Another person's calendar** (Stefan, known: "Was hat Elke morgen?") → `calendar_events` with "Elke" → the tool
-  says it reads only Stefan's own and the house's calendars; the model says so.
+- **Another person's calendar** (Stefan, known: "Was hat Elke morgen?") → `calendar_events` with "Elke" → Elke's
+  appointments, as before. "Was steht morgen an?" (all calendars) → not Elke's.
 
 ## Its errors
 
@@ -122,7 +122,6 @@ the calendar or the list.
 | One read fails (`calendar_events`, `weather_forecast`, `todo_due`) | the facts with that source named as not readable, with the tool's message; the other sources | one line per failed read: the tool, its arguments, the error |
 | Every read fails | the tool's error: nothing could be read, with the first message | one line per read |
 | A calendar of the setting `kalender` does not exist | the facts name it as not found | one line with the name: a problem of the skill's setting |
-| The model asks `calendar_events` for another person's calendar | a sentence: only the speaker's own and the house's calendars | one line: the calendar and the speaker |
 
 ## Its costs
 
@@ -139,7 +138,7 @@ of a model round (0.5 to 1 s) per source.
 ## Steps
 
 1. **Starlark learns the turn** (`internal/startools`, `cmd/mira`; [API tools](api-tools.md) gets the decision):
-   `turn.person`, `turn.login`, and `mira.tool` with the turn's invocation. Scenarios DO-01, DO-02.
+   `mira.turn()`, and `mira.tool` with the turn's invocation. Scenarios DO-01, DO-02.
 2. **`calendar_events` leaves out other persons' calendars** (`internal/calendar`, decision 2). Scenarios DO-03 to
    DO-05.
 3. **`briefing__tag`** (`skills/briefing/tools.star`) and the skill's prose. Scenarios DO-06 to DO-10.

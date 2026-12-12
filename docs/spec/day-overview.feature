@@ -2,9 +2,9 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
 
   @step1
   Scenario: DO-01 A Starlark tool learns who speaks
-    Given a Starlark tool runs in a turn of the known person Anna with the login anna
-    Then turn.person is "Anna" and turn.login is "anna"
-    And in a turn of nobody known, and in a job without a person, both are ""
+    Given a Starlark tool runs in a turn of the known person Anna with the login anna, the calendar "Anna" and the to-do list "Anna"
+    Then mira.turn() gives person "Anna", login "anna", calendar "Anna" and list "Anna"
+    And in a turn of nobody known, and in a job without a person, all four are ""
 
   @step1
   Scenario: DO-02 mira.tool calls Mira's tool with the turn's person, area and device
@@ -14,7 +14,7 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
   @step2
   Scenario: DO-03 With a known speaker, calendar_events leaves out the other persons' calendars
     Given the calendars "Familie", "Anna", "Elke", "Abfuhrtermine", "Pakete anna" and "Pakete elke", and the persons Anna and Elke
-    When Anna asks calendar_events for all calendars
+    When Anna asks calendar_events without a calendar
     Then the events of "Familie", "Anna", "Abfuhrtermine" and "Pakete anna" come, not those of "Elke" and "Pakete elke"
 
   @step2
@@ -23,11 +23,10 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
     Then every shared calendar is read, as before
 
   @step2
-  Scenario: DO-05 Another person's calendar asked for by name
+  Scenario: DO-05 Another person's calendar asked for by name is read
     When Anna asks calendar_events for the calendar "Elke"
-    Then nothing of it is read, the answer says only the speaker's own and the house's calendars are read
-    And a log line names the calendar and the speaker
-    And the tool's description says it reads the house's calendars and the speaker's own
+    Then Elke's events come, as before
+    And the description of calendar says that without it the house's calendars and the speaker's own are read, and another person's when the user names it
 
   @step3
   Scenario: DO-06 briefing__tag reads the day in one call

@@ -101,6 +101,13 @@ type Connector interface {
 	Connected(skill string) bool
 }
 
+// SpeakerFinder is a Reader that also finds a person's speaker for
+// mira.turn() (docs/spec/day-overview.md, decision 1): their name, login,
+// own calendar and own to-do list, by the person's key.
+type SpeakerFinder interface {
+	Speaker(ctx context.Context, person string) startools.Speaker
+}
+
 // StarlarkTools are the skills' tools in tools.star (docs/spec/api-tools.md):
 // tools of their skill, offered as its MCP tools are (after skill_open, to
 // its schedules and agents); a skill's with a login only while it is
@@ -130,7 +137,13 @@ func StarlarkTools(list []Skill, conn Connector, reader startools.Reader, log *s
 				Skill: skill, Background: true,
 				Enabled: func() bool { return sk.StarlarkUsable(conn) },
 				Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
-					res := f.Call(ctx, name, inv.Args, startools.Env{Requester: conn, Writes: writes, Reader: reader, Reads: sk.Reads})
+					env := startools.Env{Requester: conn, Writes: writes, Reader: reader, Reads: sk.Reads,
+						Turn: startools.Turn{Person: inv.Person, Area: inv.Area, DeviceID: inv.DeviceID}}
+					if sf, ok := reader.(SpeakerFinder); ok && inv.Person != "" {
+						person := inv.Person
+						env.Speaker = func(ctx context.Context) startools.Speaker { return sf.Speaker(ctx, person) }
+					}
+					res := f.Call(ctx, name, inv.Args, env)
 					if res.Err != nil {
 						return "", res.Err
 					}
