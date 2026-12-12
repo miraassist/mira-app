@@ -74,6 +74,9 @@ type Caller struct {
 	Roles       []string
 	Companion   string
 	PartnerUser string
+	// For is whom a signed call is for (docs/spec/permissions.md); zero
+	// for a call with only a token.
+	For For
 }
 
 // May reports whether the caller has the right. What is a companion's
@@ -126,6 +129,12 @@ type Keeper struct {
 	// rights finds a call's right by its route; set once by SetRoutes
 	// before the service answers.
 	rights *RouteRights
+	// users are Home Assistant's, for a signed call's user (decision 8).
+	users Users
+	// seen are the ids of signed calls until their exp.
+	seen seenCalls
+	// unsigned says once per start that the integration does not sign yet.
+	unsigned sync.Once
 
 	mu     sync.RWMutex
 	byHash map[string]store.AccessToken
@@ -327,10 +336,18 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 				return
 			}
 			if k.isIntegration(bearer) {
-				// Until it signs its calls, the integration's token is
-				// everything (docs/spec/permissions.md, stage 1).
-				r = r.WithContext(context.WithValue(r.Context(), ctxKey{},
-					Caller{Name: RoleIntegration, Roles: []string{RoleAdmin}}))
+				c, err := k.integrationCaller(r)
+				if err != nil {
+					writeCallError(w, err)
+					return
+				}
+				if ok, right, _ := k.mayIntegration(c, r); !ok {
+					k.log.Warn("a signed call of the integration refused", "for", forText(c.For), "roles",
+						strings.Join(c.Roles, ","), "method", r.Method, "path", r.URL.Path, "right", right)
+					writeJSON(w, http.StatusForbidden, map[string]string{"error": refused(right, false)})
+					return
+				}
+				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, c))
 			}
 			next.ServeHTTP(w, r)
 			return
@@ -470,4 +487,55 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 // Activity is a token's calls, newest first, a page of limit from offset.
 func (k *Keeper) Activity(ctx context.Context, id string, limit, offset int) ([]store.AccessCall, error) {
 	return k.store.AccessCalls(ctx, id, limit, offset)
+}
+
+// integrationCaller is the caller of a call with the integration's token:
+// with a signed call, the roles of whom it is for; without one, as before
+// signed calls, everything (docs/spec/permissions.md, stage 1).
+func (k *Keeper) integrationCaller(r *http.Request) (Caller, error) {
+	if r.Header.Get(HeaderCall) == "" {
+		k.unsigned.Do(func() {
+			k.log.Info("the integration does not sign its calls yet; its token counts as an admin's (update the integration)")
+		})
+		return Caller{Name: RoleIntegration, Roles: []string{RoleAdmin}}, nil
+	}
+	f, err := k.verify(r, keyIntegration, errAnotherKey)
+	if err == nil {
+		var roles []string
+		if roles, err = k.rolesFor(r.Context(), f); err == nil {
+			return Caller{Name: RoleIntegration, Roles: roles, For: f}, nil
+		}
+	}
+	k.log.Warn("a signed call of the integration refused", "method", r.Method, "path", r.URL.Path, "error", err)
+	return Caller{}, err
+}
+
+// mayIntegration reports whether an integration's call is allowed: an open
+// route or a path no route serves is passed on (the mux answers it).
+func (k *Keeper) mayIntegration(c Caller, r *http.Request) (ok bool, right Right, open bool) {
+	if k.rights == nil {
+		return true, "", false
+	}
+	right, open, known := k.rights.Of(r)
+	if !known || open {
+		return true, right, open
+	}
+	return c.May(right), right, false
+}
+
+// forText is whom a call is for, for a log line.
+func forText(f For) string {
+	switch {
+	case f.User != "":
+		return "user " + f.User
+	case f.Satellite != "":
+		return "satellite " + f.Satellite
+	case f.Automation:
+		return "automation"
+	case f.Integration:
+		return "integration"
+	case f.Companion != "":
+		return "companion " + f.Companion
+	}
+	return "token only"
 }

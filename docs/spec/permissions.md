@@ -117,6 +117,9 @@ voice, plans, messages), `.all` everyone's.
 | `skills.try` | try a tool, a skill's setup tool, run a schedule now, check an MCP server, check and list models |
 | `config.edit` | models, agents, skills, settings, jobs and schedules, the remote address, Home Assistant's connection, restart |
 | `access.manage` | access tokens: list, make, delete, activity; companions' requests: allow, decline; the companions' pages |
+| `ha.config` | `PUT`, `DELETE /v1/ui/ha`: what Home Assistant manages (persons, rooms, exposure), the integration's own sync (found building step 2: a call of the integration itself, not an edit on the page) |
+| `messages.ack` | `POST /v1/ui/messages/{id}/ack`: the action `mira.ack_message` and the page's acknowledging (found building step 2: an automation may ack today, decision 14) |
+| `memory.compact` | `POST /v1/ui/memory/compact`: the button "Profil verdichten" (found building step 2: any user may press it today, decision 14) |
 
 ### Not rights
 
@@ -128,10 +131,10 @@ interface's description (`/v1/openapi.*`) secure one process each, not a caller;
 | Role | Who has it | Rights |
 |---|---|---|
 | `admin` | a Home Assistant admin, through the integration | every right |
-| `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set` |
-| `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `quiet_mode.set`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate` |
+| `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `messages.ack`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set`, `memory.compact` |
+| `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `messages.ack`, `quiet_mode.set`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `memory.compact` |
 | `voice` | a turn at a satellite | `conversation` |
-| `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect` |
+| `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect`, `ha.config` |
 | `partner` | a partner token | `status.read` |
 | `companion` | a companion token | `status.read`, `companion.register`, `skills.reload`, `models.complete` |
 | `inbox` | an inbox token | `inbox.deliver` |
@@ -268,7 +271,10 @@ works with. The change rolls out in three stages; each is a release.
    a named token's call on an open route or a path no route serves is refused as well (403).
 2. **The integration signs, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration
    (the page proxy too, still with its headers) and checked in the service, roles from `for`, Home Assistant's users
-   kept by their events; calls with only the integration's token still work. Touches the service and the
+   kept by their events; calls with only the integration's token still work. The service's side built 2026-12-12:
+   `internal/access` (`signed.go`: the JWT checked with Go's `crypto/ed25519`, the key pinned at the pairing or on
+   first use, as the JWT's header `jwk` carries it), `internal/ha/users` (read in the background, again on the three
+   events and on every connection), the pairing's `public_key`, the keys in `kv` (docs/database.md). Touches the service and the
    integration; the integration's minimum service is raised to this service (`MIN_SERVICE`) only if a signed call
    to an older service fails (it does not: the header is ignored there).
 3. **Companions sign** (decision 17): the public key with the pairing request, pinned when allowed or on first use;

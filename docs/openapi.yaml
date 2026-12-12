@@ -2221,6 +2221,8 @@ paths:
                     - kind
                     - base_url
                     - model
+                public_key:
+                  type: string
               required:
                 - code
                 - rejoin

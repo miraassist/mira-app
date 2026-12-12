@@ -39,6 +39,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/assistprompt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	"github.com/miraassist/mira-app/internal/ha/updates"
+	"github.com/miraassist/mira-app/internal/ha/users"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/heard"
 	"github.com/miraassist/mira-app/internal/history"
@@ -137,7 +138,9 @@ type app struct {
 	// tokens are the named access tokens beside the integration's
 	// (docs/spec/access-tokens.md).
 	tokens *access.Keeper
-	llm    *llm.Client
+	// haUsers are Home Assistant's users, for signed calls (docs/spec/permissions.md).
+	haUsers *users.Users
+	llm     *llm.Client
 	// langs says which language applies when; lang is the one at the start,
 	// for what only the model reads.
 	langs *language.Resolver
@@ -1191,6 +1194,11 @@ func (a *app) startHA(ctx context.Context) error {
 				al.Poke()
 			}
 			a.started.up(ctx, true, false)
+			// Its users may have changed while the connection was down
+			// (docs/spec/permissions.md, decision 13).
+			if a.haUsers != nil {
+				a.haUsers.Reload()
+			}
 			// Home Assistant's MCP server is down while it restarts: a
 			// connection tries it at once, so layer 4 is back without
 			// waiting for the next of its growing waits
@@ -1215,6 +1223,17 @@ func (a *app) startHA(ctx context.Context) error {
 		return err
 	}
 	a.started.fire = func(ctx context.Context) { fireStarted(ctx, a.ha, a.instanceID(), version, a.log) }
+	// Home Assistant's users, for the integration's signed calls
+	// (docs/spec/permissions.md, decisions 8 and 13).
+	a.haUsers = users.New(a.ha, a.log.With("component", "ha-users"))
+	a.tokens.SetUsers(a.haUsers)
+	// Not on the start's way: subscribing waits for Home Assistant's answer.
+	go func() {
+		if err := a.haUsers.Start(ctx); err != nil && ctx.Err() == nil {
+			a.log.Warn("Home Assistant's user changes are not followed; signed calls for a user read the users when needed",
+				"error", err)
+		}
+	}()
 	a.structure = structure.NewCache(structure.Options{
 		Source: a.ha, Subscriber: a.ha, Exposed: a.exposed,
 		Debounce: a.cfg.HA.StructureDebounce.Duration(), Logger: a.log,

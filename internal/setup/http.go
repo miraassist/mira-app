@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/access"
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
@@ -145,6 +146,10 @@ type PairRequest struct {
 	HAURL   string `json:"ha_url"`
 	HAToken string `json:"ha_token"`
 	LLM     *LLM   `json:"llm"`
+	// PublicKey is the integration's Ed25519 key for its signed calls
+	// (docs/spec/permissions.md, decision 7); optional: an older
+	// integration sends none and pins its key on first use.
+	PublicKey string `json:"public_key,omitempty"`
 }
 
 // Paired is POST /v1/pair's answer: the integration's token.
@@ -325,6 +330,13 @@ func (h *Handler) pair(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "pairing needs ha_url and ha_token"})
 		return
 	}
+	if req.PublicKey != "" {
+		if _, err := access.ParsePublicKey(req.PublicKey); err != nil {
+			h.Log.Warn("a pairing with a public_key that does not read refused; nothing pinned", "error", err)
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			return
+		}
+	}
 	if l := req.LLM; l != nil && (l.BaseURL == "" || l.Model == "") {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "the model needs an address and a name"})
 		return
@@ -357,7 +369,18 @@ func (h *Handler) pair(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	h.Log.Info("paired with Home Assistant and set up; starting anew", "model", req.LLM != nil)
+	// The integration's key replaces any before it; none given (an older
+	// integration): any key of an earlier pairing goes, and the next one
+	// is pinned on first use (docs/spec/permissions.md, decision 7).
+	keyErr := access.UnpinIntegrationKey(r.Context(), h.Store)
+	if keyErr == nil && req.PublicKey != "" {
+		keyErr = access.PinIntegrationKey(r.Context(), h.Store, req.PublicKey)
+	}
+	if keyErr != nil {
+		h.Log.Error("paired, but the integration's key could not be kept; it pins its key on its first signed call",
+			"error", keyErr)
+	}
+	h.Log.Info("paired with Home Assistant and set up; starting anew", "model", req.LLM != nil, "key", req.PublicKey != "")
 	writeJSON(w, http.StatusOK, Paired{Token: token})
 	if h.Restart != nil {
 		clock.Or(h.Clock).AfterFunc(300*time.Millisecond, h.Restart)
@@ -406,6 +429,9 @@ func (h *Handler) unpair(w http.ResponseWriter, r *http.Request) {
 	if !h.Pairing {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "this service's token is set in mira.yaml"})
 		return
+	}
+	if err := access.UnpinIntegrationKey(r.Context(), h.Store); err != nil {
+		h.Log.Error("the integration's key could not be forgotten at the unpairing; the next pairing replaces it", "error", err)
 	}
 	code, err := Unpair(r.Context(), h.Store)
 	if err != nil {

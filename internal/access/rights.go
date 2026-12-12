@@ -47,6 +47,9 @@ const (
 	TasksManage       Right = "tasks.manage"
 	SkillsTry         Right = "skills.try"
 	ConfigEdit        Right = "config.edit"
+	HAConfig          Right = "ha.config"
+	MessagesAck       Right = "messages.ack"
+	MemoryCompact     Right = "memory.compact"
 	AccessManage      Right = "access.manage"
 )
 
@@ -54,7 +57,8 @@ const (
 var AllRights = []Right{StatusRead, Conversation, MessagesSend, QuietModeSet, TasksJudge, AgentsRun, ModelsEvaluate,
 	ModelsGenerate, ModelsComplete, MailDeliver, InboxDeliver, HARead, HAAct, SkillsConnect, SkillsReload,
 	CompanionRegister, ServiceSetup, ServiceBackup, DiagnosticsRead, EvalReset, PageView, MeRead, MemoryOwn, MemoryAll,
-	PlansOwn, MessagesOwn, VoiceOwn, VoiceAll, TasksManage, SkillsTry, ConfigEdit, AccessManage}
+	PlansOwn, MessagesOwn, VoiceOwn, VoiceAll, TasksManage, SkillsTry, ConfigEdit, AccessManage, HAConfig, MessagesAck,
+	MemoryCompact}
 
 // The roles, fixed in the code (decision 2).
 const (
@@ -72,11 +76,11 @@ const (
 var roleRights = map[string][]Right{
 	RoleAdmin: AllRights,
 	RoleUser: {StatusRead, Conversation, MeRead, MemoryOwn, PlansOwn, MessagesOwn, VoiceOwn, TasksJudge, AgentsRun,
-		ModelsEvaluate, ModelsGenerate, MessagesSend, QuietModeSet},
+		ModelsEvaluate, ModelsGenerate, MessagesSend, QuietModeSet, MessagesAck, MemoryCompact},
 	RoleAutomation: {StatusRead, Conversation, MessagesSend, QuietModeSet, TasksJudge, AgentsRun, ModelsEvaluate,
-		ModelsGenerate},
+		ModelsGenerate, MessagesAck, MemoryCompact},
 	RoleVoice:       {Conversation},
-	RoleIntegration: {StatusRead, ServiceSetup, ServiceBackup, DiagnosticsRead, MailDeliver, SkillsConnect},
+	RoleIntegration: {StatusRead, ServiceSetup, ServiceBackup, DiagnosticsRead, MailDeliver, SkillsConnect, HAConfig},
 	RolePartner:     {StatusRead},
 	RoleCompanion:   {StatusRead, CompanionRegister, SkillsReload, ModelsComplete},
 	RoleInbox:       {InboxDeliver},
@@ -170,14 +174,14 @@ var routeRights = map[string]Right{
 	"DELETE /v1/ui/memory/{id}":                    MemoryOwn,
 	"GET /v1/ui/memory/export":                     MemoryOwn,
 	"POST /v1/ui/memory/import":                    MemoryOwn,
-	"POST /v1/ui/memory/compact":                   MemoryAll,
+	"POST /v1/ui/memory/compact":                   MemoryCompact,
 	"GET /v1/ui/talking-points":                    MemoryAll,
 	"DELETE /v1/ui/talking-points/{id}":            MemoryAll,
 	"GET /v1/ui/learning-log":                      MemoryAll,
 	"GET /v1/ui/plans":                             PlansOwn,
 	"DELETE /v1/ui/plans/{id}":                     PlansOwn,
 	"GET /v1/ui/messages":                          MessagesOwn,
-	"POST /v1/ui/messages/{id}/ack":                MessagesOwn,
+	"POST /v1/ui/messages/{id}/ack":                MessagesAck,
 	"GET /v1/ui/voice":                             VoiceAll,
 	"GET /v1/ui/voice/{person}":                    VoiceOwn,
 	"DELETE /v1/ui/voice/{person}":                 VoiceOwn,
@@ -207,8 +211,8 @@ var routeRights = map[string]Right{
 	"PUT /v1/ui/skills/{skill}/jobs/{name}":        ConfigEdit,
 	"DELETE /v1/ui/skills/{skill}/jobs/{name}":     ConfigEdit,
 	"PUT /v1/ui/remote_address":                    ConfigEdit,
-	"PUT /v1/ui/ha":                                ConfigEdit,
-	"DELETE /v1/ui/ha":                             ConfigEdit,
+	"PUT /v1/ui/ha":                                HAConfig,
+	"DELETE /v1/ui/ha":                             HAConfig,
 	"POST /v1/ui/restart":                          ConfigEdit,
 	"PUT /v1/ui/connections/{skill}":               ConfigEdit,
 	"DELETE /v1/ui/connections/{skill}/token":      ConfigEdit,
