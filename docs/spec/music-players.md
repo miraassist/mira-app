@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA; not released. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12) decided, not built; row P3 open. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -616,6 +616,96 @@ in the answer of that call. The section of part 1 does not change.
 Per call one `GetStates` filtered to the candidates and one `call_service`; the turn waits for both. Nothing runs
 afterwards, nothing is waited for (the new place is not read, row S4).
 
+## Part 9: playing on the right player (`music_play`, added 2026-12-12 after live)
+
+Seen on live (2026-12-12 09:42): "Spiel SWR3" at the Dot 2 in the living room. The model called Home Assistant's
+`media_player__search_media` and then `media_player__play_media` with the player "Wohnzimmer" (another Echo of that
+room, unavailable since 2026-12-05). Home Assistant's log at 09:42:00.060: "Referenced entities
+media_player.wohnzimmer are missing or not currently available"; the tool's answer was a success (79 ms), no player
+changed its state, and Mira said the music plays. Two causes, both of `music_move` before decisions 56 to 58:
+
+- **Home Assistant matches unavailable players.** Its tools pick one player by `player_name`, `player_area` or
+  `player_floor` among those with the features to search and play (`homeassistant/components/media_player/llm.py`,
+  2026.12); an unavailable Music Assistant player keeps its `supported_features` (read on live, 2026-12-12) and is
+  matched.
+- **Home Assistant skips an unavailable entity without an error.** An entity service leaves out entities that are not
+  available and only logs the warning above (`homeassistant/helpers/service.py`, `entity_candidates`); the call
+  succeeds.
+
+The model's choice of the player ("Wohnzimmer" for "here") is the cause of decision 56, which only `music_move` fixed.
+
+### Decided (2026-12-12, the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 59 | Who plays | A tool of Mira's own, `music_play`, replaces Home Assistant's `media_player__play_media` (A), as `volume` replaced the volume tools (decision 55): hidden while there is an exposed Music Assistant player, with or without the domain before the name; a call of it is an unknown tool. Without Music Assistant players it stays. A departure from decision 3 ("not chosen: Mira rewriting a call") and from "do not rebuild what Home Assistant offers", given by the live case: Home Assistant's tool cannot know the device the user speaks to, and it reports success for a player that is not there |
+| 60 | Where it plays | As the target of `music_move` (decisions 50, 56 and 57): without `player` the device's own player; the room the user speaks in (or a player named like it) is the device's own player; a player's name or another area otherwise; a player not there is never a target |
+| 61 | When it says "plays" | As decision 58: only when the target reports `playing` with the new media after the call, at most `PlayBound` (10 s) |
+| 62 | Searching | Stays Home Assistant's `media_player__search_media`: Music Assistant's ids (`library://…`) hold on every Music Assistant player, so the player of the search does not bind the play. Its player is still the model's choice; a search on a player that is not there fails with Home Assistant's error, and the model searches again. A tool of Mira's own for searching is a later decision |
+
+### What Music Assistant does
+
+`media_player.play_media` on a Music Assistant player with `media_content_id` and `media_content_type`, as Home
+Assistant's tool calls it:
+
+| # | Transition | Signal | How Mira learns of it | Checked |
+|---|---|---|---|---|
+| P1 | play called on an available player | the action's success | the call's answer | as Home Assistant's tool, on live every day |
+| P2 | the target plays a station | the target's state `playing` and `media_content_id` the station's id (`library://radio/1`) | the subscription of step 4 | the same signal as row T2 of part 2, on the test HA 2026-12-10 |
+| P3 | the target plays an album or a playlist | `playing`, `media_content_id` the first track's id, not the album's | the subscription of step 4 | **open: to be tried on the test HA** |
+| P4 | play called on an unavailable player | the action's success, no state change, Home Assistant logs "missing or not currently available" | none: decision 60 keeps such a target out before the call | on live 2026-12-12 09:42 (log, state history) |
+
+Interrupting and cancelling: as part 2 (the turn ending or cancelled ends the wait and the subscription; the play is
+not undone).
+
+### What the tool does
+
+`music_play(media_content_id, media_content_type, player?)`, described to the model as playing a result of
+`media_player__search_media` (or a URL) on a Music Assistant player; `player` only when the user names a room or a
+player, left out for "hier" and for the room the user speaks in.
+
+1. **The arguments**: no JSON object, or no `media_content_id` or `media_content_type`: the tool's error naming the
+   arguments; nothing is called.
+2. **The target**: as step 2 of `music_move` (decisions 50, 56, 57), with `player` in place of `to`; the same answers
+   when there is none, several or one not there.
+3. **The states**: one `GetStates` filtered to the target's candidates and the players of the turn's area.
+4. **The play** (decision 61): Mira subscribes to the target's state (`subscribe_entities` filtered to it); its first
+   state does not count. Then `media_player.play_media` on the target with `media_content_id` and
+   `media_content_type`. The first later state with `playing` and a `media_content_id` that is the one asked for, or
+   another than the target had at the first state (an album plays its first track, row P3), ends the wait; also
+   when it comes before the call's answer. The answer names the player with its area. Without it within
+   `PlayBound`, or when the target turns unavailable, the tool says the play was asked for but does not start there.
+   The subscription is closed when the tool answers.
+5. **The log line** names the target, `player` as the model gave it (or none), how the target was found, the media
+   id and the time waited.
+
+### What the code models, the model is told
+
+- `music_play`'s description and the description of `player` say that "hier" and the room the user speaks in leave
+  `player` out.
+- The section of part 1 names `music_play` instead of `media_player__play_media` ("Musik und Radiosender spielst du
+  mit media_player__search_media und music_play nur auf diesen Playern").
+- `media_player__search_media`'s results carry Home Assistant's instruction to call `media_player__play_media`; Mira
+  does not change it (decision 62). The section says that `music_play` plays them.
+
+### Its errors
+
+| What fails | The model gets | The log gets |
+|---|---|---|
+| Arguments missing or no JSON object | the tool's error naming them | nothing (the caller logs the tool's error) |
+| Reading the states fails | the tool's error: the players cannot be read now | one line with the error |
+| No target, several, one not there | a sentence saying so, with the players to choose from (as `music_move`) | one line for a target not there, with its state |
+| The subscription cannot be opened | the tool's error; nothing is played | one line with the target and the error |
+| Home Assistant refuses the play | the tool's error with Home Assistant's message | one line with the target, the media id and the error |
+| The target does not play within 10 s, or turns unavailable | a sentence: the play was asked for, it does not start there | one line with the target, the media id, its last state and the time waited |
+| The turn ends or is cancelled while the tool waits | nothing (the turn is gone) | one line: the wait was cut, with the target |
+
+### Its costs
+
+Per call: one `GetStates` filtered to the target's candidates and the turn's area's players, one subscription
+filtered to the target, one `call_service`; the turn waits for the call and for the target to play (at most 10 s).
+Nothing runs afterwards. Against Home Assistant's tool: one read and one subscription more.
+
 ## Errors
 
 | What fails | Who learns of it | What happens |
@@ -670,3 +760,8 @@ prefix.
     MU-63. Row T2 tried on the test HA 2026-12-10 with the maintainer's go: the signal comes before the call's
     answer, so the subscription is opened first and its states count from then on. Built 2026-12-10
     (`haws.Client.WatchEntity`); the run on live is left for the maintainer.
+15. **Row P3 on the test HA** (part 9): `media_player.play_media` of an album on a Music Assistant player with a
+    subscription to it, and the state that comes; it plays music in the house (with the maintainer's go). Its result
+    goes into row P3, and step 4 of part 9 follows it.
+16. **`music_play`** (part 9, decisions 59 to 62; `internal/music`, `cmd/mira`). Scenarios MU-64 to MU-69. Built only
+    when row P3 is checked.

@@ -447,3 +447,47 @@ Feature: MU Music with Music Assistant
     And a log line names source, target, the last state and the time waited
     And when the turn is cancelled while the tool waits, the wait ends, the subscription is closed and a log line says so
     And a subscription that cannot be opened is the tool's error, and transfer_queue is not called
+
+  @step16
+  Scenario: MU-64 music_play replaces Home Assistant's play_media while there are Music Assistant players
+    Given an exposed Music Assistant player
+    Then music_play is offered, and media_player__play_media of Home Assistant's server, with or without the domain before the name, is not listed and a call of it is an unknown tool
+    And without Music Assistant players music_play is not offered and media_player__play_media stays
+    And media_player__search_media stays in both cases
+
+  @step16
+  Scenario: MU-65 "Spiel SWR3" here plays on the device's own player
+    Given the living room with the Music Assistant players "Wohnzimmer" (another Echo, unavailable), "Dot 2" and "Onkyo"
+    And the turn comes from the Dot 2's satellite
+    When music_play runs with the station's id and without player, or with player "Wohnzimmer"
+    Then media_player.play_media is called on "Dot 2"
+    And with player "Onkyo" on the Onkyo, with player "Küche" on the kitchen's player
+
+  @step16
+  Scenario: MU-66 A player not there is no target
+    Given the player "Show Five" is unavailable
+    When music_play runs with player "Show Five"
+    Then nothing is called, the answer says Show Five is not reachable and names the players of the turn's area that are there
+    And a log line names the target and its state
+
+  @step16
+  Scenario: MU-67 "Plays" only when the target plays the new media
+    When music_play runs for a station on the kitchen's player
+    Then Mira subscribes to the player before media_player.play_media is called
+    And the answer says it plays only after a state with playing and the station's id comes, also before the call's answer
+    And for an album, a state with playing and another id than the player had at the first state counts
+    And the first state of the subscription does not count, and the subscription is closed when the tool answers
+
+  @step16
+  Scenario: MU-68 The target does not start
+    Given the kitchen's player takes the play but does not play
+    When the bound of 10 s passes on the test's clock, or the player turns unavailable first
+    Then the answer says the play was asked for but does not start there, and a log line names target, media id, last state and time waited
+    And a cancelled turn ends the wait and the subscription with a log line
+    And a subscription that cannot be opened, or Home Assistant refusing the play, is the tool's error with a log line
+
+  @step16
+  Scenario: MU-69 The model is told
+    Then music_play's description and its player's say that "hier" and the room the user speaks in leave player out
+    And the section of part 1 names music_play instead of media_player__play_media, and says it plays the results of media_player__search_media
+    And arguments without media_content_id or media_content_type are the tool's error naming them
