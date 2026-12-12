@@ -38,6 +38,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [main-in-file](spec/main-in-file.md), [scheduled-jobs](spec/scheduled-jobs.md) |
 | [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
+| [retry](spec/retry.md) | Retries | [decision-models](spec/decision-models.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
@@ -48,7 +49,6 @@ By the spec that describes the block, the most used first; the names are how the
 | [inbox](spec/inbox.md) | The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [todo-due](spec/todo-due.md) |
 | [private-choices](spec/private-choices.md) | Telegram; The one place a private delivery goes out | [pictures](spec/pictures.md), [telegram-history](spec/telegram-history.md) |
 | [repairs](spec/repairs.md) | Mira's status; Problems and repairs | [diagnostics](spec/diagnostics.md), [routines](spec/routines.md) |
-| [retry](spec/retry.md) | Retries | [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
 | [database](database.md) | The store | [memory](spec/memory.md) |
 | [glossary](glossary.md) | A skill | [skill-files](spec/skill-files.md) |
@@ -62,6 +62,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
 | [memory](spec/memory.md) | The memory | [meal-plan](spec/meal-plan.md) |
+| [models](spec/models.md) | The models in `mira.yaml` | [decision-models](spec/decision-models.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
@@ -102,6 +103,7 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [companions](spec/companions.md): Departure: a partner token may do two more things
 - [companions](spec/companions.md): New: Mira passes on what she does not understand
 - [deadlines](spec/deadlines.md): Departure: `Ended` is told how the thread ended
+- [decision-models](spec/decision-models.md): Not chosen: Home Assistant's decision tasks
 - [device-onboarding](spec/device-onboarding.md): Departure: the thread waits for a signal from outside (the device …
 - [device-watch](spec/device-watch.md): New: table `watch_declined`
 - [device-watch](spec/device-watch.md): New: the blueprints
