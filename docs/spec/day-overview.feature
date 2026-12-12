@@ -1,0 +1,63 @@
+Feature: The day's overview in one read (docs/spec/day-overview.md)
+
+  @step1
+  Scenario: DO-01 A Starlark tool learns who speaks
+    Given a Starlark tool runs in a turn of the known person Anna with the login anna
+    Then turn.person is "Anna" and turn.login is "anna"
+    And in a turn of nobody known, and in a job without a person, both are ""
+
+  @step1
+  Scenario: DO-02 mira.tool calls Mira's tool with the turn's person, area and device
+    When a Starlark tool calls mira.tool("calendar_events", …) in Anna's turn at the kitchen's satellite
+    Then calendar_events runs with Anna as the person, the kitchen as the area and the satellite's device
+
+  @step2
+  Scenario: DO-03 With a known speaker, calendar_events leaves out the other persons' calendars
+    Given the calendars "Familie", "Anna", "Elke", "Abfuhrtermine", "Pakete anna" and "Pakete elke", and the persons Anna and Elke
+    When Anna asks calendar_events for all calendars
+    Then the events of "Familie", "Anna", "Abfuhrtermine" and "Pakete anna" come, not those of "Elke" and "Pakete elke"
+
+  @step2
+  Scenario: DO-04 With nobody known, nothing changes
+    When calendar_events runs without a known speaker
+    Then every shared calendar is read, as before
+
+  @step2
+  Scenario: DO-05 Another person's calendar asked for by name
+    When Anna asks calendar_events for the calendar "Elke"
+    Then nothing of it is read, the answer says only the speaker's own and the house's calendars are read
+    And a log line names the calendar and the speaker
+    And the tool's description says it reads the house's calendars and the speaker's own
+
+  @step3
+  Scenario: DO-06 briefing__tag reads the day in one call
+    Given Anna is known and the setting kalender is "Familie"
+    When the model calls briefing__tag
+    Then calendar_events, weather_forecast and todo_due (list "Anna") are called once each, for today
+    And the answer has the weather, the events of "Familie", "Anna", "Abfuhrtermine" only when named in the setting, "Pakete" and "Pakete anna", and Anna's due todos, grouped per source
+
+  @step3
+  Scenario: DO-07 The day
+    Then tag "morgen" reads tomorrow, "2026-12-24" that date, empty today, and "irgendwann" is the tool's error naming the value
+
+  @step3
+  Scenario: DO-08 Nobody known
+    When briefing__tag runs without a known speaker
+    Then todo_due is not called and only the setting's calendars (all shared ones when empty) and the weather come
+
+  @step3
+  Scenario: DO-09 Empty and failed sources
+    Then a source without entries is left out of the answer
+    And a source whose read fails is named as not readable with the tool's message, the others come
+    And when every read fails, it is the tool's error with the first message
+
+  @step3
+  Scenario: DO-10 The model is told
+    Then briefing__tag's description says it reads the day's overview in one call and is not for a single question about the calendar or the list
+    And the skill's prose for an overview on request calls briefing__tag and keeps the rules on what to leave out
+
+  @step4
+  Scenario: DO-11 The personal job reads its person's day
+    When the job persoenlich runs for Anna
+    Then it runs with Anna as the speaker and briefing__tag reads her calendar and her list
+    And the jobs morgen and abend run without a person
