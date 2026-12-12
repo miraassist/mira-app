@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: step 1 built (rights and roles in the service, the tokens' roles). Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: steps 1 and 2 built; the service's side of steps 5 and 6 built; steps 3, 4 and 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -288,8 +288,13 @@ works with. The change rolls out in three stages; each is a release.
    "Zugangs-Tokens", the inbox taking only such a token, the skill setting `inbox_token` gone with its repair.
    Touches the service, the page and the skill `paperless`.
 5. **Stage 2**: a pinned key requires signed calls of the integration; `MinIntegration` raised to step 2's
-   integration. Touches the service.
+   integration. Touches the service. The check built 2026-12-12 (PM-32); `MinIntegration` not yet raised: the
+   signing integration's version depends on how the releases are cut (0.51.0 on main is the decision models' without
+   signing).
 6. **Stage 3**: the service no longer reads `X-Mira-HA-User`, `X-Mira-HA-Admin`; the page's user comes from the
-   JWT; the integration's page proxy stops sending them. Touches the service and the integration.
+   JWT; the integration's page proxy stops sending them. Touches the service and the integration. The service's side
+   built 2026-12-12: for a signed call the check sets both headers itself from the JWT's user and Home Assistant's
+   admin flag, whatever the client sent (PM-60, PM-61). The integration still sends them, for a service of stage 1:
+   dropping them needs `MIN_SERVICE` at this service, decided with the releases.
 7. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes; in
    both languages.

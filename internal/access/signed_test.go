@@ -269,3 +269,66 @@ func TestKeyIDIsTheIntegrations(t *testing.T) {
 		t.Fatalf("KeyID %s", got)
 	}
 }
+
+// PM-32 Once a key is pinned, the token alone is refused
+func TestPM32_OnceAKeyIsPinnedTheTokenAloneIsRefused(t *testing.T) {
+	// Given a service with a pinned key
+	k, _, logs := pinnedKeeper(t)
+	// When a call comes with only the integration's token
+	rec, got := signedCall(k, http.MethodGet, "/v1/status", "", "")
+	// Then it is 401 "this service expects signed calls"
+	if rec.Code != http.StatusUnauthorized || got.called || !strings.Contains(rec.Body.String(), errSignedCallsOnly) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if !strings.Contains(logs.String(), "its key is pinned") {
+		t.Fatalf("log:\n%s", logs)
+	}
+}
+
+// PM-60 The page's user comes from the JWT
+func TestPM60_ThePagesUserComesFromTheJWT(t *testing.T) {
+	// Given a signed page call for ben, who is no admin, with X-Mira-HA-Admin: 1
+	k, s, _ := pinnedKeeper(t)
+	h := k.Check(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Seen-User", r.Header.Get(headerHAUser))
+		w.Header().Set("X-Seen-Admin", r.Header.Get(headerHAAdmin))
+	}))
+	call := func(method, path string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, nil)
+		req.Header.Set("Authorization", "Bearer "+integrationToken)
+		req.Header.Set(headerHAUser, "anna")
+		req.Header.Set(headerHAAdmin, "1")
+		req.Header.Set(HeaderCall, s.jwt(method, path, nil, For{User: "ben"}, nil))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	// When it calls PUT /v1/ui/config
+	rec := call(http.MethodPut, "/v1/ui/config")
+	// Then it is 403 naming config.edit: the header is not read
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "config.edit") {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	// A page call it may make reaches the page as ben's, no admin.
+	if rec := call(http.MethodGet, "/v1/ui/memory"); rec.Code != http.StatusOK || rec.Header().Get("X-Seen-User") != "ben" ||
+		rec.Header().Get("X-Seen-Admin") != "0" {
+		t.Fatalf("%d, user %q admin %q", rec.Code, rec.Header().Get("X-Seen-User"), rec.Header().Get("X-Seen-Admin"))
+	}
+}
+
+// PM-61 A page call without a signature is refused
+func TestPM61_APageCallWithoutASignatureIsRefused(t *testing.T) {
+	// Given a service at stage 3
+	k, _, _ := pinnedKeeper(t)
+	// When a page call comes with the integration's token and the old headers only
+	req := httptest.NewRequest(http.MethodGet, "/v1/ui/memory", nil)
+	req.Header.Set("Authorization", "Bearer "+integrationToken)
+	req.Header.Set(headerHAUser, "anna")
+	req.Header.Set(headerHAAdmin, "1")
+	rec := httptest.NewRecorder()
+	k.Check(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rec, req)
+	// Then it is 401 "this service expects signed calls"
+	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), errSignedCallsOnly) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}

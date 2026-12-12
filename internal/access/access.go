@@ -347,6 +347,20 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 					writeJSON(w, http.StatusForbidden, map[string]string{"error": refused(right, false)})
 					return
 				}
+				if c.For != (For{}) {
+					// Stage 3: the page's user comes from the signed call,
+					// never from what the client sent (decision 4).
+					r.Header.Del(headerHAUser)
+					r.Header.Del(headerHAAdmin)
+					if c.For.User != "" {
+						r.Header.Set(headerHAUser, c.For.User)
+						admin := "0"
+						if c.Has(RoleAdmin) {
+							admin = "1"
+						}
+						r.Header.Set(headerHAAdmin, admin)
+					}
+				}
 				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, c))
 			}
 			next.ServeHTTP(w, r)
@@ -494,6 +508,13 @@ func (k *Keeper) Activity(ctx context.Context, id string, limit, offset int) ([]
 // signed calls, everything (docs/spec/permissions.md, stage 1).
 func (k *Keeper) integrationCaller(r *http.Request) (Caller, error) {
 	if r.Header.Get(HeaderCall) == "" {
+		// Stage 2: once the integration's key is pinned, its token alone is
+		// not enough (docs/spec/permissions.md, Backwards compatibility).
+		if k.HasIntegrationKey(r.Context()) {
+			k.log.Warn("a call with only the integration's token refused: its key is pinned", "method", r.Method,
+				"path", r.URL.Path)
+			return Caller{}, refuse(http.StatusUnauthorized, "%s", errSignedCallsOnly)
+		}
 		k.unsigned.Do(func() {
 			k.log.Info("the integration does not sign its calls yet; its token counts as an admin's (update the integration)")
 		})
