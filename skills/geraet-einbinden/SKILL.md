@@ -53,6 +53,15 @@ Rechners ins Heim-WLAN. Ein Gerät, das **Home Assistant gefunden** hat (eine Br
 im Netz, ein Bluetooth-Sensor, eine Lampe aus der App des Herstellers), meldet Mira
 mit einer Nachricht. Danach ist es immer gleich: Raum, Name, fertig.
 
+## Welche Art von Gerät?
+
+Ist nicht klar, welche Art von Gerät der Nutzer meint (ein Wort, das keine der vier
+Arten nennt, etwa ein Hersteller oder ein Wort, das die Spracherkennung verdreht hat,
+wie „Taschemotorgerät“), rate nicht: Ruf zuerst `wifi_devices` auf. Ist ein Gerät im
+Einrichtungsmodus zu sehen, biete es mit seinem Namen an („Ich sehe ein
+IoTorero-0439D4-6612. Soll ich es ins WLAN holen?“). Ist keins zu sehen, frag: „Ist es
+ein WLAN-Gerät wie Shelly oder Tasmota, ein Zigbee- oder ein Matter-Gerät?“
+
 ## Zigbee-Gerät koppeln
 
 1. **Anmelden.** Will der Nutzer ein neues Zigbee-Gerät einbinden und hat es noch

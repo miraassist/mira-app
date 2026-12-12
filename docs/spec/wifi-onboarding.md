@@ -1,6 +1,6 @@
 # Bringing a Wi-Fi device into the Wi-Fi by voice – Spec
 
-Status 2026-12-12: step 6 built (the IoTorero prefix). 2026-11-10: steps 2 and 3 built against fakes (released): NetworkManager and the Supervisor, the four families, the tools and the thread handing over to the found devices; NetworkManager's API checked read-only on a desktop. A Tasmota bulb, a Shelly 1 (Gen1) and a Shelly Plus 1PM Mini (Gen2) taken in end to end 2026-11-10 (step 1); ESPHome and WLED are open. Step 5 (a connected Wi-Fi Home Assistant does not run over) built 2026-11-10. Scenarios:
+Status 2026-12-12: steps 6 and 7 built (the IoTorero prefix, a kind that is not clear). 2026-11-10: steps 2 and 3 built against fakes (released): NetworkManager and the Supervisor, the four families, the tools and the thread handing over to the found devices; NetworkManager's API checked read-only on a desktop. A Tasmota bulb, a Shelly 1 (Gen1) and a Shelly Plus 1PM Mini (Gen2) taken in end to end 2026-11-10 (step 1); ESPHome and WLED are open. Step 5 (a connected Wi-Fi Home Assistant does not run over) built 2026-11-10. Scenarios:
 [wifi-onboarding.feature](wifi-onboarding.feature).
 
 ## Goal
@@ -145,8 +145,9 @@ runs when nobody asks: no scanning on a schedule (a device in setup mode reports
 | 3 | Tasmota and MQTT | Mira hands over the MQTT broker too: a second setting next to the home Wi-Fi (`mqtt: {host, user, password}`, the password a secret), since Home Assistant does not give its MQTT integration's password out. Tasmota then announces itself to Home Assistant's Tasmota integration, and is a new device without a room ([Found devices](found-devices.md)) |
 | 4 | ESPHome devices with a password on their fallback Wi-Fi | Only open fallback Wi-Fis |
 | 5 | The same addresses at home and in the device's network | The hand-over is refused, and Mira says why |
-| 7 | Tasmota from other makers (2026-12-12) | Makers that ship Tasmota (IoTorero) name its Wi-Fi with their own prefix instead of `tasmota`. The known prefixes stand in one list, compared without case: `tasmota`, `iotorero`; the rest of the name as Tasmota makes it. A new maker is added by a report, not guessed from any `<word>-<hex>-<digits>` name, which would offer a neighbour's device |
 | 6 | A connected Wi-Fi (2026-11-10) | Usable when Mira's way to Home Assistant runs over another interface (on Home Assistant OS: when the Wi-Fi is not the primary interface); Mira does not restore the machine's own Wi-Fi connection afterwards, NetworkManager's automatic connecting does |
+| 7 | Tasmota from other makers (2026-12-12) | Makers that ship Tasmota (IoTorero) name its Wi-Fi with their own prefix instead of `tasmota`. The known prefixes stand in one list, compared without case: `tasmota`, `iotorero`; the rest of the name as Tasmota makes it. A new maker is added by a report, not guessed from any `<word>-<hex>-<digits>` name, which would offer a neighbour's device |
+| 8 | A kind of device that is not clear (2026-12-12) | When the user names a new device and its kind is not clear (a word that names no kind, often a maker or a word the speech recognition got wrong: "Taschemotorgerät" for Tasmota, taken for Matter), the skill looks first: `wifi_devices`. A device in setup mode that it sees is offered by its name; none seen, Mira asks whether it is a Wi-Fi device like Shelly or Tasmota, a Zigbee or a Matter device. Not guessed: a wrong guess starts the wrong pairing (asking for the digits by the QR code) |
 
 ## Steps
 
@@ -175,3 +176,5 @@ runs when nobody asks: no scanning on a schedule (a device in setup mode reports
    primary interface decides: a connected Wi-Fi that is not the primary interface is usable (decided 2026-11-10).
    WL-11 (built 2026-11-10).
 6. **Tasmota from other makers** (decision 7): the prefixes `tasmota` and `iotorero`. WL-12 (built 2026-12-12).
+7. **A kind that is not clear** (decision 8): the skill's text, in `geraet-einbinden`. Model behaviour; no eval yet, since
+   the test Mira has no Wi-Fi to scan with (built 2026-12-12).
