@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12 and 14 to 17 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -69,6 +69,7 @@ Instead:
 | 16 | A token's kind (2026-12-12, maintainer) | Goes. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
 | 17 | Companions sign too (2026-12-12, maintainer) | A companion (such as mira-pro) is a client like the integration and signs its calls the same way: its own Ed25519 key, the public key handed over with its pairing request and pinned when the owner allows it; `for` is the companion itself. No stages: no companion is sold yet, so the service and the companion change in the same step ([Companions](companions.md); a companion's side may break with the service's) |
 | 18 | Who stays a bearer token | The inbox token (2026-12-12, maintainer): Paperless sends a fixed header and cannot sign. A partner token (only `status.read`): proposed |
+| 19 | How the JWT travels (2026-12-12, maintainer) | Beside the token, not instead of it: `Authorization: Bearer <the token>` as today, the JWT in `X-Mira-Call`, as DPoP (RFC 9449) carries its proof beside the access token. An older service ignores the unknown header (stage 1), and the pairing, which proves with the token (`/v1/prove`, the rejoin key), stays as it is. Whether the token goes later, the JWT alone in `Authorization` and the pairing proving with the key, is a tidy-up of its own, decided then |
 
 ## The rights
 
