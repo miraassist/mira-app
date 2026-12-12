@@ -491,3 +491,42 @@ Feature: MU Music with Music Assistant
     Then music_play's description and its player's say that "hier" and the room the user speaks in leave player out
     And the section of part 1 names music_play instead of media_player__play_media, and says it plays the results of media_player__search_media
     And arguments without media_content_id or media_content_type are the tool's error naming them
+
+  # MU-70 to MU-74 were drafted for a search tool of Mira's own (2026-12-12) and dropped before they were merged; not to be reused.
+
+  @step17
+  Scenario: MU-75 "Spiel SWR3" here is one call by name on the device's own player
+    Given the living room with "Wohnzimmer" (another Echo, unavailable), "Dot 2" and "Onkyo"
+    When music_play runs from the Dot 2's satellite with media "SWR3" and media_type "radio", without player
+    Then music_assistant.play_media is called once on "Dot 2" with media_id "SWR3" and media_type "radio"
+    And with artist and album given, they go along; without media_type, none is sent
+
+  @step17
+  Scenario: MU-76 Home Assistant's search and play are hidden while there are Music Assistant players
+    Given an exposed Music Assistant player
+    Then media_player__search_media and media_player__play_media of Home Assistant's server, with or without the domain before the name, are not listed and a call of either is an unknown tool
+    And without Music Assistant players both stay
+
+  @step17
+  Scenario: MU-77 "Plays" by the target's state at the subscription's first state
+    Given the Dot 2 stands idle with SWR3's id
+    When music_play runs for "SWR3"
+    Then the first later state with playing counts, whatever its id
+    And a target that played already counts as playing once the call succeeded, without waiting
+    And without playing within 10 s the answer says it does not start there
+
+  @step17
+  Scenario: MU-78 A name not found
+    Given Music Assistant answers "Could not resolve ['Xyzzy'] to playable media item"
+    When music_play runs for "Xyzzy"
+    Then the tool's error carries Home Assistant's message, and a log line names the target, the name and the type
+
+  @step17
+  Scenario: MU-79 The arguments
+    Then music_play without media, or with a media_type not one of artist, album, track, playlist, radio, audiobook, podcast, is the tool's error naming them, and nothing is called
+    And music_queue and music_more take media, media_type, artist and album the same way, in place of media_content_id
+
+  @step17
+  Scenario: MU-80 The model is told
+    Then the descriptions of music_play, music_queue and music_more say the item is given by its name and nothing is searched first
+    And neither they nor the section of part 1 name media_player__search_media or media_player__play_media

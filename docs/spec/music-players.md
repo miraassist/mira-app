@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12; not on live. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) decided, not built. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -642,7 +642,7 @@ The model's choice of the player ("Wohnzimmer" for "here") is the cause of decis
 | 59 | Who plays | A tool of Mira's own, `music_play`, replaces Home Assistant's `media_player__play_media` (A), as `volume` replaced the volume tools (decision 55): hidden while there is an exposed Music Assistant player, with or without the domain before the name; a call of it is an unknown tool. Without Music Assistant players it stays. A departure from decision 3 ("not chosen: Mira rewriting a call") and from "do not rebuild what Home Assistant offers", given by the live case: Home Assistant's tool cannot know the device the user speaks to, and it reports success for a player that is not there |
 | 60 | Where it plays | As the target of `music_move` (decisions 50, 56 and 57): without `player` the device's own player; the room the user speaks in (or a player named like it) is the device's own player; a player's name or another area otherwise; a player not there is never a target |
 | 61 | When it says "plays" | As decision 58: only when the target reports `playing` with the new media after the call, at most `PlayBound` (10 s) |
-| 62 | Searching | Stays Home Assistant's `media_player__search_media`: Music Assistant's ids (`library://…`) hold on every Music Assistant player, so the player of the search does not bind the play. Its player is still the model's choice; a search on a player that is not there fails with Home Assistant's error, and the model searches again. A tool of Mira's own for searching is a later decision |
+| 62 | Searching (superseded 2026-12-12 by decision 64) | Stays Home Assistant's `media_player__search_media`: Music Assistant's ids (`library://…`) hold on every Music Assistant player, so the player of the search does not bind the play. Its player is still the model's choice; a search on a player that is not there fails with Home Assistant's error, and the model searches again. A tool of Mira's own for searching is a later decision |
 
 ### What Music Assistant does
 
@@ -707,6 +707,76 @@ Per call: one `GetStates` filtered to the target's candidates and the turn's are
 filtered to the target, one `call_service`; the turn waits for the call and for the target to play (at most 10 s).
 Nothing runs afterwards. Against Home Assistant's tool: one read and one subscription more.
 
+## Part 10: by name, in one call (added 2026-12-12 after live)
+
+Seen on live (2026-12-12 10:01, after part 9): "Spiel SWR3" at the Dot 2 played on the Dot 2, but took Home
+Assistant's `media_player__search_media` four times before `music_play` (about 4 s and three model rounds): with
+`player_area` "Wohnzimmer" "Multiple entities matched", twice with `player_name` "Wohnzimmer" (the unavailable Echo)
+"Service call requested response data but did not match any entities". Home Assistant's tools know the turn's device
+only by its area (`async_get_match_preferences` in `homeassistant/helpers/llm.py`, 2026.12), so "here" can at best be
+the room. And the search is not needed to play: Music Assistant's `music_assistant.play_media` takes "URI or name of
+the item", its type "auto-determined if omitted", with `artist` and `album` to narrow a name (its action's
+description in Home Assistant), and Mira calls it already for `music_queue` and `music_more`.
+
+### Decided (2026-12-12, the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 63 | How music is played | In one call (A): `music_play` takes what to play by its name (or a URI), with the type, the artist and the album when the user says them, and the player as before (decision 60); Mira calls `music_assistant.play_media`, which finds the item itself. Replaces `media_content_id` and `media_content_type` of part 9: the model searches nothing first. "Einfacher für das Modell" (the maintainer) |
+| 64 | Searching | Home Assistant's `media_player__search_media` is hidden as well while there is an exposed Music Assistant player, with or without the domain before the name; a call of it is an unknown tool. Mira has no search tool of her own: asking whether a song exists is no use case of a voice assistant (the maintainer); a name not found comes back as Music Assistant's error (row N2); several versions are narrowed with `artist` and `album` (row N5). Supersedes decision 62 |
+| 65 | Queueing and "more like" | `music_queue` and `music_more` take what they add by name the same way (the item, its type, artist and album), as they call the same action; their `media_content_id` goes. Otherwise a queue would still need the search that is gone |
+| 66 | When `music_play` says "plays" (amends decision 61) | With a name Mira does not know the item's id beforehand. A target that did not play at the subscription's first state: the first later `playing`. A target that played already: the call's success (Music Assistant replaced what plays; with the same item, nothing may change that Mira could see). Seen on live: the Dot 2 stood `idle` with SWR3's id, so "the id asked for or another than before" would never have counted "Spiel SWR3" |
+
+### What Music Assistant does (checked on the test HA, 2026-12-12)
+
+`music_assistant.play_media` on a Music Assistant player (Echo Sauna), without `enqueue`:
+
+| # | Transition | Signal | How Mira learns of it | Checked |
+|---|---|---|---|---|
+| N1 | a station by name (`media_id` "SWR3", `media_type` radio) | HTTP 200 after 0.58 s; `playing`, `media_content_id` `library://radio/1` | the subscription (decision 66) | 2026-12-12 09:19:22 |
+| N2 | a name that is not found (with and without `media_type`) | HTTP 500, "Could not resolve ['…'] to playable media item"; the player unchanged | the call's error | 2026-12-12 09:19:23 |
+| N3 | an album by name without a type ("Queen II") | HTTP 200; `playing`, the album's first track | the subscription | 2026-12-12 09:19:24 |
+| N4 | the player plays already when the call succeeds | — | decision 66: the call's success | follows from N1 and N3; nothing to wait for |
+| N5 | a track by name with `artist` ("Bohemian Rhapsody", Queen) | HTTP 200; `playing`, Music Assistant's first match: the live version of "Live Magic" | the subscription | 2026-12-12 09:19:24; the user narrows with the album |
+| N6 | `enqueue` `next` or `add`, `radio_mode`, with a name (`music_queue`, `music_more`) | as rows Q2 and M2 with a URI | the call's answer | not tried separately: the same action resolves the name as in N1 to N3 |
+
+### What changes
+
+1. **`music_play(media, media_type?, artist?, album?, player?)`**, described as playing music, an album, an artist,
+   a playlist or a station by its name in one call ("Spiel SWR3", "Spiel Queen II", "Spiel Bohemian Rhapsody von
+   Queen"); `media_type` one of artist, album, track, playlist, radio, audiobook, podcast, only when the user says it
+   or it is plain (a station); `artist` and `album` only when the user names them. The target as in part 9 (step 2).
+   The call: `music_assistant.play_media` on the target with `media_id` and, when given, `media_type`, `artist`,
+   `album`. The wait: decision 66. The log line names `media` and the type in place of the id.
+2. **`music_queue(media, media_type?, artist?, album?, when?, player?)`** and **`music_more(media?, media_type?,
+   artist?, album?, player?)`**: `media` in place of `media_content_id`, the rest as parts 5 and 6; their descriptions
+   no longer say to search first. Where they said to play with `media_player__play_media` (decisions 20 and 26),
+   they say `music_play`.
+3. **Hidden while there is an exposed Music Assistant player**: Home Assistant's `media_player__search_media` and
+   `media_player__play_media` (decisions 59 and 64).
+4. **The section of part 1**: "Musik und Radiosender spielst du mit music_play nur auf diesen Playern, mit ihrem
+   Namen; music_play findet das Stück selbst. Andere Lautsprecher können keine Musik aus Music Assistant spielen."
+
+### What the code models, the model is told
+
+The descriptions of `music_play`, `music_queue` and `music_more` and the section say that the item is given by its
+name and that nothing is searched first; none of them names Home Assistant's media tools any more.
+
+### Its errors
+
+As part 9, and:
+
+| What fails | The model gets | The log gets |
+|---|---|---|
+| No `media` (`music_play`, `music_queue`), or no JSON object | the tool's error naming the arguments; nothing is called | nothing (the caller logs the tool's error) |
+| A `media_type` that is not one of Music Assistant's | the tool's error naming it and the types; nothing is called | nothing |
+| Music Assistant finds nothing for the name (row N2) | the tool's error with Home Assistant's message ("Could not resolve …"), for the model to say that nothing was found | one line with the target, the name, the type and the error |
+
+### Its costs
+
+`music_play`: as part 9, one call less in the turn than search and play, and one model round less. `music_queue`
+and `music_more`: as before, without the search before them.
+
 ## Errors
 
 | What fails | Who learns of it | What happens |
@@ -766,3 +836,5 @@ prefix.
     goes into row P3, and step 4 of part 9 follows it. Done 2026-12-12 with the maintainer's go.
 16. **`music_play`** (part 9, decisions 59 to 62; `internal/music`, `cmd/mira`). Scenarios MU-64 to MU-69. Built
     2026-12-12; the run on live ("Spiel SWR3" at the Dot 2) is left for the maintainer.
+17. **By name, in one call** (part 10, decisions 63 to 66; `internal/music`, `cmd/mira`). Scenarios MU-75 to MU-80.
+    Rows N1 to N5 tried on the test HA 2026-12-12 with the maintainer's go.
