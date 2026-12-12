@@ -330,6 +330,10 @@ func (r *Runtime) prepare(ctx context.Context, spec Spec, input string, cc CallC
 	if !ok {
 		return ex, ctx, fmt.Errorf("no model %q", ex.res.Model)
 	}
+	if model.IsDecision() {
+		// docs/spec/decision-models.md, decision 3: never a text.
+		return ex, ctx, fmt.Errorf("%s: model %s is a decision model; it writes no texts", spec.Name, ex.res.Model)
+	}
 	ex.mustBeLocal = spec.Privacy == config.PrivacyLocal || cfg.PrivacyFor(spec.Name) == config.PrivacyLocal
 	if ex.mustBeLocal && model.Privacy != config.PrivacyLocal {
 		return ex, ctx, fmt.Errorf("%s %w; its model %s is %s", spec.Name, ErrPrivacy, ex.res.Model, model.Privacy)

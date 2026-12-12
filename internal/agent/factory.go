@@ -144,6 +144,8 @@ func check(d Defined, models func(name string) (config.LLM, bool)) (*Spec, *Prob
 			return fail("privacyword", d.Def.Privacy)
 		case d.Def.Privacy == config.PrivacyLocal && model.Privacy != config.PrivacyLocal:
 			return fail("ownprivacy", modelName(d.Def.Model), model.Privacy)
+		case model.IsDecision() && !DecisionUse(d.Name):
+			return fail("owndecision", d.Def.Model)
 		}
 		return nil, nil
 	case !agentName.MatchString(d.Name):
@@ -241,6 +243,9 @@ func specOf(d Defined, models func(string) (config.LLM, bool)) (Spec, string, []
 		if !known {
 			return spec, "model", []any{spec.Model}
 		}
+		if model.IsDecision() {
+			return spec, "decisionmodel", []any{spec.Model}
+		}
 		switch def.Privacy {
 		case "":
 		case config.PrivacyLocal:
@@ -313,6 +318,8 @@ var problemTexts = map[i18n.Lang]problemTable{
 		"ownmodel":       "Das Modell „%s“ gibt es nicht; der Agent nimmt main. Trag es unter models ein.",
 		"privacy":        "Der Agent muss lokal laufen (privacy: local), aber sein Modell „%s“ ist %s. Nimm ein Modell mit privacy: local.",
 		"ownprivacy":     "Der Agent muss lokal laufen (privacy: local), aber sein Modell „%s“ ist %s; jeder Aufruf scheitert. Nimm ein Modell mit privacy: local.",
+		"owndecision":    "„%s“ ist ein Entscheidungsmodell; dieser Agent schreibt Texte und nimmt main. Nimm ein Modell, das Texte schreibt.",
+		"decisionmodel":  "„%s“ ist ein Entscheidungsmodell; ein Agent schreibt Texte. Nimm ein Modell, das Texte schreibt.",
 		"privacyword":    "privacy ist „%s“; hier geht nur local.",
 		"agentname":      "name gibt es nur für einen Agenten, der anderswo läuft (remote).",
 		"remote":         "remote gibt es nur für den Agenten eines Skills: Adresse und Token sind Einstellungen des Skills.",
@@ -334,6 +341,8 @@ var problemTexts = map[i18n.Lang]problemTable{
 		"ownmodel":       "There is no model \"%s\"; the agent takes main. Add it under models.",
 		"privacy":        "The agent must run locally (privacy: local), but its model \"%s\" is %s. Take a model with privacy: local.",
 		"ownprivacy":     "The agent must run locally (privacy: local), but its model \"%s\" is %s; every call fails. Take a model with privacy: local.",
+		"owndecision":    "\"%s\" is a decision model; this agent writes texts and takes main. Take a model that writes texts.",
+		"decisionmodel":  "\"%s\" is a decision model; an agent writes texts. Take a model that writes texts.",
 		"privacyword":    "privacy is \"%s\"; only local goes here.",
 		"agentname":      "name is only for an agent that runs elsewhere (remote).",
 		"remote":         "remote is only for the agent of a skill: its address and token are settings of the skill.",

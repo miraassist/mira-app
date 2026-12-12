@@ -326,9 +326,10 @@ func waitsFor(attempts int, clk clock.Clock) func(error) retry.Policy {
 	}
 }
 
-func (c *Client) once(ctx context.Context, body []byte, onText func(string)) (*ChatResponse, error) {
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.baseURL+"/chat/completions", bytes.NewReader(body))
+// send posts body to the model server's path; a non-2xx answer is an
+// *Error, read and closed. The caller closes a 2xx answer's body.
+func (c *Client) send(ctx context.Context, path string, body []byte) (*http.Response, error) {
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
@@ -336,26 +337,75 @@ func (c *Client) once(ctx context.Context, body []byte, onText func(string)) (*C
 	if c.apiKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
 	}
-
 	httpResp, err := c.http.Do(httpReq)
 	if err != nil {
 		return nil, fmt.Errorf("call llm: %w", err)
 	}
+	if httpResp.StatusCode >= 200 && httpResp.StatusCode <= 299 {
+		return httpResp, nil
+	}
+	defer httpResp.Body.Close()
+	raw, err := io.ReadAll(httpResp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read llm response: %w", err)
+	}
+	e := &Error{StatusCode: httpResp.StatusCode, Body: string(raw)}
+	if e.StatusCode == http.StatusTooManyRequests || e.StatusCode == http.StatusServiceUnavailable {
+		e.Wait = namedWait(httpResp.Header, e.Body, c.clock.Now())
+	}
+	return nil, e
+}
+
+// SystemOne asks a decision model: body is a System One request, the
+// answer its body as it came (docs/spec/decision-models.md, The protocol).
+// Retries and waits are those of a chat call (docs/spec/retry.md, row 3);
+// whether the answer reads is the caller's to say.
+func (c *Client) SystemOne(ctx context.Context, body []byte) ([]byte, error) {
+	var raw []byte
+	var began time.Time
+	err := retry.DoBy(ctx, waitsFor(c.retries+1, c.clock), func(ctx context.Context) error {
+		began = c.clock.Now()
+		resp, err := c.send(ctx, "/systemone", body)
+		if err == nil {
+			raw, err = io.ReadAll(resp.Body)
+			resp.Body.Close()
+			if err != nil {
+				err = fmt.Errorf("read decision response: %w", err)
+			}
+		}
+		if err != nil && !retryable(err) {
+			return retry.Fatal(err)
+		}
+		return err
+	}, func(failed int, wait time.Duration, err error) {
+		c.log.Warn("model call failed, trying again", "model", c.model, "host", c.host(), "attempt", failed,
+			"status", errorType(err), "error", err, "attempt_ms", c.clock.Since(began).Milliseconds(),
+			"wait_ms", wait.Milliseconds())
+	})
+	var long *retry.WaitTooLong
+	if errors.As(err, &long) {
+		err = fmt.Errorf("model %s at %s busy: %w", c.model, c.host(), err)
+	}
+	c.note(err)
+	if err != nil {
+		return nil, err
+	}
+	return raw, nil
+}
+
+func (c *Client) once(ctx context.Context, body []byte, onText func(string)) (*ChatResponse, error) {
+	httpResp, err := c.send(ctx, "/chat/completions", body)
+	if err != nil {
+		return nil, err
+	}
 	defer httpResp.Body.Close()
 
-	if onText != nil && httpResp.StatusCode >= 200 && httpResp.StatusCode <= 299 {
+	if onText != nil {
 		return readStream(httpResp.Body, onText)
 	}
 	raw, err := io.ReadAll(httpResp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("read llm response: %w", err)
-	}
-	if httpResp.StatusCode < 200 || httpResp.StatusCode > 299 {
-		e := &Error{StatusCode: httpResp.StatusCode, Body: string(raw)}
-		if e.StatusCode == http.StatusTooManyRequests || e.StatusCode == http.StatusServiceUnavailable {
-			e.Wait = namedWait(httpResp.Header, e.Body, c.clock.Now())
-		}
-		return nil, e
 	}
 
 	var out ChatResponse

@@ -2588,7 +2588,9 @@ func (a *app) companionModels() map[string]companions.Model {
 	out := make(map[string]companions.Model, len(a.models))
 	for name, c := range a.models {
 		m, ok := a.cfg.Model(name)
-		if !ok {
+		if !ok || m.IsDecision() {
+			// A decision model writes no completion
+			// (docs/spec/decision-models.md, decision 3).
 			continue
 		}
 		out[name] = companions.Model{Settings: m, Client: c}

@@ -1,6 +1,6 @@
 # Decision models – Spec
 
-Status 2026-12-12: spec; step 1 tried at OpenRouter (2026-12-12), steps 2 to 4 to build, the local trial and the
+Status 2026-12-12: step 1 tried at OpenRouter, step 2 built (the kind and the building block); steps 3 and 4 to build, the local trial and the
 first use later. Scenarios: [decision-models.feature](decision-models.feature).
 
 ## Goal
@@ -54,6 +54,9 @@ one directly, in the cloud or in the house.
 | 10 | Scope of the first build (2026-12-12, maintainer) | Steps 2 and 3: the kind, the block, the page. No use moves in it |
 | 11 | Mira offers her decision models to Home Assistant (2026-12-12, maintainer) | The integration implements Home Assistant's interface for decision tasks (2026.11): each of Mira's decision models is an `ai_task` entity with the feature `EVALUATE`, so `ai_task.evaluate` in an automation, a script or as Home Assistant's default decision model uses it |
 | 12 | Adding a decision model on the page (2026-12-12, maintainer) | As a generation model: new model → provider → kind → model (picked from the server's list) → its properties (context etc.). The model's name is whatever the server lists, a version or an alias; nothing is fixed by Mira |
+| 13 | Home Assistant's version (2026-12-12, maintainer) | The integration needs Home Assistant 2026.11 (the feature `EVALUATE`); `hacs.json` and the manifest's minimum are raised |
+| 14 | Pictures (2026-12-12, maintainer; tried the same day) | A state may carry pictures: Home Assistant's attachments that are pictures (PNG, JPEG, WebP) go to the decision model as `image_url` parts of the state. Another kind of attachment (a PDF, a sound) is refused with an error naming its type: Jev reads no files |
+| 15 | Scope of the build (2026-12-12, maintainer) | Steps 2 to 4 in one go (replaces decision 10's "no Home Assistant yet"; still no use moves) |
 
 ## The protocol (tried 2026-12-12 at OpenRouter)
 
@@ -74,8 +77,13 @@ one directly, in the cloud or in the house.
 }
 ```
 
-- `state` is a string or a JSON object (both tried: an object answered as well).
-- `noul` may carry `criteria: {"true": "…", "false": "…"}` (documented, not tried).
+- `state` is a string, a JSON object, or a list of parts (all tried).
+- `noul` may carry `criteria: {"true": "…", "false": "…"}` (tried: answered).
+- **Pictures** (tried 2026-12-12 with Jev): `state` as a list of a text and
+  `{"type": "image_url", "image_url": {"url": "data:image/png;base64,…"}}`; a red picture of 300×300 answered "red?"
+  0.98 and "blue?" 0.01 (0.54 s, about 550 input tokens). A picture of 100×100 is refused: 400 `Invalid image
+  dimensions.` (Jev takes 256 to 1568 px a side, by OpenRouter's documentation). 12 of the 48 decision models at
+  OpenRouter take no pictures (`architecture.input_modalities` without `image`); they are not tried.
 
 **Answer** (HTTP 200, 0.37 s):
 
@@ -139,23 +147,32 @@ agents:
 - An unknown kind fails loading; the error names the model and the two kinds.
 - **`main` is always a generation model**: `main` with `kind: decision` fails loading, and the error says so.
 - **Who may name a decision model**: Mira's own agents are marked in the code as a *decision* use or a *generation*
-  use. A generation use (a conversation, `delegate`, `mail.read`, …) or a YAML agent of a skill that names a decision
-  model does not start: a problem of that entry, shown in Home Assistant (Repairs), naming the agent and the model;
-  Mira starts all the same (as [Models](models.md), Privacy as a rule). A decision use may name either kind
-  (decision 7). In this build no decision use exists yet (decision 10); the rule and its problem are built and tested
-  with a use the test sets up.
-- **Fallback**: a decision model's `fallback` may name a model of either kind; the block asks each in its own way.
-  Privacy holds as for every fallback.
+  use. One of Mira's own generation uses (a conversation, `delegate`, `mail.read`, …) whose entry names a decision
+  model takes `main`, and its entry is a problem shown in Home Assistant (Repairs), naming the agent and the model (as
+  an entry naming a model that does not exist today). A YAML agent (of `mira.yaml` or a skill) that names a decision
+  model does not start: a problem naming the agent and the model. Mira starts all the same. A decision use may name
+  either kind (decision 7). In this build no decision use exists yet (decision 15); the rule is built and tested with
+  a use the test sets up.
+- **Elsewhere a model is named for texts**: a character's `model`, the voice model the page sets, and the models a
+  companion may ask for completions take generation models only; a character naming a decision model fails loading,
+  the page refuses it, and a companion is not offered it.
+- **Fallback**: a decision model's `fallback` may name a model of either kind; the block asks each in its own way. A
+  generation model's `fallback` may not name a decision model: loading fails, naming both. Privacy holds as for every
+  fallback, and a fallback is taken on every failure of the model, as [Models](models.md), Fallback, says.
 
 ### The building block: asking a decision
 
 One call, `decide.Ask(ctx, model, state, questions)`, in a new package `internal/decide`:
 
-1. **Takes** the model (as the use names it), the state (a string, or a value written as JSON), and the questions:
+1. **Takes** the model (as the use names it), the state (a string, or a value written as JSON), pictures (each its
+   MIME type and bytes; decision 14), and the questions:
    each with a name and one of `YesNo{Instructions, True, False}`, `Choice{Instructions, Options (name → text)}`,
    `Score{Instructions, Levels []string}`.
 2. **Decision model**: one `POST <endpoint>/systemone` with the questions as above, through the model's `parallel`
-   (waits for a free request, as every model call). **Generation model**: one chat request with a strict JSON schema
+   (waits for a free request, as every model call); with pictures the state is a list: the text, then one `image_url`
+   part per picture. **Generation model**: one chat request with a strict JSON schema (pictures it does not take:
+   Mira's model client sends no pictures today, so a decision with pictures on a generation model is the caller's
+   error "this model takes no pictures", naming the model; Open 2)
    built from the questions (yes/no: a boolean; choice: one of the option names; score: one of the level indexes);
    the answer becomes probability 1 for what was chosen, 0 for the rest. Its log line says the decision was answered
    by a generation model.
@@ -175,8 +192,8 @@ state, never the token):
 | Connection lost, 5xx | retryable | as the model client ([Retries](retry.md), row 3): 3 attempts, 250 ms then 500 ms; after the last, the fallback if one is configured, else the caller's error |
 | 429 | retryable | the same bound; a wait the server names is kept (at most 30 s, never past the caller's deadline), else 1 s then 2 s |
 | The model's `timeout` fired | fatal | the fallback if one is configured, else the caller's error (the call already took its time) |
-| 401, 403 | fatal | at once the caller's error "key refused", naming the model (as [Models](models.md), When a model fails) |
-| 400 (unknown model, wrong request) | fatal | at once the caller's error with the server's message (cut to 300 characters) and the model |
+| 401, 403 | fatal | no further attempt; the fallback if one is configured, else the caller's error "key refused", naming the model (as [Models](models.md), When a model fails) |
+| 400 (unknown model, wrong request, a picture of the wrong size) | fatal | no further attempt; the fallback if one is configured, else the caller's error with the server's message (cut to 300 characters) and the model |
 | 200 but the body is not the answer above, a question has no answer, or an answer has another type than asked | fatal | the caller's error "answer not readable", naming the model, the question and the start of the body |
 | A generation model's answer does not fit the schema | fatal | as [Models](models.md) step 12: the caller's error with the start of the answer |
 | Every model failed (with fallbacks) | — | the caller's error names each model tried. What the user learns is decided by the use, in its own spec |
@@ -209,7 +226,8 @@ the check fails → its message under the model, as today; nothing is saved with
 
 1. `GET /v1/status` gets the optional field `decision_models`: a list of `{name, model, privacy}`, one per model of
    kind `decision` in `mira.yaml`. An older integration ignores it.
-2. A new `POST /v1/decide` takes `{model, task_name, state, questions}` (the questions in Home Assistant's form:
+2. A new `POST /v1/decide` takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
+   `{mime_type, data}` with the bytes in base64) (the questions in Home Assistant's form:
    `noul`, `choice` with `criteria` as a map, `score` with `criteria` as a list), asks the building block, and answers
    `{answers}` in Home Assistant's form: `noul` the probability; `choice` the chosen name and the probabilities;
    `score` the expected level and the probabilities as a list by level. Confidence and cost are not passed on (Home
@@ -222,7 +240,9 @@ the check fails → its message under the model, as today; nothing is saved with
 
 1. A new platform `ai_task`: per entry of `decision_models` one entity "Mira <name>" (`ai_task.mira_<name>`) with the
    feature `EVALUATE` only. Its `_async_evaluate` sends the task to `POST /v1/decide` and returns Home Assistant's
-   `EvaluationTaskResult`.
+   `EvaluationTaskResult`. An attachment that is a picture (`image/png`, `image/jpeg`, `image/webp`) is read from its
+   path and sent along; any other attachment ends the task with an error naming its MIME type, before anything is
+   sent (decision 14).
 2. The entities follow the status: a decision model added to or removed from `mira.yaml` appears or goes with the
    coordinator's next update (at most 60 s). Removed, its entity is removed from the registry.
 3. A service without `decision_models` (older than this step) gives no entities and no error.
@@ -238,8 +258,9 @@ the model; the caller waits for both. Nothing grows with the number of models bu
 1. The local server (Ollama from 0.35 with Strands Decider 2B): its endpoint, whether it answers `/systemone` in the
    same form, how its list tells a decision model, and its errors. Tried before a use needs a local decision model
    (decision 8). Ollama on this machine is 0.33.2.
-2. Home Assistant's task may carry attachments (pictures, files); Mira's block takes only a state.
-3. The integration needs Home Assistant 2026.10 today; the feature `EVALUATE` exists from 2026.11.
+2. Pictures on a generation model (decision 7 with decision 14): Mira's model client sends text only. Proposed and
+   built for now: the caller's error. The other way would be image parts in the model client.
+
 
 ## Steps
 

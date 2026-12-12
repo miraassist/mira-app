@@ -217,8 +217,8 @@ func (c *Config) ApplySection(name string, raw []byte) error {
 			return fmt.Errorf("section %s: %w", name, err)
 		}
 		v = strings.TrimSpace(v)
-		if _, ok := p.c.Models[v]; v != "" && !ok {
-			return fmt.Errorf("section %s: %q is not one of the models", name, v)
+		if m, ok := p.c.Models[v]; v != "" && (!ok || m.IsDecision()) {
+			return fmt.Errorf("section %s: %q is not one of the models that write texts", name, v)
 		}
 		p.c.Agents.setModel(VoiceAgent, v)
 	}

@@ -210,8 +210,11 @@ type Server struct {
 	URL string `yaml:"url"`
 }
 
-// LLM is a language model (docs/spec/models.md).
+// LLM is a language model (docs/spec/models.md): a generation model, or a
+// decision model (docs/spec/decision-models.md).
 type LLM struct {
+	// Kind is KindGeneration (empty in the file) or KindDecision.
+	Kind    string `yaml:"kind"`
 	BaseURL string `yaml:"endpoint"`
 	Model   string `yaml:"model"`
 	APIKey  string `yaml:"token"`
@@ -354,6 +357,45 @@ const (
 	PrivacyCloud = "cloud"
 )
 
+// Kinds of a model (docs/spec/decision-models.md, decision 3): a generation
+// model writes texts and calls tools; a decision model only answers typed
+// questions on a state with probabilities.
+const (
+	KindGeneration = "generation"
+	KindDecision   = "decision"
+)
+
+// IsDecision reports whether the model is a decision model.
+func (m LLM) IsDecision() bool { return m.Kind == KindDecision }
+
+// decisionExtra names a field a decision model may not set
+// (docs/spec/decision-models.md, The kind in mira.yaml), "" when none.
+func decisionExtra(m LLM) string {
+	switch {
+	case m.Temperature != nil:
+		return "temperature"
+	case m.MaxTokens != 0:
+		return "max_tokens"
+	case m.MaxToolRounds != 0:
+		return "max_tool_rounds"
+	case m.CompactAtFraction != 0:
+		return "compact_at_fraction"
+	case m.ReasoningEffort != "":
+		return "reasoning_effort"
+	case m.CachePrompt:
+		return "cache_prompt"
+	case m.WarmupOnStart:
+		return "warmup_on_start"
+	case m.WarmupOnPrefixChange:
+		return "warmup_on_prefix_change"
+	case m.WarmSlots:
+		return "warm_slots"
+	case len(m.PinSlots) > 0:
+		return "pin_slots"
+	}
+	return ""
+}
+
 // Requests at once when a model does not say (docs/spec/models.md).
 const (
 	localParallel = 1
@@ -372,16 +414,41 @@ func (c Config) Model(name string) (LLM, bool) {
 // Main is the model main.
 func (c Config) Main() LLM { return c.Models[MainModel] }
 
-// ModelFor names the model of an agent: what its entry under agents says
-// (Mira's own agents: docs/spec/models.md), else main; a name no model
-// has is main too (the service's entry reports it).
+// ModelFor names the model of an agent that writes texts: what its entry
+// under agents says (Mira's own agents: docs/spec/models.md), else main; a
+// name no model has, or a decision model, is main too (the service's entry
+// reports it; docs/spec/decision-models.md).
 func (c Config) ModelFor(agent string) string {
 	if name := c.Agents.models[agent]; name != "" {
+		if m, ok := c.Models[name]; ok && !m.IsDecision() {
+			return name
+		}
+	}
+	return MainModel
+}
+
+// DecisionModelFor names the model of a decision use: what its entry under
+// agents says, of either kind, else main (docs/spec/decision-models.md,
+// decisions 6 and 7).
+func (c Config) DecisionModelFor(use string) string {
+	if name := c.Agents.models[use]; name != "" {
 		if _, ok := c.Models[name]; ok {
 			return name
 		}
 	}
 	return MainModel
+}
+
+// DecisionModels are the names of the decision models, sorted.
+func (c Config) DecisionModels() []string {
+	var out []string
+	for name, m := range c.Models {
+		if m.IsDecision() {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // PrivacyFor is what an agent's entry under agents says about privacy:
@@ -988,7 +1055,14 @@ func (c *Config) normalize() {
 		c.Models[MainModel] = fillFrom(main, mainDefaults())
 	}
 	for name, m := range c.Models {
-		if name != MainModel {
+		switch {
+		case m.IsDecision():
+			// A decision model takes none of main's generation settings,
+			// only its timeout (docs/spec/decision-models.md).
+			if m.Timeout == 0 {
+				m.Timeout = c.Models[MainModel].Timeout
+			}
+		case name != MainModel:
 			m = fillFrom(m, c.Models[MainModel])
 		}
 		m.BaseURL = strings.TrimRight(m.BaseURL, "/")
@@ -1077,6 +1151,30 @@ func (c Config) Validate() error {
 		}
 		if m.Parallel < 0 {
 			add("models.%s: parallel must not be negative", name)
+		}
+		if m.Fallback != "" && !m.IsDecision() && c.Models[m.Fallback].IsDecision() {
+			add("models.%s.fallback: %s is a decision model; a generation model falls back only to a generation model", name, m.Fallback)
+		}
+		switch m.Kind {
+		case "", KindGeneration:
+		case KindDecision:
+			if name == MainModel {
+				add("models.main must be a generation model: every agent that names no model takes it (kind: decision is for other models)")
+			}
+			if f := decisionExtra(m); f != "" {
+				add("models.%s.%s: a decision model has no %s (it takes endpoint, model, token, privacy, parallel, timeout, fallback, context_tokens)", name, f, f)
+			}
+			if m.ContextTokens != 0 && m.ContextTokens < 512 {
+				add("models.%s: context_tokens must be at least 512", name)
+			}
+			if m.Fallback != "" {
+				if _, ok := c.Models[m.Fallback]; !ok {
+					add("models.%s.fallback: no model %q", name, m.Fallback)
+				}
+			}
+			continue
+		default:
+			add("models.%s.kind %q: a model is a generation model (kind: generation, the default) or a decision model (kind: decision)", name, m.Kind)
 		}
 		if m.MaxToolRounds < 1 {
 			add("models.%s: max_tool_rounds must be at least 1", name)
@@ -1328,8 +1426,10 @@ func (c Config) characterProblems() []string {
 			out = append(out, fmt.Sprintf("%s.persona is %d characters long; at most %d fit, since it goes with every request", where, n, MaxPersonaChars))
 		}
 		if ch.Model != "" {
-			if _, ok := c.Models[ch.Model]; !ok {
+			if m, ok := c.Models[ch.Model]; !ok {
 				out = append(out, fmt.Sprintf("%s.model: %q is not one of the models", where, ch.Model))
+			} else if m.IsDecision() {
+				out = append(out, fmt.Sprintf("%s.model: %q is a decision model; a character speaks with a model that writes texts", where, ch.Model))
 			}
 		}
 		if bot := strings.TrimSpace(ch.TelegramBot); bot != "" {
