@@ -57,7 +57,7 @@ one directly, in the cloud or in the house.
 | 13 | Home Assistant's version (2026-12-12, maintainer) | The integration needs Home Assistant 2026.11 (the feature `EVALUATE`); `hacs.json` and the manifest's minimum are raised |
 | 14 | Pictures (2026-12-12, maintainer; tried the same day) | A state may carry pictures: Home Assistant's attachments that are pictures (PNG, JPEG, WebP) go to the decision model as `image_url` parts of the state. Another kind of attachment (a PDF, a sound) is refused with an error naming its type: Jev reads no files |
 | 15 | Scope of the build (2026-12-12, maintainer) | Steps 2 to 4 in one go (replaces decision 10's "no Home Assistant yet"; still no use moves) |
-| 16 | `mira.decide` (2026-12-12, maintainer) | `mira.decide` (`POST /v1/decide`, the action that gives an automation a yes or no) goes once this is built: Home Assistant's `ai_task.evaluate` on Mira's decision model does the same. Nobody uses it. Its removal is a step of its own (step 5) |
+| 16 | `mira.decide` (2026-12-12, maintainer; changed the same day) | `mira.decide` stays: Mira's own tasks write it into their automations (`tasks.plan`), with data Mira condenses, the task's context and a record of each judgement, which `ai_task.evaluate` on a decision model does not have. It moves onto this building block later, as a first use in its own spec. Until then the new route is `POST /v1/evaluate` beside `POST /v1/decide` |
 | 17 | Later (2026-12-12, maintainer) | The local server (Ollama) is not tried now; pictures for a generation model stay out: a decision with pictures on a generation model is the caller's error |
 
 ## The protocol (tried 2026-12-12 at OpenRouter)
@@ -230,7 +230,7 @@ the check fails → its message under the model, as today; nothing is saved with
 
 1. `GET /v1/status` gets the optional field `decision_models`: a list of `{name, model, privacy}`, one per model of
    kind `decision` in `mira.yaml`. An older integration ignores it.
-2. A new `POST /v1/evaluate` (named after Home Assistant's action; `POST /v1/decide` is `mira.decide`'s) takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
+2. A new `POST /v1/evaluate` (named after Home Assistant's action; `POST /v1/decide` stays `mira.decide`'s, decision 16) takes `{model, task_name, state, questions, pictures}` (`pictures` optional: a list of
    `{mime_type, data}` with the bytes in base64) (the questions in Home Assistant's form:
    `noul`, `choice` with `criteria` as a map, `score` with `criteria` as a list), asks the building block, and answers
    `{answers}` in Home Assistant's form: `noul` the probability; `choice` the chosen name and the probabilities;
@@ -275,7 +275,5 @@ the model; the caller waits for both. Nothing grows with the number of models bu
    the list.
 4. **In Home Assistant**: `decision_models` in the status, `POST /v1/evaluate`, the integration's `ai_task` entities;
    a coded e2e test against the test HA (`ai_task.evaluate` on Mira's entity, answered by a fake decision server).
-5. **`mira.decide` goes** (decision 16): the route `POST /v1/decide`, the agent `tasks.decide`, the integration's action
-   and their tests and docs.
-6. **Trying the local server** (Open 1, deferred), its formats into this spec.
-7. **First use**: in the spec of the feature that uses it.
+5. **Trying the local server** (Open 1, deferred), its formats into this spec.
+6. **First use**: in the spec of the feature that uses it; `mira.decide` (`tasks.decide`) is a candidate (decision 16).
