@@ -20,7 +20,7 @@ ones.
 4. **Small first**: step 1 has the checks without a model. The turns (a follow-up with the same conversation id,
    `start_conversation` with an answer by voice) are step 2.
 
-## Building blocks
+## The building blocks it hangs on
 
 The concept it hangs on is `testha contract`: a command that compares the test Home Assistant with what Mira
 expects and says per item whether it matches. Departure: `contract` compares the fakes with the real devices,

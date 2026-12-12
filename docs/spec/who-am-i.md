@@ -10,7 +10,7 @@ A party game by voice: Mira thinks of a person or a figure, the players ask yes/
 Nobody at the table has to lead the game or keep the secret, so everyone can play. Asked for on 2026-12-10 by the
 maintainer ("Mira denkt sich aus, Mensch rät"), from the list of everyday skills (game master for party games).
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 A **thread with a plan**, as the quiz (`skills/quiz`): the target `wer-bin-ich` with `plan: true`, bound to the room,
 the plan holding what the game needs across turns, the model answering each turn from it. The secret is drawn with

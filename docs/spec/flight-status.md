@@ -8,7 +8,7 @@ the test HA with real flights; step 3 built (the skill brings its script; the de
 "Wann landet LH 123?", "Behalt Omas Flug im Auge": Mira tells the state of one flight and reports by herself when it
 has landed. Browsing timetables is not a goal: a list of flights is read on a screen, not heard.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 Nothing of Mira's own: Home Assistant's integration **Flightradar24** (HACS,
 [AlexandrErohin/home-assistant-flightradar24](https://github.com/AlexandrErohin/home-assistant-flightradar24), checked

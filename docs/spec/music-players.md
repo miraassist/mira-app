@@ -17,7 +17,7 @@ today Mira can only pause and start the artist anew elsewhere (seen on live 2026
 (grouping rooms, queueing, more of the same, favourites, announcements that lower the music) come later, each with
 its own decision.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **The house structure** (`internal/ha/structure`): Mira reads Home Assistant's registries (areas, devices,
   entities) and keeps a snapshot; an entity's row has its integration (`platform`). It is rebuilt when the

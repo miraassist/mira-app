@@ -115,11 +115,11 @@ The rest (confirm, room, name, expose, ignore) are the found devices' tools.
 Per device: one scan, joining and leaving one Wi-Fi, one HTTP call to the device, the found devices' calls. Nothing
 runs when nobody asks: no scanning on a schedule (a device in setup mode reports nothing; Mira scans when asked).
 
-## Building blocks
+## The building blocks it hangs on
 
-- **A thread with a plan, bound to the room** of `geraet-einbinden`, as for Zigbee: the first step waits for a signal
+- **A thread with a plan, bound to the room** ([Adding a device by voice](device-onboarding.md)) of `geraet-einbinden`, as for Zigbee: the first step waits for a signal
   from outside (the discovery), held by the code.
-- **[Found devices](found-devices.md)** for everything after the device is in the home Wi-Fi.
+- **Found devices** ([Found devices](found-devices.md)) for everything after the device is in the home Wi-Fi.
 - **Departure: Mira changes the machine's network.** Home Assistant offers no Wi-Fi set-up of devices; its
   Supervisor offers the machine's Wi-Fi on Home Assistant OS, NetworkManager elsewhere. Mira uses them only for the
   minute of the hand-over, never as the default route, and always leaves again.

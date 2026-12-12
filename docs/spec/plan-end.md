@@ -18,9 +18,9 @@ able to end it with one click.
 | 2 | Which threads | Only plans. The other threads (an appointment, a note, an alarm) are not shown on the page and end by themselves after 2 to 15 minutes |
 | 3 | The button | "Beenden" / "End", with a question in the page's own dialog |
 
-## Building blocks
+## The building blocks it hangs on
 
-- **The concept: ending a thread**, as `thread_cancel` in a conversation and the "Cancel" button of a task still being
+- **Ending a thread** ([Threads](threads.md)), as `thread_cancel` in a conversation and the "Cancel" button of a task still being
   planned ([Tasks](tasks.md)): the same `CancelThread` of the threads' manager. It stops the thread's background work
   and its agents, withdraws its messages, stops the clips it played (the music quiz's song) and marks the thread
   cancelled. Nothing of ending is new; only the way to it is.

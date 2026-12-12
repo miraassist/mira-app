@@ -24,7 +24,7 @@ so the user sees Mira is busy.
 | 4 | The length of the video | One video of 60 s, played again on its end while the thread waits |
 | 5 | The Show's switch "Video" is off | Mira turns it on (`switch.<node>_video`) and logs that she did; it stays on |
 
-## Building blocks
+## The building blocks it hangs on
 
 - **A thread with a plan** ([Threads](threads.md)) and its satellite: the wait belongs to the thread and is shown at
   the satellite where the thread began, the same one its question is asked at.

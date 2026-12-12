@@ -21,7 +21,7 @@ a small module `api` that only reaches the skill's addresses, with the connectio
 ([Skill files](skill-files.md)), a program ([Programs for skills](skill-programs.md)), or now Starlark. The guide
 says so in these words (2026-11-20, the maintainer).
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **Starlark in Mira**: the hooks ([Hooks](hooks.md), `internal/hooks`) run Starlark files in a sandbox: no file
   system, no network, a limit of 100,000 steps; `print()` goes to the log with the hook's name; an error carries its

@@ -64,7 +64,7 @@ register a companion, which gets Mira's Home Assistant token in the answer. The 
 spec, "Pairing a companion", decisions 45 to 60) restores decision 23 for the partner token and gives a companion a
 token of a kind of its own, `companion`, made only when the owner allows its pairing on Mira's page.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **The token check** of the three handlers that take the integration's token today: Mira's page (`internal/ui`,
   `auth` and `authAnyone`), the integration's interface (`internal/channels/haconv`: conversation, status, messages,

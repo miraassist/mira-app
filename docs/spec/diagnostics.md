@@ -16,7 +16,7 @@ what a developer needs to reproduce it. Two parts:
 Seen 2026-12-01: a skill's job sent nothing; the reason could only be looked for in the database and the container's
 log, and the job's run was not stored at all ([Agents](agents.md), decided 49 since).
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **The run view** ([Agents](agents.md), Run view): the stored runs with their steps, on Mira's page. The view
   "Diagnose" links to it instead of showing runs again.

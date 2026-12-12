@@ -21,7 +21,7 @@ the agent, and the agent fills a **thread** ("Vorgang").
 4. An hour later the remote agent is done and reports it to Mira. The thread's finish runs, and Anna gets the
    overview as a message of the thread.
 
-## Building blocks
+## The building blocks it hangs on
 
 The concept it hangs on: **agents fill a thread** ([Agents](agents.md), Continuation). A skill's target names the
 agent that fills a field or the plan; Mira calls it asynchronously with the route "thread"; the result is filled in

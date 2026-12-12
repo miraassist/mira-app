@@ -29,7 +29,7 @@ So the call is split by concern:
    call knows.
 3. **The thread** gets the call's question and result from the loop, as today; the loop tells it in its order.
 
-## Building blocks
+## The building blocks it hangs on
 
 All decisions of [Remote agents](remote-agents.md) stay: push or stream (4, 12, 13), the push token (14), a push
 twice (15), the cancel (19), the restart (20, 44 to 46), the answer to an agent request (21, 43), what counts as

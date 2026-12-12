@@ -13,7 +13,7 @@ time**, although the server may have done it already ("Milch auf die Einkaufslis
 same time overwrote the first without closing it; for a server started over stdio a whole program kept running.
 Found 2026-11-23 while looking for the pattern of [Remote agents: transport and call loop](remote-agent-calls.md).
 
-## Building blocks
+## The building blocks it hangs on
 
 The pattern of the remote agents' calls ([Remote agents: transport and call loop](remote-agent-calls.md)): a
 transport that only sends and receives and has its own state, and one place per server that alone decides. The rule

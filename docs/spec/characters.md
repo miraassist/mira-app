@@ -25,7 +25,7 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
 - A reminder comes due in the living room: Billy says it, in his words and his voice (decision 3).
 - Billy's satellite is switched to the pipeline of Mira in Home Assistant: from the next turn it is Mira.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **Home Assistant's Assist pipelines** (checked on live and in Home Assistant 2026.11's source, 2026-11-29). A
   pipeline has its own conversation agent, its own text to speech with its own voice, and its own wake word engine. A
@@ -35,8 +35,8 @@ Example dialogues (the kitchen's Echo has Mira, the fish in the living room has 
   of its own gets a second pair (select "Assistant 2" and "Wake word 2"): the wake word heard picks the pipeline. An
   announcement (`assist_satellite.announce`) speaks with the text to speech and the voice of the pipeline chosen at the
   satellite (`assist_satellite/entity.py`, `_resolve_announcement_media_id`).
-- **The persona** (`prompt.persona`, layer 1 of the cached prefix): the text that gives Mira her manner.
-- **A character is one of Mira's conversation agents in Home Assistant.** Nothing in a satellite's firmware, no list
+- **The persona** ([Context](context.md): `prompt.persona`, layer 1 of the cached prefix): the text that gives Mira her manner.
+- **New: a character is one of Mira's conversation agents in Home Assistant.** Nothing in a satellite's firmware, no list
   of device types: the user builds a pipeline per character (its agent, its voice, its wake word) and chooses it at
   the device under "Assistant". Mira builds only what Home Assistant lacks: more than one agent, each with its own
   persona.

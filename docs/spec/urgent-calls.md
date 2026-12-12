@@ -14,7 +14,7 @@ tells them; the one who answers can talk with her ("Was ist los?") and says that
 FRITZ!Box 0.6.0 reports the end of every call (`call_ended`), so Mira moves on when a call is over, not after a
 fixed time.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **The urgent message** ([Messages](messages.md), kind `urgent`, decision 17): importance 3, delivered at once
   (`notifier.urgent`), acknowledged by `message_ack` or on the page. The call is one more step of its delivery, in

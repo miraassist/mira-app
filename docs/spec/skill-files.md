@@ -28,7 +28,7 @@ it, which reaches the model as a tool of the skill (`flug__abfrage`), offered wh
 `flug` ([Flight status](flight-status.md)): its script follows a flight with Flightradar24 and answers with the
 tracked flights; before, the user had to copy it from the guide.
 
-## Building blocks
+## The building blocks it hangs on
 
 The concepts it hangs on:
 
@@ -46,14 +46,14 @@ The concepts it hangs on:
 
 Departures, each with its reason:
 
-- **A blueprint's version is read as Mira's are** (`mira-version: N` in its description), not compared by content:
+- **A blueprint's version is read as Mira's are** ([Device watch](device-watch.md)) (`mira-version: N` in its description), not compared by content:
   `blueprint/list` gives the metadata, not the file, and Home Assistant writes the file anew on saving (it dumps the
   parsed YAML), so a content compare would need a download per blueprint (decision 9).
-- **The interface is checked before an update** (decisions 2, 10): Mira's own blueprints are checked by her own
+- **New: the interface is checked before an update** (decisions 2, 10): Mira's own blueprints are checked by her own
   tests; a skill's come from elsewhere and could break the automations Home Assistant already runs.
-- **A skill automation is not checked by the integration's `mira/automation/validate`** (decision 14): that check
+- **Departure: a skill automation is not checked by the integration's `mira/automation/validate`** ([Tasks](tasks.md); decision 14): that check
   guards what a model drafted; a skill automation is the skill's, written by its author like the skill's actions.
-- **A skill script is not labelled and not noted as Mira's** (decision 22): the integration's label command is for
+- **Departure: a skill script is not labelled and not noted as Mira's** ([HACS default](hacs-default.md); decision 22): the integration's label command is for
   automations (Mira's tasks) and the note serves deleting, which skill files never do (decision 1). So the interface
   between the integration and the service does not change.
 

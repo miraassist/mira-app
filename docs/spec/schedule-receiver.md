@@ -19,7 +19,7 @@ confidential message it is spoken when the person is alone at home. A list with 
 | 2 | Who the person is | A schedule names one person with `to`, usually from a setting of the skill (`to: "{{empfaenger}}"`) |
 | 3 | How the message is delivered | **Private**: at once and only over the person's channels; never spoken, never shown on a satellite or a light, never attached to an answer. In quiet hours it waits for their end, like every message that is not urgent |
 
-## Building blocks
+## The building blocks it hangs on
 
 - **The concept: a skill's schedule with its message** ([Schedules](schedules.md), the runner in
   `internal/skills/runner.go`): the job runs in the background, ends with `importance`, `spoken`, `details`, and its

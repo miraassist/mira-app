@@ -96,7 +96,7 @@ watching (cameras, network; that is what tools like Home Generative Agent do).
 | Creating | The task's way as today: check, propose, save on yes | proposes in words, takes the yes |
 | Telling | The automation calls `mira.send_message` with the facts (which meter, since when, its value) | words the message when it is read out and talks about it ("Ben ist in der Badewanne"; "mach's aus") |
 
-## Building blocks
+## The building blocks it hangs on
 
 | Building block | Used for | Change | Reason |
 |---|---|---|---|

@@ -47,8 +47,8 @@ func Generate(root string) ([]byte, error) {
 
 // --- the specs ---------------------------------------------------------------
 
-// specHeads are the sections in which a spec names what it hangs on.
-var specHeads = regexp.MustCompile(`(?i)^## (the )?(building blocks?|concepts?)( it hangs on)?\b`)
+// specHead is the section in which a spec names what it hangs on.
+const specHead = "## The building blocks it hangs on"
 
 // blockLine is a bullet or a table row that begins with a bold name.
 var blockLine = regexp.MustCompile(`^(?:- |\| )\*\*([^*]+)\*\*(.*)`)
@@ -58,11 +58,31 @@ var specLink = regexp.MustCompile(`\]\(([a-z0-9-]+)\.md\)`)
 
 // specBlock is a block as the specs hang on it: the spec that describes it
 // (the first spec the entry links to), the names the specs give it, and the
-// specs that hang on it. A block named without a link has no spec.
+// specs that hang on it. Without a spec: Home Assistant's (its name begins
+// with "Home Assistant"), a departure, something new or what was not chosen
+// (it begins with "Departure", "New" or "Not chosen"), or named without a
+// link.
 type specBlock struct {
 	spec  string
+	kind  string // "", kindHA, kindOwn, kindUnlinked
 	names map[string]bool
 	users map[string]bool
+}
+
+const (
+	kindHA       = "ha"
+	kindOwn      = "own"
+	kindUnlinked = "unlinked"
+)
+
+func kindOf(name string) string {
+	switch {
+	case strings.HasPrefix(name, "Home Assistant"):
+		return kindHA
+	case strings.HasPrefix(name, "Departure"), strings.HasPrefix(name, "New"), strings.HasPrefix(name, "Not chosen"):
+		return kindOwn
+	}
+	return kindUnlinked
 }
 
 func readSpecs(dir string) ([]*specBlock, error) {
@@ -80,13 +100,18 @@ func readSpecs(dir string) ([]*specBlock, error) {
 		}
 		spec := strings.TrimSuffix(filepath.Base(f), ".md")
 		in := false
-		for _, line := range strings.Split(string(raw), "\n") {
+		lines := strings.Split(string(raw), "\n")
+		for i, line := range lines {
 			if strings.HasPrefix(line, "## ") {
-				in = specHeads.MatchString(line)
+				in = strings.TrimSpace(line) == specHead
 				continue
 			}
 			if !in {
 				continue
+			}
+			// A bullet goes on in the indented lines below it.
+			for j := i + 1; strings.HasPrefix(line, "- ") && j < len(lines) && strings.HasPrefix(lines[j], "  "); j++ {
+				line += " " + strings.TrimSpace(lines[j])
 			}
 			m := blockLine.FindStringSubmatch(line)
 			if m == nil {
@@ -97,8 +122,16 @@ func readSpecs(dir string) ([]*specBlock, error) {
 				continue
 			}
 			l := specLink.FindStringSubmatch(m[2])
-			if l == nil || l[1] == spec {
-				unlinked = append(unlinked, &specBlock{names: map[string]bool{name: true}, users: map[string]bool{spec: true}})
+			if k := kindOf(name); k == kindOwn || l == nil || l[1] == spec {
+				rest := strings.TrimSpace(strings.TrimLeft(m[2], ":,; "))
+				if k != kindUnlinked && rest != "" && !strings.HasPrefix(rest, "(") && !strings.HasPrefix(rest, "|") {
+					sep := " – "
+					if !strings.Contains(name, ":") {
+						sep = ": "
+					}
+					name += sep + firstWords(rest)
+				}
+				unlinked = append(unlinked, &specBlock{kind: k, names: map[string]bool{name: true}, users: map[string]bool{spec: true}})
 				continue
 			}
 			sb := bySpec[l[1]]
@@ -150,12 +183,39 @@ func writeSpecBlocks(b *bytes.Buffer, blocks []*specBlock) {
 		fmt.Fprintf(b, "| [%s](spec/%s.md) | %s | %s |\n", sb.spec, sb.spec, cell(strings.Join(sortedSet(sb.names), "; ")),
 			specLinks(sb.users))
 	}
-	if len(unlinked) > 0 {
-		b.WriteString("\nNamed without a link to the spec that describes them (a hint to add one):\n\n")
+	for _, part := range []struct{ kind, head string }{
+		{kindHA, "\n### Home Assistant's blocks\n\nWhat Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what Home Assistant offers):\n\n"},
+		{kindOwn, "\n### Departures, new blocks and what was not chosen\n\nWhere a spec departs from a block, builds a new one or did not take one, with its reason in the spec:\n\n"},
+		{kindUnlinked, "\n### Named without a link\n\nA block without a link to the spec that describes it (a hint to add one):\n\n"},
+	} {
+		var list []*specBlock
 		for _, sb := range unlinked {
+			if sb.kind == part.kind {
+				list = append(list, sb)
+			}
+		}
+		if len(list) == 0 {
+			continue
+		}
+		b.WriteString(part.head)
+		for _, sb := range list {
 			fmt.Fprintf(b, "- %s: %s\n", specLinks(sb.users), cell(sortedSet(sb.names)[0]))
 		}
 	}
+}
+
+// firstWords is the start of an entry's text, up to its first sentence's
+// end or ten words.
+func firstWords(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if i := strings.Index(s, ". "); i >= 0 {
+		s = s[:i]
+	}
+	words := strings.Fields(s)
+	if len(words) > 10 {
+		return strings.Join(words[:10], " ") + " …"
+	}
+	return strings.TrimRight(s, ".")
 }
 
 // --- the code ----------------------------------------------------------------

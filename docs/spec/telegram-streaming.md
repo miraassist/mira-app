@@ -15,7 +15,7 @@ On Telegram the user sees "typing …" until the whole answer is written, and th
 being written: a draft that grows, with typing dots at its end, replaced by the finished message. The user starts
 reading after the first sentence.
 
-## The concepts it hangs on
+## The building blocks it hangs on
 
 - **The stream of a turn** ([Speaking while the answer is written](streaming.md)): the model streams, the engine
   hands out pieces, the service writes them to the integration as JSON lines (`stream: true`), the integration hands
@@ -25,7 +25,7 @@ reading after the first sentence.
   2026.10.0 and 2026.11.0): `entity_id` (the chat's notify entity, so the character's bot as for every answer),
   `draft_id` (a number from 1; the same id updates the same draft), `message`, `parse_mode`. It answers nothing and
   fires no `telegram_sent`.
-- **The finished answer** stays as today: the service converts the whole text into Telegram's HTML and splits it
+- **The finished answer** ([Streaming](streaming.md)) stays as today: the service converts the whole text into Telegram's HTML and splits it
   into parts of at most 3,500 characters (`telegram.ToHTML`, `telegram.Split`); the integration sends each part with
   `telegram_bot.send_message`. The chat's history and the delivery records do not change.
 

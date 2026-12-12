@@ -330,7 +330,7 @@ Who learns of what is in the failure table above (Matter over Wi-Fi): the new st
 the answer that never comes, the connection lost. Nothing else changes: the wait, the Thread network, the device
 from the registry, room and name.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **The concept: a thread with a plan** ([Threads](threads.md), Plans) of the new skill `geraet-einbinden`, bound to
   the room where it started (`bound: room`, as the answering machine's listening). The plan's three steps (the device

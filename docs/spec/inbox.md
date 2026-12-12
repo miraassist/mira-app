@@ -63,7 +63,7 @@ MCP server `baruchiro/paperless-mcp` in the test environment, HA's Paperless int
 | Filter "Hat keines dieser Tags: Mira gelesen" | Mira's token adds "Mira gelesen" to a document with "Mira" (`bulk_edit_documents`), waits 15 s; then removes it | adding: no webhook; removing: one webhook 116 ms later. Marking read does not bring the document back, and removing "Mira gelesen" reads it again |
 | Users for catching up | `/api/users/` with Mira's token after the right was given; the MCP server's tools | 200 over the REST API, but the MCP server has no tool for users and refuses a filter by user name: Mira learns the owners from the webhooks (decision 18) |
 
-## Building blocks
+## The building blocks it hangs on
 
 The inbox adds a way in. What happens after it uses what exists:
 
@@ -85,10 +85,10 @@ The inbox adds a way in. What happens after it uses what exists:
 
 Departures, each with its reason:
 
-- **The core calls the MCP server itself**, not a model: reading a document's text and removing a tag are fixed steps.
+- **Departure: the core calls the MCP server itself** ([Skill MCP](skill-mcp.md)), not a model: reading a document's text and removing a tag are fixed steps.
   The skill's `read_only` and its `tools` list stay as they are for the conversation and the agents. The core uses
   only the tools named in step 2 and step 4.
-- **The answering machine's plan is written by code, the inbox's by a model** (decision 28): the answering machine's
+- **Departure: the answering machine's plan is written by code, the inbox's by a model** ([Voicemail](voicemail.md); decision 28): the answering machine's
   plan is hard facts from an interface (caller, time, length); a mail or letter is free text in which a model finds
   what to do, and the same model words the steps.
 

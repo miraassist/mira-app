@@ -33,7 +33,7 @@ on. The user makes and manages them on the skill; the skill only offers what can
 | 13 | The skill's entry showed the jobs twice (added 2026-11-20, before the release) | The row "Zeitpläne" on the skill's entry, which listed the same schedules with a link "Ändern" to "Zeitplan", is gone: the jobs show only in the section **Geplante Aufträge**, where **Ändern** opens the job's form (the maintainer) |
 | 15 | A job's own model (2026-12-12, the maintainer, A) | **A job may name one of the configured models** (`model: smart` in its entry, chosen on the page from the models of the tab Models). Its run is the agent `skill.task` with that model; without one it takes `skill.task`'s model as today. For a night's long run on a strong model with thinking, as the routines' search ([Routines](routines.md)). `model` is a job key like `template` and `cron`: a template cannot have a parameter of that name. **Fails:** the page does not save a model that is not configured, naming it; a job whose model was removed since does not run: its run ends with the agent's error `no model "x"`, in the log and as the job's last result on the page, until the job names another or none. Not chosen: a model per template (the skill's writer does not know the house's models) |
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **The skills' schedules** ([Schedules on Mira's page](schedules.md)): the scheduler, the background run of a skill
   with its tools, the result as a message (`importance`, `spoken`, `details`), `per_person`, `to`, `urgent`, the last

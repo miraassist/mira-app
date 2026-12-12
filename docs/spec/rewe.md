@@ -13,7 +13,7 @@ The use case is a common one made possible by voice, not a shop of its own: groc
 the account, ordered from inside the house. What can go wrong is a wrong or unwanted grocery order, which REWE lets
 cancel until shortly before delivery. The safety is sized to that (decision 2).
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 A **skill with its MCP server** ([MCP servers in skills](skill-mcp.md)), the server started over `stdio`. The server
 is not Mira's: it is **korb**, a command line client for REWE's mobile API

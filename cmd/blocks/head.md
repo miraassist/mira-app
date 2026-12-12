@@ -10,8 +10,11 @@ its reason in the spec's section on what it hangs on.
 What each part is:
 
 - **Blocks the specs hang on**: by the spec that describes each block, with the names the specs give it and the specs
-  that hang on it, the most used first. Many names for one block are a hint to write it the same way; an entry without
-  a link to its spec is listed below the table.
+  that hang on it, the most used first. Below the table: Home Assistant's blocks, the departures, new blocks and what
+  was not chosen, and blocks named without a link to their spec. A spec writes them in its section "The building
+  blocks it hangs on": a bullet or table row that begins with a bold name, then a link to the spec that describes the
+  block; "Home Assistant's …" for Home Assistant's, "Departure: …", "New: …" or "Not chosen: …" for the others. Many
+  names for one block are a hint to write it the same way.
 - **Packages**: the code under `internal/`, each with the first sentence of its comment.
 - **Threads**: the finishers that end a thread (what a "yes" does) and the checks of a field.
 - **Internal tools**: the tools of Mira's own code, with the skill they come with (none: always offered).

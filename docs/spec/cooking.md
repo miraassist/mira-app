@@ -11,7 +11,7 @@ them itself. chefkoch keeps every recipe as JSON (`api.chefkoch.de/v2/recipes/<i
 `ingredientGroups` with amount, unit and name, `instructions`, `restingTime`), and the meal plan reads it so since
 2026-12-01 ([Meal plan](meal-plan.md), decision 11). Now `kochen` does too.
 
-## Building blocks
+## The building blocks it hangs on
 
 - The skill `kochen` as it is: a thread with a plan (`target`, `plan: true`), written in the background by the agent
   `kochen.rezept`, gone through with `thread_plan` ([Threads](threads.md)). No new concept.

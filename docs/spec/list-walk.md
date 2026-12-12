@@ -18,13 +18,13 @@ list of Home Assistant and goes through it, not in its order:
 
 Packing goes through the whole house, so the thread follows the person from satellite to satellite.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **A thread with a plan, written by Mira's code** ([Threads](threads.md), Plans; the answering machine and the
   device thread do the same): the plan is the list as it is in Home Assistant, with a checkbox per entry. It keeps
   which list is being gone through across turns and satellites, and every turn's context shows its state without a
   tool call.
-- **The list is the one truth.** Home Assistant's to-do list holds the state; the plan is written anew from it at
+- **Home Assistant's to-do list is the one truth.** It holds the state; the plan is written anew from it at
   every call of the tool. A tick on a phone or in the dashboard shows in the next call.
 - **Home Assistant's to-do actions**: `todo.get_items` reads the list (every status, in its order), `todo.update_item`
   sets an entry to `completed` or back to `needs_action`. Both are checked on the test HA (2026-11-28): `get_items`

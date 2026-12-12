@@ -32,15 +32,15 @@ A game like "Hitster" at a satellite:
 | 10 | Keeping a song's result | `thread_plan` `check` with a `note` ([Threads](threads.md), Tool `thread_plan`): the song ticked and "→ 1 Punkt" appended, without writing the plan anew. Measured 2026-11-06: the round that rewrote the plan took 23.5 s with Gemini (570 tokens out) |
 | 9 | The last clip at the end | When a thread's plan becomes done (every step ticked), its clip stops, as when the thread ends; the thread stays open for "noch eine Runde?". So the closing question keeps the satellite listening (decision 7 no longer holds it back), and the sound plays without a clip under it. Seen 2026-11-06 at the Show: the last clip still played at the end, and "Möchtest du noch eine Runde spielen?" was not listened to |
 
-## Building blocks
+## The building blocks it hangs on
 
-- **The concept: a thread with a plan**, as the skill `quiz`: the songs are the plan's steps, with their answers;
+- **A thread with a plan** ([Threads](threads.md)), as the skill `quiz`: the songs are the plan's steps, with their answers;
   points in the plan; the current step in the context. No departure.
-- **Playing: as the answering machine plays a recording** (`voicemail_play`): after Mira's answer, titled on the
+- **Playing: as the answering machine plays a recording** ([Voicemail](voicemail.md), `voicemail_play`): after Mira's answer, titled on the
   player screen, as music (the wake word ducks it), the run belongs to the thread. Departure: the answering
   machine's tool plays only its recordings; a clip from the web needs a general tool, `clip_play`.
-- **Reading Deezer and MusicBrainz: `web_page`**, as `fahrplan` reads its JSON. No tool of its own.
-- **Reveal and end: `display_card`, `sound_play`, `thread_cancel`**, as `quiz` and `kochen` use them.
+- **Reading Deezer and MusicBrainz: `web_page`** ([Web search](web-search.md)), as `fahrplan` reads its JSON. No tool of its own.
+- **Reveal and end: `display_card`, `sound_play`, `thread_cancel`** ([Sounds and cards](satellite.md)), as `quiz` and `kochen` use them.
 
 New is only `clip_play`. Everything else is the skill's prose.
 

@@ -14,7 +14,7 @@ After this spec `main` is an entry in `mira.yaml` like every other model, its ke
 other key the page writes. The integration's setup and its "Configure → AI model" write that entry through the
 service; Mira's page edits it. There is one place for the model, the file, and two forms that change it.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **`mira.yaml` is the one truth, the page writes it** ([Editing](editing.md), decision 1;
   one place for a setting, CLAUDE.md). The setup's model was the named exception

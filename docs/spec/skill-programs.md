@@ -10,12 +10,12 @@ setup (a login, a choice of market) happens on Mira's page. Today the first such
 ([REWE shopping](rewe.md)), needs an admin who builds or downloads korb, copies it into Mira's config folder, logs it
 in on a computer and copies its config folder after it.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
-- **The skill names its program** like a dependency: where it is published and its SHA-256 sum per architecture.
+- **New: the skill names its program** like a dependency: where it is published and its SHA-256 sum per architecture.
   Mira downloads it once, checks the sum, keeps it and starts it as the skill's MCP server. What the program needs
   for itself (korb: the REWE app's certificate) it does by itself on its first start; Mira knows nothing of it.
-- **The skill gets a folder of its own** for its program's state (korb: the login, the delivery service), so the
+- **New: the skill gets a folder of its own** for its program's state (korb: the login, the delivery service), so the
   skill no longer needs a setting for it.
 - **The setup is tools of the skill's server that only the page calls**, never a model. The skill lists them under
   `setup`; the page builds a form from each tool's input schema and shows the answer. Mira knows nothing of REWE: the

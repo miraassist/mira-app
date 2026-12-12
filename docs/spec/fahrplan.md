@@ -34,7 +34,7 @@ What was found (2026-11-26, by asking dbf.finalrewind.org directly as the skill 
    `isCancelled`, `platform`, `messages`. Trains: `train`, `destination`, `scheduledDeparture` ("HH:MM", empty when the
    train ends here), `delayDeparture`, `isCancelled`, `platform`, `via`, `messages`.
 
-## Building blocks
+## The building blocks it hangs on
 
 A skill with a Starlark tool and a web API without a login ([API tools](api-tools.md), decisions 8 and 16), as
 [`boerse`](boerse.md): the tool fetches dbf's answer and gives the model a short list; the skill's text says how to

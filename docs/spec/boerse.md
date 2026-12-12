@@ -10,7 +10,7 @@ yesterday's close and the time of the price. Without a skill she searched the we
 2026-11-23 on the test Mira: three searches and two pages for SAP, "keine aktuellen Kursdaten"; for the DAX a news
 sentence without a number): finance pages load their prices by script, and search hits are news.
 
-## Building blocks
+## The building blocks it hangs on
 
 A skill with Starlark tools ([API tools](api-tools.md)), as `youtube`, here without a login (its decision 8, changed
 for this skill). Not chosen: a price of Home Assistant, which only knows the papers a user set up as sensors; Mira

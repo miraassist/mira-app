@@ -20,7 +20,7 @@ Two things:
 2. **A calculator for the person's questions.** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent
    von 230?", "Welcher Wochentag ist der 3. März?": the arithmetic is the answer, and a tool makes it right.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **Deterministic is code** ([Deadlines](deadlines.md): the last day worked out by `frist_anlegen`, a day without a
   year taken as the next one; [Scheduled jobs](scheduled-jobs.md): `{{since_utc}}` instead of the model converting

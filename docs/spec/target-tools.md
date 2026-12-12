@@ -11,7 +11,7 @@ skill's text and the thread's status), and a wrong key or a list where a text be
 ([Schemas](schemas.md), Goal). Each target gets its own tool, the **target tool**, whose parameters are exactly its
 fields with their types, so the schema the model fills is the target's own.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **Threads with targets** ([Threads](threads.md)): a target, defined in a skill (`metadata.mira.target`), has fields,
   checks and a finish; a thread collects the fields across turns, asks for what is missing and finishes. All of that

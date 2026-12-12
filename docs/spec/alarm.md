@@ -10,7 +10,7 @@ guide), 6 (the alarm volume as a setting, the volume back after music; 2026-12-0
 keinen Wecker stellen". And an alarm can wake with more than a ring: "Stell für morgen einen Wecker mit SWR3 und mach
 langsam das Licht an".
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **Scheduled actions** ([Scheduled actions](scheduled-actions.md)): an automation in Home Assistant that Mira builds,
   the integration checks (`check_actions`) and the service saves; it runs while the Mira service is off; listing,

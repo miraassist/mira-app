@@ -18,7 +18,7 @@ when it is due. Two things are missing:
    writes it), asks "Hast du schon gekündigt?", and comes back until the person says yes or the last day has
    passed.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **A tool of a skill** ([Threads](threads.md), Tools and context; `todo_due`, `voicemail_list`): the skill `fristen`
   brings `frist_anlegen` (setting up) and `fristen` (listing). The deadline is worked out in the tool, in Go.
@@ -53,7 +53,7 @@ Departures, with the reason:
   second one of the same target starts at the place ([Threads](threads.md), `begin`), so one thread per deadline
   cannot be started by `thread_start`. The tool has the fields as its parameters, and the code starts the thread
   (`CodeStarted`, as the watch offer).
-- **`Ended` is told how the thread ended** (decision 13): the to-do is ticked when the thread is done, taken off
+- **Departure: `Ended` is told how the thread ended** ([Threads](threads.md); decision 13): the to-do is ticked when the thread is done, taken off
   when it is cancelled, left when it expired. Until now `Ended` got the thread as it was before its end.
 
 ## Decided while building (2026-11-28, to be confirmed)

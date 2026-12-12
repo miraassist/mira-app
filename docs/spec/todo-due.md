@@ -21,7 +21,7 @@ So the line is drawn by what the thing is:
 Home Assistant's to-do lists hold a due date and a description and show a to-do as overdue. What they do not do is
 remind: so the personal briefing names the to-dos that are due today or overdue.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **The inbox's kinds by meaning** ([Mira's inbox](inbox.md), section 8; [Messages](messages.md), decision 33): a
   thing in a mail is an appointment or a to-do; a to-do becomes an entry of kind `todo` with a thread of the skill

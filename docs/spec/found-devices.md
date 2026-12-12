@@ -55,7 +55,7 @@ shows it as ignored. Or nobody answers: Mira does not ask again; "Gibt's neue Ge
 - what was open already when the noticing ran for the first time: Home Assistant's backlog is not read out. It is
   marked said at once and is in the list on request.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **A message to the house** ([Messages](messages.md)): what is found is said as a message, not as an interruption at
   a satellite: the notifier says it where someone is, not in quiet hours, and it shows on the page. Several found in

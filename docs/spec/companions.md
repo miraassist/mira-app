@@ -21,7 +21,7 @@ brings, Mira should take them without the owner restarting her.
 Mira gets only what is general: a companion registers with a name, an address and a token; Mira shows a tab for it
 that holds the companion's own page, and passes that page's calls on. Mira knows nothing of the companion's settings.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **Mira's page** (`internal/ui`): its files under `/ui/…` need no token, its data comes from `/v1/ui/…`; tabs fixed in
   `index.html` (`ALL_TABS`).
@@ -34,11 +34,11 @@ that holds the companion's own page, and passes that page's calls on. Mira knows
 
 Departures, each with its reason:
 
-- **A partner token may do two more things** (decision 5): register its companion and ask for the skills to be read
+- **Departure: a partner token may do two more things** (decision 5; [Access tokens](access-tokens.md), decision 23): register its companion and ask for the skills to be read
   again. Neither reaches Home Assistant or anything of the owner's: the reason for decision 23 of the access tokens
   holds. (No longer true since decision 31 hands Home Assistant to a registered companion; the proposal "Pairing a
   companion" below gives a companion a token of its own kind instead.)
-- **Mira passes on what she does not understand** (decision 7): only for admins, only to the registered address.
+- **New: Mira passes on what she does not understand** (decision 7): only for admins, only to the registered address.
 
 ## Decided (2026-11-23, by the maintainer, in the companion's repository)
 

@@ -30,7 +30,7 @@ says when to use it.
    `twice_daily`; for hours `hourly`. Which one the entity offers is in its `supported_features` (1 daily, 2 hourly, 4
    twice daily).
 
-## Building blocks
+## The building blocks it hangs on
 
 - `weather.get_forecasts` with `return_response`, over the websocket (`CallServiceResponse`). Its answer is keyed by
   the entity: `{"weather.x": {"forecast": [ {datetime, condition, temperature, templow, precipitation,

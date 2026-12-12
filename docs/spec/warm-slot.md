@@ -35,7 +35,7 @@ This is the last optimisation for local models (the maintainer, 2026-11-03); clo
 - **`id_slot` is honoured by llama.cpp:** a request with `id_slot` 2 and one with 1 each ran in that slot
   (`/slots`). LM Studio ignores it (tried 2026-10-14), so there this does not work.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 The warmup of today (`warmup_on_start`, `warmup_on_prefix_change`, [Models](models.md)) and the prompt layers
 ([Context](context.md)). Two departures, each with its reason:

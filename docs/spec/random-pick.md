@@ -28,11 +28,11 @@ what the user said is fixed, the rest is drawn per question; the model writes on
 | 6 | Which skills | As a trial: `quiz` (with the axis "Frageart", the form of the question, which also varies when the user fixed everything else), `vokabeln` (one word field per round, drawn once), `musikquiz`, `geschichte` |
 | 7 | Music quiz from a real list (a Deezer playlist at a random position) | A trial of its own after this one, tried on Deezer first (step 3); a number range as a second form of an axis only if that trial needs it |
 
-## Building blocks
+## The building blocks it hangs on
 
-- **The concept: a tool**, read-only, as `calculate` (exact where the model is not). It belongs to the skills
+- **A tool** ([Calculating](calculating.md)), read-only, as `calculate` (exact where the model is not). It belongs to the skills
   (`internal/skills`, as `skill_open`): it reads the axes of a loaded skill.
-- **A skill's metadata**, as `settings` and `target`: the code reads them, the page shows them with the skill.
+- **A skill's metadata** ([Skill files](skill-files.md)), as `settings` and `target`: the code reads them, the page shows them with the skill.
 - **A skill's translation** (`SKILL.en.md`, [Skill languages](skill-languages.md)). Departure: a translation's
   `random` replaces the whole block instead of matching it key by key, because the axes' names and values are all
   text, and a translation may name them differently.

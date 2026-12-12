@@ -104,7 +104,7 @@ Thursday the pancakes). Changed while writing: the playbook's line on leftovers 
 8). "Freitag seid ihr bei Oma" is the model's memory of the conversation, not the calendar's; a free day is a day
 without an entry.
 
-## Concepts it hangs on
+## The building blocks it hangs on
 
 - **Tools of a skill** ([Threads](threads.md), Tools and context; `fristen`, `boerse`): the skill `essensplan` brings
   `essensplan` (reading), `essensplan_eintragen` (entering), `essensplan_einkauf` (the shopping list) in Go, and
@@ -112,8 +112,8 @@ without an entry.
 - **Home Assistant's calendar** ([Calendars and to-do lists](calendar.md)): the meal plan is a calendar of its own.
   Entering uses the building block `calendar.create`; taking an entry off uses `calendar.delete` (by title and start,
   as the correction of an appointment).
-- **The shopping list** is a Home Assistant to-do list; adding an item is `todo.add_item`.
-- **A background agent of a skill** (`kochen.rezept`): `essensplan.zutaten` reads a recipe page of another site than
+- **Home Assistant's to-do list** is the shopping list; adding an item is `todo.add_item`.
+- **A background agent of a skill** ([Agents](agents.md), as `kochen.rezept`): `essensplan.zutaten` reads a recipe page of another site than
   chefkoch.de and writes its ingredients. A chefkoch recipe is read by the code from chefkoch's JSON (decision 11).
 - **A job template of a skill** ([Scheduled jobs](scheduled-jobs.md)): `vorbereitung`, the reminder the day before;
   its run may end with "nothing to report" ([Schedules](schedules.md)).
@@ -121,10 +121,10 @@ without an entry.
 
 Departures, with the reason:
 
-- **No thread** (decision 8). A thread with a plan carries something across turns and places; here the draft lives a
+- **Departure: no thread** ([Threads](threads.md); decision 8). A thread with a plan carries something across turns and places; here the draft lives a
   few minutes in one conversation, and once entered, the calendar is the plan: it survives a restart, the household
   sees it in Home Assistant, and a change made there counts.
-- **A cache of ingredients in the service** (decision 11): the only state of the skill outside Home Assistant, and it
+- **New: a cache of ingredients in the service** (decision 11): the only state of the skill outside Home Assistant, and it
   is lost on a restart without harm (the shopping run reads the recipes again).
 
 ## Decided

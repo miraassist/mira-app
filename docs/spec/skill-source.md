@@ -17,7 +17,7 @@ subscription holds.
 3. The skills live only in Mira's memory: there is no file to pass on. A new version comes at the next start.
 4. The subscription ends: at the next start the source refuses the key, the skills are gone, and a repair says so.
 
-## Building blocks
+## The building blocks it hangs on
 
 The concept it hangs on: **a skill** ([Glossary](../glossary.md), Capabilities), loaded at Mira's start from the skill
 directories (`skills.dirs`) by `skills.Load`, switched on by an entry under `skills` in `mira.yaml`, its problems
@@ -25,8 +25,8 @@ shown as repairs. A skill from the source is such a skill in every way once load
 MCP server, settings and connection work unchanged.
 
 Departures, each with its reason:
-- **Where it comes from:** a server instead of a folder, so that no copy lies on the user's disk (decision 2).
-- **What Mira shows and keeps of it:** less than of a skill from a folder (decisions 8 to 11): its text is the thing
+- **Departure: where it comes from**: a server instead of a folder, so that no copy lies on the user's disk (decision 2).
+- **Departure: what Mira shows and keeps of it**: less than of a skill from a folder (decisions 8 to 11): its text is the thing
   paid for.
 
 The server itself (subscriptions, payment, the watermark) is not part of Mira and not of this repository; this spec

@@ -46,17 +46,17 @@ In Telegram there is no doubt about the chat, its person or its place, and the c
 the adapter takes only chats that are a person's channel ([Channels](channels.md)); the adapter still recognises the
 chat by its number. Decision 4 changes only the name the history is stored under, after that check.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **The own history** ([Agents](agents.md), What a turn belongs to; [Context](context.md), History): the chat's history
   is one, under its key `telegram:<conversation>`. Compaction, `/neu`, no time limit (`sessions.telegram_ttl`):
   unchanged.
-- **The thread's link to a conversation** (`thread_conversations`, Assignment 3b) and **participants**
+- **The thread's link to a conversation** ([Threads](threads.md), `thread_conversations`, Assignment 3b) and **participants**
   (`threads.participants`): kept as they are; for a chat they decide the thread of a turn and who gets the summary,
   not the history.
-- **The record in an own history** (`Engine.Record`, built for the thread's summary): a user message that marks the
+- **The record in an own history** ([Thread history](thread-history.md), `Engine.Record`, built for the thread's summary): a user message that marks the
   record and an answer that closes it, one turn. The delivery record uses it.
-- **The one place a private delivery goes out** (`Notifier.sendTo` in `internal/notifier`): it returns the channel that
+- **The one place a private delivery goes out** ([Private choices](private-choices.md), `Notifier.sendTo` in `internal/notifier`): it returns the channel that
   worked; the delivery record is written there.
 
 ## What it does

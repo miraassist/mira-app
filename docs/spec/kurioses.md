@@ -11,12 +11,12 @@ Jahre lang."): in the morning briefing as its last sentence, or on request ("Erz
 Fakt des Tages?", "Noch einer!"). Short and speakable: one or two sentences. **No repeat that one remembers**: not
 within a week, a month or a year; after many months it may come again.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **A skill with a Starlark tool** ([API tools in Starlark](api-tools.md)) without a login, as `boerse`: its `api`
   section under `metadata.mira`, one `GET` per call, `User-Agent: Mira/<version> (<project>)`.
 - **A job template** ([Scheduled jobs](scheduled-jobs.md)) for a fact as a message of its own.
-- **The briefing's job `morgen`** (`skills/briefing`) for the fact in the briefing (decision 10).
+- **The briefing's job `morgen`** ([Day overview](day-overview.md), `skills/briefing`) for the fact in the briefing (decision 10).
 - Not chosen: [Random pick](random-pick.md). It draws axes for a model that writes the content; here the content
   comes from a source and must not be made up by the model.
 

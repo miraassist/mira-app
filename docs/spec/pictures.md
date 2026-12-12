@@ -14,7 +14,7 @@ decoration, never the only place a thing is said.
 Not a goal: drawing on request without a skill ("mal mir einen Hund") as a feature of its own; editing photos; a
 gallery.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 - **A tool of Mira's** like `display_card` ([Satellite](satellite.md), Cards): always offered, used only where a
   skill's text says so. One tool draws and shows, so the model passes no address on (the code passes data, not the
@@ -22,7 +22,7 @@ gallery.
 - **Home Assistant's AI task** draws (`ai_task.generate_image`): Mira calls the action herself over the WebSocket, as
   she calls `notify` or `play_media`. Whatever image provider the user has in Home Assistant draws: Google, OpenAI, or
   a local server through a custom integration. Mira brings no image model and no setting of her own.
-- **The card** on a satellite with a screen is the one of `display_card` (`esphome.<node>_notify_picture`).
+- **The card** ([Sounds and cards](satellite.md)) on a satellite with a screen is the one of `display_card` (`esphome.<node>_notify_picture`).
 - **Telegram** gets the picture into the chat the turn came from, by `telegram_bot.send_photo`, as Mira already
   calls `telegram_bot` for choices ([Private choices](private-choices.md)).
 

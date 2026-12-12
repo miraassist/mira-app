@@ -103,7 +103,7 @@ Haus?" is a later spec of its own that builds on the watches; "Ist alles zu?" (C
 | Telling | The automation calls `mira.send_message` with the members that break the rule | words the entry when it is read out; "mach's aus", "mach's zu" is the next turn |
 | "Ist alles zu?" | The code has Home Assistant render the same selection and answers with the open members | says it ("Bis auf das Fenster im Bad ist alles zu") |
 
-## Building blocks
+## The building blocks it hangs on
 
 | Building block | Used for | Change | Reason |
 |---|---|---|---|

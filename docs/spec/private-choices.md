@@ -11,7 +11,7 @@ Mira asks a person privately: over their channel, Telegram or the Home Assistant
 others may hear. Today the person answers by writing back (Telegram) or by speaking to the app's Assist. A quick
 answer should be a tap: "Ja" or "Nein", or one of up to three proposals. A changed answer is still written or spoken.
 
-## Building blocks
+## The building blocks it hangs on
 
 - **A person's channels** ([Channels](channels.md), [Messages](messages.md)): private messages go over the person's
   Home Assistant notify targets.

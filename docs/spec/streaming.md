@@ -13,7 +13,7 @@ Measured on the test HA (2026-11-03, Google AI as a streaming agent, `tts.phonon
 reply delivery "Early"): a story of 1,225 characters, the Show played 1.14 s before the answer was complete; the gain
 grows with the length of the answer and the slowness of the model.
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 A turn as Home Assistant conducts it, with Home Assistant's own streaming of the answer into its chat log
 (`async_add_delta_content_stream`); nothing is rebuilt. Mira only hands over the answer in pieces instead of at once.

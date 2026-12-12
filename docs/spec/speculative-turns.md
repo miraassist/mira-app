@@ -30,15 +30,15 @@ still runs inside the turn.
 - **The side channel itself.** It belongs to the speech services, not to Mira: the reference is the Qwen3-ASR server
   of `ha-voice-rocm` (its `docs/side-channel.md`). Mira reads its events and needs nothing else of it.
 
-## Building blocks
+## The building blocks it hangs on
 
-- **The turn as it is** (`conversation.Engine.Handle`, `turn`): the run builds its model request with the same code,
+- **The turn as it is** ([Context](context.md), `conversation.Engine.Handle`, `turn`): the run builds its model request with the same code,
   only without what changes state (below), and the turn decides, round by round, whether a run's round is its own.
 - **speaker-id** ([Speaker recognition](speaker-id.md)): the same pattern of an optional service beside the
   speech-to-text that Mira asks by the turn's text and time; off without a URL.
 - **Ducking** ([Music](music-players.md), part 7): Mira already watches the satellites' states; `listening` names
   the satellite a side-channel turn belongs to.
-- **The model's places** (`agent.Runtime.Acquire`, `parallel`): a run takes a free place or none.
+- **The model's places** ([Agents](agents.md), `agent.Runtime.Acquire`, `parallel`): a run takes a free place or none.
 - **Retries** ([Retries](retry.md)): the subscription to the side channel is one more row of the table.
 
 Departure: a run is not an agent run (`agent.Runtime.Call`). It is the first part of a turn computed early, not a

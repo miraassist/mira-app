@@ -10,8 +10,11 @@ its reason in the spec's section on what it hangs on.
 What each part is:
 
 - **Blocks the specs hang on**: by the spec that describes each block, with the names the specs give it and the specs
-  that hang on it, the most used first. Many names for one block are a hint to write it the same way; an entry without
-  a link to its spec is listed below the table.
+  that hang on it, the most used first. Below the table: Home Assistant's blocks, the departures, new blocks and what
+  was not chosen, and blocks named without a link to their spec. A spec writes them in its section "The building
+  blocks it hangs on": a bullet or table row that begins with a bold name, then a link to the spec that describes the
+  block; "Home Assistant's …" for Home Assistant's, "Departure: …", "New: …" or "Not chosen: …" for the others. Many
+  names for one block are a hint to write it the same way.
 - **Packages**: the code under `internal/`, each with the first sentence of its comment.
 - **Threads**: the finishers that end a thread (what a "yes" does) and the checks of a field.
 - **Internal tools**: the tools of Mira's own code, with the skill they come with (none: always offered).
@@ -26,120 +29,109 @@ By the spec that describes the block, the most used first; the names are how the
 
 | Block, described in | Named | Used by |
 |---|---|---|
-| [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; The Plans tab; The answer to an announced message; The concept: a thread with a plan; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [waiting-indicator](spec/waiting-indicator.md) |
-| [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
+| [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
+| [agents](spec/agents.md) | A background agent of a skill; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
+| [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The turn as it is | [characters](spec/characters.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
+| [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
-| [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; The sounds' way to the satellite | [alarm](spec/alarm.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [schedules](spec/schedules.md) | Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
-| [agents](spec/agents.md) | The own history; The run view | [diagnostics](spec/diagnostics.md), [telegram-history](spec/telegram-history.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
-| [context](spec/context.md) | A turn's history; Layer 1 of the prompt | [music-players](spec/music-players.md), [thread-history](spec/thread-history.md) |
-| [device-watch](spec/device-watch.md) | Mira's blueprints; The watch offer | [routines](spec/routines.md), [skill-files](spec/skill-files.md) |
+| [device-onboarding](spec/device-onboarding.md) | A thread with a plan, bound to the room | [found-devices](spec/found-devices.md), [wifi-onboarding](spec/wifi-onboarding.md) |
+| [device-watch](spec/device-watch.md) | A blueprint's version is read as Mira's are; Mira's blueprints; The watch offer | [routines](spec/routines.md), [skill-files](spec/skill-files.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; The page's write path; `mira.yaml` is the one truth, the page writes it | [main-in-file](spec/main-in-file.md), [scheduled-jobs](spec/scheduled-jobs.md) |
 | [hooks](spec/hooks.md) | A pending confirmation; Starlark in Mira | [api-tools](spec/api-tools.md), [private-choices](spec/private-choices.md) |
-| [oauth](spec/oauth.md) | Mira's page; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md) |
+| [inbox](spec/inbox.md) | The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [todo-due](spec/todo-due.md) |
+| [private-choices](spec/private-choices.md) | Telegram; The one place a private delivery goes out | [pictures](spec/pictures.md), [telegram-history](spec/telegram-history.md) |
 | [retry](spec/retry.md) | Retries | [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
+| [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
 | [access-tokens](spec/access-tokens.md) | Access tokens | [companions](spec/companions.md) |
 | [api-tools](spec/api-tools.md) | A skill with a Starlark tool | [kurioses](spec/kurioses.md) |
+| [calculating](spec/calculating.md) | A tool | [random-pick](spec/random-pick.md) |
+| [day-overview](spec/day-overview.md) | The briefing's job `morgen` | [kurioses](spec/kurioses.md) |
 | [deadlines](spec/deadlines.md) | Deterministic is code | [calculating](spec/calculating.md) |
-| [device-onboarding](spec/device-onboarding.md) | A thread with a plan, bound to the room | [found-devices](spec/found-devices.md) |
+| [endings](spec/endings.md) | The one place where a thread ends | [thread-history](spec/thread-history.md) |
+| [found-devices](spec/found-devices.md) | Found devices | [wifi-onboarding](spec/wifi-onboarding.md) |
 | [hacs-default](spec/hacs-default.md) | Mira's own automations | [skill-files](spec/skill-files.md) |
-| [inbox](spec/inbox.md) | The inbox's kinds by meaning | [todo-due](spec/todo-due.md) |
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
-| [skill-files](spec/skill-files.md) | Skill scripts | [api-tools](spec/api-tools.md) |
 | [skill-languages](spec/skill-languages.md) | A skill's translation | [random-pick](spec/random-pick.md) |
 | [skill-source](spec/skill-source.md) | Skills | [companions](spec/companions.md) |
 | [speaker-id](spec/speaker-id.md) | speaker-id | [speculative-turns](spec/speculative-turns.md) |
-| [streaming](spec/streaming.md) | The stream of a turn | [telegram-streaming](spec/telegram-streaming.md) |
+| [streaming](spec/streaming.md) | The finished answer; The stream of a turn | [telegram-streaming](spec/telegram-streaming.md) |
 | [tasks](spec/tasks.md) | Mira's tasks | [routines](spec/routines.md) |
 | [tests](spec/tests.md) | The clock | [calculating](spec/calculating.md) |
+| [thread-history](spec/thread-history.md) | The record in an own history | [telegram-history](spec/telegram-history.md) |
 | [todo-due](spec/todo-due.md) | The building block `todo.create` | [deadlines](spec/deadlines.md) |
+| [voicemail](spec/voicemail.md) | Playing: as the answering machine plays a recording | [music-quiz](spec/music-quiz.md) |
+| [web-search](spec/web-search.md) | Reading Deezer and MusicBrainz: `web_page` | [music-quiz](spec/music-quiz.md) |
 
-Named without a link to the spec that describes them (a hint to add one):
+### Home Assistant's blocks
 
-- [access-tokens](spec/access-tokens.md): The token check
-- [agents](spec/agents.md): `agent.Call(ctx, spec, input, callContext)`
-- [agents](spec/agents.md): `agent.CallContext`
-- [agents](spec/agents.md): `agent.Spec`
-- [characters](spec/characters.md): A character is one of Mira's conversation agents in Home Assistant
+What Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what Home Assistant offers):
+
 - [characters](spec/characters.md): Home Assistant's Assist pipelines
-- [characters](spec/characters.md): The persona
-- [companions](spec/companions.md): A partner token may do two more things
-- [companions](spec/companions.md): Mira passes on what she does not understand
-- [companions](spec/companions.md): Mira's page
-- [companions](spec/companions.md): The integration's panel
-- [deadlines](spec/deadlines.md): A new kind `deadline`, not `reminder`
-- [deadlines](spec/deadlines.md): Setting up by a tool, not by a thread the model starts
-- [deadlines](spec/deadlines.md): `Ended` is told how the thread ended
-- [device-onboarding](spec/device-onboarding.md): Departure
-- [device-onboarding](spec/device-onboarding.md): Home Assistant's own APIs
+- [device-onboarding](spec/device-onboarding.md): Home Assistant's own APIs: nothing rebuilt: `mqtt.publish` to talk to Zigbee2MQTT, the device registry …
+- [diagnostics](spec/diagnostics.md): Home Assistant's diagnostics: every integration can offer "Download diagnostics" (Settings → Devices & …
+- [found-devices](spec/found-devices.md): Home Assistant's own APIs: nothing rebuilt: its config flows for the yes (the frontend's …
+- [list-walk](spec/list-walk.md): Home Assistant's to-do actions: `todo.get_items` reads the list (every status, in its order), `todo.update_item` …
+- [list-walk](spec/list-walk.md): Home Assistant's to-do list is the one truth: It holds the state; the plan is written anew from …
+- [meal-plan](spec/meal-plan.md): Home Assistant's to-do list: is the shopping list; adding an item is `todo.add_item`
+- [pictures](spec/pictures.md): Home Assistant's AI task: draws (`ai_task.generate_image`): Mira calls the action herself over the WebSocket, …
+- [routines](spec/routines.md): Home Assistant's recorder and logbook
+- [routines](spec/routines.md): Home Assistant's repairs
+- [telegram-streaming](spec/telegram-streaming.md): Home Assistant's `telegram_bot.send_message_draft`
+- [youtube](spec/youtube.md): Home Assistant's YouTube integration: gives sensors per channel (latest upload, subscribers), no search and …
+
+### Departures, new blocks and what was not chosen
+
+Where a spec departs from a block, builds a new one or did not take one, with its reason in the spec:
+
+- [characters](spec/characters.md): New: a character is one of Mira's conversation agents in Home Assistant – Nothing in a satellite's firmware, no list of device types: …
+- [companions](spec/companions.md): Departure: a partner token may do two more things
+- [companions](spec/companions.md): New: Mira passes on what she does not understand
+- [deadlines](spec/deadlines.md): Departure: `Ended` is told how the thread ended
+- [device-onboarding](spec/device-onboarding.md): Departure: the thread waits for a signal from outside (the device …
 - [device-watch](spec/device-watch.md): New: table `watch_declined`
 - [device-watch](spec/device-watch.md): New: the blueprints
 - [device-watch](spec/device-watch.md): New: the device profile
-- [diagnostics](spec/diagnostics.md): Home Assistant's diagnostics
-- [diagnostics](spec/diagnostics.md): Mira's status
-- [found-devices](spec/found-devices.md): Departure
-- [found-devices](spec/found-devices.md): Home Assistant's own APIs
+- [found-devices](spec/found-devices.md): Departure: a thread whose first step is a config flow of …
 - [group-watch](spec/group-watch.md): New: the action `mira.check`
 - [group-watch](spec/group-watch.md): New: the tool `house_check`
-- [inbox](spec/inbox.md): The answering machine's plan is written by code, the inbox's by a model
-- [inbox](spec/inbox.md): The core calls the MCP server itself
-- [kurioses](spec/kurioses.md): The briefing's job `morgen`
-- [list-walk](spec/list-walk.md): Home Assistant's to-do actions
-- [list-walk](spec/list-walk.md): The list is the one truth
-- [main-in-file](spec/main-in-file.md): Departure
-- [meal-plan](spec/meal-plan.md): A background agent of a skill
-- [meal-plan](spec/meal-plan.md): A cache of ingredients in the service
-- [meal-plan](spec/meal-plan.md): No thread
+- [inbox](spec/inbox.md): Departure: the answering machine's plan is written by code, the inbox's by a model
+- [inbox](spec/inbox.md): Departure: the core calls the MCP server itself
+- [main-in-file](spec/main-in-file.md): Departure: Home Assistant's address and token and the pairing stay in …
+- [meal-plan](spec/meal-plan.md): Departure: no thread
+- [meal-plan](spec/meal-plan.md): New: a cache of ingredients in the service
+- [skill-files](spec/skill-files.md): Departure: a skill automation is not checked by the integration's `mira/automation/validate`
+- [skill-files](spec/skill-files.md): Departure: a skill script is not labelled and not noted as Mira's
+- [skill-files](spec/skill-files.md): New: the interface is checked before an update
+- [skill-programs](spec/skill-programs.md): New: the skill gets a folder of its own – for its program's state (korb: the login, the delivery service), …
+- [skill-programs](spec/skill-programs.md): New: the skill names its program – like a dependency: where it is published and its SHA-256 …
+- [skill-source](spec/skill-source.md): Departure: what Mira shows and keeps of it – less than of a skill from a folder (decisions 8 …
+- [skill-source](spec/skill-source.md): Departure: where it comes from – a server instead of a folder, so that no copy …
+- [waiting-indicator](spec/waiting-indicator.md): Departure: a video, not a card – A card (`notify_picture`) cannot move; the Show's video player can, …
+- [wifi-onboarding](spec/wifi-onboarding.md): Departure: Mira changes the machine's network – Home Assistant offers no Wi-Fi set-up of devices; its Supervisor …
+- [wifi-onboarding](spec/wifi-onboarding.md): Departure: a client per family – Four small ones (the table), each one HTTP call with …
+- [youtube](spec/youtube.md): Not chosen: an API key – instead of a connection: it also needs a Google Cloud …
+- [youtube](spec/youtube.md): Not chosen: an MCP server of others
+
+### Named without a link
+
+A block without a link to the spec that describes it (a hint to add one):
+
+- [companions](spec/companions.md): Mira's page
+- [companions](spec/companions.md): The integration's panel
+- [diagnostics](spec/diagnostics.md): Mira's status
 - [meal-plan](spec/meal-plan.md): The memory
-- [meal-plan](spec/meal-plan.md): The shopping list
-- [music-players](spec/music-players.md): The house structure
-- [music-quiz](spec/music-quiz.md): Playing: as the answering machine plays a recording
-- [music-quiz](spec/music-quiz.md): Reading Deezer and MusicBrainz: `web_page`
-- [music-quiz](spec/music-quiz.md): Reveal and end: `display_card`, `sound_play`, `thread_cancel`
-- [music-quiz](spec/music-quiz.md): The concept: a thread with a plan
-- [pictures](spec/pictures.md): Home Assistant's AI task
-- [pictures](spec/pictures.md): Telegram
-- [pictures](spec/pictures.md): The card
-- [plan-end](spec/plan-end.md): The concept: ending a thread
-- [random-pick](spec/random-pick.md): A skill's metadata
-- [random-pick](spec/random-pick.md): The concept: a tool
-- [routines](spec/routines.md): Home Assistant's recorder and logbook
-- [routines](spec/routines.md): Repairs
-- [skill-files](spec/skill-files.md): A blueprint's version is read as Mira's are
 - [skill-files](spec/skill-files.md): A skill
-- [skill-files](spec/skill-files.md): A skill automation is not checked by the integration's `mira/automation/validate`
-- [skill-files](spec/skill-files.md): A skill script is not labelled and not noted as Mira's
-- [skill-files](spec/skill-files.md): The interface is checked before an update
-- [skill-programs](spec/skill-programs.md): The setup is tools of the skill's server that only the page calls
-- [skill-programs](spec/skill-programs.md): The skill gets a folder of its own
-- [skill-programs](spec/skill-programs.md): The skill names its program
-- [skill-source](spec/skill-source.md): What Mira shows and keeps of it
-- [skill-source](spec/skill-source.md): Where it comes from
-- [speculative-turns](spec/speculative-turns.md): The model's places
-- [speculative-turns](spec/speculative-turns.md): The turn as it is
-- [telegram-history](spec/telegram-history.md): The one place a private delivery goes out
-- [telegram-history](spec/telegram-history.md): The record in an own history
-- [telegram-history](spec/telegram-history.md): The thread's link to a conversation
-- [telegram-streaming](spec/telegram-streaming.md): Home Assistant's `telegram_bot.send_message_draft`
-- [telegram-streaming](spec/telegram-streaming.md): The finished answer
-- [thread-history](spec/thread-history.md): The one place where a thread ends
-- [thread-history](spec/thread-history.md): The thread's link to a conversation
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
-- [waiting-indicator](spec/waiting-indicator.md): Departure: a video, not a card
-- [wifi-onboarding](spec/wifi-onboarding.md): A thread with a plan, bound to the room
-- [wifi-onboarding](spec/wifi-onboarding.md): Departure: Mira changes the machine's network
-- [wifi-onboarding](spec/wifi-onboarding.md): Departure: a client per family
-- [wifi-onboarding](spec/wifi-onboarding.md): [Found devices](found-devices.md)
-- [youtube](spec/youtube.md): An API key
-- [youtube](spec/youtube.md): An MCP server of others
-- [youtube](spec/youtube.md): Home Assistant's YouTube integration
 
 ## Packages
 

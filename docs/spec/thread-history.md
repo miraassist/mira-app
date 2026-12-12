@@ -38,13 +38,13 @@ be bound to the thread, not to whoever is recognised.
 | 10 | A history whose time ran out while a turn runs in it (2026-11-23, following from 9) | The purge of expired histories (every 10 minutes) leaves out every history a turn runs in; the turn renews its time as every turn does, and it goes once that ran out. Until now a turn longer than its channel's time (voice: five minutes, a long wait for an agent or a tool) lost its history under it and failed storing its answer, as in decision 9 |
 | 11 | An answer to several threads at once (2026-12-07, by the maintainer) | **It stays in the speaker's own history.** When what was just announced or read out at the satellite offered more than one open thread ("Soll ich den Elternabend eintragen? Und die Rückmeldung auf die Liste?") and the answer comes ("Ja, beides"), it runs in the own history, where the question and the threads' ids are; no thread is linked by 3a for it, and the context shows the offered threads as waiting, so the model confirms each by its id. Seen in the evals (2026-12-06, postfach-termin-frist, every model): the answer ran in the first thread's history, which lacks the question, while the context showed the second thread as the running one; the model confirmed only one |
 
-## Building blocks
+## The building blocks it hangs on
 
 - **A turn's history** ([Context](context.md), History and thread; table `sessions` with its `chat_messages`): the
   thread's history is one more of them, under its own key. Compaction, the turn as the unit, the cache: unchanged.
-- **The thread's link to a conversation** (`sessions.thread_id`, Assignment 3b): kept; what is new is that the link
+- **The thread's link to a conversation** ([Threads](threads.md), `sessions.thread_id`, Assignment 3b): kept; what is new is that the link
   is made by Home Assistant's conversation, so it holds when the recognised voice changes.
-- **The one place where a thread ends** (`Manager.end` in `internal/threads`, with its hook `Ended`): the summary is
+- **The one place where a thread ends** ([Endings](endings.md), `Manager.end` in `internal/threads`, with its hook `Ended`): the summary is
   written there. Departure: two ways of ending a thread pass by this place today and are brought to it (below).
 
 ## What it does

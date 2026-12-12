@@ -13,7 +13,7 @@ sentences for the house.
 Mira knows a video by what YouTube's API says about it: title, description, channel, date, views, length. What is
 said in a video is not part of it (decision 3).
 
-## The concept it hangs on
+## The building blocks it hangs on
 
 A **skill with a connection** ([Connections](oauth.md)) and **API tools in Starlark** ([API tools in
 Starlark](api-tools.md)): the skill's `oauth` section signs in at Google, its `api` section allows `GET` below
@@ -28,11 +28,11 @@ Why not something else:
 - **Home Assistant's YouTube integration** gives sensors per channel (latest upload, subscribers), no search and no
   charts; it does not answer the questions above. Mira does not rebuild it either: a question about the latest
   upload of a channel goes to the API like any other.
-- **An MCP server of others** (looked at 2026-11-20): `yutu` (Go, single binaries) signs in only with its own login
+- **Not chosen: an MCP server of others** (looked at 2026-11-20): `yutu` (Go, single binaries) signs in only with its own login
   and asks for write access to the YouTube account; `kirbah/mcp-youtube` and `ZubeidHendricks/youtube-mcp-server`
   need Node, which the image and the HA app do not have. A program of our own is not needed: the connection and
   the API tools in Starlark do it (decision 1).
-- **An API key** instead of a connection: it also needs a Google Cloud project, and Mira has no place for a key in a
+- **Not chosen: an API key** instead of a connection: it also needs a Google Cloud project, and Mira has no place for a key in a
   web API call; the connection exists.
 
 ## Decided (2026-11-20, the maintainer)
