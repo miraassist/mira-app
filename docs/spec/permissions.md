@@ -68,7 +68,7 @@ Instead:
 | 15 | Refused calls of the integration (2026-12-12, maintainer) | A log line each, and the repair after the second refusal in a row; not shown in the page's section "Zugangs-Tokens" (which shows a partner token's activity) |
 | 16 | A token's kind (2026-12-12, maintainer) | Goes. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
 | 17 | Companions sign too (2026-12-12, maintainer) | A companion (such as mira-pro) is a client like the integration and signs its calls the same way: its own Ed25519 key, the public key handed over with its pairing request and pinned when the owner allows it; `for` is the companion itself. No stages: no companion is sold yet, so the service and the companion change in the same step ([Companions](companions.md); a companion's side may break with the service's) |
-| 18 | Who stays a bearer token (proposed) | A partner token (only `status.read`) and the inbox token (Paperless sends a fixed header and cannot sign) |
+| 18 | Who stays a bearer token | The inbox token (2026-12-12, maintainer): Paperless sends a fixed header and cannot sign. A partner token (only `status.read`): proposed |
 
 ## The rights
 
