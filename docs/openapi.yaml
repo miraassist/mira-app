@@ -2785,6 +2785,8 @@ paths:
                                 type: object
                                 additionalProperties:
                                   type: string
+                              model:
+                                type: string
                               problem:
                                 type: string
                               next:
@@ -7509,6 +7511,8 @@ paths:
                   type: object
                   additionalProperties:
                     type: string
+                model:
+                  type: string
               required:
                 - template
                 - time

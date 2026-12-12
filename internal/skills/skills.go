@@ -370,6 +370,8 @@ type Schedule struct {
 	// (docs/spec/scheduled-jobs.md): its template's key and its parameters.
 	Template string            `yaml:"-"`
 	Params   map[string]string `yaml:"-"`
+	// Model: the job's own model, "" for skill.task's (docs/spec/scheduled-jobs.md, decision 15).
+	Model string `yaml:"-"`
 	// Window is how far back {{since}} reaches at the job's first run.
 	Window time.Duration `yaml:"-"`
 	// Uses: the skills of its template's uses (docs/spec/kurioses.md).

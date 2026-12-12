@@ -28,8 +28,10 @@ type JobInfo struct {
 	Days        []int             `json:"days,omitempty"`
 	Enabled     bool              `json:"enabled"`
 	Params      map[string]string `json:"params,omitempty"`
-	Problem     string            `json:"problem,omitempty"`
-	Next        string            `json:"next,omitempty"`
+	// Model is the job's own model, "" for skill.task's (docs/spec/scheduled-jobs.md, decision 15).
+	Model   string `json:"model,omitempty"`
+	Problem string `json:"problem,omitempty"`
+	Next    string `json:"next,omitempty"`
 }
 
 // JobEdit is a scheduled job as the page saves it: its template, its time
@@ -40,6 +42,8 @@ type JobEdit struct {
 	Days     []int             `json:"days"`
 	Enabled  bool              `json:"enabled"`
 	Params   map[string]string `json:"params"`
+	// Model: one of the configured models, "" for skill.task's.
+	Model string `json:"model,omitempty"`
 }
 
 // Jobs makes, changes and deletes a skill's scheduled jobs in mira.yaml.

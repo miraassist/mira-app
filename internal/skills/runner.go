@@ -26,7 +26,7 @@ type Tasker interface {
 	// person is whom a job runs for (its key; "" for the house): its tools
 	// run with that person as the speaker (docs/spec/day-overview.md,
 	// decision 3).
-	RunTask(ctx context.Context, skill, person string, uses []string, instruction string) (string, error)
+	RunTask(ctx context.Context, skill, person, model string, uses []string, instruction string) (string, error)
 }
 
 // maxTaskImportance caps what a scheduled job may report. Its input is
@@ -593,7 +593,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		limit, rules = urgentTaskImportance, t.taskRulesUrgent
 	}
 	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.Body+"\n\n---\n\n"+task+rules)
-	raw, err := r.Tasker.RunTask(ctx, sk.Name, p.Key, r.uses(sk.Schedules[index].Uses), instruction)
+	raw, err := r.Tasker.RunTask(ctx, sk.Name, p.Key, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
 	if err != nil {
 		return false, "", err
 	}

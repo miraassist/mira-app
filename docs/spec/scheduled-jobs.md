@@ -1,6 +1,6 @@
 # Scheduled jobs – spec
 
-Status 2026-12-12: steps 1 to 4 built and released; step 5 built 2026-12-10; step 6 (a job's own model) specified, not built. Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
+Status 2026-12-12: steps 1 to 4 built and released; step 5 built 2026-12-10; step 6 (a job's own model) built 2026-12-12. Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
 
 ## Goal
 
@@ -31,7 +31,7 @@ on. The user makes and manages them on the skill; the skill only offers what can
 | 12 | What exists today | Stays working (6A, below, Compatibility): `schedules` in a `SKILL.md` is read as before, `schedules` in `mira.yaml` is moved to `jobs` the next time the page writes the skill's entry. Deprecated later, with its own decision; not now |
 | 14 | A time for an API in UTC (2026-12-01, the maintainer, 3A) | `{{since_utc}}`: the same time as `{{since}}`, in UTC as RFC 3339 (`2026-11-30T17:00:00Z`), for a tool that takes such a time (X's `start_time`). The model does not convert times: converting is the code's (seen 2026-12-01: a job of X searched "the last 14 hours", worked out by the model, and found nothing although there were posts) |
 | 13 | The skill's entry showed the jobs twice (added 2026-11-20, before the release) | The row "Zeitpläne" on the skill's entry, which listed the same schedules with a link "Ändern" to "Zeitplan", is gone: the jobs show only in the section **Geplante Aufträge**, where **Ändern** opens the job's form (the maintainer) |
-| 15 | A job's own model (2026-12-12, the maintainer, A) | **A job may name one of the configured models** (`model: smart` in its entry, chosen on the page from the models of the tab Models). Its run is the agent `skill.task` with that model; without one it takes `skill.task`'s model as today. For a night's long run on a strong model with thinking, as the routines' search ([Routines](routines.md)). `model` is a job key like `template` and `cron`: a template cannot have a parameter of that name. **Fails:** the page does not save a model that is not configured, naming it; a job whose model was removed since does not run: its run ends with "Das Modell „x“ gibt es nicht", in the log and as the job's last result on the page, until the job names another or none. Not chosen: a model per template (the skill's writer does not know the house's models) |
+| 15 | A job's own model (2026-12-12, the maintainer, A) | **A job may name one of the configured models** (`model: smart` in its entry, chosen on the page from the models of the tab Models). Its run is the agent `skill.task` with that model; without one it takes `skill.task`'s model as today. For a night's long run on a strong model with thinking, as the routines' search ([Routines](routines.md)). `model` is a job key like `template` and `cron`: a template cannot have a parameter of that name. **Fails:** the page does not save a model that is not configured, naming it; a job whose model was removed since does not run: its run ends with the agent's error `no model "x"`, in the log and as the job's last result on the page, until the job names another or none. Not chosen: a model per template (the skill's writer does not know the house's models) |
 
 ## The concept it hangs on
 
@@ -179,4 +179,4 @@ As today per run. Loading reads the jobs from `mira.yaml`; nothing grows but wit
    SJ-23.
 6. **A job's own model** (decision 15): the key `model` in a job's entry, the runner passing it to `skill.task`, the
    job's form with the models, the check on saving; the guide (de, en). Fails as decision 15 says. Scenarios SJ-24
-   and SJ-25.
+   and SJ-25 (built 2026-12-12).

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -68,14 +69,22 @@ type JobEntry struct {
 	Template string
 	Cron     string
 	Off      bool
-	Params   map[string]string
+	// Model is one of the configured models the job runs on; empty: the
+	// agent skill.task's (docs/spec/scheduled-jobs.md, decision 15).
+	Model  string
+	Params map[string]string
 }
 
 // Job keys that are no parameter.
 const (
 	JobTemplateKey = "template"
 	JobCronKey     = "cron"
+	JobModelKey    = "model"
 )
+
+// jobKeys are the keys of a job's entry that are no parameter: a template
+// cannot have a parameter of these names.
+var jobKeys = []string{JobTemplateKey, JobCronKey, JobModelKey, config.SkillOn}
 
 var jobName = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
@@ -110,6 +119,12 @@ func JobEntries(v any) ([]JobEntry, error) {
 					return nil, fmt.Errorf("jobs.%s.cron must be a cron expression in quotes", n)
 				}
 				e.Cron = strings.TrimSpace(s)
+			case JobModelKey:
+				s, ok := f.(string)
+				if !ok {
+					return nil, fmt.Errorf("jobs.%s.model must be the name of a model", n)
+				}
+				e.Model = strings.TrimSpace(s)
 			case config.SkillOn:
 				b, ok := f.(bool)
 				if !ok {
@@ -168,6 +183,11 @@ func templates(jobs map[string]JobTemplate, scheds []Schedule) ([]JobTemplate, *
 		}
 		if strings.TrimSpace(t.Task) == "" {
 			return nil, problem("templatetask", k)
+		}
+		for p := range t.Parameters {
+			if slices.Contains(jobKeys, p) {
+				return nil, problem("templateparamkey", k, p)
+			}
 		}
 		if strings.TrimSpace(t.To) != "" && t.PerPerson {
 			return nil, problem("templateto", k)
@@ -258,7 +278,7 @@ func jobSchedules(tpls []JobTemplate, values map[string]any, changes map[string]
 	var out []Schedule
 	for _, e := range entries {
 		known[e.Name] = e.Name != ""
-		sc := Schedule{Name: e.Name, Default: defaults[e.Name], Template: e.Template, Params: e.Params, Off: e.Off}
+		sc := Schedule{Name: e.Name, Default: defaults[e.Name], Template: e.Template, Params: e.Params, Off: e.Off, Model: e.Model}
 		if ch, ok := changes[e.Name]; ok && e.Name != "" {
 			if ch.Cron != "" {
 				// As before: a wrong time under schedules stops the skill.

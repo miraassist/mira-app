@@ -414,7 +414,7 @@ class MiraSkills extends EditPage {
       const params = Object.entries(j.params || {}).map(([k, v]) => html` · ${labelOf(k) ? html`${labelOf(k)}:` : html`<code>${k}</code>`} ${v}`);
       return html`<div class="job-line">
         <strong>${j.name}</strong> · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
-        ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${t && (t.uses || []).length ? html`<span class="hint"> · ${T.job_uses} ${t.uses.join(", ")}</span>` : nothing}${params}
+        ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${t && (t.uses || []).length ? html`<span class="hint"> · ${T.job_uses} ${t.uses.join(", ")}</span>` : nothing}${j.model ? html` · ${T.job_model} <code>${j.model}</code>` : nothing}${params}
         ${j.problem ? html`<div class="msg err">${j.problem}</div>` : nothing}
         <div class="actions left">
           <button class="secondary" @click=${e => { e.preventDefault(); this.openJob(s, j); }}>${T.sch_change}</button>
@@ -430,8 +430,8 @@ class MiraSkills extends EditPage {
   openJob(s, j) {
     const t0 = (s.templates || [])[0] || {};
     const f = j ? { old: j.name, name: j.name, template: j.template, time: j.time || "07:00", days: j.days || [0, 1, 2, 3, 4, 5, 6],
-        enabled: j.enabled, params: { ...(j.params || {}) }, cron: j.time ? "" : j.cron }
-      : { old: "", name: "", template: t0.key || "", time: "07:00", days: [0, 1, 2, 3, 4, 5, 6], enabled: true, params: {} };
+        enabled: j.enabled, params: { ...(j.params || {}) }, cron: j.time ? "" : j.cron, model: j.model || "" }
+      : { old: "", name: "", template: t0.key || "", time: "07:00", days: [0, 1, 2, 3, 4, 5, 6], enabled: true, params: {}, model: "" };
     this.jobForm = { ...this.jobForm, [s.name]: f };
     this.jobError = { ...this.jobError, [s.name]: null };
   }
@@ -448,6 +448,8 @@ class MiraSkills extends EditPage {
           html`<option value=${x.key} .selected=${x.key === f.template}>${x.description || x.key}</option>`)}</select></label>` : nothing}
       <label class="setup-field"><span>${T.job_name}</span><input type="text" .value=${f.name} ?disabled=${!!f.old}
         placeholder=${T.job_name_hint} @input=${e => set({ name: e.target.value.trim().toLowerCase() })}></label>
+      <label class="setup-field"><span>${T.job_model}</span><select @change=${e => set({ model: e.target.value })}>${opts(
+        [["", T.job_model_default], ...((this.data || {}).models || []).map(m => [m.name, m.name])], f.model)}</select></label>
       ${params.map(p => html`<label class="setup-field"><span>${p.label || p.name}${p.required ? " *" : ""}</span>
         <input type="text" .value=${f.params[p.name] || ""} placeholder=${p.description || ""}
           @input=${e => set({ params: { ...f.params, [p.name]: e.target.value } })}></label>`)}
@@ -462,7 +464,7 @@ class MiraSkills extends EditPage {
   async saveJob(s, f) {
     try {
       await api("PUT", "/v1/ui/skills/" + encodeURIComponent(s.name) + "/jobs/" + encodeURIComponent(f.name),
-        { template: f.template, time: f.time, days: f.days, enabled: f.enabled, params: f.params });
+        { template: f.template, time: f.time, days: f.days, enabled: f.enabled, params: f.params, model: f.model || "" });
       this.jobForm = { ...this.jobForm, [s.name]: null };
       edited();
     } catch (err) { this.jobError = { ...this.jobError, [s.name]: err.message }; }

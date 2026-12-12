@@ -317,3 +317,39 @@ func TestSJ20_TheShippedSkillsBringJobTemplates(t *testing.T) {
 		t.Error("briefing still has schedules")
 	}
 }
+
+// SJ-24: a job runs on the model it names; one without a model on
+// skill.task's (the empty name).
+func TestSJ24_AJobRunsOnTheModelItNames(t *testing.T) {
+	sk, problems := loadJobs(t, jobSkill, map[string]any{"jobs": map[string]any{
+		"morgens": map[string]any{"template": "liste", "cron": "0 7 * * *", "themen": "A", "model": "smart"},
+		"abends":  map[string]any{"template": "liste", "cron": "0 18 * * *", "themen": "B"},
+	}})
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	tasker := &countingTasker{answer: `{"importance":0}`}
+	r, _ := receiverRunner(t, sk, tasker)
+	for i := range sk.Schedules {
+		if _, _, err := r.task(context.Background(), sk, i, Person{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := map[string]string{}
+	for i, sc := range sk.Schedules {
+		got[sc.Name] = tasker.models[i]
+	}
+	if got["morgens"] != "smart" || got["abends"] != "" {
+		t.Errorf("models by job %v", got)
+	}
+}
+
+// Decision 15 (the template's side): a template may not name a value like a field
+// every job has.
+func TestJobTemplateValueNamedModelIsAProblem(t *testing.T) {
+	_, problems := loadJobs(t, strings.Replace(jobSkill, "empfaenger: { description: Wer sie bekommt }",
+		"model: { description: Ein Modell }", 1), nil)
+	if len(problems) != 1 || !strings.Contains(problems[0].Text(i18n.DE), "„model“") {
+		t.Errorf("problems %v", problems)
+	}
+}

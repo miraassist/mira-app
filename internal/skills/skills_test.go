@@ -187,7 +187,7 @@ type fakeTasker struct {
 	instruction string
 }
 
-func (f *fakeTasker) RunTask(_ context.Context, _, _ string, _ []string, instruction string) (string, error) {
+func (f *fakeTasker) RunTask(_ context.Context, _, _, _ string, _ []string, instruction string) (string, error) {
 	f.instruction = instruction
 	return f.answer, nil
 }
@@ -426,7 +426,7 @@ type perPersonTasker struct {
 	persons []string // whom each task ran for
 }
 
-func (f *perPersonTasker) RunTask(_ context.Context, _, person string, _ []string, instruction string) (string, error) {
+func (f *perPersonTasker) RunTask(_ context.Context, _, person, _ string, _ []string, instruction string) (string, error) {
 	f.seen = append(f.seen, instruction)
 	f.persons = append(f.persons, person)
 	for name, a := range f.answers {

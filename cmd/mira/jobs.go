@@ -64,6 +64,12 @@ func (j jobs) SaveJob(ctx context.Context, skill, name string, e ui.JobEdit) err
 	if err != nil {
 		return err
 	}
+	// A model the house has (decision 15): the page offers only these.
+	if model := strings.TrimSpace(e.Model); model != "" {
+		if _, ok := a.cfg.Models[model]; !ok {
+			return fmt.Errorf("Ein Modell „%s“ gibt es nicht. Es geht eines aus dem Tab Modelle.", model)
+		}
+	}
 	params := map[string]string{}
 	for k, v := range e.Params {
 		if _, ok := tpl.Parameters[k]; !ok {
@@ -86,7 +92,8 @@ func (j jobs) SaveJob(ctx context.Context, skill, name string, e ui.JobEdit) err
 		if err != nil {
 			return err
 		}
-		config.MapSet(list, name, jobNode(skills.JobEntry{Name: name, Template: tpl.Key, Cron: cron, Off: !e.Enabled, Params: params}))
+		config.MapSet(list, name, jobNode(skills.JobEntry{Name: name, Template: tpl.Key, Cron: cron, Off: !e.Enabled,
+			Model: strings.TrimSpace(e.Model), Params: params}))
 		config.MapSet(entry, config.SkillJobs, list)
 		return nil
 	})
@@ -243,6 +250,9 @@ func jobNode(e skills.JobEntry) *yaml.Node {
 	n := &yaml.Node{Kind: yaml.MappingNode}
 	config.MapSet(n, skills.JobTemplateKey, config.Scalar(e.Template))
 	config.MapSet(n, skills.JobCronKey, &yaml.Node{Kind: yaml.ScalarNode, Value: e.Cron, Style: yaml.DoubleQuotedStyle})
+	if e.Model != "" {
+		config.MapSet(n, skills.JobModelKey, config.Scalar(e.Model))
+	}
 	if e.Off {
 		config.MapSet(n, config.SkillOn, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "false"})
 	}
@@ -275,7 +285,8 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 	for _, s := range scheds {
 		// A schedule without a name is listed too, but cannot be changed
 		// here (docs/spec/scheduled-jobs.md, step 5).
-		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Template: s.Template, Cron: s.Cron, Enabled: !s.Off, Params: s.Params}
+		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Template: s.Template, Cron: s.Cron, Enabled: !s.Off, Params: s.Params,
+			Model: s.Model}
 		ji.Time, ji.Days, _ = timeOfCron(s.Cron)
 		if s.Issue != nil {
 			ji.Problem = s.Issue.Text(a.lang)
