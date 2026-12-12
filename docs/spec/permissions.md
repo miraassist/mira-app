@@ -55,7 +55,7 @@ Instead:
 | 3 | Roles of a caller (2026-12-12, maintainer) | A caller may have more than one role; it may do what any of them allows |
 | 4 | Who a call is for (2026-12-12, maintainer) | The integration's calls say who they are for, so its token is no longer "everything"; signed, as a JWT the integration makes per call (below) |
 | 5 | The key (proposed) | Ed25519 (`EdDSA` in the JWT). The integration makes the key pair at the pairing; the private key stays in its config entry, the service keeps only the public key |
-| 6 | What a JWT binds (proposed) | One call: method, path, a hash of the body, a short life (60 s), an id seen once. Like DPoP (RFC 9449) |
+| 6 | What a JWT binds (2026-12-12, maintainer) | One call: method, path, a hash of the body, a short life (60 s), an id seen once. The integration and the service talk plain HTTP in the house and stay so: a JWT read on the way is worth nothing for another call, and a body changed on the way does not pass. As DPoP (RFC 9449) binds method and address, HTTP Message Signatures (RFC 9421) the body |
 | 7 | How the service knows the public key (proposed) | Handed over at the pairing (`/v1/pair`) and pinned; a new key means pairing again. An integration paired before gets its key pinned once, on its first call with a key (Backwards compatibility) |
 | 8 | Admin or not (proposed) | Not claimed: the JWT names the Home Assistant user; whether that user is an admin the service asks Home Assistant itself, with its own connection |
 | 9 | A call without a user (proposed) | An automation or a script it started: role `automation`. A turn at a satellite: role `voice`; who speaks Mira decides by the voice, as today |
