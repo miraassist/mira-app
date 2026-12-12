@@ -222,7 +222,10 @@ type app struct {
 	routineProblem routineProblem
 	// routineNight is the last search's dossiers, for routine_found.
 	routineNight routineNight
-	structure    *structure.Cache
+	// routineTaskHooks replace the house and the saving of an asking task
+	// in tests.
+	routineTaskHooks routineTaskHooks
+	structure        *structure.Cache
 	// pictures draws and shows pictures (docs/spec/pictures.md).
 	pictures *picture.Drawer
 	// serviceCache keeps Home Assistant's actions (lookup.go).

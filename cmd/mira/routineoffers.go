@@ -14,6 +14,7 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/routines"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tasks"
 	"github.com/miraassist/mira-app/internal/threads"
 	"github.com/miraassist/mira-app/internal/tools"
 )
@@ -26,8 +27,26 @@ import (
 // FieldRoutine is the offer thread's field with the routine's key.
 const FieldRoutine = "routine"
 
-// routineOfferDays is how long an entry of an offer stays (decision 13).
-const routineOfferDays = 7
+// routineOfferDays is how long an entry of an offer stays (decision 13);
+// routineLaterDays how long "später" waits (decision 9). An offer nobody
+// answers counts as later once its thread ended.
+const (
+	routineOfferDays = 7
+	routineLaterDays = 14
+)
+
+// offerable says whether a routine may be offered now: never offered, a
+// "later" whose wait is over, or an offer nobody answered, its thread's
+// days and the wait of a later over (decision 9).
+func offerable(r store.FoundRoutine, now time.Time) bool {
+	switch r.Answer {
+	case "":
+		return r.OfferedAt.IsZero() || !now.Before(r.OfferedAt.Add((routineOfferDays+routineLaterDays)*24*time.Hour))
+	case store.RoutineLater:
+		return !now.Before(r.AgainAt)
+	}
+	return false
+}
 
 // offeredToday says whether a routine was offered on the local day of now.
 func (a *app) offeredToday(ctx context.Context, now time.Time) (bool, error) {
@@ -59,7 +78,7 @@ func (a *app) routineHint(ctx context.Context, ts *tools.TurnState, entity, acti
 	}
 	hhmm := at.In(time.Local).Format("15:04")
 	for _, r := range found {
-		if r.Entity != entity || r.Action != action || !r.Voice || !r.OfferedAt.IsZero() ||
+		if r.Entity != entity || r.Action != action || !r.Voice || !offerable(r, at) ||
 			(r.Person != "" && r.Person != ts.Person) || !routines.InMoment(r.Moment, r.MomentMinutes, hhmm) {
 			continue
 		}
@@ -108,10 +127,10 @@ func (a *app) routineOfferTool() tools.InternalTool {
 			if err != nil {
 				return "", err
 			}
-			if !r.OfferedAt.IsZero() {
+			now := a.store.Now()
+			if !offerable(r, now) {
 				return "", fmt.Errorf("the routine %s was offered already; leave the offer out", r.Key)
 			}
-			now := a.store.Now()
 			if today, err := a.offeredToday(ctx, now); err != nil {
 				return "", err
 			} else if today {
@@ -159,7 +178,7 @@ func (a *app) offerHandRoutine(ctx context.Context) {
 		return
 	}
 	for _, r := range found {
-		if r.Voice || !r.OfferedAt.IsZero() {
+		if r.Voice || !offerable(r, now) {
 			continue
 		}
 		d, err := routineDraft(r)
@@ -207,6 +226,150 @@ func (a *app) postRoutineOffer(ctx context.Context, r store.FoundRoutine, d rout
 	a.log.Info("routines: a routine offered in an entry", "routine", r.Key, "receiver", receiver, "thread", th.ID)
 }
 
+// currentOffer is the offer the turn answers: the turn's thread of
+// routine-anbieten, else the open offer of the key, taken up for the turn.
+func (a *app) currentOffer(ctx context.Context, inv tools.Invocation, key string) (store.FoundRoutine, store.Thread, error) {
+	t := i18n.Pick(routineOfferTexts, a.lang)
+	if a.threads == nil {
+		return store.FoundRoutine{}, store.Thread{}, errors.New("no threads")
+	}
+	th, ok := a.threads.TurnThreadOf(ctx, inv, RoutineSkill)
+	if !ok || (key != "" && th.Fields[FieldRoutine] != key) {
+		if key == "" {
+			return store.FoundRoutine{}, store.Thread{}, errors.New(t.noOffer)
+		}
+		id, ok, err := a.threads.TakeItem(ctx, inv, RoutineSkill, FieldRoutine, key)
+		if err != nil {
+			return store.FoundRoutine{}, store.Thread{}, err
+		}
+		if !ok {
+			return store.FoundRoutine{}, store.Thread{}, errors.New(t.noOffer)
+		}
+		if th, err = a.store.GetThread(ctx, id); err != nil {
+			return store.FoundRoutine{}, store.Thread{}, err
+		}
+	}
+	r, err := a.store.Routine(ctx, th.Fields[FieldRoutine])
+	if err != nil {
+		return r, th, fmt.Errorf("the routine %q of the offer: %w", th.Fields[FieldRoutine], err)
+	}
+	return r, th, nil
+}
+
+// routineAnswerTools are the answers to an offer (RO-10): routine_accept
+// saves the asking task and ends the offer as done; routine_decline keeps
+// the no for good, or with later waits 14 days.
+func (a *app) routineAnswerTools() []tools.InternalTool {
+	t := i18n.Pick(routineOfferTexts, a.lang)
+	keyProp := `"key":{"type":"string","description":"The routine's key; only when the turn has no offer of its own."}`
+	read := func(raw json.RawMessage, v any) error {
+		if len(raw) == 0 {
+			return nil
+		}
+		if err := json.Unmarshal(raw, v); err != nil {
+			return fmt.Errorf("%q not understood: %w", excerpt.Bytes(raw), err)
+		}
+		return nil
+	}
+	return []tools.InternalTool{
+		{
+			Name: "routine_accept", Description: t.acceptDesc, Skill: RoutineSkill,
+			Schema: `{"type":"object","properties":{` + keyProp + `}}`,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				var in struct {
+					Key string `json:"key"`
+				}
+				if err := read(inv.Args, &in); err != nil {
+					return "", err
+				}
+				r, th, err := a.currentOffer(ctx, inv, strings.TrimSpace(in.Key))
+				if err != nil {
+					return "", err
+				}
+				d, err := routineDraft(r)
+				if err != nil {
+					return "", err
+				}
+				h, err := a.routineTaskHouse(ctx)
+				if err != nil {
+					return "", fmt.Errorf("the house for the task of %s: %w", r.Key, err)
+				}
+				cfg, err := routines.AskingTask(r.Entity, r.Action, r.Person, r.Area, d, h)
+				if err != nil {
+					return "", fmt.Errorf(t.cannotTask, err)
+				}
+				if err := a.saveRoutineTask(ctx, cfg); err != nil {
+					a.log.Warn("routines: the asking task could not be saved; the offer stays open", "routine", r.Key, "error", err)
+					return "", err
+				}
+				if err := a.store.RoutineAnswered(ctx, r.Key, store.RoutineYes, time.Time{}); err != nil {
+					a.log.Warn("routines: the yes is not noted; the task is saved", "routine", r.Key, "error", err)
+				}
+				a.threads.Finish(ctx, th.ID)
+				a.log.Info("routines: an offer accepted, the asking task saved", "routine", r.Key, "thread", th.ID)
+				return fmt.Sprintf(t.accepted, d.Question), nil
+			},
+		},
+		{
+			Name: "routine_decline", Description: t.declineDesc, Skill: RoutineSkill,
+			Schema: `{"type":"object","properties":{` + keyProp + `,"later":{"type":"boolean","description":"true for „später“: offered again in 14 days."}}}`,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				var in struct {
+					Key   string `json:"key"`
+					Later bool   `json:"later"`
+				}
+				if err := read(inv.Args, &in); err != nil {
+					return "", err
+				}
+				r, th, err := a.currentOffer(ctx, inv, strings.TrimSpace(in.Key))
+				if err != nil {
+					return "", err
+				}
+				answer, again, text := store.RoutineNo, time.Time{}, t.declined
+				if in.Later {
+					answer, again, text = store.RoutineLater, a.store.Now().Add(routineLaterDays*24*time.Hour), t.later
+				}
+				if err := a.store.RoutineAnswered(ctx, r.Key, answer, again); err != nil {
+					return "", fmt.Errorf("keeping the answer to %s: %w", r.Key, err)
+				}
+				if err := a.threads.CancelThread(ctx, th.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+					a.log.Warn("routines: the offer's thread could not be ended; it ends at its time", "thread", th.ID, "error", err)
+				}
+				a.log.Info("routines: an offer answered", "routine", r.Key, "answer", answer, "thread", th.ID)
+				return text, nil
+			},
+		},
+	}
+}
+
+// routineTaskHouse is the house an asking task's conditions are written
+// with; saveRoutineTask saves it as one of Mira's tasks. Tests set
+// routineTaskHooks.
+func (a *app) routineTaskHouse(ctx context.Context) (routines.House, error) {
+	if a.routineTaskHooks.house != nil {
+		return a.routineTaskHooks.house(ctx)
+	}
+	if a.ha == nil {
+		return routines.House{}, errNoHA
+	}
+	return a.routineHouse(ctx)
+}
+
+func (a *app) saveRoutineTask(ctx context.Context, cfg map[string]any) error {
+	if a.routineTaskHooks.save != nil {
+		return a.routineTaskHooks.save(ctx, cfg)
+	}
+	if a.tasks == nil {
+		return errors.New("no tasks")
+	}
+	return a.tasks.SaveAutomation(ctx, tasks.NewAutomationID(), cfg)
+}
+
+type routineTaskHooks struct {
+	house func(ctx context.Context) (routines.House, error)
+	save  func(ctx context.Context, cfg map[string]any) error
+}
+
 // afterJob is what follows a skill's job: the nightly search of
 // routine-anbieten offers a routine by hand.
 func (a *app) afterJob(ctx context.Context, skill string) {
@@ -215,19 +378,36 @@ func (a *app) afterJob(ctx context.Context, skill string) {
 	}
 }
 
-type offerTexts struct{ hint, desc, offered, entry string }
+type offerTexts struct {
+	hint, desc, offered, entry                                              string
+	acceptDesc, declineDesc, accepted, declined, later, noOffer, cannotTask string
+}
 
 var routineOfferTexts = map[i18n.Lang]offerTexts{
 	i18n.DE: {
-		hint:    "Routine aus der Nacht: %s Am Ende deiner Antwort darfst du anbieten, sie zu übernehmen: ruf routine_offer mit key %q und stell dann diese Frage: „%s“ Lass das Angebot weg, wenn die Antwort eilt oder etwas anderes offen ist.",
-		desc:    "Eine Routine anbieten, die dieser Zug wiederholt: nur mit dem key aus der Zeile nach der Schaltung. Startet den Vorgang des Angebots; danach stellst du die Frage des Angebots.",
-		offered: "Angebot begonnen. Stell jetzt am Ende deiner Antwort die Frage: „%s“",
-		entry:   "Mir ist aufgefallen: %s %s",
+		hint:        "Routine aus der Nacht: %s Am Ende deiner Antwort darfst du anbieten, sie zu übernehmen: ruf routine_offer mit key %q und stell dann diese Frage: „%s“ Lass das Angebot weg, wenn die Antwort eilt oder etwas anderes offen ist.",
+		desc:        "Eine Routine anbieten, die dieser Zug wiederholt: nur mit dem key aus der Zeile nach der Schaltung. Startet den Vorgang des Angebots; danach stellst du die Frage des Angebots.",
+		offered:     "Angebot begonnen. Stell jetzt am Ende deiner Antwort die Frage: „%s“",
+		entry:       "Mir ist aufgefallen: %s %s",
+		acceptDesc:  "Ja zum Angebot einer Routine: speichert die Aufgabe, die zu ihrem Zeitpunkt fragt, und beendet das Angebot.",
+		declineDesc: "Nein zum Angebot einer Routine: Mira bietet sie nie wieder an; mit later true („später“) in 14 Tagen wieder.",
+		accepted:    "Gespeichert. Ab jetzt fragt Mira zu ihrem Zeitpunkt: „%s“ Sag das in einem Satz, mit Ort und Zeit.",
+		declined:    "Behalten: diese Routine bietet Mira nicht wieder an.",
+		later:       "Behalten: Mira fragt in 14 Tagen noch einmal.",
+		noOffer:     "Hier ist kein offenes Angebot einer Routine.",
+		cannotTask:  "Daraus kann Mira keine Aufgabe machen: %v",
 	},
 	i18n.EN: {
-		hint:    "Routine found last night: %s At the end of your answer you may offer to take it over: call routine_offer with key %q, then ask: \"%s\" Leave the offer out when the answer is hurried or something else is open.",
-		desc:    "Offer a routine this turn repeats: only with the key from the line after the switching. Starts the offer's thread; then you ask the offer's question.",
-		offered: "Offer started. Now ask at the end of your answer: \"%s\"",
-		entry:   "I noticed: %s %s",
+		hint:        "Routine found last night: %s At the end of your answer you may offer to take it over: call routine_offer with key %q, then ask: \"%s\" Leave the offer out when the answer is hurried or something else is open.",
+		desc:        "Offer a routine this turn repeats: only with the key from the line after the switching. Starts the offer's thread; then you ask the offer's question.",
+		offered:     "Offer started. Now ask at the end of your answer: \"%s\"",
+		entry:       "I noticed: %s %s",
+		acceptDesc:  "Yes to a routine's offer: saves the task that asks at its moment and ends the offer.",
+		declineDesc: "No to a routine's offer: Mira never offers it again; with later true (\"later\") again in 14 days.",
+		accepted:    "Saved. From now on Mira asks at its moment: \"%s\" Say so in one sentence, with place and time.",
+		declined:    "Kept: Mira will not offer this routine again.",
+		later:       "Kept: Mira asks again in 14 days.",
+		noOffer:     "There is no open offer of a routine here.",
+		cannotTask:  "Mira cannot make a task of it: %v",
 	},
 }

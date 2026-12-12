@@ -54,6 +54,9 @@ type Routine struct {
 	// MomentMinutes of it repeats the routine (decision 24).
 	Moment        string
 	MomentMinutes int
+	// Area is the entity's area, where its asking task asks when the
+	// routine is nobody's.
+	Area string
 }
 
 // MinMoment is the least distance from a routine's median time that still
@@ -134,6 +137,9 @@ func (d Dossier) Check(dr Draft) error {
 				listOr(d.Always))
 		}
 	}
+	if _, err := YesAction(d.Entity, d.Action); err != nil {
+		return err
+	}
 	if err := checkDays(dr.Days); err != nil {
 		return err
 	}
@@ -183,7 +189,7 @@ func (d Dossier) Key(t Trigger) string {
 // actions when more than half came by voice (decisions 2 and 8).
 func (d Dossier) Routine(dr Draft) Routine {
 	r := Routine{Key: d.Key(dr.Trigger), Entity: d.Entity, Action: d.Action, Draft: dr, Moment: d.Time.Median,
-		MomentMinutes: max(MinMoment, 2*d.Time.Minutes)}
+		MomentMinutes: max(MinMoment, 2*d.Time.Minutes), Area: d.Area}
 	n := len(d.Scenes)
 	for _, p := range sortedKeys(d.Persons) {
 		if c := d.Persons[p]; p != "-" && 2*c >= n && (r.Person == "" || c > d.Persons[r.Person]) {

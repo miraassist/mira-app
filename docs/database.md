@@ -176,7 +176,7 @@ erDiagram
 | `inbox_read` | The mails the inbox read, the last 100 per IMAP entry ([Inbox](spec/inbox.md)) | the inbox | the inbox |
 | `inbox_owners` | Paperless owner numbers learned from the webhooks, with their user names ([Inbox](spec/inbox.md)) | the inbox | the inbox |
 | `user_actions` | Mira's own switchings with who asked and on which channel, for the routines ([Routines](spec/routines.md), decision 15) | the conversation engine, after a successful switching tool | the routines' nightly search (`routine_dossiers`) |
-| `routines` | The routines the nightly job's model found, one per routine key, with whose they are, the model's draft, their moment, and when and in which thread they were offered ([Routines](spec/routines.md), decisions 23 and 24) | `routine_found`, after its check against the dossier; the offer (`routine_offer`, the entry after the nightly job) | the offers, the line after a switching, the nightly search (what was offered is left out) |
+| `routines` | The routines the nightly job's model found, one per routine key, with whose they are, the model's draft, their moment and area, when and in which thread they were offered, and the answer (yes, no, later and until when) ([Routines](spec/routines.md), decisions 23 to 25) | `routine_found`, after its check against the dossier; the offer (`routine_offer`, the entry after the nightly job); the answer (`routine_accept`, `routine_decline`) | the offers, the line after a switching, the nightly search (what was offered is left out) |
 | `watch_declined` | The device watches the user declined, per sensor and blueprint: not offered again ([Device watch](spec/device-watch.md), decision 21) | `watch_decline`, the user's no to a watch offer; a watch saved by voice deletes its rows | the candidates on request (`watch_candidates`) |
 | `kv` | Single values and described families of keys (section "The key-value table") | several | several |
 | `schema_migrations` | The migrations applied | the store at start | the store at start |
@@ -202,7 +202,7 @@ Mira removes what has long been finished. Nothing open is ever removed.
 | `inbox_read` | the oldest of an IMAP entry beyond its last 100 | at once |
 | `inbox_owners` | never; one row per Paperless owner | – |
 | `user_actions` | all | 6 weeks |
-| `routines` | never yet; one row per routine key, replaced when found again (the offers of steps 4 and 5 decide what goes) | – |
+| `routines` | never: one row per routine key, replaced when found again; a no is kept for good in it | – |
 | `watch_declined` | a row, when the watch is made by voice all the same (step 8 of [Device watch](spec/device-watch.md)) | at once |
 | `kv` | never; each key is overwritten; the keys and what they grow with: section "The key-value table" | – |
 

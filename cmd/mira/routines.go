@@ -61,6 +61,7 @@ func (a *app) evalRoutines(ctx context.Context, dossiers, found json.RawMessage)
 	}
 	var list []struct {
 		Key           string          `json:"key"`
+		Area          string          `json:"area"`
 		Entity        string          `json:"entity"`
 		Action        string          `json:"action"`
 		Person        string          `json:"person"`
@@ -76,7 +77,7 @@ func (a *app) evalRoutines(ctx context.Context, dossiers, found json.RawMessage)
 	for _, r := range list {
 		if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
 			Voice: r.Voice, Draft: string(r.Draft), FoundAt: now.Add(-time.Hour), Moment: r.Moment,
-			MomentMinutes: r.MomentMinutes}); err != nil {
+			MomentMinutes: r.MomentMinutes, Area: r.Area}); err != nil {
 			return fmt.Errorf("the routine %s: %w", r.Key, err)
 		}
 	}
@@ -111,7 +112,7 @@ func (n *routineNight) get(id int) (routines.Dossier, bool) {
 // routine-anbieten, to its job too.
 func (a *app) routineTools() []tools.InternalTool {
 	t := i18n.Pick(routineToolTexts, a.lang)
-	return []tools.InternalTool{
+	out := []tools.InternalTool{
 		{
 			Name: "routine_dossiers", Description: t.dossiers, Skill: RoutineSkill, Background: true, ReadOnly: true,
 			Schema: `{"type":"object","properties":{}}`,
@@ -139,6 +140,8 @@ func (a *app) routineTools() []tools.InternalTool {
 		},
 		a.routineOfferTool(),
 	}
+	out = append(out, a.routineAnswerTools()...)
+	return out
 }
 
 // routineDossiersResult is the dossiers for the model, numbered from 1.
@@ -182,7 +185,7 @@ func (a *app) routineFound(ctx context.Context, args json.RawMessage) (string, e
 		return "", err
 	}
 	if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
-		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now(), Moment: r.Moment, MomentMinutes: r.MomentMinutes}); err != nil {
+		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now(), Moment: r.Moment, MomentMinutes: r.MomentMinutes, Area: r.Area}); err != nil {
 		return "", fmt.Errorf("keeping the routine %s: %w", r.Key, err)
 	}
 	a.log.Info("routines: a routine kept", "key", r.Key, "person", r.Person, "voice", r.Voice)

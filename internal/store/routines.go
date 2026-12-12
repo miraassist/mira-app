@@ -23,19 +23,35 @@ type FoundRoutine struct {
 	// thread.
 	OfferedAt time.Time
 	Thread    string
+	// Area is the switched entity's area, where an asking task asks when
+	// the routine is nobody's.
+	Area string
+	// Answer is the answer to its offer: "", "yes", "no" or "later";
+	// AgainAt when a "later" may be offered again.
+	Answer  string
+	AgainAt time.Time
 }
 
-const routineCols = `key, entity, action, person, voice, draft, found_at, moment, moment_minutes, offered_at, thread`
+// The answers to a routine's offer (docs/spec/routines.md, decision 9).
+const (
+	RoutineYes   = "yes"
+	RoutineNo    = "no"
+	RoutineLater = "later"
+)
+
+const routineCols = `key, entity, action, person, voice, draft, found_at, moment, moment_minutes, offered_at, thread, area,
+    answer, again_at`
 
 // PutRoutine keeps a routine; found again, its draft, moment and time are
 // replaced, its offer stays.
 func (s *Store) PutRoutine(ctx context.Context, r FoundRoutine) error {
 	_, err := s.db.ExecContext(ctx, `
-INSERT INTO routines (key, entity, action, person, voice, draft, found_at, moment, moment_minutes)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO routines (key, entity, action, person, voice, draft, found_at, moment, moment_minutes, area)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET person = excluded.person, voice = excluded.voice, draft = excluded.draft,
-    found_at = excluded.found_at, moment = excluded.moment, moment_minutes = excluded.moment_minutes`,
-		r.Key, r.Entity, r.Action, r.Person, r.Voice, r.Draft, formatTime(r.FoundAt), r.Moment, r.MomentMinutes)
+    found_at = excluded.found_at, moment = excluded.moment, moment_minutes = excluded.moment_minutes,
+    area = excluded.area`,
+		r.Key, r.Entity, r.Action, r.Person, r.Voice, r.Draft, formatTime(r.FoundAt), r.Moment, r.MomentMinutes, r.Area)
 	return err
 }
 
@@ -66,10 +82,28 @@ func (s *Store) Routine(ctx context.Context, key string) (FoundRoutine, error) {
 	return r, err
 }
 
-// RoutineOffered notes a routine's offer and its thread.
+// RoutineOffered notes a routine's offer and its thread; an earlier answer
+// ("later") is cleared.
 func (s *Store) RoutineOffered(ctx context.Context, key, thread string, at time.Time) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE routines SET offered_at = ?, thread = ? WHERE key = ?`,
+	res, err := s.db.ExecContext(ctx, `UPDATE routines SET offered_at = ?, thread = ?, answer = '', again_at = '' WHERE key = ?`,
 		formatTime(at), thread, key)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// RoutineAnswered notes the answer to a routine's offer; again is when a
+// "later" may be offered again (zero for the others).
+func (s *Store) RoutineAnswered(ctx context.Context, key, answer string, again time.Time) error {
+	at := ""
+	if !again.IsZero() {
+		at = formatTime(again)
+	}
+	res, err := s.db.ExecContext(ctx, `UPDATE routines SET answer = ?, again_at = ? WHERE key = ?`, answer, at, key)
 	if err != nil {
 		return err
 	}
@@ -95,10 +129,13 @@ type rowScanner interface{ Scan(dest ...any) error }
 
 func scanRoutine(row rowScanner) (FoundRoutine, error) {
 	var r FoundRoutine
-	var found, offered string
+	var found, offered, again string
 	if err := row.Scan(&r.Key, &r.Entity, &r.Action, &r.Person, &r.Voice, &r.Draft, &found, &r.Moment, &r.MomentMinutes,
-		&offered, &r.Thread); err != nil {
+		&offered, &r.Thread, &r.Area, &r.Answer, &again); err != nil {
 		return r, err
+	}
+	if again != "" {
+		r.AgainAt = parseTime(again)
 	}
 	r.FoundAt = parseTime(found)
 	if offered != "" {

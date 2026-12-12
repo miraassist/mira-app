@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -188,5 +189,113 @@ func TestEvalRoutinesFound(t *testing.T) {
 	}
 	if err := a.evalRoutines(ctx, nil, json.RawMessage(`[{"key":`)); err == nil {
 		t.Error("broken routines taken")
+	}
+}
+
+// RO-10 A yes drafts an asking task, a no is kept, later waits: three
+// offers in entries, each answered in a turn that reads it. The yes saves
+// the asking task (mira.ask with the question, at Stefan's) and ends the
+// offer as done; a failing save leaves the offer open; the no is kept and
+// never offered again; "später" is offered again after 14 days.
+func TestRO10_AYesDraftsAnAskingTaskANoIsKeptLaterWaits(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 3, 50, 0, 0, time.Local)
+	clk := clock.NewFake(now)
+	a, _ := routineApp(t, clk)
+	var saved []map[string]any
+	fail := true
+	a.routineTaskHooks = routineTaskHooks{
+		house: func(context.Context) (routines.House, error) { return routines.House{}, nil },
+		save: func(_ context.Context, cfg map[string]any) error {
+			if fail {
+				return errors.New("home assistant refused")
+			}
+			saved = append(saved, cfg)
+			return nil
+		},
+	}
+	keys := []string{"light.flur|on|time", "light.kueche|on|time", "light.bad|on|time"}
+	for i, k := range keys {
+		entity, _, _ := strings.Cut(k, "|")
+		putRoutine(t, a, k, entity, "on", "stefan", false, now.Add(time.Duration(i)*time.Minute))
+	}
+	answer := func(tool string, key string, args string) (string, error) {
+		for _, tl := range a.routineAnswerTools() {
+			if tl.Name == tool {
+				inv := tools.Invocation{SessionKey: "telegram:stefan", Person: "stefan", Place: "person:stefan", Channel: config.ChannelTelegram,
+					Args: json.RawMessage(`{"key":"` + key + `"` + args + `}`)}
+				return tl.Run(ctx, inv)
+			}
+		}
+		t.Fatalf("no tool %s", tool)
+		return "", nil
+	}
+	offerNext := func() store.FoundRoutine {
+		t.Helper()
+		before, _ := a.store.LastRoutineOffer(ctx)
+		a.afterJob(ctx, RoutineSkill)
+		for _, k := range keys {
+			r, _ := a.store.Routine(ctx, k)
+			if r.OfferedAt.After(before) {
+				return r
+			}
+		}
+		t.Fatal("nothing offered")
+		return store.FoundRoutine{}
+	}
+
+	// The yes; the save fails first, the offer stays open.
+	r := offerNext()
+	if _, err := answer("routine_accept", r.Key, ""); err == nil || !strings.Contains(err.Error(), "refused") {
+		t.Fatalf("a failing save: %v", err)
+	}
+	if th, _ := a.store.GetThread(ctx, r.Thread); !store.ThreadOpen(th.State) {
+		t.Fatalf("the offer ended with a failing save: %+v", th)
+	}
+	fail = false
+	if out, err := answer("routine_accept", r.Key, ""); err != nil || !strings.Contains(out, "Soll ich es ausmachen?") {
+		t.Fatalf("yes: %q %v", out, err)
+	}
+	if len(saved) != 1 {
+		t.Fatalf("saved %v", saved)
+	}
+	b, _ := json.Marshal(saved[0])
+	for _, want := range []string{`"action":"mira.ask"`, `"person":"stefan"`, `"question":"Soll ich es ausmachen?"`,
+		`"action":"light.turn_on"`, `"at":"22:30:00"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("missing %s in %s", want, b)
+		}
+	}
+	if th, _ := a.store.GetThread(ctx, r.Thread); store.ThreadOpen(th.State) {
+		t.Errorf("the offer is still open: %+v", th)
+	}
+
+	// The no, the next day.
+	clk.Set(now.Add(24 * time.Hour))
+	no := offerNext()
+	if _, err := answer("routine_decline", no.Key, ""); err != nil {
+		t.Fatal(err)
+	}
+	// "Später", the day after.
+	clk.Set(now.Add(48 * time.Hour))
+	later := offerNext()
+	if _, err := answer("routine_decline", later.Key, `,"later":true`); err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := a.store.Routine(ctx, later.Key); r.Answer != store.RoutineLater || !r.AgainAt.Equal(now.Add(16*24*time.Hour)) {
+		t.Fatalf("later %+v", r)
+	}
+	// Two weeks less a day: nothing to offer; then the later one, never the no.
+	clk.Set(now.Add(15 * 24 * time.Hour))
+	a.afterJob(ctx, RoutineSkill)
+	if last, _ := a.store.LastRoutineOffer(ctx); !last.Equal(now.Add(48 * time.Hour)) {
+		t.Fatalf("offered before the wait was over: %v", last)
+	}
+	clk.Set(now.Add(16 * 24 * time.Hour))
+	if again := offerNext(); again.Key != later.Key {
+		t.Errorf("offered again: %s", again.Key)
+	}
+	if r, _ := a.store.Routine(ctx, no.Key); r.Answer != store.RoutineNo || !r.OfferedAt.Equal(now.Add(24*time.Hour)) {
+		t.Errorf("the no: %+v", r)
 	}
 }
