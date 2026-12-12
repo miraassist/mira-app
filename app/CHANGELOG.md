@@ -9,8 +9,11 @@ The HA app has the version of the Mira service; what changed is in the release n
   room light off around half past ten, the shutters down an hour after sunset, the hall light on when someone comes
   home in the dark. At most once a day she offers to take one over ("I noticed … I would … Is that all right?"), after
   your next question to her or when you ask for your messages. She has the task ready, switched off: yes switches it
-  on, no deletes it, and she never suggests that habit again. Locks and the alarm panel are never suggested. Best give
-  the nightly job a strong model; and Home Assistant should keep three weeks of history (a repair tells you how).
+  on, no deletes it, and she never suggests that habit again. Locks and the alarm panel are never suggested. Home
+  Assistant should keep three weeks of history (a repair tells you how).
+  **Your habits stay yours if you want:** the nightly search sees who was at home and what was switched. Give its job a
+  local model on Mira's page, and nothing of it leaves your house; or switch the job off, and Mira does not look at
+  all. With a cloud model (Google, OpenAI and others) the search goes to that provider, as every model call does.
 - **A model for each scheduled job.** In a job's form on Mira's page you can now choose the model it runs on, say a
   strong one for a job at night.
 - **Music by name, on the device you speak to.** "Play SWR3" plays right away on the player of the device you are
