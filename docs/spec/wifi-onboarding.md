@@ -1,6 +1,6 @@
 # Bringing a Wi-Fi device into the Wi-Fi by voice – Spec
 
-Status 2026-11-10: steps 2 and 3 built against fakes (released): NetworkManager and the Supervisor, the four families, the tools and the thread handing over to the found devices; NetworkManager's API checked read-only on a desktop. A Tasmota bulb, a Shelly 1 (Gen1) and a Shelly Plus 1PM Mini (Gen2) taken in end to end 2026-11-10 (step 1); ESPHome and WLED are open. Step 5 (a connected Wi-Fi Home Assistant does not run over) built 2026-11-10. Scenarios:
+Status 2026-12-12: step 6 built (the IoTorero prefix). 2026-11-10: steps 2 and 3 built against fakes (released): NetworkManager and the Supervisor, the four families, the tools and the thread handing over to the found devices; NetworkManager's API checked read-only on a desktop. A Tasmota bulb, a Shelly 1 (Gen1) and a Shelly Plus 1PM Mini (Gen2) taken in end to end 2026-11-10 (step 1); ESPHome and WLED are open. Step 5 (a connected Wi-Fi Home Assistant does not run over) built 2026-11-10. Scenarios:
 [wifi-onboarding.feature](wifi-onboarding.feature).
 
 ## Goal
@@ -26,7 +26,7 @@ The four big families that set up over a Wi-Fi of their own (not Bluetooth, not 
 |---|---|---|---|---|
 | **Shelly** (Gen1) | open, `shelly<model>-<id>` (e.g. `shellyplug-s-A1B2C3`) | `192.168.33.1` | `GET /settings/sta?enabled=1&ssid=<ssid>&key=<password>` | Shelly's API docs (Gen1); checked 2026-11-10 with a Shelly 1 |
 | **Shelly** (Gen2, Gen3, Gen4: Plus, Pro, Mini) | open by default (Gen3 and later can have a password), `Shelly<Model>-<id>` | `192.168.33.1` | `POST /rpc` `{"method":"WiFi.SetConfig","params":{"config":{"sta":{"ssid":…,"pass":…,"enable":true}}}}`; the answer says whether a restart is needed (`restart_required`) | [Shelly Gen2 API, WiFi](https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/WiFi) |
-| **Tasmota** | open, its host name `tasmota-<id>-<nnnn>`, for 3 minutes after the start without a Wi-Fi | `192.168.4.1` | With the broker (decision 3): `GET /cm?cmnd=Backlog SSID1 <ssid>; Password1 <password>; MqttHost <host>; MqttUser <user>; MqttPassword <password>` (the command page answers while the Wi-Fi manager runs: checked 2026-11-10 with Tasmota 10.1.0). Its Wi-Fi manager's form `GET /wi?s1=<ssid>&p1=<password>&save=` takes only the Wi-Fi | Tasmota's source (`xdrv_01_9_webserver.ino`: page `wi`, arguments `s1`, `p1`, `save`; the AP opens with the host name and no passphrase) |
+| **Tasmota** | open, its host name `tasmota-<id>-<nnnn>`, or with the prefix of a maker that ships Tasmota (`IoTorero-<id>-<nnnn>`, decision 7), for 3 minutes after the start without a Wi-Fi | `192.168.4.1` | With the broker (decision 3): `GET /cm?cmnd=Backlog SSID1 <ssid>; Password1 <password>; MqttHost <host>; MqttUser <user>; MqttPassword <password>` (the command page answers while the Wi-Fi manager runs: checked 2026-11-10 with Tasmota 10.1.0). Its Wi-Fi manager's form `GET /wi?s1=<ssid>&p1=<password>&save=` takes only the Wi-Fi | Tasmota's source (`xdrv_01_9_webserver.ino`: page `wi`, arguments `s1`, `p1`, `save`; the AP opens with the host name and no passphrase) |
 | **ESPHome** (with `captive_portal`, the default of the ready-made projects) | its fallback hotspot, the name its configuration gives (often "<Name> Fallback Hotspot"), after 1 minute without its Wi-Fi; only open ones (decision 4) | `192.168.4.1` | `GET` or `POST /wifisave?ssid=<ssid>&psk=<password>` | ESPHome's source (`captive_portal.cpp`, `handle_wifisave`, arguments `ssid`, `psk`) |
 | **WLED** | `WLED-AP`, password `wled1234` | `4.3.2.1` | `POST /json/cfg` `{"nw":{"ins":[{"ssid":…,"psk":…}]}}` | WLED's source (`const.h`: `DEFAULT_AP_SSID`, `DEFAULT_AP_PASS`; `wled.cpp`: `softAPConfig(4.3.2.1)`; `cfg.cpp`: `nw.ins[].ssid`, `psk`) |
 
@@ -145,6 +145,7 @@ runs when nobody asks: no scanning on a schedule (a device in setup mode reports
 | 3 | Tasmota and MQTT | Mira hands over the MQTT broker too: a second setting next to the home Wi-Fi (`mqtt: {host, user, password}`, the password a secret), since Home Assistant does not give its MQTT integration's password out. Tasmota then announces itself to Home Assistant's Tasmota integration, and is a new device without a room ([Found devices](found-devices.md)) |
 | 4 | ESPHome devices with a password on their fallback Wi-Fi | Only open fallback Wi-Fis |
 | 5 | The same addresses at home and in the device's network | The hand-over is refused, and Mira says why |
+| 7 | Tasmota from other makers (2026-12-12) | Makers that ship Tasmota (IoTorero) name its Wi-Fi with their own prefix instead of `tasmota`. The known prefixes stand in one list, compared without case: `tasmota`, `iotorero`; the rest of the name as Tasmota makes it. A new maker is added by a report, not guessed from any `<word>-<hex>-<digits>` name, which would offer a neighbour's device |
 | 6 | A connected Wi-Fi (2026-11-10) | Usable when Mira's way to Home Assistant runs over another interface (on Home Assistant OS: when the Wi-Fi is not the primary interface); Mira does not restore the machine's own Wi-Fi connection afterwards, NetworkManager's automatic connecting does |
 
 ## Steps
@@ -173,3 +174,4 @@ runs when nobody asks: no scanning on a schedule (a device in setup mode reports
    Home Assistant is reached over the Supervisor's internal network, never over the Wi-Fi; there the Supervisor's
    primary interface decides: a connected Wi-Fi that is not the primary interface is usable (decided 2026-11-10).
    WL-11 (built 2026-11-10).
+6. **Tasmota from other makers** (decision 7): the prefixes `tasmota` and `iotorero`. WL-12 (built 2026-12-12).

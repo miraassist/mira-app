@@ -1421,7 +1421,7 @@ Home Assistant findet vieles von selbst: eine Hue Bridge oder einen Shelly im Ne
 
 ![Am Echo Show: Mira holt einen Shelly ins WLAN, der Ring zeigt, dass sie wartet, danach hat das Gerät Raum und Namen](img/geraet-wlan-de.png)
 
-- **Damit geht es:** Shelly (alle Generationen), Tasmota, WLED und ESPHome-Geräte mit offenem Einrichtungs-WLAN. Ausprobiert sind Shelly und Tasmota.
+- **Damit geht es:** Shelly (alle Generationen), Tasmota (auch von IoTorero), WLED und ESPHome-Geräte mit offenem Einrichtungs-WLAN. Ausprobiert sind Shelly und Tasmota.
 - **Damit nicht:** Geräte, die nur über die App ihres Herstellers eingerichtet werden (Tuya, Smart Life, Meross und ähnliche). Ist ein Gerät schon in deinem WLAN, findet Home Assistant es selbst, und Mira meldet es dir wie oben.
 - **Nicht im Einrichtungsmodus?** Mira sagt dir, wie du ihn startest: Ein neuer Shelly ist es schon, sonst den Knopf 10 Sekunden halten; ein frisches Tasmota drei Minuten nach dem Einstecken.
 - Dafür braucht Miras Rechner **WLAN und Kabel**: Er hängt per Kabel im Netz, sein WLAN darf frei oder verbunden sein. Mira leiht sich das WLAN für die Minute der Übergabe; danach verbindet sich der Rechner wieder wie vorher. Hängt der Rechner nur am WLAN, geht es nicht.

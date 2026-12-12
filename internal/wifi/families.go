@@ -65,9 +65,11 @@ func (f Family) Handover(ctx context.Context, c *http.Client, base string, h Hom
 var (
 	shellyGen1 = regexp.MustCompile(`^shelly[a-z0-9-]*-([0-9A-Fa-f]{6,12})$`)
 	shellyGen2 = regexp.MustCompile(`^Shelly[A-Za-z0-9]+-([0-9A-Fa-f]{12})$`)
-	tasmota    = regexp.MustCompile(`^tasmota[-_]([0-9A-Fa-f]{6})-[0-9]{4}$`)
-	wled       = regexp.MustCompile(`^WLED-AP$`)
-	esphome    = regexp.MustCompile(`(?i)^.+ Fallback Hotspot$`)
+	// Tasmota, also from makers that ship it under their own prefix
+	// (docs/spec/wifi-onboarding.md, decision 7).
+	tasmota = regexp.MustCompile(`(?i)^(?:tasmota|iotorero)[-_]([0-9a-f]{6})-[0-9]{4}$`)
+	wled    = regexp.MustCompile(`^WLED-AP$`)
+	esphome = regexp.MustCompile(`(?i)^.+ Fallback Hotspot$`)
 )
 
 func group1(re *regexp.Regexp) func(string) string {

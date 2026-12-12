@@ -1421,7 +1421,7 @@ Home Assistant finds a lot by itself: a Hue Bridge or a Shelly in the network, a
 
 ![Mira's waiting ring on an Echo Show: "Waiting for your device …"](img/geraet-wlan-en.png)
 
-- **Works with:** Shelly (all generations), Tasmota, WLED and ESPHome devices with an open setup Wi-Fi. Tried are Shelly and Tasmota.
+- **Works with:** Shelly (all generations), Tasmota (from IoTorero too), WLED and ESPHome devices with an open setup Wi-Fi. Tried are Shelly and Tasmota.
 - **Not with:** devices set up only through their maker's app (Tuya, Smart Life, Meross and the like). A device already in your Wi-Fi is found by Home Assistant itself, and Mira tells you as above.
 - **Not in setup mode?** Mira tells you how to start it: a new Shelly is in it already, else hold its button for 10 seconds; a fresh Tasmota for three minutes after plugging it in.
 - Mira's machine needs **Wi-Fi and a cable** for it: it is in the network by cable, and its Wi-Fi may be free or connected. Mira borrows the Wi-Fi for the minute of the hand-over; afterwards the machine connects again as before. When the machine is in the network by Wi-Fi only, it does not work.

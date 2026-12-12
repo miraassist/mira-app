@@ -61,3 +61,9 @@ Feature: Bringing a Wi-Fi device into the Wi-Fi by voice (docs/spec/wifi-onboard
     Given the machine's Wi-Fi is connected and Home Assistant is reached over the cable
     When the Wi-Fi tools are offered
     Then wifi_devices and wifi_handover are offered, and after the hand-over Mira only leaves the device's Wi-Fi
+
+  @step6
+  Scenario: WL-12 A Tasmota of another maker is found by its maker's prefix
+    Given the Wi-Fi networks "IoTorero-0439D4-6612" and "Iotorero_D4E5F6-0123" are seen
+    When wifi_devices runs
+    Then both are offered as Tasmota devices

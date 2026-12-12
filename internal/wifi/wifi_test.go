@@ -366,3 +366,24 @@ func TestWL11_AConnectedWifiThatHomeAssistantDoesNotRunOverIsUsable(t *testing.T
 		}
 	}
 }
+
+func TestWL12_ATasmotaOfAnotherMakerIsFoundByItsPrefix(t *testing.T) {
+	e := newWEnv(t, &fakeRadio{aps: homeAPs(
+		AP{SSID: "IoTorero-0439D4-6612", Open: true, Frequency: 2412},
+		AP{SSID: "Iotorero_D4E5F6-0123", Open: true, Frequency: 2412},
+		AP{SSID: "Nachbar-1A2B3C-4567", Open: true, Frequency: 2412})})
+	out := e.run(t, ToolDevices, `{}`)
+	for _, want := range []string{"IoTorero-0439D4-6612 (Tasmota", "Iotorero_D4E5F6-0123 (Tasmota"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %q", want, out)
+		}
+	}
+	if strings.Contains(out, "Nachbar") {
+		t.Errorf("a name of the same form without a known prefix is offered: %q", out)
+	}
+	for ssid, id := range map[string]string{"IoTorero-0439D4-6612": "0439d4", "tasmota-ABCDEF-0001": "abcdef"} {
+		if f, ok := Recognize(ssid); !ok || f.Name != "Tasmota" || f.ID(ssid) != id {
+			t.Errorf("Recognize(%q) = %q, id %q; want Tasmota, id %q", ssid, f.Name, f.ID(ssid), id)
+		}
+	}
+}
