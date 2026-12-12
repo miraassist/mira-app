@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1 and 2 built; the service's side of steps 5 and 6 built; steps 3, 4 and 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: steps 1, 2 and 4 built; the service's side of steps 5 and 6 built; steps 3 and 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -286,7 +286,10 @@ works with. The change rolls out in three stages; each is a release.
    companions' calls checked and required signed at once. Touches the service and mira-pro in the same step.
 4. **The inbox as a named token** (decision 12): making a token with the role `inbox` in the section
    "Zugangs-Tokens", the inbox taking only such a token, the skill setting `inbox_token` gone with its repair.
-   Touches the service, the page and the skill `paperless`.
+   Touches the service, the page and the skill `paperless`. Built 2026-12-12: `POST /v1/ui/tokens` (admins only, the
+   role `inbox` only), the inbox asking the caller's right `inbox.deliver`, the repair (kind `inbox_token`). The
+   setting stays declared in the skill as "no longer read": a skill with a setting it does not declare does not start,
+   which would take the whole skill `paperless` away instead of only the inbox.
 5. **Stage 2**: a pinned key requires signed calls of the integration; `MinIntegration` raised to step 2's
    integration. Touches the service. The check built 2026-12-12 (PM-32); `MinIntegration` not yet raised: the
    signing integration's version depends on how the releases are cut (0.51.0 on main is the decision models' without

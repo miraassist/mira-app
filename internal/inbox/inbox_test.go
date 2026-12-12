@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/miraassist/mira-app/internal/access"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -251,6 +252,11 @@ func post(t *testing.T, s http.Handler, token, body string) *httptest.ResponseRe
 	req := httptest.NewRequest(http.MethodPost, Path, strings.NewReader(body))
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
+		// The access check let a token with the role inbox through
+		// (docs/spec/permissions.md, decision 12).
+		if token == "inbox-secret" {
+			req = req.WithContext(access.WithCaller(req.Context(), access.Caller{TokenID: "t1", Name: "Paperless", Roles: []string{access.RoleInbox}}))
+		}
 	}
 	rec := httptest.NewRecorder()
 	s.ServeHTTP(rec, req)

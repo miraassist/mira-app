@@ -16,8 +16,8 @@ metadata:
         required: true
         secret: true
       inbox_token:
-        label: Kennwort fürs Postfach
-        description: "Optional: ein eigenes Kennwort für Miras Postfach. Ein Workflow in Paperless schickt damit Dokumente mit dem Tag Mira an Mira (Anleitung im Guide). Ohne es ist das Postfach aus."
+        label: Kennwort fürs Postfach (nicht mehr genutzt)
+        description: "Wird nicht mehr gelesen. Erzeuge stattdessen auf Miras Seite unter Zugangs-Tokens ein Token für Paperless, trag es im Paperless-Workflow ein und lösche diese Einstellung."
         secret: true
     mcp:
       transport: http

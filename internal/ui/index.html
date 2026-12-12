@@ -794,6 +794,10 @@ const I18N = {
   "tok_gone": "Dieses Token ist schon gelöscht.",
   "tok_since": "angelegt %s",
   "tok_orphan": "Companion %s (ohne Anmeldung, bitte löschen)",
+  "tok_inbox_make": "Token für Paperless erzeugen",
+  "tok_inbox_name": "Wie soll das Token heißen?",
+  "tok_inbox_made": "Das Token für Paperless. Es wird nur jetzt gezeigt: Trag es im Paperless-Workflow als „Authorization: Bearer …“ ein.",
+  "tok_copy_close": "Kopieren und schließen",
   "role_admin": "Administrator", "role_user": "Benutzer", "role_automation": "Automation", "role_voice": "Sprache",
   "role_integration": "Integration", "role_partner": "Partner", "role_companion": "Companion", "role_inbox": "Posteingang",
   "role_none": "ohne Rolle",
@@ -1420,6 +1424,10 @@ const I18N = {
   "tok_gone": "This token is already deleted.",
   "tok_since": "created %s",
   "tok_orphan": "Companion %s (no registration, please delete)",
+  "tok_inbox_make": "Make a token for Paperless",
+  "tok_inbox_name": "What should the token be called?",
+  "tok_inbox_made": "The token for Paperless. It is shown only now: enter it in Paperless's workflow as \"Authorization: Bearer …\".",
+  "tok_copy_close": "Copy and close",
   "role_admin": "Administrator", "role_user": "User", "role_automation": "Automation", "role_voice": "Voice",
   "role_integration": "Integration", "role_partner": "Partner", "role_companion": "Companion", "role_inbox": "Inbox",
   "role_none": "no role",
@@ -1879,6 +1887,21 @@ $("#dlg").addEventListener("click", e => { if (e.target === e.currentTarget) e.c
 // Enter in the field means OK, not the first button (cancel).
 $("#dlg-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("#dlg").close("ok"); } });
 
+// tokenInbox makes the token Paperless sends its webhooks with (role inbox,
+// docs/spec/permissions.md, decision 12): a name, then the token shown once
+// in the dialog, selected, to copy.
+async function tokenInbox() {
+  const name = await ask({ text: T.tok_inbox_name, input: "text", value: "Paperless", ok: T.tok_inbox_make });
+  if (!name) return;
+  try {
+    const r = await api("POST", "/v1/ui/tokens", { name, roles: ["inbox"] });
+    if (await ask({ text: T.tok_inbox_made, input: "text", value: r.token, readonly: true, ok: T.tok_copy_close })) {
+      await copyText(r.token);
+    }
+    tokens();
+  } catch (e) { message(e.message, false); }
+}
+
 // Several calls can fail with 401 at once; one question is enough.
 let askingToken = false;
 async function askToken() {
@@ -2248,6 +2271,7 @@ async function tokens() {
         <button type="button" class="secondary" onclick="tokenDelete('${esc(t.id)}', '${esc(name)}', ${comp ? "true" : "false"})">${del}</button></div>`);
   };
   el.innerHTML = `<h2>${T.tok_title}</h2><p class="hint">${T.tok_intro}</p>
+    <p><button type="button" class="secondary" onclick="tokenInbox()">${T.tok_inbox_make}</button></p>
     <div class="card-list">
       ${requests.map(request).join("")}
       ${cardItem({ kind: "key", name: esc(T.tok_integration), short: esc(T.tok_integration_hint) }, `<p class="hint">${T.tok_integration_hint}</p>`)}

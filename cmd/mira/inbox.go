@@ -28,7 +28,8 @@ import (
 // inboxSkill is the skill whose MCP server and inbox_token the inbox uses.
 const inboxSkill = "paperless"
 
-// inboxToken is the skill paperless's inbox_token; "" when the inbox is off.
+// inboxToken is the skill paperless's old inbox_token, no longer read but
+// named in a repair (docs/spec/permissions.md, decision 12).
 func inboxToken(cfg config.Config) string {
 	v, _ := cfg.Skills.Enabled[inboxSkill]["inbox_token"].(string)
 	return strings.TrimSpace(v)
@@ -62,15 +63,20 @@ func (a *app) newInbox(cfg config.Config, loaded []skills.Skill) *inbox.Service 
 		Known: a.inboxKnown, Keep: a.inboxKeep,
 		Lang: a.lang, Logger: a.log,
 	}
-	token := inboxToken(cfg)
+	// The old inbox_token is no longer read: a token with the role inbox
+	// takes its place (docs/spec/permissions.md, decision 12); its repair
+	// says what to do, and the inbox is off until a token is made.
+	a.inboxOldToken = inboxToken(cfg) != ""
+	if a.inboxOldToken {
+		a.log.Warn("the skill paperless still has inbox_token, which is no longer read: make a token for Paperless " +
+			"in Mira's access tokens and enter it in Paperless's workflow")
+	}
 	switch {
-	case token == "":
-		a.log.Info("the inbox has no Paperless part: the skill paperless has no inbox_token")
 	case paperless == nil || paperless.MCP == nil:
 		a.log.Warn("the inbox has no Paperless part: the skill paperless with its server is not loaded")
 	default:
-		o.Token, o.Paperless = token, paperlessMCP{a: a, server: paperless.MCP.Name}
-		a.log.Info("the inbox takes Paperless's webhooks", "path", inbox.Path)
+		o.Paperless = paperlessMCP{a: a, server: paperless.MCP.Name}
+		a.log.Info("the inbox takes Paperless's webhooks from a token with the role inbox", "path", inbox.Path)
 	}
 	a.log.Info("the inbox is on", "mail_device", "Postfach <login>")
 	return inbox.New(o)

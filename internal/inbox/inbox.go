@@ -10,11 +10,11 @@ package inbox
 import (
 	"context"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/miraassist/mira-app/internal/access"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -112,8 +112,9 @@ type Question struct {
 }
 
 type Options struct {
-	// Token is the inbox's own token (the skill paperless's inbox_token);
-	// the inbox is off without it.
+	// Token is no longer read: a webhook is taken from a caller with the
+	// right inbox.deliver, a named token with the role inbox
+	// (docs/spec/permissions.md, decision 12).
 	Token     string
 	Paperless Paperless
 	Model     Model
@@ -210,7 +211,7 @@ func New(o Options) *Service {
 
 // PaperlessOn says whether the inbox takes Paperless's webhooks: the skill
 // paperless has its inbox_token and its server.
-func (s *Service) PaperlessOn() bool { return s.o.Token != "" && s.o.Paperless != nil }
+func (s *Service) PaperlessOn() bool { return s.o.Paperless != nil }
 
 // --- step 1: the webhook --------------------------------------------------
 
@@ -238,10 +239,10 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
 		return
 	}
-	got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if s.o.Token == "" || subtle.ConstantTimeCompare([]byte(got), []byte(s.o.Token)) != 1 {
-		s.log.Warn("a webhook was refused: missing or wrong inbox token", "remote", r.RemoteAddr, "with_token", got != "")
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong inbox token"})
+	if c, ok := access.CallerFrom(r.Context()); !ok || !c.May(access.InboxDeliver) {
+		s.log.Warn("a webhook was refused: no token with the right inbox.deliver", "remote", r.RemoteAddr,
+			"with_token", r.Header.Get("Authorization") != "")
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong inbox token: make one in Mira's access tokens"})
 		return
 	}
 	raw := make([]byte, 0, 512)

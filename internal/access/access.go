@@ -560,3 +560,9 @@ func forText(f For) string {
 	}
 	return "token only"
 }
+
+// WithCaller is ctx with a caller, as the check puts it; for a handler's
+// tests.
+func WithCaller(ctx context.Context, c Caller) context.Context {
+	return context.WithValue(ctx, ctxKey{}, c)
+}

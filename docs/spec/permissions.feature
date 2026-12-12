@@ -159,9 +159,9 @@ Feature: PM Rights and roles
 
   @step4
   Scenario: PM-51 The inbox takes only a token with inbox.deliver
-    Given an inbox token, a partner token and the integration's token
+    Given an inbox token and a partner token
     When each sends POST /v1/inbox/paperless
-    Then the inbox token's is taken (202), the partner token's is 403 naming inbox.deliver, the integration's is 403
+    Then the inbox token's is taken, the partner token's is 403 naming inbox.deliver; a call without such a token is 401
 
   @step4
   Scenario: PM-52 The old inbox_token makes a repair

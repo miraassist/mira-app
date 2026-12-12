@@ -138,6 +138,9 @@ type app struct {
 	// tokens are the named access tokens beside the integration's
 	// (docs/spec/access-tokens.md).
 	tokens *access.Keeper
+	// inboxOldToken: mira.yaml still has the skill paperless's inbox_token
+	// (docs/spec/permissions.md, decision 12), a repair.
+	inboxOldToken bool
 	// haUsers are Home Assistant's users, for signed calls (docs/spec/permissions.md).
 	haUsers *users.Users
 	llm     *llm.Client
@@ -2565,6 +2568,10 @@ var promptProblem = map[i18n.Lang]string{
 func (a *app) allProblems() []haconv.Problem {
 	out := append([]haconv.Problem(nil), a.problems...)
 	out = append(out, a.urgentProblems()...)
+	if a.inboxOldToken {
+		out = append(out, haconv.Problem{Source: "skill", Name: inboxSkill, Kind: "inbox_token",
+			Text: "Das Kennwort fürs Postfach gilt nicht mehr. Erzeuge auf Miras Seite unter Zugangs-Tokens ein Token mit der Rolle Posteingang, trag es im Paperless-Workflow ein und lösche inbox_token beim Skill paperless."})
+	}
 	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
 	// goes away when a picture is drawn.
 	// The recorder keeps too little for the routines (docs/spec/routines.md, decision 17).

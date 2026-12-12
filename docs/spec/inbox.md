@@ -564,7 +564,7 @@ Decided 2026-11-11 from this list:
 
 | # | Question | Decision |
 |---|---|---|
-| 16 | Where the inbox token lives | A secret setting of the skill `paperless` (`inbox_token`); without it the inbox is off |
+| 16 | Where the inbox token lives | ~~A secret setting of the skill `paperless` (`inbox_token`); without it the inbox is off~~ Replaced 2026-12-12 by a named token with the role `inbox`, made in the section "Zugangs-Tokens" ([Rights and roles](permissions.md), decision 12) |
 | 17 | A document without findings | Only a log line: a message every time would be noise |
 | 18 | The owner when catching up | Changed 2026-11-12: Mira learns each owner's number and user name from the webhooks (the webhook names the user, `get_document` its number) and keeps them. A document of an owner not learned yet stays unread with a log line until its tag is set again. Pragmatic rather than clean; no second way to Paperless past its MCP server (it has no tool for users) |
 | 24 | Duplicate mails, and a mail read | Changed 2026-11-12 after the real test: HA's "uid" is the mail's position in its folder, not an IMAP UID (see Checked), so it names another mail once the folder changes. Mira knows a mail by the hash of its sender, subject, date and text, per IMAP entry, and keeps the last 100 hashes of each entry in her database; two mails alike in all four are one. A hash of the text alone was ruled out: two mails with the same text (two equal notices) would be one. Mira does not mark a mail seen any more: `imap.seen` goes by position too and could mark another mail. The mail stays in its folder as it is |

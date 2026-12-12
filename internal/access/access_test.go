@@ -456,3 +456,22 @@ func newTokenForTest(t *testing.T) (string, error) {
 	}
 	return tok, nil
 }
+
+// PM-51 The inbox takes only a token with inbox.deliver (the check's part;
+// a call without such a caller is 401 in the inbox: internal/inbox)
+func TestPM51_TheInboxTakesOnlyATokenWithInboxDeliver(t *testing.T) {
+	// Given an inbox token and a partner token
+	k, _, _ := newKeeper(t)
+	inbox, _, _ := k.Make(context.Background(), "Paperless", RoleInbox)
+	partner, _, _ := k.Make(context.Background(), "Elektro Meier", RolePartner)
+	// When each sends POST /v1/inbox/paperless
+	in, s := serve(k, http.MethodPost, "/v1/inbox/paperless", inbox, nil)
+	pt, _ := serve(k, http.MethodPost, "/v1/inbox/paperless", partner, nil)
+	// Then the inbox token's is passed on with its role, the partner token's is 403 naming inbox.deliver
+	if in.Code != http.StatusOK || !s.caller.May(InboxDeliver) {
+		t.Fatalf("inbox %d, caller %+v", in.Code, s.caller)
+	}
+	if pt.Code != http.StatusForbidden || !strings.Contains(pt.Body.String(), "inbox.deliver") {
+		t.Fatalf("partner %d %s", pt.Code, pt.Body)
+	}
+}

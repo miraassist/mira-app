@@ -64,12 +64,14 @@ func callAs(t *testing.T, srv *httptest.Server, method, path, body string, heade
 
 func TestAT10_ThePageMakesNoTokenAnyMore(t *testing.T) {
 	srv, k, _, _ := tokenServer(t)
-	// docs/spec/companions.md, decision 46: a companion gets its token by a pairing.
-	if code, body := call(t, srv, "POST", "/v1/ui/tokens", "secret", `{"name":"Elektro Meier"}`); code != http.StatusMethodNotAllowed {
+	// docs/spec/companions.md, decision 46: a companion gets its token by a
+	// pairing; the page makes only the inbox's (docs/spec/permissions.md,
+	// decision 12).
+	if code, body := call(t, srv, "POST", "/v1/ui/tokens", "secret", `{"name":"Elektro Meier","roles":["partner"]}`); code != http.StatusBadRequest {
 		t.Fatalf("make: %d %s", code, body)
 	}
-	if bytes.Contains(page, []byte("tokenMake")) || bytes.Contains(page, []byte(`"POST", "/v1/ui/tokens"`)) {
-		t.Fatal("the page still offers to make a token")
+	if bytes.Contains(page, []byte("tokenMake")) {
+		t.Fatal("the page still offers to make a partner's token")
 	}
 	// A token made before stays listed, never with its value.
 	token, _, _ := k.Make(context.Background(), "Elektro Meier", access.RolePartner)
@@ -199,5 +201,28 @@ func TestAT15_APartnerTokenCannotManageAccess(t *testing.T) {
 	}
 	if list, _ := k.List(context.Background()); len(list) != 1 {
 		t.Fatalf("tokens now: %+v", list)
+	}
+}
+
+// PM-50 An inbox token is made on the page
+func TestPM50_AnInboxTokenIsMadeOnThePage(t *testing.T) {
+	// Given the section "Zugangs-Tokens" on Mira's page of an admin
+	srv, _, _, _ := tokenServer(t)
+	admin := map[string]string{HeaderHAUser: "u-admin", HeaderHAAdmin: "1"}
+	// When a token "Paperless" with the role inbox is made
+	code, body := callAs(t, srv, "POST", "/v1/ui/tokens", `{"name":"Paperless","roles":["inbox"]}`, admin)
+	// Then it is shown once, starts with mira_t_, and is listed with the role inbox
+	var made MadeToken
+	if code != http.StatusOK || json.Unmarshal([]byte(body), &made) != nil || !strings.HasPrefix(made.Token, "mira_t_") ||
+		len(made.Made.Roles) != 1 || made.Made.Roles[0] != access.RoleInbox {
+		t.Fatalf("%d %s", code, body)
+	}
+	if code, list := callAs(t, srv, "GET", "/v1/ui/tokens", "", admin); code != http.StatusOK || !strings.Contains(list, `"roles":["inbox"]`) ||
+		strings.Contains(list, made.Token) {
+		t.Fatalf("list %d %s", code, list)
+	}
+	// Someone who is no admin makes none.
+	if code, _ := callAs(t, srv, "POST", "/v1/ui/tokens", `{"name":"Mallory"}`, map[string]string{HeaderHAUser: "u-ben", HeaderHAAdmin: "0"}); code != http.StatusForbidden {
+		t.Fatalf("a user who is no admin: %d", code)
 	}
 }

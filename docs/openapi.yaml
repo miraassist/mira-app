@@ -9251,6 +9251,99 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+    post:
+      tags:
+        - page
+      summary: Make a token for the inbox (role inbox), shown once (docs/spec/permissions.md, decision 12)
+      operationId: postV1UiTokens
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                roles:
+                  type:
+                    - "null"
+                    - array
+                  items:
+                    type: string
+              required:
+                - name
+                - roles
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  made:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      roles:
+                        type:
+                          - "null"
+                          - array
+                        items:
+                          type: string
+                      companion:
+                        type: string
+                      prefix:
+                        type: string
+                      created:
+                        type: string
+                    required:
+                      - id
+                      - name
+                      - roles
+                      - prefix
+                      - created
+                required:
+                  - token
+                  - made
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/tokens/{id}:
     delete:
       tags:

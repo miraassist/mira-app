@@ -15,8 +15,9 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-// docs/spec/inbox.md, IN-03: without the skill paperless's inbox_token the
-// inbox takes no webhooks of Paperless, and the start says so.
+// docs/spec/inbox.md, IN-03: without the skill paperless and its server the
+// inbox takes no webhooks of Paperless, and the start says so (its
+// inbox_token is no longer read: docs/spec/permissions.md, decision 12).
 func TestIN03_InboxOffIsLogged(t *testing.T) {
 	var log bytes.Buffer
 	a := &app{log: slog.New(slog.NewTextHandler(&log, nil))}
@@ -30,7 +31,7 @@ func TestIN03_InboxOffIsLogged(t *testing.T) {
 	if in == nil || in.PaperlessOn() {
 		t.Fatal("the mail inbox should be on, its Paperless part off")
 	}
-	if strings.Count(log.String(), "has no inbox_token") != 1 {
+	if strings.Count(log.String(), "the skill paperless with its server is not loaded") != 1 {
 		t.Fatalf("log:\n%s", log.String())
 	}
 }
@@ -86,5 +87,32 @@ func TestIN38_TheLast100MailsPerEntryAreKept(t *testing.T) {
 		if err != nil || got != c.want {
 			t.Errorf("known(%s, %s) = %v, %v; want %v", c.entry, c.hash, got, err, c.want)
 		}
+	}
+}
+
+// PM-52 The old inbox_token makes a repair (docs/spec/permissions.md,
+// decision 12); a call with its value is 401 in the inbox (IN-01's wrong
+// token).
+func TestPM52_TheOldInboxTokenMakesARepair(t *testing.T) {
+	// Given mira.yaml with the skill paperless and its inbox_token
+	var log bytes.Buffer
+	a := &app{log: slog.New(slog.NewTextHandler(&log, nil))}
+	cfg := config.Default()
+	cfg.Skills.Enabled = map[string]map[string]any{"paperless": {"url": "http://mcp", "token": "t", "inbox_token": "alt"}}
+	loaded, problems := skills.Load([]string{"../../skills"}, map[string]map[string]any{"postfach": nil})
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	// When Mira starts
+	a.newInbox(cfg, loaded)
+	// Then the repair says to make a token for Paperless in Mira's access tokens, and a log line says so once
+	found := false
+	for _, p := range a.allProblems() {
+		if p.Kind == "inbox_token" && strings.Contains(p.Text, "Zugangs-Tokens") {
+			found = true
+		}
+	}
+	if !found || strings.Count(log.String(), "inbox_token, which is no longer read") != 1 {
+		t.Fatalf("repair %v, log:\n%s", found, log.String())
 	}
 }
