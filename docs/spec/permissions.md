@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: spec, a draft to discuss; nothing built. Decisions 1 to 4 by the maintainer, the rest proposed.
+Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12, 14 and 15 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -63,6 +63,8 @@ Instead:
 | 11 | Named tokens (proposed) | Stay bearer tokens as today (partner, companion, inbox): made by Mira, kept as a hash; their roles are stored with them |
 | 12 | The inbox (2026-12-12, maintainer) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless. The skill setting `inbox_token` goes at once: a `mira.yaml` that still has it gets a repair "Make a token for Paperless in Mira's access tokens and enter it there", and the inbox is off until then |
 | 13 | Knowing who is admin (2026-12-12, tried) | Home Assistant reports a change of a user: `user_updated` with the `user_id` when a user is made admin (seen on the test HA 2026-12-12, compat check HC-12; also fired for any other change of the user, `auth/__init__.py`), `user_added`, `user_removed`. The service keeps the list and reads it again on these events: no polling, no asking per call |
+| 14 | What `user` and `automation` may (2026-12-12, maintainer) | What an action or an `ai_task` entity offers them today: nothing is taken away. Home Assistant itself lets a user who is no admin call any action; being stricter than it gains little in a household. Urgent messages (a call) are the one case with real harm; narrowed later, by a decision of its own, if needed |
+| 15 | Refused calls of the integration (2026-12-12, maintainer) | A log line each, and the repair after the second refusal in a row; not shown in the page's section "Zugangs-Tokens" (which shows a partner token's activity) |
 
 ## The rights
 
@@ -131,7 +133,7 @@ interface's description (`/v1/openapi.*`) secure one process each, not a caller;
 
 - The page rights of `user` are what `panel._allowed` lets a user who is no admin do today; nothing more.
 - `user` and `automation` keep what an action or an `ai_task` entity offers in Home Assistant today
-  (`tasks.judge`, `agents.run`, `models.*`); narrowing it is a decision of its own (Open 1).
+  (`tasks.judge`, `agents.run`, `models.*`, `messages.send`, `quiet_mode.set`; decision 14).
 - Inside a conversation the person's rights stay as today: the agents' rights, the hooks, privacy.
 
 ## The signed call
@@ -172,8 +174,7 @@ payload {"iss": "<the config entry's id>", "iat": 1797108000, "exp": 1797108060,
 
 **When it fails**: a missing or bad signature, a JWT for another call, a passed `exp`, a `jti` seen before → 401 with
 what failed (never the token or the JWT); a right the roles do not have → 403 naming the right. Each writes a log
-line with the route, the `for` and what failed; a refused signature also counts on the page's token activity of the
-integration (Open 2). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
+line with the route, the `for` and what failed (decision 15). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
 the second refusal in a row (a single one may be a clock).
 
 **What it costs**: per call one Ed25519 signature (integration) and one check (service), each well under a
@@ -204,12 +205,6 @@ works with. The change rolls out in three stages; each is a release.
   afterwards the token alone is worth nothing (stage 2). A key once pinned changes only by pairing again.
 - **Named tokens** are not affected: their roles come from their kind; nothing changes for a partner or a companion.
 - **The inbox** (decision 12): the old setting goes at once; the repair says what to do.
-
-## Open
-
-1. Whether `user` and `automation` keep `tasks.judge`, `agents.run` and `models.*` (as today) or lose some, e.g. the
-   cloud models for a user who is no admin.
-2. Whether the integration's refused calls show on the page like a partner token's activity.
 
 ## Steps
 
