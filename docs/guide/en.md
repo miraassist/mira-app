@@ -1450,7 +1450,7 @@ On an Echo Show Mira switches video playback on for the ring when it is off ("Vi
 **As a container** Mira needs the machine's network and access to its NetworkManager for Wi-Fi devices:
 
 - `network_mode: host` (already in the `compose.yaml` under "Setup"),
-- the volume `/run/dbus/system_bus_socket:/run/dbus/system_bus_socket`,
+- on a machine with AppArmor (Ubuntu, say) `security_opt: [apparmor=unconfined]`: Docker's own AppArmor profile otherwise blocks the way to NetworkManager, and the log says "An AppArmor policy prevents this sender …",
 - the right to manage networks. There are two ways: Mira runs as `root` (the container's default, as in the `compose.yaml` under "Setup"), then she has it. Or she runs as another user, such as with `user: nonroot`; then that user must be allowed to manage Wi-Fi, through a polkit rule that allows the actions `org.freedesktop.NetworkManager.*` to it or to one of its groups. The group `netdev` alone is not enough on Ubuntu.
 
 Without Wi-Fi access the other three ways still work.

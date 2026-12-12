@@ -1451,6 +1451,7 @@ Auf einem Echo Show schaltet Mira für den Ring die Video-Wiedergabe ein, wenn s
 
 - `network_mode: host` (in der `compose.yaml` unter „Einrichtung“ schon dabei),
 - das Volume `/run/dbus/system_bus_socket:/run/dbus/system_bus_socket`,
+- auf einem Rechner mit AppArmor (etwa Ubuntu) `security_opt: [apparmor=unconfined]`: Dockers eigene AppArmor-Regel sperrt sonst den Zugang zum NetworkManager, und im Protokoll steht „An AppArmor policy prevents this sender …“,
 - das Recht, Netzwerke zu verwalten. Das geht auf zwei Arten: Mira läuft als `root` (der Standard des Containers, wie in der `compose.yaml` unter „Einrichtung“), dann hat sie es. Oder sie läuft als anderer Benutzer, etwa mit `user: nonroot`; dann muss dieser Benutzer WLAN verwalten dürfen, über eine polkit-Regel, die ihm oder einer seiner Gruppen die Aktionen `org.freedesktop.NetworkManager.*` erlaubt. Die Gruppe `netdev` allein reicht unter Ubuntu nicht.
 
 Ohne WLAN-Zugang gehen die anderen drei Wege trotzdem.
