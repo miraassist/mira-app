@@ -15,6 +15,10 @@ HA = os.environ.get("TESTHA_URL", "http://localhost:8123")
 FAKE = os.environ.get("DECISION_FAKE_URL", "http://localhost:8793")
 ENTITY = "ai_task.mira_fake_decision"
 
+# The test HA and the fake are real servers: the Home Assistant test plugin
+# in this environment blocks sockets unless a test asks for them.
+pytestmark = pytest.mark.enable_socket
+
 
 def env() -> dict[str, str]:
     """The test HA's logins from testenv/.env, as `testha up` wrote them."""
