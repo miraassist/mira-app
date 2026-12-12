@@ -1,6 +1,6 @@
 # Fake satellites that behave like the real ones – Spec
 
-Status 2026-11-29: steps 1–11 built, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
+Status 2026-12-12: steps 1–11 built, step 16 (the fake decision model) built 2026-12-12, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
 fake TECHO5 devices ([testenv/README.md](../../testenv/README.md), Fake TECHO5 devices) and on
 [How a TECHO5 satellite behaves](satellite.md#how-a-techo5-satellite-behaves).
 
@@ -309,6 +309,16 @@ process (`a2afake.New`, `httptest.NewServer`); the test environment runs it as t
 | `Close()` | ends the work of every `slow` task; the Go tests call it at their end, so no task outlives its test |
 | `Reset()` (`POST /fake/reset`) | forgets what was received |
 
+### The fake decision model (`testenv/decision_fake`)
+
+For Mira's decision models ([Decision models](decision-models.md)): a System One server as OpenRouter's, without a
+model, deterministic. It lists one decision model, `fake/decider-1` (context 32 768, 0.01 $ per million input tokens),
+at `GET /api/v1/models`, and answers `POST /api/v1/systemone` by a fixed rule: yes/no 0.9 when the state contains
+"yes" or "ja", else 0.1; a choice the first option by name; a score the highest level. A key `refused` gets 401, an
+unknown model 400, as at OpenRouter. What it received: `GET /fake/received`, forgotten by `POST /fake/reset`. The Go
+tests start it in the process (`decisionfake.New`); the test environment runs it as the container `mira-test-decision`
+on port 8793, and the test Mira has it as the model `fake_decision`, so the test HA has `ai_task.mira_fake_decision`.
+
 ## What it costs
 
 Nothing for Mira: these are fakes in the test HA. Per `play_media` the fake fetches the media once and runs
@@ -369,3 +379,6 @@ turn at the conversation agent.
 15. **The phone line** (2026-12-01, for [Calls for urgent messages](urgent-calls.md)): the fake Mira FRITZ!Box as
     0.6.0's line: the device "Phone for Assist", `call` answering `dialing` or `line_busy`, the event entity "Calls"
     with `call_ended`, the phone book. Tested in pytest (FG-44).
+16. **The fake decision model** (2026-12-12, for [Decision models](decision-models.md)): `testenv/decision_fake`, the
+    container `mira-test-decision`, the test Mira's model `fake_decision`. Tested in Go (`decisionfake`) and end to
+    end by DM-58.

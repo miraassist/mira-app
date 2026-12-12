@@ -94,6 +94,19 @@ services:
       - "host.docker.internal:host-gateway"
     restart: "no"
 
+  # The fake decision model for Mira's decision models
+  # (docs/spec/decision-models.md, docs/spec/fake-devices.md): a System One
+  # server at http://localhost:8793/api/v1 with one model, fake/decider-1;
+  # what it received at /fake/received.
+  decision-fake:
+    container_name: mira-test-decision
+    build:
+      context: ..
+      dockerfile: testenv/decision_fake/Dockerfile
+    ports:
+      - "8793:8080"
+    restart: "no"
+
   # Matter server for the test HA (docs/spec/device-onboarding.md): Home
   # Assistant's own Matter integration talks to it over its WebSocket
   # (ws://host.docker.internal:5580/ws). It needs the host's network

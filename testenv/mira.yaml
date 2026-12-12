@@ -51,6 +51,16 @@ models:
     privacy: cloud
     reasoning_effort: low
     context_tokens: 1048576
+  # The fake decision model (testenv/decision_fake, the container
+  # mira-test-decision): Mira offers it to the test HA as
+  # ai_task.mira_fake_decision (docs/spec/decision-models.md).
+  fake_decision:
+    kind: decision
+    endpoint: http://localhost:8793/api/v1
+    model: fake/decider-1
+    token: fake
+    privacy: local
+    context_tokens: 32768
 # Every agent of the flows on smart; delegate stays on main.
 agents:
   conversation.voice: {model: flashlite} # 2026-11-11: Flash Lite im Test, ob die Sprach-Turns kürzer werden
