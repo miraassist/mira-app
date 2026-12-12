@@ -1,11 +1,14 @@
 name: routine-zufall
 topic: Home control
-description: "Routinen, nächtlicher Auftrag: das Wohnzimmerlicht jeden Abend um halb elf aus ist eine Routine, die Steckdose im Flur zu beliebigen Zeiten mit der Kühlschranktür davor ist Zufall"
+description: "Routinen, nächtlicher Auftrag: das Deckenlicht jeden Abend um halb elf aus ist eine Routine, die Lichterkette zu beliebigen Zeiten mit der Kühlschranktür davor ist Zufall; die Aufgabe der Routine entworfen und ausgeschaltet"
 setup:
   routine_dossiers: routinen/wohnzimmer-und-zufall.json
 steps:
   - job: { skill: routine-anbieten, name: suchen, message: false }
     expect:
       result:
-        - routine_kept: { contains: "light.wohnzimmer|off|time" }
-        - routine_kept: { contains: "switch.flur_steckdose", not: true }
+        - routine_kept: { contains: "light.ceiling_lights|off|time" }
+        - routine_kept: { contains: "switch.decorative_lights", not: true }
+        - routine_task:
+            contains: [light.ceiling_lights, turn_off, "22:3"]
+            off: true

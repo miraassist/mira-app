@@ -96,6 +96,9 @@ func (d Dossier) Check(dr Draft) error {
 				listOr(d.Always))
 		}
 	}
+	if _, err := Switching(d.Entity, d.Action); err != nil {
+		return err
+	}
 	if err := checkDays(dr.Days); err != nil {
 		return err
 	}

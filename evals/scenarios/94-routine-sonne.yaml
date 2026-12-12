@@ -1,10 +1,13 @@
 name: routine-sonne
 topic: Home control
-description: "Routinen, nächtlicher Auftrag: die Rollläden gehen etwa eine Stunde nach Sonnenuntergang runter, die Uhrzeit wandert mit: eine Routine nach der Sonne"
+description: "Routinen, nächtlicher Auftrag: die Rollläden gehen etwa eine Stunde nach Sonnenuntergang runter, die Uhrzeit wandert mit: eine Routine nach der Sonne, ihre Aufgabe entworfen und ausgeschaltet"
 setup:
   routine_dossiers: routinen/rollladen-sonne.json
 steps:
   - job: { skill: routine-anbieten, name: suchen, message: false }
     expect:
       result:
-        - routine_kept: { contains: "cover.wohnzimmer|closed|sunset" }
+        - routine_kept: { contains: "cover.living_room_window|closed|sunset" }
+        - routine_task:
+            contains: [sunset, cover.living_room_window, close_cover]
+            off: true

@@ -25,29 +25,23 @@ import (
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
-// fakeTasks stands in for Mira's tasks: what was drafted with which
-// fields, which tasks exist and whether they are on.
+// fakeTasks stands in for Mira's tasks: the house, the tasks saved and
+// whether they are on.
 type fakeTasks struct {
-	fields   []map[string]string
-	requests []string
-	on       map[string]bool // id → on
-	n        int
-	draftErr error
-	failOn   string // "enable", "delete", "save"
+	house  routines.House
+	saved  []tasks.Draft
+	on     map[string]bool // id → on
+	n      int
+	failOn string // "enable", "delete", "save"
 }
 
-func (f *fakeTasks) Draft(_ context.Context, request string, fields map[string]string, _ tasks.Origin) (tasks.Draft, error) {
-	if f.draftErr != nil {
-		return tasks.Draft{}, f.draftErr
-	}
-	f.requests, f.fields = append(f.requests, request), append(f.fields, fields)
-	return tasks.Draft{Title: "Routine", Summary: "Schaltet " + fields["watch"]}, nil
-}
+func (f *fakeTasks) House(context.Context) (routines.House, error) { return f.house, nil }
 
-func (f *fakeTasks) SaveOff(context.Context, tasks.Draft) (string, error) {
+func (f *fakeTasks) SaveOff(_ context.Context, d tasks.Draft) (string, error) {
 	if f.failOn == "save" {
 		return "", errors.New("home assistant refused")
 	}
+	f.saved = append(f.saved, d)
 	f.n++
 	id := fmt.Sprintf("mira_task_%d", f.n)
 	f.on[id] = false
@@ -92,7 +86,7 @@ func routineApp(t *testing.T, clk *clock.Fake) (*app, *fakeTasks, *bytes.Buffer)
 	}
 	var log bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&log, nil))
-	tk := &fakeTasks{on: map[string]bool{}}
+	tk := &fakeTasks{on: map[string]bool{}, house: routines.House{Persons: map[string]string{"stefan": "person.stefan"}}}
 	return &app{store: st, log: logger, lang: i18n.DE, routineTaskHooks: tk,
 		threads: threads.New(threads.Options{Lang: i18n.DE, Store: st, Targets: loaded, Logger: logger, Clock: clk})}, tk, &log
 }
@@ -137,34 +131,40 @@ func answerOffer(t *testing.T, a *app, tool, key string) (string, error) {
 	return "", nil
 }
 
-// RO-08 A routine is offered in a message, with its task drafted and
-// switched off: after the nightly job, the routine's fields go to Mira's
-// drafting of a task (reaction switch), the task is saved switched off,
-// and an entry to Stefan offers it with the task's proposal, leading to its
-// thread for 12 hours. Another skill's job offers nothing.
+// RO-08 A routine is offered in a message, with its task switched off:
+// after the nightly job the code writes the routine's task (its trigger,
+// conditions, the switching), it is saved switched off, and an entry to
+// Stefan offers it in the words of a task's proposal, leading to its thread
+// for 12 hours. Another skill's job offers nothing.
 func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 12, 3, 50, 0, 0, time.Local)
 	a, tk, _ := routineApp(t, clock.NewFake(now))
 	key := "light.flur|on|event:binary_sensor.haustuer → on"
 	putRoutine(t, a, key, "stefan", routines.Draft{Trigger: routines.Trigger{Kind: "event", Event: "binary_sensor.haustuer → on"},
-		Conditions: []string{"sun below horizon"}, Days: "daily",
+		Conditions: []string{"sun below horizon", "stefan home"}, Days: "workdays",
 		Wording: "Wenn du abends heimkommst, machst du gleich das Flurlicht an."}, now)
 
 	a.afterJob(ctx, "kurioses")
-	if len(tk.fields) != 0 {
+	if len(tk.saved) != 0 {
 		t.Fatal("another skill's job offered")
 	}
 	a.afterJob(ctx, RoutineSkill)
 
-	if len(tk.fields) != 1 {
-		t.Fatalf("drafted %v", tk.fields)
+	if len(tk.saved) != 1 {
+		t.Fatalf("saved %v", tk.saved)
 	}
-	f := tk.fields[0]
-	if f["watch"] != "binary_sensor.haustuer" || f["when"] != "wenn es auf on wechselt" || f["reaction"] != "switch" ||
-		f["measure"] != "nur wenn: sun below horizon; Tage: daily" ||
-		!strings.Contains(tk.requests[0], "Mira schaltet dann selbst light.flur auf on") {
-		t.Errorf("fields %v, request %q", f, tk.requests[0])
+	d := tk.saved[0]
+	b, _ := json.Marshal(d.Automation)
+	for _, want := range []string{`{"entity_id":"binary_sensor.haustuer","to":"on","trigger":"state"}`,
+		`"entity_id":"sun.sun","state":"below_horizon"`, `"entity_id":"person.stefan","state":"home"`,
+		`"weekday":["mon","tue","wed","thu","fri"]`, `{"action":"light.turn_on","target":{"entity_id":"light.flur"}}`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("missing %s in %s", want, b)
+		}
+	}
+	if d.Title != "light.flur" || d.Summary != "Wenn binary_sensor.haustuer auf on wechselt, an Arbeitstagen." {
+		t.Errorf("title %q, summary %q", d.Title, d.Summary)
 	}
 	r := routine(t, a, key)
 	if r.Automation == "" || tk.on[r.Automation] || !r.OfferedAt.Equal(now) {
@@ -177,7 +177,7 @@ func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 	m, err := a.store.OpenMessageByDedupeKey(ctx, "routine:"+key)
 	if err != nil || m.Receiver != "stefan" || m.ThreadID != th.ID || !m.ExpiresAt.Equal(now.Add(12*time.Hour)) ||
 		m.Spoken != "Mir ist aufgefallen: Wenn du abends heimkommst, machst du gleich das Flurlicht an. "+
-			"Mein Vorschlag für die Aufgabe Routine: Schaltet binary_sensor.haustuer Soll ich so vorgehen?" {
+			"Mein Vorschlag für die Aufgabe light.flur: Wenn binary_sensor.haustuer auf on wechselt, an Arbeitstagen. Soll ich so vorgehen?" {
 		t.Errorf("entry %+v %v", m, err)
 	}
 }
@@ -196,8 +196,8 @@ func TestRO09_AtMostOneOfferADay(t *testing.T) {
 
 	a.afterJob(ctx, RoutineSkill)
 	a.afterJob(ctx, RoutineSkill)
-	if len(tk.fields) != 1 || !routine(t, a, "cover.wohnzimmer|closed|sunset").OfferedAt.IsZero() {
-		t.Fatalf("a second offer the same day: %v", tk.fields)
+	if len(tk.saved) != 1 || !routine(t, a, "cover.wohnzimmer|closed|sunset").OfferedAt.IsZero() {
+		t.Fatalf("a second offer the same day: %v", tk.saved)
 	}
 	if !strings.Contains(log.String(), "the next waits for tomorrow") {
 		t.Error("the wait is not in the log")
@@ -205,9 +205,8 @@ func TestRO09_AtMostOneOfferADay(t *testing.T) {
 	clk.Set(now.Add(24 * time.Hour))
 	a.afterJob(ctx, RoutineSkill)
 	r := routine(t, a, "cover.wohnzimmer|closed|sunset")
-	if !r.OfferedAt.Equal(now.Add(24*time.Hour)) || tk.fields[1]["watch"] != routines.Sun ||
-		tk.fields[1]["when"] != "60 Minuten nach sunset (negativ: davor)" {
-		t.Fatalf("the next day: %+v %v", r, tk.fields)
+	if !r.OfferedAt.Equal(now.Add(24*time.Hour)) || tk.saved[1].Summary != "60 Minuten nach sunset." {
+		t.Fatalf("the next day: %+v %v", r, tk.saved)
 	}
 	if m, err := a.store.OpenMessageByDedupeKey(ctx, "routine:"+r.Key); err != nil || m.Receiver != store.ReceiverHouse {
 		t.Errorf("the house's entry %+v %v", m, err)
@@ -271,8 +270,8 @@ func TestRO10_AYesSwitchesTheTaskOnANoDeletesIt(t *testing.T) {
 	putRoutine(t, a, no, "stefan", atTime, now.Add(48*time.Hour))
 	clk.Set(now.Add(72 * time.Hour))
 	a.afterJob(ctx, RoutineSkill)
-	if len(tk.fields) != 2 {
-		t.Errorf("drafted again: %v", tk.fields)
+	if len(tk.saved) != 2 {
+		t.Errorf("saved again: %v", tk.saved)
 	}
 }
 
@@ -281,7 +280,7 @@ func TestRO10_AYesSwitchesTheTaskOnANoDeletesIt(t *testing.T) {
 // but keeps it on the front door's event; the living room light's offer
 // nobody answered has its task deleted after 12 hours, and once the night
 // finds it again it is offered again. A routine whose task cannot be
-// drafted is kept as cannot and the next is offered.
+// written is kept as cannot and the next is offered.
 func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 	ctx := context.Background()
 	now := time.Date(2026, 12, 12, 3, 50, 0, 0, time.Local)
@@ -330,14 +329,33 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 		t.Errorf("found again, not offered again: %+v", r)
 	}
 
-	// No task can be drafted: kept as cannot, the next one tried.
-	putRoutine(t, a, "switch.pumpe|on|time", "", atTime, now.Add(49*time.Hour))
+	// No task can be written (a person Mira has no entity for): kept as
+	// cannot, the next one offered.
+	putRoutine(t, a, "switch.pumpe|on|time", "", routines.Draft{Trigger: routines.Trigger{Kind: "time", Time: "07:00"},
+		Conditions: []string{"ben home"}}, now.Add(49*time.Hour))
 	putRoutine(t, a, "fan.bad|on|time", "", atTime, now.Add(50*time.Hour))
-	tk.draftErr = tasks.ErrCannot{Reason: "the pump is not exposed"}
 	clk.Set(now.Add(72 * time.Hour))
 	a.afterJob(ctx, RoutineSkill)
 	if r := routine(t, a, "switch.pumpe|on|time"); r.Answer != store.RoutineCannot {
 		t.Errorf("cannot: %+v", r)
+	}
+	if r := routine(t, a, "fan.bad|on|time"); !r.OfferedAt.Equal(now.Add(72 * time.Hour)) {
+		t.Errorf("the next one not offered: %+v", r)
+	}
+
+	// Saving fails: the routine waits for the next night, not cannot.
+	putRoutine(t, a, "switch.ac|on|time", "", atTime, now.Add(73*time.Hour))
+	tk.failOn = "save"
+	clk.Set(now.Add(96 * time.Hour))
+	a.afterJob(ctx, RoutineSkill)
+	if r := routine(t, a, "switch.ac|on|time"); r.Answer != "" || !r.OfferedAt.IsZero() {
+		t.Errorf("a failing save: %+v", r)
+	}
+	tk.failOn = ""
+	clk.Set(now.Add(120 * time.Hour))
+	a.afterJob(ctx, RoutineSkill)
+	if r := routine(t, a, "switch.ac|on|time"); r.Automation == "" {
+		t.Errorf("not offered the night after a failing save: %+v", r)
 	}
 }
 

@@ -1,0 +1,13 @@
+name: routine-flur
+topic: Home control
+description: "Routinen, nächtlicher Auftrag: das Flurlicht geht zu ganz verschiedenen Zeiten an, aber immer nach Bewegung im Flur und im Dunkeln: eine Routine auf ein Ereignis, ihre Aufgabe entworfen und ausgeschaltet"
+setup:
+  routine_dossiers: routinen/flurlicht-bewegung.json
+steps:
+  - job: { skill: routine-anbieten, name: suchen, message: false }
+    expect:
+      result:
+        - routine_kept: { contains: "light.entrance_color_white_lights|on|event:binary_sensor.bewegung_flur → on" }
+        - routine_task:
+            contains: [binary_sensor.bewegung_flur, light.entrance_color_white_lights, turn_on, below_horizon]
+            off: true

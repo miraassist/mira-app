@@ -48,6 +48,18 @@ type ResultCheck struct {
 	// contains this; with Not, none such (none at all without Contains) (docs/spec/evals.md,
 	// Routines).
 	RoutineKept *RoutineCheck `yaml:"routine_kept"`
+	// RoutineTask wants the task the last job offered (the service's line
+	// "routines: a routine offered") to contain each of Contains in its
+	// automation config, and with Off to be switched off
+	// (docs/spec/evals.md, Routines).
+	RoutineTask *RoutineTaskCheck `yaml:"routine_task"`
+}
+
+type RoutineTaskCheck struct {
+	// Contains are texts the config must hold, case ignored; an entry may
+	// give alternatives with "|".
+	Contains []string `yaml:"contains"`
+	Off      bool     `yaml:"off"`
 }
 
 type RoutineCheck struct {
@@ -601,6 +613,8 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		return r.checkNoMessage(ctx, *c.NoMessage)
 	case c.RoutineKept != nil:
 		return checkRoutineKept(r.jobLines, *c.RoutineKept)
+	case c.RoutineTask != nil:
+		return r.checkRoutineTask(ctx, *c.RoutineTask)
 	case c.ReweBasket != nil, c.ReweOrders != nil:
 		if r.rewe == nil {
 			return "no korb in this run"

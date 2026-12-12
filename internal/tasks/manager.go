@@ -155,9 +155,9 @@ type ErrQuestion struct{ Question string }
 
 func (e ErrQuestion) Error() string { return e.Question }
 
-// ErrNoValid: Home Assistant refused the second draft too; the reason
+// errNoValid: Home Assistant refused the second draft too; the reason
 // follows.
-var ErrNoValid = errors.New("no valid automation")
+var errNoValid = errors.New("no valid automation")
 
 // ErrCannot is a task the house cannot do; drafting again does not help.
 type ErrCannot struct{ Reason string }
@@ -264,7 +264,7 @@ func (m *Manager) draft(ctx context.Context, instruction, goal, automationID str
 			return Draft{}, cannot // a watch group without members: drafting again does not help
 		}
 		if attempt == 1 {
-			return Draft{}, fmt.Errorf("%w: %w", ErrNoValid, err)
+			return Draft{}, fmt.Errorf("%w: %w", errNoValid, err)
 		}
 		m.log.Info("draft refused, drafting again", "error", err)
 		instruction += fmt.Sprintf(t.redraft, err.Error())

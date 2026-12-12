@@ -1,6 +1,6 @@
 Feature: RO Routines (docs/spec/routines.md)
 
-  Mira notices what people do again and again and offers once to take it over, as a task she drafted and
+  Mira notices what people do again and again and offers once to take it over, as a task she wrote and
   switched off; a yes switches it on.
   Counting is code, judging is the model's.
 
@@ -41,10 +41,10 @@ Feature: RO Routines (docs/spec/routines.md)
     Then the first three are in no dossier, and the declined one's dossier names the no
 
   @step4
-  Scenario: RO-08 A routine is offered in a message, with its task drafted and switched off
+  Scenario: RO-08 A routine is offered in a message, with its task written and switched off
     Given a routine of Stefan found by the night
     When the nightly job ends
-    Then its task is drafted through Mira's drafting of a task and saved switched off, and an entry to Stefan offers it, leading to its thread
+    Then its task is written by code from the routine's draft and saved switched off as one of Mira's tasks, and an entry to Stefan offers it, leading to its thread
 
   @step4
   Scenario: RO-09 At most one offer a day

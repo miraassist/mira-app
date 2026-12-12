@@ -1,6 +1,6 @@
 [
  {
-  "entity": "cover.wohnzimmer",
+  "entity": "cover.living_room_window",
   "name": "Rollladen Wohnzimmer",
   "area": "Wohnzimmer",
   "action": "closed",

@@ -1,6 +1,6 @@
 [
  {
-  "entity": "light.flur",
+  "entity": "light.entrance_color_white_lights",
   "name": "Flurlicht",
   "area": "Flur",
   "action": "on",
@@ -15,7 +15,7 @@
    3
   ],
   "persons": {
-   "stefan": 8
+   "anna": 8
   },
   "time_of_day": {
    "median": "19:08",
@@ -26,7 +26,7 @@
    "spread_minutes": 72
   },
   "always": [
-   "stefan home",
+   "anna home",
    "sun below horizon"
   ],
   "lux_range": [
@@ -35,12 +35,12 @@
   ],
   "before": [
    {
-    "event": "binary_sensor.haustuer → on",
+    "event": "binary_sensor.bewegung_flur → on",
     "in_scenes": 8,
     "in_controls": 1
    },
    {
-    "event": "person.stefan → home",
+    "event": "person.anna → home",
     "in_scenes": 7,
     "in_controls": 0
    }
@@ -49,131 +49,131 @@
   "scenes": [
    {
     "at": "2026-11-14 18:42 Sat",
-    "person": "stefan",
+    "person": "anna",
     "workday": false,
     "minutes_after_sunset": 107,
     "home": [
-     "stefan"
+     "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    },
    {
     "at": "2026-11-17 17:55 Tue",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "minutes_after_sunset": 62,
     "home": [
-     "stefan"
+     "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    },
    {
     "at": "2026-11-19 22:31 Thu",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "minutes_after_sunset": 338,
     "home": [
-     "stefan"
+     "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    },
    {
     "at": "2026-11-21 19:08 Sat",
-    "person": "stefan",
+    "person": "anna",
     "workday": false,
     "minutes_after_sunset": 145,
     "home": [
-     "stefan",
+     "anna",
      "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on"
+     "binary_sensor.bewegung_flur → on"
     ]
    },
    {
     "at": "2026-11-25 17:20 Wed",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "minutes_after_sunset": 40,
     "home": [
-     "stefan"
-    ],
-    "lux": 1,
-    "sun": "below_horizon",
-    "weather": "cloudy",
-    "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
-    ]
-   },
-   {
-    "at": "2026-11-28 21:47 Sat",
-    "person": "stefan",
-    "workday": false,
-    "minutes_after_sunset": 309,
-    "home": [
-     "stefan",
      "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
+    ]
+   },
+   {
+    "at": "2026-11-28 21:47 Sat",
+    "person": "anna",
+    "workday": false,
+    "minutes_after_sunset": 309,
+    "home": [
+     "anna",
+     "anna"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    },
    {
     "at": "2026-12-02 18:03 Wed",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "minutes_after_sunset": 87,
     "home": [
-     "stefan"
+     "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    },
    {
     "at": "2026-12-08 20:15 Tue",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "minutes_after_sunset": 214,
     "home": [
-     "stefan"
+     "anna"
     ],
     "lux": 1,
     "sun": "below_horizon",
     "weather": "cloudy",
     "before": [
-     "binary_sensor.haustuer → on",
-     "person.stefan → home"
+     "binary_sensor.bewegung_flur → on",
+     "person.anna → home"
     ]
    }
   ]

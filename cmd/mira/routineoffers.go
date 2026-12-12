@@ -20,10 +20,11 @@ import (
 )
 
 // The offer of a routine (docs/spec/routines.md, steps 4 and 5): after the
-// nightly job, one routine a day gets its task drafted through Mira's own
-// drafting of a task and saved switched off, and an entry that offers it
-// (decisions 2 and 3); a yes switches the task on, a no deletes it and is
-// kept (decision 8).
+// nightly job, one routine a day gets its task written by code from the
+// night's draft, saved as one of Mira's tasks switched off, and an entry
+// that offers it in the words Mira proposes every task with (decisions 2
+// and 3); a yes switches the task on, a no deletes it and is kept
+// (decision 8).
 
 // FieldRoutine is the offer thread's field with the routine's key.
 const FieldRoutine = "routine"
@@ -31,11 +32,11 @@ const FieldRoutine = "routine"
 // routineOfferTime is how long an offer's entry stays (decision 2).
 const routineOfferTime = 12 * time.Hour
 
-// routineTasks is what the offer needs of Mira's tasks (tasks.Manager):
-// drafting from a request and fields, saving switched off, switching on,
-// deleting, and the proposal's words.
+// routineTasks is what the offer needs: the house its conditions are
+// written with, and of Mira's tasks (tasks.Manager) saving switched off,
+// switching on, deleting, and the proposal's words.
 type routineTasks interface {
-	Draft(ctx context.Context, request string, fields map[string]string, from tasks.Origin) (tasks.Draft, error)
+	House(ctx context.Context) (routines.House, error)
 	SaveOff(ctx context.Context, d tasks.Draft) (string, error)
 	Enable(ctx context.Context, id string) error
 	Delete(ctx context.Context, id string) error
@@ -43,14 +44,16 @@ type routineTasks interface {
 }
 
 // managerTasks are Mira's tasks as the offer uses them.
-type managerTasks struct{ m *tasks.Manager }
-
-func (t managerTasks) Draft(ctx context.Context, request string, fields map[string]string, from tasks.Origin) (tasks.Draft, error) {
-	return t.m.DraftAutomation(ctx, request, fields, from)
+type managerTasks struct {
+	m     *tasks.Manager
+	house func(ctx context.Context) (routines.House, error)
 }
 
-// SaveOff saves the draft as a task and switches it off at once; one that
-// cannot be switched off is deleted again.
+func (t managerTasks) House(ctx context.Context) (routines.House, error) { return t.house(ctx) }
+
+// SaveOff saves the task with the integration's check and the label "Mira"
+// and switches it off at once; one that cannot be switched off is deleted
+// again.
 func (t managerTasks) SaveOff(ctx context.Context, d tasks.Draft) (string, error) {
 	id := tasks.NewAutomationID()
 	if err := t.m.SaveDraft(ctx, id, d); err != nil {
@@ -76,10 +79,10 @@ func (a *app) offerTasks() (routineTasks, error) {
 	if a.routineTaskHooks != nil {
 		return a.routineTaskHooks, nil
 	}
-	if a.tasks == nil {
-		return nil, errors.New("no tasks")
+	if a.tasks == nil || a.ha == nil {
+		return nil, errors.New("no tasks or no connection to Home Assistant")
 	}
-	return managerTasks{a.tasks}, nil
+	return managerTasks{m: a.tasks, house: a.routineHouse}, nil
 }
 
 // offerable says whether a routine may be offered: no answer, no task
@@ -174,10 +177,10 @@ func (a *app) dropUnanswered(ctx context.Context, tk routineTasks, found []store
 }
 
 // offerRoutine offers the oldest offerable routine, unless one was offered
-// today (decision 2): its task drafted and saved switched off, its thread,
-// its entry. A routine whose task cannot be drafted is kept as cannot and
-// the next is tried; what fails otherwise is undone and waits for the next
-// night.
+// today (decision 2): its task written and saved switched off, its thread,
+// its entry. A routine whose task the code cannot write is kept as cannot
+// and the next is tried; one whose task cannot be saved waits for the next
+// night, and the next is tried.
 func (a *app) offerRoutine(ctx context.Context, tk routineTasks, now time.Time) {
 	last, err := a.store.LastRoutineOffer(ctx)
 	if err != nil {
@@ -193,6 +196,7 @@ func (a *app) offerRoutine(ctx context.Context, tk routineTasks, now time.Time) 
 		a.log.Warn("routines: could not read the routines found; nothing offered tonight", "error", err)
 		return
 	}
+	var house *routines.House
 	for _, r := range found {
 		if !offerable(r) {
 			continue
@@ -202,62 +206,79 @@ func (a *app) offerRoutine(ctx context.Context, tk routineTasks, now time.Time) 
 			a.log.Warn("routines: a routine not offered", "error", err)
 			continue
 		}
-		task, err := tk.Draft(ctx, a.routineRequest(r, d), a.routineFields(r, d), tasks.Origin{Person: r.Person})
-		var question tasks.ErrQuestion
-		var cannot tasks.ErrCannot
-		switch {
-		case errors.As(err, &question), errors.As(err, &cannot), errors.Is(err, tasks.ErrNoValid):
-			a.log.Warn("routines: no task can be drafted for a routine; it is not offered again", "routine", r.Key, "reason", err)
+		if house == nil {
+			h, err := tk.House(ctx)
+			if err != nil {
+				a.log.Warn("routines: the house could not be read; nothing offered tonight", "error", err)
+				return
+			}
+			house = &h
+		}
+		title := a.entityName(r.Entity)
+		cfg, err := routines.Task(r.Entity, r.Action, title, d, *house)
+		if err != nil {
+			a.log.Warn("routines: no task can be written for a routine; it is not offered again", "routine", r.Key, "reason", err)
 			if err := a.store.RoutineAnswered(ctx, r.Key, store.RoutineCannot); err != nil {
 				a.log.Warn("routines: could not keep that a routine cannot be a task; tried again next night", "routine", r.Key, "error", err)
 			}
 			continue
-		case err != nil:
-			a.log.Warn("routines: drafting a routine's task failed; it waits for the next night", "routine", r.Key, "error", err)
+		}
+		task := tasks.Draft{Title: title, Summary: a.routineSummary(d), Automation: cfg}
+		if a.postRoutineOffer(ctx, tk, r, d, task, now) {
 			return
 		}
-		a.postRoutineOffer(ctx, tk, r, d, task, now)
-		return
 	}
 }
 
-// routineRequest and routineFields are the routine as the fields of
-// aufgabe (docs/spec/routines.md, decision 3): what is watched, when, the
-// conditions and days as the measure, the switching as the reaction.
-func (a *app) routineRequest(r store.FoundRoutine, d routines.Draft) string {
-	return fmt.Sprintf(i18n.Pick(routineOfferTexts, a.lang).request, d.Wording, r.Entity, r.Action)
+// entityName is an entity's name in Home Assistant, else its id.
+func (a *app) entityName(id string) string {
+	if a.structure != nil {
+		if name := a.structure.Snapshot().EntityLabel[id]; name != "" {
+			return name
+		}
+	}
+	return id
 }
 
-func (a *app) routineFields(r store.FoundRoutine, d routines.Draft) map[string]string {
+// routineSummary says when the task switches, for its proposal; what it
+// switches and under which conditions ProposalText says from the
+// automation.
+func (a *app) routineSummary(d routines.Draft) string {
 	t := i18n.Pick(routineOfferTexts, a.lang)
-	f := map[string]string{"reaction": "switch"}
+	var when string
 	switch d.Trigger.Kind {
 	case "time":
-		f["watch"], f["when"] = t.clock, fmt.Sprintf(t.at, d.Trigger.Time)
+		when = fmt.Sprintf(t.at, d.Trigger.Time)
 	case "sun":
-		f["watch"], f["when"] = routines.Sun, fmt.Sprintf(t.sun, d.Trigger.Offset, d.Trigger.Sun)
+		when = fmt.Sprintf(t.sun, d.Trigger.Offset, d.Trigger.Sun)
 	case "event":
 		id, state, _ := strings.Cut(strings.TrimPrefix(d.Trigger.Event, "user "), " → ")
-		f["watch"], f["when"] = id, fmt.Sprintf(t.event, state)
+		when = fmt.Sprintf(t.event, a.entityName(id), state)
 	}
-	measure := fmt.Sprintf(t.days, d.Days)
-	if len(d.Conditions) > 0 {
-		measure = fmt.Sprintf(t.conditions, strings.Join(d.Conditions, ", ")) + "; " + measure
+	switch d.Days {
+	case "", "daily":
+	case "workdays":
+		when += t.workdays
+	case "weekends":
+		when += t.weekends
+	default:
+		when += fmt.Sprintf(t.weekdays, d.Days)
 	}
-	f["measure"] = measure
-	return f
+	return when + "."
 }
 
+// postRoutineOffer saves the task switched off and makes the thread and the
+// entry; false when it could not, with what was made undone.
 func (a *app) postRoutineOffer(ctx context.Context, tk routineTasks, r store.FoundRoutine, d routines.Draft, task tasks.Draft,
-	now time.Time) {
+	now time.Time) bool {
 	if a.threads == nil {
 		a.log.Warn("routines: no threads; the routine waits", "routine", r.Key)
-		return
+		return false
 	}
 	id, err := tk.SaveOff(ctx, task)
 	if err != nil {
 		a.log.Warn("routines: the routine's task could not be saved switched off; it waits for the next night", "routine", r.Key, "error", err)
-		return
+		return false
 	}
 	undo := func(step string, err error) {
 		a.log.Warn("routines: the offer could not be made; its task is deleted again, the routine waits for the next night",
@@ -270,7 +291,7 @@ func (a *app) postRoutineOffer(ctx context.Context, tk routineTasks, r store.Fou
 		Fields: map[string]string{FieldRoutine: r.Key}})
 	if err != nil {
 		undo("thread", err)
-		return
+		return false
 	}
 	receiver := r.Person
 	if receiver == "" {
@@ -286,13 +307,14 @@ func (a *app) postRoutineOffer(ctx context.Context, tk routineTasks, r store.Fou
 			a.log.Warn("routines: the thread of a failed offer could not be cancelled; it ends at its time", "thread", th.ID, "error", cerr)
 		}
 		undo("entry", err)
-		return
+		return false
 	}
 	if err := a.store.RoutineOffered(ctx, r.Key, th.ID, id, now); err != nil {
 		a.log.Warn("routines: the offer is out but not noted; its task stays switched off", "routine", r.Key, "automation", id, "error", err)
-		return
+		return true
 	}
 	a.log.Info("routines: a routine offered", "routine", r.Key, "receiver", receiver, "thread", th.ID, "automation", id)
+	return true
 }
 
 // currentOffer is the offer the turn answers: the turn's thread of
@@ -385,19 +407,18 @@ func (a *app) routineAnswerTools() []tools.InternalTool {
 }
 
 type offerTexts struct {
-	request, clock, at, sun, event, days, conditions, entry                          string
+	at, sun, event, workdays, weekends, weekdays, entry                              string
 	acceptDesc, declineDesc, accepted, declined, noOffer, enableFailed, deleteFailed string
 }
 
 var routineOfferTexts = map[i18n.Lang]offerTexts{
 	i18n.DE: {
-		request:      "Eine Routine übernehmen: %s Mira schaltet dann selbst %s auf %s.",
-		clock:        "die Uhrzeit",
-		at:           "um %s Uhr",
-		sun:          "%d Minuten nach %s (negativ: davor)",
-		event:        "wenn es auf %s wechselt",
-		days:         "Tage: %s",
-		conditions:   "nur wenn: %s",
+		at:           "Jeden Tag um %s Uhr",
+		sun:          "%d Minuten nach %s",
+		event:        "Wenn %s auf %s wechselt",
+		workdays:     ", an Arbeitstagen",
+		weekends:     ", am Wochenende",
+		weekdays:     ", an den Tagen %s",
 		entry:        "Mir ist aufgefallen: %s %s",
 		acceptDesc:   "Ja zum Angebot einer Routine: schaltet die vorbereitete Aufgabe ein und beendet das Angebot.",
 		declineDesc:  "Nein zum Angebot einer Routine: löscht die vorbereitete Aufgabe; Mira schlägt diese Routine nie wieder vor.",
@@ -408,13 +429,12 @@ var routineOfferTexts = map[i18n.Lang]offerTexts{
 		deleteFailed: "Die Aufgabe ließ sich nicht löschen: %v",
 	},
 	i18n.EN: {
-		request:      "Take over a routine: %s Mira then switches %s to %s herself.",
-		clock:        "the time of day",
-		at:           "at %s",
-		sun:          "%d minutes after %s (negative: before)",
-		event:        "when it changes to %s",
-		days:         "days: %s",
-		conditions:   "only when: %s",
+		at:           "Every day at %s",
+		sun:          "%d minutes after %s",
+		event:        "When %s changes to %s",
+		workdays:     ", on workdays",
+		weekends:     ", at weekends",
+		weekdays:     ", on %s",
 		entry:        "I noticed: %s %s",
 		acceptDesc:   "Yes to a routine's offer: switches the prepared task on and ends the offer.",
 		declineDesc:  "No to a routine's offer: deletes the prepared task; Mira never suggests this routine again.",

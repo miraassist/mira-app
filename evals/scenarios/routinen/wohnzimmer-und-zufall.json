@@ -1,7 +1,7 @@
 [
  {
-  "entity": "light.wohnzimmer",
-  "name": "Wohnzimmerlicht",
+  "entity": "light.ceiling_lights",
+  "name": "Deckenlicht",
   "area": "Wohnzimmer",
   "action": "off",
   "days": 8,
@@ -31,7 +31,7 @@
   ],
   "before": [
    {
-    "event": "media_player.wohnzimmer_tv → off",
+    "event": "media_player.fake_show_speaker → off",
     "in_scenes": 5,
     "in_controls": 1
    }
@@ -49,7 +49,7 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    },
    {
@@ -63,7 +63,7 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    },
    {
@@ -89,7 +89,7 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    },
    {
@@ -103,7 +103,7 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    },
    {
@@ -129,7 +129,7 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    },
    {
@@ -143,15 +143,15 @@
     "sun": "below_horizon",
     "weather": "clear-night",
     "before": [
-     "media_player.wohnzimmer_tv → off"
+     "media_player.fake_show_speaker → off"
     ]
    }
   ]
  },
  {
-  "entity": "switch.flur_steckdose",
-  "name": "Steckdose Flur",
-  "area": "Flur",
+  "entity": "switch.decorative_lights",
+  "name": "Lichterkette",
+  "area": "Wohnzimmer",
   "action": "on",
   "days": 5,
   "weekdays": [
@@ -164,7 +164,6 @@
    0
   ],
   "persons": {
-   "stefan": 2,
    "anna": 1,
    "-": 2
   },
@@ -188,7 +187,7 @@
   "scenes": [
    {
     "at": "2026-11-11 08:12 Wed",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "sun": "above_horizon",
     "before": [
@@ -220,7 +219,7 @@
    },
    {
     "at": "2026-12-07 16:30 Mon",
-    "person": "stefan",
+    "person": "anna",
     "workday": true,
     "sun": "above_horizon",
     "before": []

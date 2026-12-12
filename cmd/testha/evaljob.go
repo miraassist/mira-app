@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -110,4 +111,77 @@ func checkRoutineKept(lines []string, c RoutineCheck) string {
 		}
 	}
 	return fmt.Sprintf("no routine like %q kept (kept: %s)", c.Contains, strings.Join(kept, "; "))
+}
+
+// routineOffered is the service's line for an offered routine with its
+// task (cmd/mira/routineoffers.go); routineCannot for one whose task could
+// not be drafted.
+var (
+	routineOffered = regexp.MustCompile(`msg="routines: a routine offered".* automation=(\S+)`)
+	routineCannot  = regexp.MustCompile(`msg="routines: no task can be drafted for a routine.*`)
+)
+
+// offeredTask is the automation id of the task the job's lines offered;
+// "" for none, with the reason when a task could not be drafted.
+func offeredTask(lines []string) (id, why string) {
+	for _, l := range lines {
+		if m := routineOffered.FindStringSubmatch(l); m != nil {
+			return m[1], ""
+		}
+		if routineCannot.MatchString(l) {
+			why = strings.TrimSpace(l)
+		}
+	}
+	return "", why
+}
+
+// containsAll says which of want (each with alternatives "|") text lacks,
+// case ignored.
+func containsAll(text string, want []string) []string {
+	text = strings.ToLower(text)
+	var missing []string
+	for _, w := range want {
+		found := false
+		for _, alt := range strings.Split(w, "|") {
+			if strings.Contains(text, strings.ToLower(strings.TrimSpace(alt))) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			missing = append(missing, w)
+		}
+	}
+	return missing
+}
+
+// checkRoutineTask reads the offered task's config and state from the test
+// HA.
+func (r *evalRun) checkRoutineTask(ctx context.Context, c RoutineTaskCheck) string {
+	id, why := offeredTask(r.jobLines)
+	if id == "" {
+		if why != "" {
+			return "no routine offered: " + why
+		}
+		return "no routine offered by the job"
+	}
+	var config map[string]any
+	if err := r.ha(ctx, "GET", "/api/config/automation/config/"+id, nil, &config); err != nil {
+		return fmt.Sprintf("the task %s: %v", id, err)
+	}
+	raw, _ := json.Marshal(config)
+	if missing := containsAll(string(raw), c.Contains); len(missing) > 0 {
+		return fmt.Sprintf("the task %s lacks %s: %s", id, strings.Join(missing, ", "), raw)
+	}
+	if c.Off {
+		var state string
+		tpl := `{% for e in label_entities('mira') %}{% if state_attr(e, 'id') == '` + id + `' %}{{ states(e) }}{% endif %}{% endfor %}`
+		if err := r.ha(ctx, "POST", "/api/template", map[string]any{"template": tpl}, &state); err != nil {
+			return fmt.Sprintf("the state of the task %s: %v", id, err)
+		}
+		if strings.TrimSpace(state) != "off" {
+			return fmt.Sprintf("the task %s is %q, want off", id, strings.TrimSpace(state))
+		}
+	}
+	return ""
 }

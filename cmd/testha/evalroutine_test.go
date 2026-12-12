@@ -36,3 +36,24 @@ func TestCheckRoutineKept(t *testing.T) {
 		t.Error(f)
 	}
 }
+
+// The check routine_task finds the offered task's id in the service's line,
+// or why none was offered, and looks for texts with alternatives.
+func TestOfferedTask(t *testing.T) {
+	var b bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&b, nil))
+	log.Warn("routines: no task can be drafted for a routine; it is not offered again", "routine", "a", "reason", "not exposed")
+	lines := strings.SplitAfter(strings.TrimSpace(b.String()), "\n")
+	if id, why := offeredTask(lines); id != "" || !strings.Contains(why, "not exposed") {
+		t.Errorf("cannot: %q %q", id, why)
+	}
+	log.Info("routines: a routine offered", "routine", "light.x|on|time", "receiver", "anna", "thread", "t1", "automation", "mira_task_7")
+	lines = strings.SplitAfter(strings.TrimSpace(b.String()), "\n")
+	if id, _ := offeredTask(lines); id != "mira_task_7" {
+		t.Errorf("offered: %q", id)
+	}
+	if m := containsAll(`{"triggers":[{"at":"22:30:00"}],"actions":[{"action":"light.turn_off"}]}`,
+		[]string{"22:3", "turn_off|switch_off", "ceiling"}); len(m) != 1 || m[0] != "ceiling" {
+		t.Errorf("missing %v", m)
+	}
+}
