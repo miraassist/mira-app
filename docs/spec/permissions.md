@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1, 2 and 4 built; the service's side of steps 3, 5 and 6 built; mira-pro's side of step 3 and step 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -306,7 +306,8 @@ works with. The change rolls out in three stages; each is a release.
    admin flag, whatever the client sent (PM-60, PM-61). The integration still sends them, for a service of stage 1:
    dropping them needs `MIN_SERVICE` at this service, decided with the releases.
 7. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes; in
-   both languages.
+   both languages. Built 2026-12-12: the section "Zugangs-Tokens" (roles, the token for Paperless), the inbox's step 5, the
+   signed calls under Security; German and English.
 
 8. **The column `kind` goes**, after the release that no longer reads it: a migration drops
    `access_tokens.kind`; the store stops writing it.

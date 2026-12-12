@@ -468,14 +468,9 @@ How to set it up (the skill **Paperless** above already runs; Paperless needs wo
    ![A trigger of the workflow Mira with the two tag filters](img/paperless/workflow.png)
 3. As the first **action**, an **Assignment**: under **Assign edit permissions**, Mira's user. So Mira may mark exactly the documents in her inbox as read, and no others.
    ![The Assignment action with edit permissions for the user mira](img/paperless/workflow-permissions.png)
-4. As the second **action**, a **Webhook**: as the URL Mira's address with `/v1/inbox/paperless`, "Use parameters for webhook body" and "Send webhook payload as JSON" on, three parameters `doc_id` = `{{doc_id}}`, `title` = `{{doc_title}}`, `owner` = `{{owner_username}}`, and a header `Authorization` = `Bearer ` followed by a password you make up.
+4. As the second **action**, a **Webhook**: as the URL Mira's address with `/v1/inbox/paperless`, "Use parameters for webhook body" and "Send webhook payload as JSON" on, three parameters `doc_id` = `{{doc_id}}`, `title` = `{{doc_title}}`, `owner` = `{{owner_username}}`, and a header `Authorization` = `Bearer ` followed by the token from step 5.
    ![The Webhook action with the address, the three parameters and the header Authorization](img/paperless/webhook.png)
-5. Enter the same password at Mira in the skill **Paperless** as the **inbox token**, in `mira.yaml` like this:
-   ```yaml
-   skills:
-     paperless: { url: http://localhost:3000/mcp, token: ${PAPERLESS_TOKEN}, inbox_token: ${MIRA_INBOX_TOKEN} }
-   ```
-   Then restart Mira.
+5. Make the token at Mira: Setup → **Connections** → **Access tokens** → **Make a token for Paperless**. Mira shows it this once only; copy it into the header of step 4. It opens the inbox only, nothing else. No restart is needed.
 6. Try it: give a document with an appointment the tag "Mira".
 
 Good to know:
@@ -1932,6 +1927,8 @@ A companion service is a program that runs beside Mira and brings her abilities,
 - **What it did:** open its entry under Access tokens. Every call is listed there with its time and what, except the regular status query. Mira keeps this for 90 days.
 - **Disconnect:** **Disconnect** at its entry. It loses Mira's access to Home Assistant and its tab at once; its skills go at Mira's next restart. You can connect it again at any time.
 - **When it does not work:** "did not answer" at the request means Mira does not reach the companion service right now; click **Allow** again. "The request has expired": start it again in the companion service.
+- **A token for Paperless:** **Make a token for Paperless** makes a token with the role **Inbox**. It may only send documents to Mira's inbox (see "Mira's inbox"). Mira shows it once; if it is lost, delete it and make a new one. If you had an `inbox_token` at the skill Paperless in `mira.yaml` before, it no longer counts: Repairs then says to make a token and enter it in Paperless; afterwards delete `inbox_token`.
+- **What a token may do** shows as its **role** at its entry: Companion, Inbox or Partner.
 - **Older access tokens** (created on this page before Mira 0.45) stay in the list and only read Mira's state and their own name; **Delete** takes one back. A companion service that signed in with such a token before has to connect once anew.
 
 ## Security: how Mira and Home Assistant talk
@@ -1939,6 +1936,7 @@ A companion service is a program that runs beside Mira and brings her abilities,
 - **Two keys:**
   - Home Assistant reaches Mira with an **access token**. The integration fetches it when adding Mira; you never see it. A companion service gets one of its own when you connect it (see "Connecting a companion service").
   - Mira reaches Home Assistant with **the token you gave her when setting up**, so with the rights of the administrator it belongs to. The integration never makes a token itself. You can revoke it at any time under Security in the profile you created it in; Mira then asks for a new one under Repairs. If you remove the integration, the token stays until you delete it there.
+  - **Signed calls:** since this update the integration signs every call to Mira with a key of its own, which stays in Home Assistant, and says whom it is for: a user, an automation or a satellite. Mira checks what is allowed by it; a user who is no admin does not change settings, for example. You need not do anything. If Mira no longer knows the key (after resetting Mira, say), Repairs says that Mira and Home Assistant need to be connected anew.
   - Whoever knows the integration's token can do all that Mira can, including calling any action in Home Assistant through her interface. A connected companion service gets Mira's access to Home Assistant; it can connect only when an admin allows its request. Allow only when the code at the companion service is the same (see "Connecting a companion service"). Treat the integration's token like a password.
 - **What Mira does in HA:** only what her tools offer: switch devices and save your tasks and timers as automations, the way the automation editor does; she deletes only her own. She manages no users, integrations or settings. Skills may bring blueprints; from them Mira makes automations and scripts in Home Assistant. If Mira runs with a token from her `mira.yaml` (`ha.token`), it must be an admin's for tasks and timers. What she sees in a conversation, you decide with "Expose to Assist". Locks, the alarm panel and everything labelled "Mira: confirm first" she switches in a conversation only after your yes. Whoever has the integration's token goes past this (see above).
 - **If Mira runs on the same machine as Home Assistant** (the usual case), everything stays on that machine.

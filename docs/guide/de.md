@@ -468,14 +468,9 @@ So richtest du es ein (der Skill **Paperless** von oben läuft schon; Paperless 
    ![Ein Auslöser des Arbeitsablaufs Mira mit den beiden Tag-Filtern](img/paperless/workflow.png)
 3. Als erste **Aktion** eine **Zuordnung**: unter **Bearbeitungsberechtigungen zuweisen** den Benutzer von Mira. So darf Mira genau die Dokumente aus ihrem Postfach als gelesen markieren, sonst keine.
    ![Die Aktion Zuordnung mit Bearbeitungsrechten für den Benutzer mira](img/paperless/workflow-permissions.png)
-4. Als zweite **Aktion** einen **Webhook**: als URL die Adresse von Mira mit `/v1/inbox/paperless`, „Parameter für Webhook-Inhalt verwenden“ und „als JSON senden“ an, drei Parameter `doc_id` = `{{doc_id}}`, `title` = `{{doc_title}}`, `owner` = `{{owner_username}}`, und eine Kopfzeile `Authorization` = `Bearer ` und ein Kennwort, das du dir ausdenkst.
+4. Als zweite **Aktion** einen **Webhook**: als URL die Adresse von Mira mit `/v1/inbox/paperless`, „Parameter für Webhook-Inhalt verwenden“ und „als JSON senden“ an, drei Parameter `doc_id` = `{{doc_id}}`, `title` = `{{doc_title}}`, `owner` = `{{owner_username}}`, und eine Kopfzeile `Authorization` = `Bearer ` und das Token aus Schritt 5.
    ![Die Aktion Webhook mit Adresse, den drei Parametern und der Kopfzeile Authorization](img/paperless/webhook.png)
-5. Dasselbe Kennwort bei Mira im Skill **Paperless** als **Postfach-Token** eintragen, in der `mira.yaml` so:
-   ```yaml
-   skills:
-     paperless: { url: http://localhost:3000/mcp, token: ${PAPERLESS_TOKEN}, inbox_token: ${MIRA_INBOX_TOKEN} }
-   ```
-   Danach Mira neu starten.
+5. Das Token erzeugst du bei Mira: Einrichtung → **Verbindungen** → **Zugangs-Tokens** → **Token für Paperless erzeugen**. Mira zeigt es nur dieses eine Mal; kopiere es in die Kopfzeile aus Schritt 4. Es öffnet nur das Postfach, sonst nichts. Ein Neustart ist nicht nötig.
 6. Ausprobieren: einem Dokument mit einem Termin den Tag „Mira“ geben.
 
 Gut zu wissen:
@@ -1932,6 +1927,8 @@ Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten
 - **Was er getan hat:** Öffne seinen Eintrag unter Zugangs-Tokens. Dort steht jeder Aufruf mit Zeit und was, außer der regelmäßigen Abfrage des Status. Mira hebt das 90 Tage auf.
 - **Trennen:** **Trennen** bei seinem Eintrag. Er verliert sofort Miras Zugang zu Home Assistant und seinen Tab; seine Skills gehen beim nächsten Neustart von Mira. Verbinden kannst du ihn jederzeit neu.
 - **Wenn es hakt:** Steht „hat nicht geantwortet“ an der Anfrage, erreicht Mira den Begleit-Service gerade nicht; klick noch einmal auf **Erlauben**. „Die Anfrage ist abgelaufen“: Starte sie im Begleit-Service neu.
+- **Ein Token für Paperless:** **Token für Paperless erzeugen** legt ein Token mit der Rolle **Posteingang** an. Es darf nur Dokumente in Miras Postfach schicken (siehe „Miras Postfach“). Mira zeigt es einmal; geht es verloren, löschst du es und erzeugst ein neues. Hattest du früher in der `mira.yaml` beim Skill Paperless ein `inbox_token`, gilt es nicht mehr: Unter Reparaturen steht dann, dass du ein Token erzeugen und in Paperless eintragen sollst; danach `inbox_token` löschen.
+- **Was ein Token darf**, steht als **Rolle** an seinem Eintrag: Companion, Posteingang oder Partner.
 - **Ältere Zugangs-Tokens** (vor Mira 0.45 auf dieser Seite angelegt) bleiben in der Liste und lesen nur noch Miras Zustand und ihren eigenen Namen; mit **Löschen** nimmst du sie zurück. Ein Begleit-Service, der sich früher mit so einem Token angemeldet hat, muss sich einmal neu verbinden.
 
 ## Sicherheit: wie Mira und Home Assistant miteinander sprechen
@@ -1939,6 +1936,7 @@ Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten
 - **Zwei Schlüssel:**
   - Home Assistant spricht Mira mit einem **Zugangs-Token** an. Das holt sich die Integration beim Hinzufügen, du siehst es nie. Ein Begleit-Service bekommt ein eigenes, wenn du ihn verbindest (siehe „Einen Begleit-Service verbinden“).
   - Mira spricht Home Assistant mit dem **Token an, das du ihr beim Einrichten gegeben hast**, also mit den Rechten des Administrators, dem es gehört. Die Integration legt selbst nie ein Token an. Du kannst es in dem Profil, in dem du es erstellt hast, unter Sicherheit jederzeit widerrufen; Mira fragt dann unter Reparaturen nach einem neuen. Entfernst du die Integration, bleibt das Token, bis du es dort löschst.
+  - **Signierte Aufrufe:** Seit diesem Update unterschreibt die Integration jeden Aufruf an Mira mit einem eigenen Schlüssel, der in Home Assistant bleibt, und sagt dabei, für wen er ist: für einen Benutzer, eine Automation oder einen Satelliten. Mira prüft daran, was erlaubt ist; ein Benutzer ohne Admin-Rechte ändert zum Beispiel keine Einstellungen. Du musst dafür nichts tun. Kennt Mira den Schlüssel nicht mehr (etwa nach einem Zurücksetzen von Mira), steht unter Reparaturen, dass Mira und Home Assistant neu verbunden werden müssen.
   - Wer das Token der Integration kennt, kann alles, was Mira kann, auch über ihre Schnittstelle in Home Assistant jede Aktion auslösen. Ein verbundener Begleit-Service bekommt Miras Zugang zu Home Assistant; verbinden kann er sich nur, wenn ein Admin seine Anfrage erlaubt. Erlaube nur, wenn der Code beim Begleit-Service derselbe ist (siehe „Einen Begleit-Service verbinden“). Behandle das Token der Integration wie ein Passwort.
 - **Was Mira in HA tut:** nur, was ihre Werkzeuge anbieten: Geräte schalten und eure Aufgaben und Timer als Automationen speichern, so wie der Automationseditor; sie löscht nur ihre eigenen. Benutzer, Integrationen und Einstellungen verwaltet sie nicht. Skills können Blueprints mitbringen; daraus legt Mira Automationen und Skripte in Home Assistant an. Läuft Mira mit einem Token aus ihrer `mira.yaml` (`ha.token`), muss es für Aufgaben und Timer ein Admin-Token sein. Was sie im Gespräch sieht, bestimmst du mit „Für Assist freigeben“. Schlösser, Alarmanlage und alles mit dem Label „Mira: nachfragen“ schaltet sie im Gespräch nur nach deinem Ja. Wer das Token der Integration hat, geht daran vorbei (siehe oben).
 - **Läuft Mira auf demselben Rechner wie Home Assistant** (der Normalfall), bleibt alles auf diesem Rechner.
