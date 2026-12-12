@@ -8075,6 +8075,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/talking-points:
+    get:
+      tags:
+        - page
+      summary: The open talking points by person
+      operationId: getV1UiTalkingPoints
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  persons:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        person:
+                          type: string
+                        name:
+                          type: string
+                        talking_points:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              line:
+                                type: string
+                              source:
+                                type: string
+                              from:
+                                type: string
+                              until:
+                                type: string
+                            required:
+                              - id
+                              - line
+                              - source
+                              - from
+                              - until
+                      required:
+                        - person
+                        - name
+                        - talking_points
+                required:
+                  - persons
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/tasks:
     get:
       tags:

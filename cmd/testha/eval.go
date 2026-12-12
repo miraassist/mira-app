@@ -61,6 +61,10 @@ type ScenarioSetup struct {
 	// routine_dossiers gives instead of searching (docs/spec/evals.md,
 	// Routines).
 	RoutineDossiers string `yaml:"routine_dossiers"`
+	// GettingToKnow switches getting to know on for the run's service
+	// (docs/spec/getting-to-know.md): the learning log takes the turns, the
+	// learning job (job: {skill: mira, name: learning}) learns from them.
+	GettingToKnow bool `yaml:"getting_to_know"`
 }
 
 type SetupEvent struct {
@@ -146,6 +150,9 @@ type evalRun struct {
 	// korb-fake (evalrewe.go).
 	needRewe bool
 	rewe     *reweEnv
+	// gettingToKnow: a scenario needs getting to know switched on
+	// (docs/spec/getting-to-know.md); the run's service then has it on.
+	gettingToKnow bool
 }
 
 // evalsFolders gives the folder of the scenarios and results and the folder
@@ -216,6 +223,7 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	}
 	for _, sc := range scenarios {
 		r.needRewe = r.needRewe || sc.usesRewe()
+		r.gettingToKnow = r.gettingToKnow || sc.Setup.GettingToKnow
 		for _, s := range sc.Skills {
 			// rewe is a shipped skill with settings of the run's own.
 			if s != "rewe" && !slices.Contains(r.evalSkills, s) {
@@ -449,6 +457,14 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 	server["announce"] = false
 	cfg["server"] = server
 	cfg["store"] = map[string]any{"path": filepath.Join(tmp, "eval.db")}
+	if r.gettingToKnow {
+		memory, _ := cfg["memory"].(map[string]any)
+		if memory == nil {
+			memory = map[string]any{}
+		}
+		memory["getting_to_know"] = true
+		cfg["memory"] = memory
+	}
 	// The eval service announces nothing on its own: the test Mira does that.
 	delete(cfg, "notifier")
 	out, err := yaml.Marshal(cfg)

@@ -282,6 +282,7 @@ agents:
   tasks.assess: { model: lite }
   tasks.decide: { model: lite }
   profile.compact: { model: lite }
+  memory.learn: { model: lite }       # getting to know: learns every full hour (docs/spec/getting-to-know.md)
   delegate: { model: smart }
   tasks.plan: { model: smart }
   # mail.read: { model: main, privacy: local }

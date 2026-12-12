@@ -243,6 +243,17 @@ func (m isolatedAgent) Ask(ctx context.Context, system, instruction string, sche
 	return res.Text, nil
 }
 
+// AskRun is Ask with the run's call id: the learning run puts what the code
+// refused onto its run (docs/spec/getting-to-know.md, decision 27).
+func (m isolatedAgent) AskRun(ctx context.Context, system, instruction string, schema json.RawMessage) (string, string, error) {
+	res, err := m.a.agents.Call(ctx, agent.Spec{Name: m.name, Profile: agent.Isolated,
+		Instructions: system, Output: schema, Limits: m.limits}, instruction, agent.CallContext{Origin: m.origin})
+	if err != nil {
+		return "", res.CallID, err
+	}
+	return res.Text, res.CallID, nil
+}
+
 // AssessIsolated is Ask, for the profile compaction.
 func (m isolatedAgent) AssessIsolated(ctx context.Context, system, instruction string, schema json.RawMessage) (string, error) {
 	return m.Ask(ctx, system, instruction, schema)
@@ -275,6 +286,11 @@ func (a *app) tasksPlan() isolatedAgent {
 
 func (a *app) profileCompact() isolatedAgent {
 	return isolatedAgent{a: a, name: "profile.compact", origin: agent.FromSchedule}
+}
+
+// memoryLearn is the learning run (docs/spec/getting-to-know.md, decision 14).
+func (a *app) memoryLearn() isolatedAgent {
+	return isolatedAgent{a: a, name: "memory.learn", origin: agent.FromSchedule}
 }
 
 // notifyCompose words announcements: several messages as one, or a run's

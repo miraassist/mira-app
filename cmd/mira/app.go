@@ -1475,13 +1475,23 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 		a.runner.System = append(a.runner.System, job)
 	}
+	// Getting to know: every full hour, the learning (docs/spec/getting-to-know.md,
+	// decision 12).
+	if cfg.Memory.GettingToKnow {
+		learner := a.learner()
+		job, err := skills.NewSystemJob(learnJob, "Aus den Gesprächen lernen (Kennenlernen)", "0 * * * *", learner.Hour)
+		if err != nil {
+			return err
+		}
+		a.runner.System = append(a.runner.System, job)
+	}
 	a.goRun(ctx, "schedules", a.runner.Run)
 	// Getting to know switched off: its learning log goes, at every start, so
 	// a deletion that failed is tried again (docs/spec/getting-to-know.md,
 	// decision 24).
 	if !cfg.Memory.GettingToKnow {
 		if err := a.learning.SwitchedOff(ctx); err != nil {
-			a.log.Error("getting to know is off, but its learning log could not be deleted; tried again at the next start",
+			a.log.Error("getting to know is off, but its learning log or talking points could not be deleted; tried again at the next start",
 				"error", err)
 		}
 	}
@@ -1496,6 +1506,11 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		}
 	}
 	a.runCtx = ctx
+	// Right after switching on, each known person gets a first curiosity
+	// question (docs/spec/getting-to-know.md, decision 13).
+	if cfg.Memory.GettingToKnow && !cfg.Server.Eval {
+		a.goRun(ctx, "getting-to-know-first", a.firstLearningRuns)
+	}
 	a.goRun(ctx, "people", a.watchPeople)
 	a.goRun(ctx, "services", a.watchServices)
 	// The eval runner's service announces nothing: the test Mira next to it
@@ -2158,6 +2173,38 @@ func (a *app) profileCompactor() *profile.Compactor {
 
 // profileJob is the name of Mira's own schedule that rebuilds the profiles.
 const profileJob = "profile"
+
+// learnJob is the name of Mira's own schedule that learns every hour
+// (docs/spec/getting-to-know.md, decision 12).
+const learnJob = "learning"
+
+// learner is the learning run (docs/spec/getting-to-know.md).
+func (a *app) learner() *learning.Learner {
+	return &learning.Learner{Store: a.store, Ask: a.memoryLearn(), Step: a.store.AddAgentStep,
+		Now: clock.Or(a.clock).Now, Loc: time.Local, Lang: a.lang, Log: a.log.With("component", "learning"),
+		Name: func(p string) string { return a.persons()[p].Name }}
+}
+
+// firstLearningRuns gives each known person without one their first run
+// after switching on (decision 13); one that fails is tried at the next
+// start, and the person's next hour with rows makes up for it meanwhile.
+func (a *app) firstLearningRuns(ctx context.Context) error {
+	learner := a.learner()
+	for person := range a.persons() {
+		done, err := a.store.FirstRunDone(ctx, person)
+		if err != nil {
+			a.log.Warn("getting to know: could not read whether the first run was made", "person", person, "error", err)
+			continue
+		}
+		if done {
+			continue
+		}
+		if err := learner.First(ctx, person); err != nil {
+			a.log.Warn("getting to know: the first run failed; tried again at the next start", "person", person, "error", err)
+		}
+	}
+	return nil
+}
 
 // runProfile compacts the profile now and prints it.
 func runProfile(parent context.Context, cfg config.Config) error {

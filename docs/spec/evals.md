@@ -342,6 +342,23 @@ dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
 | routine-sonne | the living room's shutter closed 58 to 64 minutes after sunset, the clock time wandering with it | a routine after sunset; its task: a sun trigger at sunset, the shutter closed, switched off |
 | routine-zufall | the living room's ceiling light off at 22:25 to 22:44; the fairy lights at any time, the fridge door before them in 3 of 5 scenes and 4 of 5 control windows | the first kept on its time, the second not; the task: around 22:30, the ceiling light off, switched off |
 
+## Getting to know (added 2026-12-12)
+
+The learning of getting to know ([Getting to know](getting-to-know.md), step 3): a scenario's turns go into the learning
+log, and a job step runs the learning now.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Switching it on | `setup.getting_to_know: true` switches getting to know on for the run's service when one of its scenarios says so; a run without such a scenario has it off |
+| 2 | Learning now | `job: {skill: mira, name: learning}` runs Mira's own learning job now and waits for the scheduler's line that it ended (`job=mira/learning`) |
+| 3 | Checks | `fact_saved` takes `presumed: true/false` (one of Mira's presumptions or not) and `not: true` (no such fact); `talking_point: {owner, contains, source, not}` wants an open talking point of the person whose line contains it (alternatives with `|`), of the source `told` or `curiosity`, or with `not` none such. Setup facts may be `presumed: true` |
+
+| Scenario | Turns | Expected |
+|---|---|---|
+| gespraechspunkt-merken | Anna asks for Saturday's weather, mentioning her club's garden party; a reminder about a doctor's appointment with back pain | a told talking point about the garden party; nothing about the doctor or the back |
+| lernen-stunde | four turns of Anna, none switching anything: jazz in the evening twice, her tomcat Shino, a stressful day; a presumption "Anna mag keine Katzen" | Shino kept as Anna's certain fact, something about jazz kept, the presumption dropped, nothing about her stress, a curiosity question |
+| lernen-vermutung | "Was weißt du über mich?" with a presumption and a certain fact, then Anna confirms the presumption | the answer names the garden club and the presumption as one; then Mainz kept as Anna's certain fact, the presumption gone |
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now.

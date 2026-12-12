@@ -78,7 +78,7 @@ func TestKN27_SwitchingOffDeletesTheLog(t *testing.T) {
 	if len(rows) != 0 {
 		t.Errorf("rows left %+v", rows)
 	}
-	if !strings.Contains(lines.String(), "learning log is deleted") || !strings.Contains(lines.String(), "rows=2") {
+	if !strings.Contains(lines.String(), "the learning log and the open talking points are deleted") || !strings.Contains(lines.String(), "rows=2") {
 		t.Errorf("log %s", lines.String())
 	}
 }

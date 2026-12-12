@@ -30,6 +30,9 @@ type Pruned struct {
 	// LearningLog are rows of the learning log no learning run read within
 	// 24 hours.
 	LearningLog int64
+	// TalkingPoints were brought up more than a day ago, or their time ran
+	// out (docs/spec/getting-to-know.md, decision 11).
+	TalkingPoints int64
 }
 
 // PruneFinished removes what has long been finished: messages no longer
@@ -59,6 +62,8 @@ func (s *Store) PruneFinished(ctx context.Context) (Pruned, error) {
 		{&p.Routines, `DELETE FROM routines WHERE answer = '' AND automation = '' AND found_at < ?`,
 			[]any{formatTime(now.Add(-keepUserActions))}},
 		{&p.LearningLog, `DELETE FROM learning_log WHERE at < ?`, []any{formatTime(now.Add(-keepLearningLog))}},
+		{&p.TalkingPoints, `DELETE FROM talking_points WHERE (raised_at != '' AND raised_at < ?) OR due_until < ?`,
+			[]any{formatTime(now.Add(-24 * time.Hour)), formatTime(now)}},
 	}
 	for _, st := range steps {
 		res, err := s.db.ExecContext(ctx, st.stmt, st.args...)

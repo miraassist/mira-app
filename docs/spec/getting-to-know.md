@@ -1,6 +1,6 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 and 2 built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 3 built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -232,7 +232,10 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
    checks; the table `talking_points` with the talking points it keeps (told and curiosity) and their nightly
    cleanup; the first runs on switching on; the run record on the tab Agenten; the eval scenarios
    `gespraechspunkt-merken`, `lernen-stunde` and `lernen-vermutung`. KN-06, KN-07, KN-17, KN-19, KN-24, KN-26,
-   KN-29, KN-31.
+   KN-29, KN-31. Built 2026-12-12: `memory.learn` (an isolated
+   agent, in `mira.example.yaml` on `lite`), the job `learning` every full hour, the first runs at a start with it on;
+   what the code refused goes onto the run as a step `refused`. The evals `gespraechspunkt-merken`, `lernen-stunde`,
+   `lernen-vermutung` passed on gemini-flash-lite-voice (1 run each, 2026-12-12).
 4. **Talking points brought up** (decisions 5, 6, 9, 28): the line in a known speaker's voice turn, one a day;
    `talking_point.check` after the turn, its entry in `mira.example.yaml`; the eval scenario `gespraechspunkt-ansprechen`. KN-01, KN-03, KN-05, KN-21,
    KN-22, KN-33.

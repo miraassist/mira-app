@@ -1,0 +1,184 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Where a talking point comes from (docs/spec/getting-to-know.md, decision 7).
+const (
+	TalkingPointTold      = "told"
+	TalkingPointCuriosity = "curiosity"
+)
+
+// TalkingPoint is something Mira wants to bring up once with a person
+// (docs/spec/getting-to-know.md, decision 5).
+type TalkingPoint struct {
+	ID     string
+	Person string
+	Line   string
+	// Source is TalkingPointTold or TalkingPointCuriosity.
+	Source string
+	// About is the day it is about (YYYY-MM-DD), for a told one.
+	About     string
+	From      time.Time
+	Until     time.Time
+	RaisedAt  time.Time
+	CreatedAt time.Time
+}
+
+// Learned is what one learning run writes for one person, in one
+// transaction (docs/spec/getting-to-know.md, step 5 of What it does): new
+// facts, Mira's presumptions dropped or confirmed (confirmed ones become
+// certain and the person's), talking points, and the log rows it read.
+type Learned struct {
+	Person        string
+	Facts         []Fact
+	Drop          []string
+	Confirm       []string
+	TalkingPoints []TalkingPoint
+	ReadRows      []int64
+}
+
+// ApplyLearned writes a learning run's result; all or nothing. A drop or a
+// confirmation touches only a presumption of Mira's in the person's memory.
+func (s *Store) ApplyLearned(ctx context.Context, l Learned) error {
+	now := formatTime(s.now())
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		for _, f := range l.Facts {
+			if f.ID == "" || strings.TrimSpace(f.Text) == "" {
+				return fmt.Errorf("fact needs an id and text")
+			}
+			if _, err := tx.ExecContext(ctx, `
+INSERT INTO memory_facts(id, text, tags, owner, author, source, certainty, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, f.ID, f.Text, joinTags(f.Tags), l.Person, f.Author, f.Source, certainty(f.Certainty), now, now); err != nil {
+				return fmt.Errorf("add fact: %w", err)
+			}
+		}
+		for _, id := range l.Drop {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM memory_facts WHERE id = ? AND owner = ? AND author = ? AND certainty = ?`,
+				id, l.Person, AuthorMira, CertaintyPresumed); err != nil {
+				return fmt.Errorf("drop presumption: %w", err)
+			}
+		}
+		for _, id := range l.Confirm {
+			if _, err := tx.ExecContext(ctx, `UPDATE memory_facts SET certainty = ?, author = ?, updated_at = ?
+WHERE id = ? AND owner = ? AND author = ? AND certainty = ?`,
+				CertaintyCertain, l.Person, now, id, l.Person, AuthorMira, CertaintyPresumed); err != nil {
+				return fmt.Errorf("confirm presumption: %w", err)
+			}
+		}
+		for _, tp := range l.TalkingPoints {
+			if _, err := tx.ExecContext(ctx, `
+INSERT INTO talking_points(id, person, line, source, about, due_from, due_until, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT(person, line) DO UPDATE SET source = excluded.source, about = excluded.about,
+    due_from = excluded.due_from, due_until = excluded.due_until, raised_at = ''`,
+				tp.ID, l.Person, tp.Line, tp.Source, tp.About, formatTime(tp.From), formatTime(tp.Until), now); err != nil {
+				return fmt.Errorf("keep talking point: %w", err)
+			}
+		}
+		if len(l.ReadRows) > 0 {
+			args := make([]any, len(l.ReadRows))
+			for i, id := range l.ReadRows {
+				args[i] = id
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM learning_log WHERE id IN (`+placeholders(len(args))+`)`, args...); err != nil {
+				return fmt.Errorf("delete read rows: %w", err)
+			}
+		}
+		return nil
+	})
+}
+
+// PresumedSince counts the presumptions Mira kept for a person since a time
+// (the bound of 5 a day, decision 14).
+func (s *Store) PresumedSince(ctx context.Context, person string, since time.Time) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM memory_facts WHERE owner = ? AND author = ? AND certainty = ? AND created_at >= ?`,
+		person, AuthorMira, CertaintyPresumed, formatTime(since)).Scan(&n)
+	return n, err
+}
+
+// CuriositySince counts the curiosity questions kept for a person since a
+// time (at most one a day, decision 7).
+func (s *Store) CuriositySince(ctx context.Context, person string, since time.Time) (int, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM talking_points WHERE person = ? AND source = ? AND created_at >= ?`,
+		person, TalkingPointCuriosity, formatTime(since)).Scan(&n)
+	return n, err
+}
+
+const talkingPointColumns = `id, person, line, source, about, due_from, due_until, raised_at, created_at`
+
+// TalkingPoints are a person's talking points not brought up yet, of every
+// person when person is empty, the soonest due first.
+func (s *Store) TalkingPoints(ctx context.Context, person string) ([]TalkingPoint, error) {
+	q, args := `SELECT `+talkingPointColumns+` FROM talking_points WHERE raised_at = ''`, []any(nil)
+	if person != "" {
+		q += ` AND person = ?`
+		args = append(args, person)
+	}
+	rows, err := s.db.QueryContext(ctx, q+` ORDER BY due_from, created_at`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []TalkingPoint
+	for rows.Next() {
+		var tp TalkingPoint
+		var from, until, raised, created string
+		if err := rows.Scan(&tp.ID, &tp.Person, &tp.Line, &tp.Source, &tp.About, &from, &until, &raised, &created); err != nil {
+			return nil, err
+		}
+		tp.From, tp.Until, tp.CreatedAt = parseTime(from), parseTime(until), parseTime(created)
+		if raised != "" {
+			tp.RaisedAt = parseTime(raised)
+		}
+		out = append(out, tp)
+	}
+	return out, rows.Err()
+}
+
+// ClearTalkingPoints deletes the open talking points, of one person when
+// person is not empty, and says how many went.
+func (s *Store) ClearTalkingPoints(ctx context.Context, person string) (int64, error) {
+	q, args := `DELETE FROM talking_points WHERE raised_at = ''`, []any(nil)
+	if person != "" {
+		q += ` AND person = ?`
+		args = append(args, person)
+	}
+	res, err := s.db.ExecContext(ctx, q, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}
+
+// FirstRunDone says whether the first learning run after switching on was
+// made for a person (decision 13).
+func (s *Store) FirstRunDone(ctx context.Context, person string) (bool, error) {
+	var at string
+	err := s.db.QueryRowContext(ctx, `SELECT first_run_at FROM getting_to_know WHERE person = ?`, person).Scan(&at)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	return at != "", err
+}
+
+// SetFirstRunDone notes the first run for a person.
+func (s *Store) SetFirstRunDone(ctx context.Context, person string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO getting_to_know(person, first_run_at) VALUES (?, ?)
+ON CONFLICT(person) DO UPDATE SET first_run_at = excluded.first_run_at`, person, formatTime(s.now()))
+	return err
+}
+
+// ClearFirstRuns forgets the first runs: switched on again, each person gets
+// one again.
+func (s *Store) ClearFirstRuns(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE getting_to_know SET first_run_at = ''`)
+	return err
+}

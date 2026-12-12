@@ -32,15 +32,24 @@ func (l *Log) Note(ctx context.Context, t conversation.LearnTurn) {
 	}
 }
 
-// SwitchedOff deletes the learning log (decision 24); Mira calls it at every
-// start while getting to know is off, so a failed deletion is tried again.
+// SwitchedOff deletes the learning log and the open talking points
+// (decision 24), and forgets the first runs, so switching on again gives
+// each person one again; Mira calls it at every start while getting to know
+// is off, so a failed deletion is tried again. Presumptions stay.
 func (l *Log) SwitchedOff(ctx context.Context) error {
 	n, err := l.Store.ClearLearningLog(ctx, "")
 	if err != nil {
 		return err
 	}
-	if n > 0 {
-		l.Log.Info("getting to know is off: the learning log is deleted", "rows", n)
+	tp, err := l.Store.ClearTalkingPoints(ctx, "")
+	if err != nil {
+		return err
+	}
+	if err := l.Store.ClearFirstRuns(ctx); err != nil {
+		return err
+	}
+	if n > 0 || tp > 0 {
+		l.Log.Info("getting to know is off: the learning log and the open talking points are deleted", "rows", n, "talking_points", tp)
 	}
 	return nil
 }
