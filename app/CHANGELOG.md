@@ -3,6 +3,12 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.49.1
+
+- **Questions in Greek and other scripts keep the microphone open.** After a question in Greek (ending in `;`),
+  Arabic, Chinese or Japanese, the satellite now keeps listening for your answer
+  ([#12](https://github.com/miraassist/mira-app/issues/12)).
+
 ## 0.49.0
 
 - **Who am I** (skill `wer-bin-ich`): "Let's play Who am I." – "Think of a fairy-tale character." Mira draws a
