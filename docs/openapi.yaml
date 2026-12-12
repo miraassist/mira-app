@@ -4411,6 +4411,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -4435,6 +4437,7 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
                   - providers
         "401":
           description: Unauthorized
@@ -4635,6 +4638,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -4659,6 +4664,7 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
                   - providers
         "401":
           description: Unauthorized
@@ -4913,6 +4919,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -4937,6 +4945,252 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
+                  - providers
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/edit/getting-to-know:
+    put:
+      tags:
+        - page
+      summary: Switch getting to know on or off
+      operationId: putV1UiEditGettingToKnow
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                on:
+                  type: boolean
+              required:
+                - on
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  file:
+                    type: string
+                  read_only:
+                    type: string
+                  encrypted:
+                    type: boolean
+                  restart_needed:
+                    type: boolean
+                  models:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        endpoint:
+                          type: string
+                        model:
+                          type: string
+                        privacy:
+                          type: string
+                        parallel:
+                          type: integer
+                        fallback:
+                          type: string
+                        context_tokens:
+                          type: integer
+                        reasoning_effort:
+                          type: string
+                        temperature:
+                          type:
+                            - "null"
+                            - number
+                        max_tool_rounds:
+                          type: integer
+                        timeout:
+                          type: string
+                        token:
+                          type: string
+                        token_clear:
+                          type: boolean
+                        token_set:
+                          type: boolean
+                        warm_slots:
+                          type: boolean
+                        warmup:
+                          type: boolean
+                        from_ha:
+                          type: boolean
+                        move_error:
+                          type: string
+                        in_file:
+                          type: boolean
+                      required:
+                        - endpoint
+                        - model
+                        - privacy
+                        - token_set
+                        - in_file
+                  agents:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        own:
+                          type: boolean
+                        description:
+                          type: string
+                        model:
+                          type: string
+                        privacy:
+                          type: string
+                        context:
+                          type: string
+                        tools:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        tools_word:
+                          type: string
+                        rights:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        conversation:
+                          type: boolean
+                        max_rounds:
+                          type: integer
+                        instructions:
+                          type: string
+                        input:
+                          type: string
+                        output:
+                          type: string
+                        used_by:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                  skills:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        enabled:
+                          type: boolean
+                        settings:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        setting_defs:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: object
+                            properties:
+                              name:
+                                type: string
+                              label:
+                                type: string
+                              description:
+                                type: string
+                              required:
+                                type: boolean
+                              secret:
+                                type: boolean
+                              secret_set:
+                                type: boolean
+                            required:
+                              - name
+                        own:
+                          type: boolean
+                        read_only:
+                          type: string
+                        description:
+                          type: string
+                        guide:
+                          type: string
+                        agents:
+                          type: string
+                        target:
+                          type: string
+                        mcp:
+                          type: string
+                        parts:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                      required:
+                        - enabled
+                  getting_to_know:
+                    type: boolean
+                  providers:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        name:
+                          type: string
+                        base_url:
+                          type: string
+                      required:
+                        - key
+                        - name
+                        - base_url
+                required:
+                  - file
+                  - encrypted
+                  - restart_needed
+                  - models
+                  - agents
+                  - skills
+                  - getting_to_know
                   - providers
         "400":
           description: Bad Request
@@ -5287,6 +5541,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -5311,6 +5567,7 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
                   - providers
         "401":
           description: Unauthorized
@@ -5569,6 +5826,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -5593,6 +5852,7 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
                   - providers
         "400":
           description: Bad Request
@@ -5861,6 +6121,8 @@ paths:
                             type: string
                       required:
                         - enabled
+                  getting_to_know:
+                    type: boolean
                   providers:
                     type:
                       - "null"
@@ -5885,6 +6147,7 @@ paths:
                   - models
                   - agents
                   - skills
+                  - getting_to_know
                   - providers
         "400":
           description: Bad Request
@@ -6350,6 +6613,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/learning-log:
+    get:
+      tags:
+        - page
+      summary: The learning log's rows still waiting
+      operationId: getV1UiLearningLog
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  on:
+                    type: boolean
+                  rows:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        person:
+                          type: string
+                        at:
+                          type: string
+                        source:
+                          type: string
+                        channel:
+                          type: string
+                      required:
+                        - person
+                        - at
+                        - source
+                required:
+                  - on
+                  - rows
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/me:
     get:
       tags:
@@ -6445,9 +6766,15 @@ paths:
                     type: boolean
                   you:
                     type: string
+                  getting_to_know:
+                    type: boolean
+                  can_switch_getting_to_know:
+                    type: boolean
                 required:
                   - memories
                   - can_compact
+                  - getting_to_know
+                  - can_switch_getting_to_know
         "401":
           description: Unauthorized
           content:

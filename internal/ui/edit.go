@@ -24,6 +24,9 @@ type Editor interface {
 	SaveAgent(ctx context.Context, name string, a AgentEdit) error
 	DeleteAgent(ctx context.Context, name string) error
 	SaveSkill(ctx context.Context, name string, s SkillEdit) error
+	// SaveGettingToKnow switches getting to know on or off
+	// (docs/spec/getting-to-know.md, decision 1); it holds after a restart.
+	SaveGettingToKnow(ctx context.Context, on bool) error
 	// CheckMCP connects to a skill's MCP server with what the form says.
 	CheckMCP(ctx context.Context, skill string, c MCPCheckRequest) MCPCheckResult
 	// ModelCheck tries a model with a real request and, when it answers,
@@ -47,8 +50,15 @@ type EditState struct {
 	Models        map[string]ModelEdit `json:"models"`
 	Agents        map[string]AgentEdit `json:"agents"`
 	Skills        map[string]SkillEdit `json:"skills"`
+	// GettingToKnow is memory.getting_to_know as the file says now.
+	GettingToKnow bool `json:"getting_to_know"`
 	// Providers are the cloud providers the model form offers.
 	Providers []llm.Provider `json:"providers"`
+}
+
+// GettingToKnowEdit is the switch of getting to know.
+type GettingToKnowEdit struct {
+	On bool `json:"on"`
 }
 
 // ModelEdit is a model's form. Token is write only: empty keeps it,
@@ -210,6 +220,13 @@ func (h *Handler) editRoutes() {
 			return errBadBody
 		}
 		return e.SaveSkill(ctx, name, s)
+	})))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/getting-to-know", Summary: "Switch getting to know on or off", Request: GettingToKnowEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, _ string, raw json.RawMessage) error {
+		var g GettingToKnowEdit
+		if err := json.Unmarshal(raw, &g); err != nil {
+			return errBadBody
+		}
+		return e.SaveGettingToKnow(ctx, g.On)
 	})))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))

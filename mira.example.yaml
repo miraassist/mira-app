@@ -255,6 +255,11 @@ memory:
   profile_schedule: "30 3 * * *"   # nightly: facts -> compact profile (prompt layer 5); also on the page "Schedules"
   max_facts_in_layer: 8
   max_profile_chars: 2000
+  # Getting to know (docs/spec/getting-to-know.md): Mira learns the persons on
+  # the side. While on, a known person's turns are kept in a learning log until
+  # a model has learned from them (every full hour), and Mira now and then
+  # brings up a talking point. Also on the page, tab Gedächtnis.
+  getting_to_know: false
 
 telemetry:
   otlp_endpoint: "localhost:4317"   # empty disables export

@@ -156,6 +156,10 @@ type Options struct {
 	// sentence spoken on the satellite's device, marking them heard, or ""
 	// when none wait.
 	Afterword func(ctx context.Context, area, device string) string
+	// Learn gets every turn that ended with an answer, for the learning log
+	// (docs/spec/getting-to-know.md, decision 11); nil while getting to know
+	// is off. It must not block: it runs before the turn returns.
+	Learn func(ctx context.Context, t LearnTurn)
 	// Thread links the turn to its thread ("Vorgang", package threads) and
 	// renders it for layer 7. place is where the turn's threads live;
 	// followedUp are the messages this turn answers.
@@ -232,6 +236,7 @@ type Engine struct {
 	deviceHints func(ctx context.Context, device string) (string, error)
 	deviceTools func(ctx context.Context, device string) error
 	afterword   func(ctx context.Context, area, device string) string
+	learn       func(ctx context.Context, t LearnTurn)
 	playing     func(device string) bool
 	spoke       func(key, device, text string, began time.Time)
 	interrupted func(key string) (string, bool)
@@ -321,6 +326,7 @@ func New(opts Options) *Engine {
 		timers:            opts.Timers,
 		deviceTools:       opts.DeviceTools,
 		afterword:         opts.Afterword,
+		learn:             opts.Learn,
 		thread:            opts.Thread,
 		joinThread:        opts.JoinThread,
 		summarize:         opts.SummarizeThread,
@@ -358,6 +364,18 @@ func New(opts Options) *Engine {
 		})
 	}
 	return e
+}
+
+// LearnTurn is a turn as the learning log takes it
+// (docs/spec/getting-to-know.md, decision 11): who spoke, where, on which
+// channel, their words and Mira's answer.
+type LearnTurn struct {
+	At           time.Time
+	Person       string
+	Channel      config.Channel
+	Area         string
+	Private      bool
+	Said, Answer string
 }
 
 // SessionKey is how a (channel, conversation id) pair is stored.
@@ -433,6 +451,10 @@ func (e *Engine) Handle(ctx context.Context, req Request) (Response, error) {
 			Rights: agent.AllRights}, ts)
 	resp, err := e.turn(ctx, ts, req, snap, pre)
 	e.afterTurn(context.WithoutCancel(ctx), key, own, pre, req)
+	if err == nil && e.learn != nil {
+		e.learn(context.WithoutCancel(ctx), LearnTurn{At: e.clock(), Person: person, Channel: req.Channel, Area: area,
+			Private: snap.Private[area], Said: req.Text, Answer: resp.Text})
+	}
 	held = ts.TurnOver()
 	e.noteFollowUp(req, person, err == nil && resp.ContinueConversation)
 	e.noteForSpeculation(context.WithoutCancel(ctx), req, person, personBy)

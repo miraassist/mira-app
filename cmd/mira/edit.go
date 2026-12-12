@@ -72,7 +72,19 @@ func (e *editor) State(ctx context.Context) ui.EditState {
 	e.modelsState(ctx, top, &st)
 	e.agentsState(top, &st)
 	e.skillsState(top, &st)
+	if on := config.MapGet(config.MapGet(top, "memory"), "getting_to_know"); on != nil {
+		st.GettingToKnow = on.Value == "true"
+	}
 	return st
+}
+
+// SaveGettingToKnow writes memory.getting_to_know; it holds after a restart
+// (docs/spec/getting-to-know.md, decision 1).
+func (e *editor) SaveGettingToKnow(_ context.Context, on bool) error {
+	return e.change(nil, func(top *yaml.Node) error {
+		config.MapSet(config.MapChild(top, "memory"), "getting_to_know", config.Scalar(strconv.FormatBool(on)))
+		return nil
+	})
 }
 
 func (e *editor) fromHA(ctx context.Context) bool {

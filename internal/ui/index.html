@@ -659,6 +659,12 @@ const I18N = {
   "facts": "Gespeicherte Fakten",
   "no_profile": "Noch kein Profil.",
   "last_compacted": "Zuletzt verdichtet: ",
+  "gtk_title": "Kennenlernen",
+  "gtk_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und sie merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Was sie selbst vermutet, steht hier als „Vermutung“. Ausschalten löscht die aufgehobenen Gespräche; Vermutungen bleiben, bis du sie löschst.",
+  "gtk_on": "Kennenlernen eingeschaltet",
+  "learning_title": "Lernprotokoll",
+  "learning_hint": "Gespräche, aus denen Mira beim Kennenlernen noch lernt. Jede volle Stunde liest ein KI-Modell sie, dann verschwinden sie, spätestens nach einem Tag.",
+  "learning_empty": "Nichts wartet.",
   "profile_hint": "Die Profile werden nachts aus den Fakten verdichtet: das des Hauses steht in jedem Prompt, das einer Person in jedem Gespräch mit ihr.",
   "memory_house": "Haus",
   "memory_of": "Gedächtnis von {name}",
@@ -1261,6 +1267,12 @@ const I18N = {
   "facts": "Saved facts",
   "no_profile": "No profile yet.",
   "last_compacted": "Last compacted: ",
+  "gtk_title": "Getting to know",
+  "gtk_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and she remembers what she notices. For that she keeps your conversations until an AI model has learned from them: every full hour, for one day at most. What she presumes herself shows here as \"presumption\". Switching it off deletes the kept conversations; presumptions stay until you delete them.",
+  "gtk_on": "Getting to know switched on",
+  "learning_title": "Learning log",
+  "learning_hint": "Conversations Mira still learns from while getting to know. Every full hour an AI model reads them, then they go, after one day at the latest.",
+  "learning_empty": "Nothing is waiting.",
   "profile_hint": "The profiles are condensed from the facts at night: the house's is part of every prompt, a person's of every conversation with them.",
   "memory_house": "House",
   "memory_of": "Memory of {name}",
@@ -2883,12 +2895,23 @@ async function memory() {
     // One's own memory is on one's card; this page is the house's.
     const shown = r.memories.filter(m => !r.you || m.owner !== r.you);
     $("#memories").innerHTML = (r.unknown_person ? `<section class="card"><p class="hint">${T.unknown_person}</p></section>` : "")
-      + (r.you ? `<section class="card"><p class="hint">${T.memory_house_only}</p></section>` : "") + shown.map(m => memoryCard(m, r)).join("") + `<section class="card"><p class="hint">${T.profile_hint}</p>
+      + (r.you ? `<section class="card"><p class="hint">${T.memory_house_only}</p></section>` : "")
+      + (r.can_switch_getting_to_know ? `<section class="card"><h3>${T.gtk_title}</h3><p class="hint">${T.gtk_hint}</p>
+        <label class="checkline"><input type="checkbox" ${r.getting_to_know ? "checked" : ""} onchange="gettingToKnowSave(this)"> ${T.gtk_on}</label></section>` : "")
+      + shown.map(m => memoryCard(m, r)).join("") + `<section class="card"><p class="hint">${T.profile_hint}</p>
       ${r.can_compact ? `<div class="actions"><button class="secondary" id="compact" onclick="compact()">${T.compact_now}</button></div>` : ""}</section>
       <section class="card"><p class="hint">${T.mem_file_hint}</p>
       <div class="actions"><button class="secondary" onclick="exportMemory()">${T.mem_export}</button>
       <button class="secondary" onclick="importMemory()">${T.mem_import}</button></div></section>`;
   } catch (e) { message(e.message, false); }
+}
+// gettingToKnowSave switches getting to know (docs/spec/getting-to-know.md,
+// decision 1): written to mira.yaml, it holds after a restart.
+async function gettingToKnowSave(box) {
+  try {
+    await api("PUT", "/v1/ui/edit/getting-to-know", { on: box.checked });
+    message(T.ed_restart_needed, true);
+  } catch (e) { box.checked = !box.checked; message(e.message, false); }
 }
 // memoryCard is one memory: its head with the count, the profile, and each
 // fact a card that opens as a text field to change or forget it.
@@ -2993,8 +3016,9 @@ async function agents() {
   clearTimeout(runTimer);
   if (tab !== "agents") return;
   if (!$("#runlist")) {
-    $("#view").innerHTML = `<mira-agent-defs></mira-agent-defs><section class="list-section">${listHead(T.runs_title, undefined, T.agents_hint)}<div id="runlist">${T.loading}</div></section>`;
+    $("#view").innerHTML = `<mira-agent-defs></mira-agent-defs><div id="learninglog"></div><section class="list-section">${listHead(T.runs_title, undefined, T.agents_hint)}<div id="runlist">${T.loading}</div></section>`;
   }
+  learningLog();
   if (!document.querySelector("#runlist details[open]")) {
     try {
       const list = (await api("GET", "/v1/ui/agents")).runs || [];
@@ -3005,6 +3029,19 @@ async function agents() {
     } catch (e) { message(e.message, false); }
   }
   if (tab === "agents") runTimer = setTimeout(agents, 10000);
+}
+// learningLog shows the learning log's waiting rows (docs/spec/getting-to-know.md,
+// decision 27): while getting to know is on, or while rows are left.
+async function learningLog() {
+  const box = $("#learninglog");
+  if (!box) return;
+  try {
+    const r = await api("GET", "/v1/ui/learning-log");
+    const rows = r.rows || [];
+    box.innerHTML = !r.on && rows.length === 0 ? "" : `<section class="list-section">${listHead(T.learning_title, rows.length, T.learning_hint)}
+      ${rows.length === 0 ? `<p class="hint">${T.learning_empty}</p>` : `<table class="facts"><tbody>${rows.map(w =>
+        `<tr><td>${esc(w.at)}</td><td>${esc(w.person)}</td><td>${esc(w.source)}${w.channel ? " · " + esc(w.channel) : ""}</td></tr>`).join("")}</tbody></table>`}</section>`;
+  } catch (e) { box.textContent = e.message; }
 }
 // runDetail shows one run: its call, input, every stored step, the output.
 async function runDetail(el, id) {

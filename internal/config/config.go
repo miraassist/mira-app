@@ -736,6 +736,10 @@ type Memory struct {
 	ProfileSchedule string `yaml:"profile_schedule"`
 	MaxFactsInLayer int    `yaml:"max_facts_in_layer"`
 	MaxProfileChars int    `yaml:"max_profile_chars"`
+	// GettingToKnow is the one switch of getting to know
+	// (docs/spec/getting-to-know.md, decision 1): the learning log, the
+	// learning runs and the talking points. Off by default.
+	GettingToKnow bool `yaml:"getting_to_know"`
 }
 
 type Telemetry struct {

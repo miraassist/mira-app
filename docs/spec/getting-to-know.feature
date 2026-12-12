@@ -136,10 +136,10 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     When the property is switched off
     Then the log and the talking points are deleted at once; the presumed fact stays, marked
 
-  @step3
+  @step1
   Scenario: KN-28 Rows a failed run left go after 24 hours
     Given log rows of Anna older than 24 hours, after runs that failed
-    When the hourly job runs
+    When finished rows are pruned (every 10 minutes)
     Then they are deleted with a warning naming how many
 
   @step3

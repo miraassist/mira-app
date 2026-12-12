@@ -177,6 +177,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/inbox` | Package inbox is Mira's inbox (docs/spec/inbox.md): what the user puts in it, Mira reads, and nothing else. |
 | `internal/jsonschema` | Package jsonschema is Mira's own check of a JSON value against a JSON schema (docs/spec/schemas.md, decision 2; before: docs/spec/agents.md, Decided 15): the parts of JSON Schema Mira's schemas use. |
 | `internal/language` | Package language says which language Mira speaks when (docs/spec/language.md): in a conversation the one Home Assistant sends with the request, otherwise the one last spoken at that satellite's area, by that person, or at all; before anyone ever spoke, Home Assistant's server language. |
+| `internal/learning` | Package learning is getting to know (docs/spec/getting-to-know.md): the learning log of a known person's turns, kept until a learning run has read them. |
 | `internal/llm` | Package llm talks to an OpenAI-compatible chat completions endpoint. |
 | `internal/mailcal` | Package mailcal is the mail calendar (docs/spec/mail-calendar.md): a mail that announces something with a time (a parcel, an appointment) is read in an isolated model call and kept as an entry in a calendar. |
 | `internal/matter` | Package matter adds a Matter device over Wi-Fi or Thread by voice (docs/spec/device-onboarding.md, Matter over Wi-Fi and Matter over Thread): the setup code, the commissioning, and the wait for the device between two turns. |

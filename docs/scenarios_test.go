@@ -18,6 +18,7 @@ import (
 // have its Go test.
 var builtSteps = map[string][]int{
 	"AB": {1, 2, 3, 4},                                          // docs/spec/voicemail.md
+	"KN": {1},                                                   // docs/spec/getting-to-know.md, Steps
 	"AE": {2, 3},                                                // docs/spec/tasks-editing.md; step 1 is tested in pytest
 	"AG": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},   // docs/spec/agents.md, Switching over in steps
 	"AT": {1, 2, 3, 5},                                          // docs/spec/access-tokens.md, Steps; step 4 is the guide

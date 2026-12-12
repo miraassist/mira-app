@@ -1,6 +1,6 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; nothing built.
+Status 2026-12-12: specified, every decision by the maintainer; step 1 built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -154,7 +154,9 @@ nicht, was sie anbaut", due at once):
    reads the answer's text). After that turn, in the background (decision 28): `talking_point.check` with the line
    and Mira's answer; `raised: true` marks the talking point brought up with the time.
 5. **Learning** (decisions 7, 12, 14 to 18). At every full hour, when `learning_log` has rows: per person with rows,
-   one `memory.learn` run; its JSON checked and written in one transaction (facts, certainties, talking points); then the rows it read are deleted. Rows older than 24 hours go with a warning.
+   one `memory.learn` run; its JSON checked and written in one transaction (facts, certainties, talking points);
+   then the rows it read are deleted. Rows older than 24 hours go in the store's pruning every 10 minutes, with a
+   warning naming how many.
 6. **Per person** (decision 23). `talking_points_quiet` and `learning_off` write the person's row and delete what
    they say, in one transaction.
 7. **Cleaning up** (decision 11). In the store's nightly cleanup: talking points brought up before today or past
@@ -219,8 +221,9 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
 
 1. **The switch and the learning log** (decisions 1, 8, 9, 11, 24, 27): `memory.getting_to_know` in the
    configuration, `mira.example.yaml` and the page with its text; the table `learning_log` with its source, the
-   logging after a turn, the deletion after 24 hours and on switching off; the waiting rows on the tab Agenten; the
-   glossary's terms. KN-16, KN-25, KN-27, KN-32.
+   logging after a turn, the deletion after 24 hours (the store's pruning) and on switching off (at every start while
+   off); the waiting rows on the tab Agenten; the glossary's terms. KN-16, KN-25, KN-27, KN-28, KN-32. Built
+   2026-12-12; the switch on the tab Gedächtnis writes `mira.yaml` and holds after a restart.
 2. **A fact's certainty and Mira as author** (decisions 15, 16, 17, 19 to 21): the field in the store and its
    migration (every fact so far `certain`), the mark in the turn and in `memory_search`, the prompt's rule, the
    profile's instruction, the page, the memory file. KN-13 to KN-15, KN-20.
@@ -228,7 +231,7 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
    checks; the table `talking_points` with the talking points it keeps (told and curiosity) and their nightly
    cleanup; the first runs on switching on; the run record on the tab Agenten; the eval scenarios
    `gespraechspunkt-merken`, `lernen-stunde` and `lernen-vermutung`. KN-06, KN-07, KN-17, KN-19, KN-24, KN-26,
-   KN-28, KN-29, KN-31.
+   KN-29, KN-31.
 4. **Talking points brought up** (decisions 5, 6, 9, 28): the line in a known speaker's voice turn, one a day;
    `talking_point.check` after the turn, its entry in `mira.example.yaml`; the eval scenario `gespraechspunkt-ansprechen`. KN-01, KN-03, KN-05, KN-21,
    KN-22, KN-33.

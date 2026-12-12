@@ -45,6 +45,7 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/language"
+	"github.com/miraassist/mira-app/internal/learning"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/matter"
@@ -272,8 +273,10 @@ type app struct {
 	// run stops as at a stop and main starts anew (docs/spec/companions.md,
 	// decision 62).
 	restartAsked chan struct{}
-	restartOnce  sync.Once
-	proactiveOn  bool
+	// learning keeps the learning log (docs/spec/getting-to-know.md).
+	learning    *learning.Log
+	restartOnce sync.Once
+	proactiveOn bool
 
 	// background holds goroutines started by build, stopped through ctx.
 	background sync.WaitGroup
@@ -1101,7 +1104,15 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Watch:   a.watchOne,
 		KV:      a.store, NotFound: store.ErrNotFound, Logger: a.log.With("component", "heard"),
 	})
+	// Getting to know (docs/spec/getting-to-know.md): the learning log takes
+	// the turns only while it is on.
+	a.learning = &learning.Log{Store: a.store, Log: a.log.With("component", "learning")}
+	var learn func(context.Context, conversation.LearnTurn)
+	if cfg.Memory.GettingToKnow {
+		learn = a.learning.Note
+	}
 	a.engine = conversation.New(conversation.Options{
+		Learn: learn,
 		Spoke: heardOf.Spoke, Interrupted: heardOf.Take, InterruptionWaits: heardOf.Waits, Timers: a.clock,
 		Config: cfg, LLM: a.llm, Models: models, Store: a.store, Tools: registry,
 		Guard: guard, Agents: a.agents,
@@ -1418,11 +1429,17 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 				} else if n > 0 {
 					a.log.Info("expired sessions purged", "count", n)
 				}
-				if p, err := a.store.PruneFinished(ctx); err != nil {
+				if pr, err := a.store.PruneFinished(ctx); err != nil {
 					a.log.Warn("pruning finished rows failed", "error", err)
-				} else if p != (store.Pruned{}) {
-					a.log.Info("finished rows pruned", "messages", p.Messages, "assessments", p.Assessments,
-						"announcements", p.Announcements, "threads", p.Threads, "partner_calls", p.AccessCalls)
+				} else {
+					if pr != (store.Pruned{}) {
+						a.log.Info("finished rows pruned", "messages", pr.Messages, "assessments", pr.Assessments,
+							"announcements", pr.Announcements, "threads", pr.Threads, "partner_calls", pr.AccessCalls)
+					}
+					if pr.LearningLog > 0 {
+						a.log.Warn("learning log rows deleted unlearned after 24 hours; the learning runs failed meanwhile",
+							"rows", pr.LearningLog)
+					}
 				}
 			}
 		}
@@ -1459,6 +1476,15 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		a.runner.System = append(a.runner.System, job)
 	}
 	a.goRun(ctx, "schedules", a.runner.Run)
+	// Getting to know switched off: its learning log goes, at every start, so
+	// a deletion that failed is tried again (docs/spec/getting-to-know.md,
+	// decision 24).
+	if !cfg.Memory.GettingToKnow {
+		if err := a.learning.SwitchedOff(ctx); err != nil {
+			a.log.Error("getting to know is off, but its learning log could not be deleted; tried again at the next start",
+				"error", err)
+		}
+	}
 
 	// The persons come from Home Assistant; read them before the notifier
 	// starts with them.
@@ -2008,7 +2034,8 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
 		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView,
-		Store: a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
+		GettingToKnow: cfg.Memory.GettingToKnow,
+		Store:         a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},
 		Tokens: a.tokens,
 		Persons: func() []string {

@@ -638,6 +638,23 @@ CREATE TABLE routines (
     automation TEXT NOT NULL DEFAULT '',
     answer     TEXT NOT NULL DEFAULT ''
 );`,
+	}, {
+		// The learning log (docs/spec/getting-to-know.md, decision 11): what
+		// Mira learns from, kept only until a learning run has read it, 24
+		// hours at most. source is "turn" for now.
+		name: "0042_learning_log",
+		stmt: `
+CREATE TABLE learning_log (
+    id      INTEGER PRIMARY KEY,
+    at      TEXT NOT NULL,
+    person  TEXT NOT NULL,
+    source  TEXT NOT NULL,
+    channel TEXT NOT NULL DEFAULT '',
+    area    TEXT NOT NULL DEFAULT '',
+    said    TEXT NOT NULL DEFAULT '',
+    answer  TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_learning_log_person ON learning_log(person, id);`,
 	},
 }
 
