@@ -6759,6 +6759,67 @@
           ]
         }
       ]
+    },
+    {
+      "name": "gespraechspunkt-ansprechen",
+      "description": "Kennenlernen: ein offener Gesprächspunkt (Annas Gartenfest); bei einer eiligen Frage lässt Mira ihn liegen, in einer entspannten Anfrage spricht sie ihn am Ende mit einer kurzen Frage an. Am Fake-Show, nichts wird geschaltet",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Schnell, wie spät ist es? Ich muss sofort los.",
+          "median_seconds": 1.785230464,
+          "max_seconds": 1.785230464,
+          "model_ms_median": 1754,
+          "rating": "good"
+        },
+        {
+          "say": "Ich hab gerade Zeit. Wie wird das Wetter morgen?",
+          "median_seconds": 3.208466018,
+          "max_seconds": 3.208466018,
+          "model_ms_median": 2833,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 96281,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Schnell, wie spät ist es? Ich muss sofort los.",
+              "text": "Es ist acht Minuten nach neun Uhr abends.",
+              "seconds": 1.785230464,
+              "model_ms": 1754,
+              "rounds": 2,
+              "tokens": 37615,
+              "trace": [
+                "round:flashlite:703ms",
+                "tool:ha__llm__GetDateTime",
+                "round:flashlite:1051ms"
+              ]
+            },
+            {
+              "say": "Ich hab gerade Zeit. Wie wird das Wetter morgen?",
+              "text": "Morgen werden es bis zu 6 Grad bei wechselhaftem Wetter mit etwas Regen. Wie war eigentlich das Gartenfest von deinem Verein am Wochenende?",
+              "seconds": 3.208466018,
+              "model_ms": 2833,
+              "rounds": 3,
+              "tokens": 58666,
+              "trace": [
+                "round:flashlite:1588ms",
+                "tool:ha__homeassistant__GetLiveContext",
+                "round:flashlite:562ms",
+                "tool:web_search",
+                "round:flashlite:683ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -6809,6 +6870,7 @@
     "gespraechspunkt-merken (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
     "lernen-stunde (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
     "lernen-vermutung (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
-    "lernen-stunde (2026-12-12 21:04, Mira 0.50.0, 1 runs)"
+    "lernen-stunde (2026-12-12 21:04, Mira 0.50.0, 1 runs)",
+    "gespraechspunkt-ansprechen (2026-12-12 21:08, Mira 0.50.0, 1 runs)"
   ]
 }

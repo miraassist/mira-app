@@ -273,8 +273,10 @@ type app struct {
 	// run stops as at a stop and main starts anew (docs/spec/companions.md,
 	// decision 62).
 	restartAsked chan struct{}
-	// learning keeps the learning log (docs/spec/getting-to-know.md).
+	// learning keeps the learning log (docs/spec/getting-to-know.md); talk
+	// gives the voice turns their talking points, while it is on.
 	learning    *learning.Log
+	talk        *learning.Talk
 	restartOnce sync.Once
 	proactiveOn bool
 
@@ -1108,11 +1110,15 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// the turns only while it is on.
 	a.learning = &learning.Log{Store: a.store, Log: a.log.With("component", "learning")}
 	var learn func(context.Context, conversation.LearnTurn)
+	var talk conversation.TalkingPoints
 	if cfg.Memory.GettingToKnow {
 		learn = a.learning.Note
+		a.talk = &learning.Talk{Store: a.store, Judge: a.talkingPointCheck(), Now: clock.Or(a.clock).Now, Loc: time.Local,
+			Lang: a.lang, Quiet: quietAt(cfg.Notifier.QuietHours), Log: a.log.With("component", "talking-points")}
+		talk = a.talk
 	}
 	a.engine = conversation.New(conversation.Options{
-		Learn: learn,
+		Learn: learn, TalkingPoints: talk,
 		Spoke: heardOf.Spoke, Interrupted: heardOf.Take, InterruptionWaits: heardOf.Waits, Timers: a.clock,
 		Config: cfg, LLM: a.llm, Models: models, Store: a.store, Tools: registry,
 		Guard: guard, Agents: a.agents,
@@ -1286,6 +1292,9 @@ func (a *app) close() {
 	}
 	if a.mcp != nil {
 		a.mcp.Close()
+	}
+	if a.talk != nil {
+		a.talk.Wait() // the checks of talking points on their way
 	}
 	a.background.Wait()
 	a.proactiveWG.Wait()
@@ -2173,6 +2182,23 @@ func (a *app) profileCompactor() *profile.Compactor {
 
 // profileJob is the name of Mira's own schedule that rebuilds the profiles.
 const profileJob = "profile"
+
+// quietAt says whether a time is in the quiet hours (no talking point then,
+// docs/spec/getting-to-know.md, step 4 of What it does).
+func quietAt(q config.QuietHours) func(time.Time) bool {
+	return func(t time.Time) bool {
+		m := t.Hour()*60 + t.Minute()
+		from, to := q.From.MinutesOfDay(), q.To.MinutesOfDay()
+		switch {
+		case from == to:
+			return false
+		case from < to:
+			return m >= from && m < to
+		default:
+			return m >= from || m < to // wraps midnight
+		}
+	}
+}
 
 // learnJob is the name of Mira's own schedule that learns every hour
 // (docs/spec/getting-to-know.md, decision 12).

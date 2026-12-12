@@ -165,6 +165,9 @@ type TurnState struct {
 	PersonName string
 	// PersonBy is how Person is known (prompt.Turn.PersonBy).
 	PersonBy string
+	// TalkingPointID and TalkingPointLine are the talking point that stood
+	// in the turn (docs/spec/getting-to-know.md, decision 6), "" for none.
+	TalkingPointID, TalkingPointLine string
 	// DeviceID is the satellite's device id of a voice turn.
 	DeviceID string
 	// Place is where the turn's threads and plans live (Invocation.Place).

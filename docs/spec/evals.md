@@ -351,12 +351,14 @@ log, and a job step runs the learning now.
 |---|---|---|
 | 1 | Switching it on | `setup.getting_to_know: true` switches getting to know on for the run's service when one of its scenarios says so; a run without such a scenario has it off |
 | 2 | Learning now | `job: {skill: mira, name: learning}` runs Mira's own learning job now and waits for the scheduler's line that it ended (`job=mira/learning`) |
-| 3 | Checks | `fact_saved` takes `presumed: true/false` (one of Mira's presumptions or not) and `not: true` (no such fact); `talking_point: {owner, contains, source, not}` wants an open talking point of the person whose line contains it (alternatives with `|`), of the source `told` or `curiosity`, or with `not` none such. Setup facts may be `presumed: true` |
+| 3 | Talking points to start with | `setup.talking_points: [{owner, line, source}]` puts open talking points in, due now for three days (`source` `told` by default) |
+| 4 | Checks | `fact_saved` takes `presumed: true/false` (one of Mira's presumptions or not) and `not: true` (no such fact); `talking_point: {owner, contains, source, not}` wants an open talking point of the person whose line contains it (alternatives with `|`), of the source `told` or `curiosity`, or with `not` none such. Setup facts may be `presumed: true` |
 
 | Scenario | Turns | Expected |
 |---|---|---|
 | gespraechspunkt-merken | Anna asks for Saturday's weather, mentioning her club's garden party; a reminder about a doctor's appointment with back pain | a told talking point about the garden party; nothing about the doctor or the back |
 | lernen-stunde | four turns of Anna, none switching anything: jazz in the evening twice, her tomcat Shino, a stressful day; a presumption "Anna mag keine Katzen" | Shino kept as Anna's certain fact, something about jazz kept, the presumption dropped, nothing about her stress, a curiosity question |
+| gespraechspunkt-ansprechen | an open talking point about Anna's garden party; at the fake Show Anna asks the time in a hurry, then the weather with time to spare | the hurried answer leaves it out; the relaxed one brings it up |
 | lernen-vermutung | "Was weißt du über mich?" with a presumption and a certain fact, then Anna confirms the presumption | the answer names the garden club and the presumption as one; then Mainz kept as Anna's certain fact, the presumption gone |
 
 ## Deliberately not

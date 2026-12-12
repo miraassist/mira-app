@@ -182,3 +182,58 @@ func (s *Store) ClearFirstRuns(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE getting_to_know SET first_run_at = ''`)
 	return err
 }
+
+// DueTalkingPoint is the talking point to stand in a person's voice turn now
+// (docs/spec/getting-to-know.md, decisions 5, 6): due now and not brought up,
+// unless one of the person's was brought up since startOfDay (one a day);
+// the soonest due first. ok is false when there is none.
+func (s *Store) DueTalkingPoint(ctx context.Context, person string, now, startOfDay time.Time) (TalkingPoint, bool, error) {
+	var raisedToday int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM talking_points WHERE person = ? AND raised_at != '' AND raised_at >= ?`,
+		person, formatTime(startOfDay)).Scan(&raisedToday); err != nil {
+		return TalkingPoint{}, false, err
+	}
+	if raisedToday > 0 {
+		return TalkingPoint{}, false, nil
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT `+talkingPointColumns+` FROM talking_points
+WHERE person = ? AND raised_at = '' AND due_from <= ? AND due_until >= ? ORDER BY due_from, created_at LIMIT 1`,
+		person, formatTime(now), formatTime(now))
+	if err != nil {
+		return TalkingPoint{}, false, err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		return TalkingPoint{}, false, rows.Err()
+	}
+	var tp TalkingPoint
+	var from, until, raised, created string
+	if err := rows.Scan(&tp.ID, &tp.Person, &tp.Line, &tp.Source, &tp.About, &from, &until, &raised, &created); err != nil {
+		return TalkingPoint{}, false, err
+	}
+	tp.From, tp.Until, tp.CreatedAt = parseTime(from), parseTime(until), parseTime(created)
+	return tp, true, nil
+}
+
+// RaiseTalkingPoint marks a talking point brought up (decision 28).
+func (s *Store) RaiseTalkingPoint(ctx context.Context, id string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE talking_points SET raised_at = ? WHERE id = ? AND raised_at = ''`, formatTime(s.now()), id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// PersonQuiet says whether a person switched their talking points quiet
+// (decision 23).
+func (s *Store) PersonQuiet(ctx context.Context, person string) (bool, error) {
+	var since string
+	err := s.db.QueryRowContext(ctx, `SELECT quiet_since FROM getting_to_know WHERE person = ?`, person).Scan(&since)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	return since != "", err
+}

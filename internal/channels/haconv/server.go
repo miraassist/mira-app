@@ -473,6 +473,17 @@ type EvalReset struct {
 	// RoutineDossiers are the dossiers routine_dossiers gives instead of
 	// searching the house (docs/spec/evals.md, Routines); none: it searches.
 	RoutineDossiers json.RawMessage `json:"routine_dossiers,omitempty"`
+	// TalkingPoints are open talking points a scenario starts with, due now
+	// for three days (docs/spec/getting-to-know.md).
+	TalkingPoints []EvalTalkingPoint `json:"talking_points,omitempty"`
+}
+
+// EvalTalkingPoint is one talking point of a person; Source is "told" or
+// "curiosity" (default told).
+type EvalTalkingPoint struct {
+	Owner  string `json:"owner"`
+	Line   string `json:"line"`
+	Source string `json:"source,omitempty"`
 }
 
 // EvalFact is one fact; without an owner it is the house's. Presumed makes
@@ -514,6 +525,18 @@ func (s *Server) evalReset(w http.ResponseWriter, r *http.Request) {
 			fact.Author, fact.Certainty = store.AuthorMira, store.CertaintyPresumed
 		}
 		if _, err := s.opts.Store.SaveFact(ctx, fact); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	for i, tp := range req.TalkingPoints {
+		src := tp.Source
+		if src == "" {
+			src = store.TalkingPointTold
+		}
+		now := s.opts.Store.Now()
+		if err := s.opts.Store.ApplyLearned(ctx, store.Learned{Person: tp.Owner, TalkingPoints: []store.TalkingPoint{{
+			ID: fmt.Sprintf("eval-tp-%d", i), Line: tp.Line, Source: src, From: now.Add(-time.Minute), Until: now.Add(72 * time.Hour)}}}); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}

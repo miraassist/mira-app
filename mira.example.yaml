@@ -283,6 +283,7 @@ agents:
   tasks.decide: { model: lite }
   profile.compact: { model: lite }
   memory.learn: { model: lite }       # getting to know: learns every full hour (docs/spec/getting-to-know.md)
+  talking_point.check: { model: lite } # getting to know: was the talking point brought up?
   delegate: { model: smart }
   tasks.plan: { model: smart }
   # mail.read: { model: main, privacy: local }

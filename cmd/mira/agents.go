@@ -288,6 +288,12 @@ func (a *app) profileCompact() isolatedAgent {
 	return isolatedAgent{a: a, name: "profile.compact", origin: agent.FromSchedule}
 }
 
+// talkingPointCheck decides after a turn whether it brought its talking
+// point up (docs/spec/getting-to-know.md, decision 28).
+func (a *app) talkingPointCheck() isolatedAgent {
+	return isolatedAgent{a: a, name: "talking_point.check", origin: agent.FromCode}
+}
+
 // memoryLearn is the learning run (docs/spec/getting-to-know.md, decision 14).
 func (a *app) memoryLearn() isolatedAgent {
 	return isolatedAgent{a: a, name: "memory.learn", origin: agent.FromSchedule}

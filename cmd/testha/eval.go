@@ -65,6 +65,8 @@ type ScenarioSetup struct {
 	// (docs/spec/getting-to-know.md): the learning log takes the turns, the
 	// learning job (job: {skill: mira, name: learning}) learns from them.
 	GettingToKnow bool `yaml:"getting_to_know"`
+	// TalkingPoints are open talking points the scenario starts with.
+	TalkingPoints []SetupTalkingPoint `yaml:"talking_points"`
 }
 
 type SetupEvent struct {
@@ -81,6 +83,13 @@ type SetupTodo struct {
 	List string `yaml:"list"`
 	Item string `yaml:"item"`
 	Due  string `yaml:"due"`
+}
+
+// SetupTalkingPoint is one open talking point, due now.
+type SetupTalkingPoint struct {
+	Owner  string `yaml:"owner" json:"owner"`
+	Line   string `yaml:"line" json:"line"`
+	Source string `yaml:"source,omitempty" json:"source,omitempty"`
 }
 
 type SetupFact struct {

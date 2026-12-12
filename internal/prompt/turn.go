@@ -45,6 +45,9 @@ type Turn struct {
 	// Memories are facts retrieved for this turn. The compacted profile lives
 	// in layer 5; these are the situational hits.
 	Memories []string
+	// TalkingPoint is the line of a due talking point of the speaker
+	// (docs/spec/getting-to-know.md, decision 6), with how to bring it up.
+	TalkingPoint string
 	// MessageContext is the long form of messages announced moments ago, so a
 	// follow-up question can be answered without another lookup.
 	MessageContext string
@@ -125,6 +128,9 @@ func (t Turn) Render() string {
 				b.WriteString(m)
 			}
 		}
+	}
+	if s := strings.TrimSpace(t.TalkingPoint); s != "" {
+		b.WriteString("\n\n" + fmt.Sprintf(l.talkingPoint, s))
 	}
 	if s := strings.TrimSpace(t.MessageContext); s != "" {
 		b.WriteString("\n\n" + l.messageContext + "\n")

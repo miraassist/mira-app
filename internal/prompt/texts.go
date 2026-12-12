@@ -24,6 +24,9 @@ type texts struct {
 
 	// Layer 7.
 	timeLabel, remember, messageContext, pendingConfirmation, pendingRule, extraContext string
+	// talkingPoint introduces a talking point (docs/spec/getting-to-know.md,
+	// decisions 4, 6): %s = the line.
+	talkingPoint string
 	// replyIn names the answer's language, last before the message (Turn.ReplyInLang).
 	replyIn                string
 	speaker, personProfile string // %s = person
@@ -89,8 +92,11 @@ Antworte in der Sprache, in der du angesprochen wirst.`,
 		headerTime:      "## Aktueller Stand",
 		headerMessage:   "## Nachricht",
 
-		timeLabel:   "Zeit: ",
-		remember:    "Du erinnerst dich:",
+		timeLabel: "Zeit: ",
+		remember:  "Du erinnerst dich:",
+		talkingPoint: "Gesprächspunkt: %s\nDas möchtest du bei dieser Person einmal ansprechen. Nur wenn diese Anfrage es zulässt: am Ende deiner Antwort, locker, eine kurze Frage dazu. " +
+			"Lass es weg bei einer eiligen Bitte, nach einer schlechten Nachricht, oder wenn es gerade nicht passt; dann kommt es ein anderes Mal. " +
+			"Sag nie, dass du es dir vorgenommen hast. Zeigt die Antwort der Person später, dass du ihr wirklich helfen kannst, darfst du das einmal in einem Satz anbieten, sonst nicht.",
 		deviceHints: "Hinweise von Home Assistant für dieses Gerät:",
 		speaker:     "Es spricht: %s. Was diese Person für sich möchte – sich etwas merken, Erinnerungen, Aufgaben, Nachrichten an sie, „ich“, „mir“, „mein“ – gilt nur für sie.",
 		speakerRecognized: "Es spricht: %s (%s). Was diese Person für sich möchte – sich etwas merken, Erinnerungen, Aufgaben, Nachrichten an sie, „ich“, „mir“, „mein“ – gilt nur für sie. " +
@@ -165,8 +171,11 @@ Answer in the language you are addressed in.`,
 		headerTime:      "## Current state",
 		headerMessage:   "## Message",
 
-		timeLabel:   "Time: ",
-		remember:    "You remember:",
+		timeLabel: "Time: ",
+		remember:  "You remember:",
+		talkingPoint: "Talking point: %s\nYou would like to bring this up once with this person. Only when this request allows it: at the end of your answer, lightly, one short question about it. " +
+			"Leave it out after a hurried request, after bad news, or when it does not fit now; then it comes another time. " +
+			"Never say you meant to bring it up. If the person's answer later shows you could really help, you may offer it once in one sentence, otherwise not.",
 		deviceHints: "Notes from Home Assistant for this device:",
 		speaker:     "Speaking: %s. What this person wants for themselves – remembering something, reminders, tasks, messages for them, \"I\", \"me\", \"my\" – applies to them alone.",
 		speakerRecognized: "Speaking: %s (%s). What this person wants for themselves – remembering something, reminders, tasks, messages for them, \"I\", \"me\", \"my\" – applies to them alone. " +
