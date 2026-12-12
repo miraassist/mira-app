@@ -44,6 +44,15 @@ type ResultCheck struct {
 	// korb-fake (docs/spec/evals.md, REWE shopping).
 	ReweBasket *ReweBasketCheck `yaml:"rewe_basket"`
 	ReweOrders *ReweOrderCheck  `yaml:"rewe_orders"`
+	// RoutineKept wants the last job to have kept a routine whose key
+	// contains this; with Not, none such (none at all without Contains) (docs/spec/evals.md,
+	// Routines).
+	RoutineKept *RoutineCheck `yaml:"routine_kept"`
+}
+
+type RoutineCheck struct {
+	Contains string `yaml:"contains"`
+	Not      bool   `yaml:"not"`
 }
 
 type RemoteCheck struct {
@@ -590,6 +599,8 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		return r.checkPlan(ctx, *c.Plan)
 	case c.NoMessage != nil:
 		return r.checkNoMessage(ctx, *c.NoMessage)
+	case c.RoutineKept != nil:
+		return checkRoutineKept(r.jobLines, *c.RoutineKept)
 	case c.ReweBasket != nil, c.ReweOrders != nil:
 		if r.rewe == nil {
 			return "no korb in this run"

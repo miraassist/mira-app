@@ -1,0 +1,181 @@
+[
+ {
+  "entity": "light.flur",
+  "name": "Flurlicht",
+  "area": "Flur",
+  "action": "on",
+  "days": 8,
+  "weekdays": [
+   0,
+   0,
+   2,
+   2,
+   1,
+   0,
+   3
+  ],
+  "persons": {
+   "stefan": 8
+  },
+  "time_of_day": {
+   "median": "19:08",
+   "spread_minutes": 75
+  },
+  "after_sunset": {
+   "median": "126",
+   "spread_minutes": 72
+  },
+  "always": [
+   "stefan home",
+   "sun below horizon"
+  ],
+  "lux_range": [
+   0,
+   3
+  ],
+  "before": [
+   {
+    "event": "binary_sensor.haustuer → on",
+    "in_scenes": 8,
+    "in_controls": 1
+   },
+   {
+    "event": "person.stefan → home",
+    "in_scenes": 7,
+    "in_controls": 0
+   }
+  ],
+  "controls": 8,
+  "scenes": [
+   {
+    "at": "2026-11-14 18:42 Sat",
+    "person": "stefan",
+    "workday": false,
+    "minutes_after_sunset": 107,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-11-17 17:55 Tue",
+    "person": "stefan",
+    "workday": true,
+    "minutes_after_sunset": 62,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-11-19 22:31 Thu",
+    "person": "stefan",
+    "workday": true,
+    "minutes_after_sunset": 338,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-11-21 19:08 Sat",
+    "person": "stefan",
+    "workday": false,
+    "minutes_after_sunset": 145,
+    "home": [
+     "stefan",
+     "anna"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on"
+    ]
+   },
+   {
+    "at": "2026-11-25 17:20 Wed",
+    "person": "stefan",
+    "workday": true,
+    "minutes_after_sunset": 40,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-11-28 21:47 Sat",
+    "person": "stefan",
+    "workday": false,
+    "minutes_after_sunset": 309,
+    "home": [
+     "stefan",
+     "anna"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-12-02 18:03 Wed",
+    "person": "stefan",
+    "workday": true,
+    "minutes_after_sunset": 87,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   },
+   {
+    "at": "2026-12-08 20:15 Tue",
+    "person": "stefan",
+    "workday": true,
+    "minutes_after_sunset": 214,
+    "home": [
+     "stefan"
+    ],
+    "lux": 1,
+    "sun": "below_horizon",
+    "weather": "cloudy",
+    "before": [
+     "binary_sensor.haustuer → on",
+     "person.stefan → home"
+    ]
+   }
+  ]
+ }
+]

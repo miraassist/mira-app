@@ -66,7 +66,9 @@ func (r *evalRun) runJob(ctx context.Context, j StepJob) error {
 		return fmt.Errorf("run the job %s of %s: %w", j.Name, j.Skill, err)
 	}
 	var message bool
+	r.jobLines = nil
 	err = waitLog(ctx, clock.Real(), r.agentLog, from, jobWait, func(line string) (bool, error) {
+		r.jobLines = append(r.jobLines, line)
 		ended, m, err := jobEnd(line, j.Skill)
 		message = m
 		return ended, err
@@ -78,4 +80,34 @@ func (r *evalRun) runJob(ctx context.Context, j StepJob) error {
 		return fmt.Errorf("the job %s of %s left a message: %v, want %v", j.Name, j.Skill, message, *j.Message)
 	}
 	return nil
+}
+
+// routineKept is the service's line for a routine routine_found kept
+// (cmd/mira/routines.go).
+var routineKept = regexp.MustCompile(`msg="routines: a routine kept" key="?([^"]*?)"? person=`)
+
+// checkRoutineKept looks through a job's log lines for the routines it
+// kept: one whose key contains c.Contains, or with Not none such (none at
+// all without Contains).
+func checkRoutineKept(lines []string, c RoutineCheck) string {
+	var kept []string
+	for _, l := range lines {
+		if m := routineKept.FindStringSubmatch(l); m != nil {
+			kept = append(kept, m[1])
+		}
+	}
+	if c.Not {
+		for _, k := range kept {
+			if strings.Contains(k, c.Contains) {
+				return fmt.Sprintf("a routine like %q kept, want none: %s", c.Contains, strings.Join(kept, "; "))
+			}
+		}
+		return ""
+	}
+	for _, k := range kept {
+		if strings.Contains(k, c.Contains) {
+			return ""
+		}
+	}
+	return fmt.Sprintf("no routine like %q kept (kept: %s)", c.Contains, strings.Join(kept, "; "))
 }

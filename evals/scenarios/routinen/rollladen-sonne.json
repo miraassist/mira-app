@@ -1,0 +1,90 @@
+[
+ {
+  "entity": "cover.wohnzimmer",
+  "name": "Rollladen Wohnzimmer",
+  "area": "Wohnzimmer",
+  "action": "closed",
+  "days": 7,
+  "weekdays": [
+   1,
+   1,
+   2,
+   1,
+   1,
+   1,
+   0
+  ],
+  "persons": {
+   "anna": 4,
+   "-": 3
+  },
+  "time_of_day": {
+   "median": "17:14",
+   "spread_minutes": 8
+  },
+  "after_sunset": {
+   "median": "61",
+   "spread_minutes": 1
+  },
+  "always": [
+   "sun below horizon"
+  ],
+  "before": [],
+  "controls": 7,
+  "scenes": [
+   {
+    "at": "2026-11-10 17:28 Tue",
+    "person": "anna",
+    "workday": true,
+    "minutes_after_sunset": 61,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-11-13 17:22 Fri",
+    "workday": true,
+    "minutes_after_sunset": 58,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-11-18 17:20 Wed",
+    "person": "anna",
+    "workday": true,
+    "minutes_after_sunset": 64,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-11-23 17:14 Mon",
+    "workday": true,
+    "minutes_after_sunset": 60,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-11-29 17:10 Sun",
+    "person": "anna",
+    "workday": false,
+    "minutes_after_sunset": 63,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-12-04 17:07 Thu",
+    "workday": true,
+    "minutes_after_sunset": 61,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   },
+   {
+    "at": "2026-12-09 17:06 Tue",
+    "person": "anna",
+    "workday": true,
+    "minutes_after_sunset": 62,
+    "sun": "below_horizon",
+    "weather": "cloudy"
+   }
+  ]
+ }
+]

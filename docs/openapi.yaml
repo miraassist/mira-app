@@ -1032,6 +1032,7 @@ paths:
                     required:
                       - owner
                       - text
+                routine_dossiers: true
               required:
                 - facts
       responses:

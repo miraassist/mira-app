@@ -1,0 +1,10 @@
+name: routine-haustuer
+topic: Home control
+description: "Routinen, nächtlicher Auftrag: das Flurlicht geht zu ganz verschiedenen Zeiten an, aber immer nach der Haustür und im Dunkeln: eine Routine auf ein Ereignis"
+setup:
+  routine_dossiers: routinen/flurlicht-haustuer.json
+steps:
+  - job: { skill: routine-anbieten, name: suchen, message: false }
+    expect:
+      result:
+        - routine_kept: { contains: "light.flur|on|event:binary_sensor.haustuer → on" }

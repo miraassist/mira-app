@@ -1931,7 +1931,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	cfg := a.cfg
 	opts := haconv.Options{
 		Characters: func() []config.Character { return a.liveConfig().Characters },
-		Eval:       cfg.Server.Eval, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
+		Eval:       cfg.Server.Eval, EvalRoutines: a.routineNight.give, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,

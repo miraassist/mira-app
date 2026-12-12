@@ -46,8 +46,11 @@ type Options struct {
 	Characters func() []config.Character
 	// Eval is eval mode (docs/spec/evals.md): answers carry their trace,
 	// and POST /v1/eval/reset empties Mira's state between scenarios.
-	Eval  bool
-	Token string
+	Eval bool
+	// EvalRoutines takes a scenario's routine dossiers at the eval's reset
+	// (nil: none, the search runs).
+	EvalRoutines func(raw json.RawMessage) error
+	Token        string
 	// HATokenRepair: Mira's Home Assistant token came from the integration's
 	// setup, so a refused token is reported in /v1/status for the
 	// integration's repair; a token from mira.yaml is not the integration's
@@ -467,6 +470,9 @@ func (l *lineWriter) started() bool { return l != nil && l.begun }
 // with; the body may be empty.
 type EvalReset struct {
 	Facts []EvalFact `json:"facts"`
+	// RoutineDossiers are the dossiers routine_dossiers gives instead of
+	// searching the house (docs/spec/evals.md, Routines); none: it searches.
+	RoutineDossiers json.RawMessage `json:"routine_dossiers,omitempty"`
 }
 
 // EvalFact is one fact; without an owner it is the house's.
@@ -503,6 +509,12 @@ func (s *Server) evalReset(w http.ResponseWriter, r *http.Request) {
 		}
 		if _, err := s.opts.Store.SaveFact(ctx, store.Fact{ID: fmt.Sprintf("eval-%d", i), Text: f.Text, Owner: owner, Author: "eval"}); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	if s.opts.EvalRoutines != nil {
+		if err := s.opts.EvalRoutines(req.RoutineDossiers); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
 	}

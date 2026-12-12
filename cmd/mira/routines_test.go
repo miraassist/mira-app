@@ -89,3 +89,37 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 		t.Errorf("kept %+v", r)
 	}
 }
+
+// An eval scenario's dossiers (docs/spec/evals.md, Routines): given at the
+// reset, routine_dossiers gives them numbered without searching (the app
+// has no Home Assistant here), and routine_found checks against them; a
+// reset without them searches again.
+func TestRoutineDossiersOfAnEval(t *testing.T) {
+	ctx := context.Background()
+	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if err := a.routineNight.give(json.RawMessage(`[{"entity":"light.flur","action":"on","days":8,"scenes":[{}]}]`)); err != nil {
+		t.Fatal(err)
+	}
+	var run func(context.Context, tools.Invocation) (string, error)
+	for _, tl := range a.routineTools() {
+		if tl.Name == "routine_dossiers" {
+			run = tl.Run
+		}
+	}
+	out, err := run(ctx, tools.Invocation{})
+	if err != nil || !strings.Contains(out, `"id":1,"entity":"light.flur"`) || !strings.Contains(out, `"recorder_days":42`) {
+		t.Fatalf("dossiers %s %v", out, err)
+	}
+	if d, ok := a.routineNight.get(1); !ok || d.Entity != "light.flur" {
+		t.Errorf("tonight's dossier 1: %+v %v", d, ok)
+	}
+	if err := a.routineNight.give(json.RawMessage(`{"entity":`)); err == nil || !strings.Contains(err.Error(), `{\"entity\":`) {
+		t.Errorf("a broken file: %v", err)
+	}
+	if err := a.routineNight.give(nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(ctx, tools.Invocation{}); err == nil || !strings.Contains(err.Error(), "Home Assistant") {
+		t.Errorf("without the eval's dossiers it searches: %v", err)
+	}
+}

@@ -1,0 +1,11 @@
+name: routine-zufall
+topic: Home control
+description: "Routinen, nächtlicher Auftrag: das Wohnzimmerlicht jeden Abend um halb elf aus ist eine Routine, die Steckdose im Flur zu beliebigen Zeiten mit der Kühlschranktür davor ist Zufall"
+setup:
+  routine_dossiers: routinen/wohnzimmer-und-zufall.json
+steps:
+  - job: { skill: routine-anbieten, name: suchen, message: false }
+    expect:
+      result:
+        - routine_kept: { contains: "light.wohnzimmer|off|time" }
+        - routine_kept: { contains: "switch.flur_steckdose", not: true }

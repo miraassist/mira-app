@@ -1,6 +1,6 @@
 # Routines – Spec
 
-Status 2026-12-12: steps 1 to 3 built (step 3 without its eval scenarios). Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+Status 2026-12-12: steps 1 to 3 built, with the eval scenarios of step 3 (not yet run). Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
 revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
 model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
@@ -190,7 +190,7 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
    them for `routine_found`; the draft's event must be one of the dossier's `before` and not the action itself, its
    conditions in `always`, the sun only with the dossier's offset from it, the days `daily`, `workdays`, `weekends` or
    weekdays; a refusal names what the dossier has. A scene says the sun's state, decision 23. The eval scenarios
-   wait for a way to hand the job fixed dossiers.)
+   `routine-haustuer`, `routine-sonne`, `routine-zufall` hand the job fixed dossiers ([Evals](evals.md), Routines).)
 4. **Offering** (decisions 2, 9, 12, 13, 14): the target, the tools. RO-07 to RO-09, and eval scenarios for the voice
    offer.
 5. **The yes and the no** (decisions 3, 9). RO-10.

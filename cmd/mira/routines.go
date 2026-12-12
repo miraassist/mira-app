@@ -30,6 +30,31 @@ const RoutineSkill = "routine-anbieten"
 type routineNight struct {
 	mu       sync.Mutex
 	dossiers []routines.Dossier
+	// given are an eval scenario's dossiers, which routine_dossiers gives
+	// instead of searching (docs/spec/evals.md, Routines); only in eval mode.
+	given []routines.Dossier
+	fixed bool
+}
+
+// give takes an eval scenario's dossiers at its reset; nil: none.
+func (n *routineNight) give(raw json.RawMessage) error {
+	var d []routines.Dossier
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &d); err != nil {
+			return fmt.Errorf("routine_dossiers %q not understood: %w", excerpt.Bytes(raw), err)
+		}
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.given, n.fixed = d, len(raw) > 0 && string(raw) != "null"
+	return nil
+}
+
+// eval are the eval's dossiers, if it gave some.
+func (n *routineNight) eval() ([]routines.Dossier, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.given, n.fixed
 }
 
 func (n *routineNight) set(d []routines.Dossier) {
@@ -58,9 +83,15 @@ func (a *app) routineTools() []tools.InternalTool {
 			Name: "routine_dossiers", Description: t.dossiers, Skill: RoutineSkill, Background: true, ReadOnly: true,
 			Schema: `{"type":"object","properties":{}}`,
 			Run: func(ctx context.Context, _ tools.Invocation) (string, error) {
-				res, err := a.routineSearch(ctx)
-				if err != nil {
-					return "", err
+				var res routines.Result
+				if d, ok := a.routineNight.eval(); ok {
+					a.log.Info("routines: the eval scenario's dossiers, no search", "dossiers", len(d))
+					res = routines.Result{Dossiers: d, Reach: routines.Window}
+				} else {
+					var err error
+					if res, err = a.routineSearch(ctx); err != nil {
+						return "", err
+					}
 				}
 				a.routineNight.set(res.Dossiers)
 				return routineDossiersResult(res)

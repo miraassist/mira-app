@@ -324,6 +324,23 @@ more keys: `answer_names: <label>` wants the step's answer to name the value of 
 run read; with only these keys the plan need not run any more. The value missing from the plan is a failure that
 names the plan.
 
+## Routines (added 2026-12-12)
+
+The nightly job of `routine-anbieten` judges dossiers ([Routines](routines.md), step 3). The test HA's recorder has
+no weeks of switchings to find them in, and its history cannot be written backwards, so a scenario hands the job its
+dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | How the dossiers get in | `setup.routine_dossiers` names a JSON file under `evals/scenarios` (the dossiers as `routine_dossiers` gives them, without their ids); the runner sends it with the scenario's `POST /v1/eval/reset` (`routine_dossiers`), and in that scenario `routine_dossiers` gives them instead of searching. A reset without them searches again. A file that is missing or no JSON fails the scenario's setup with its path; dossiers the service cannot read make the reset answer 400 with their start |
+| 2 | Checks | `routine_kept: {contains}` under a job step's `result` wants a routine kept in that run whose key (entity, action, what it hangs on: `light.flur|on|event:binary_sensor.haustuer → on`) contains it; with `not: true`, none such. The runner reads the service's line `routines: a routine kept` of the job's run |
+
+| Scenario | Dossiers | Expected |
+|---|---|---|
+| routine-haustuer | the hall light at times from 17:20 to 22:31, always in the dark, after the front door in 8 of 8 scenes and 1 of 8 control windows | a routine on the front door's event |
+| routine-sonne | the shutters closed 58 to 64 minutes after sunset, the clock time wandering with it | a routine after sunset |
+| routine-zufall | the living room light off at 22:25 to 22:44; a socket in the hall at any time, the fridge door before it in 3 of 5 scenes and 4 of 5 control windows | the first kept on its time, the second not |
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now.

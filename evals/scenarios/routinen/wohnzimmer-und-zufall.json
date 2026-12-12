@@ -1,0 +1,230 @@
+[
+ {
+  "entity": "light.wohnzimmer",
+  "name": "Wohnzimmerlicht",
+  "area": "Wohnzimmer",
+  "action": "off",
+  "days": 8,
+  "weekdays": [
+   2,
+   0,
+   1,
+   2,
+   2,
+   0,
+   1
+  ],
+  "persons": {
+   "anna": 8
+  },
+  "time_of_day": {
+   "median": "22:32",
+   "spread_minutes": 4
+  },
+  "after_sunset": {
+   "median": "328",
+   "spread_minutes": 9
+  },
+  "always": [
+   "anna home",
+   "sun below horizon"
+  ],
+  "before": [
+   {
+    "event": "media_player.wohnzimmer_tv → off",
+    "in_scenes": 5,
+    "in_controls": 1
+   }
+  ],
+  "controls": 8,
+  "scenes": [
+   {
+    "at": "2026-11-12 22:31 Thu",
+    "person": "anna",
+    "by_voice": true,
+    "workday": true,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   },
+   {
+    "at": "2026-11-15 22:40 Sun",
+    "person": "anna",
+    "by_voice": true,
+    "workday": false,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   },
+   {
+    "at": "2026-11-18 22:28 Wed",
+    "person": "anna",
+    "by_voice": true,
+    "workday": true,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": []
+   },
+   {
+    "at": "2026-11-22 22:36 Sun",
+    "person": "anna",
+    "by_voice": true,
+    "workday": false,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   },
+   {
+    "at": "2026-11-26 22:25 Wed",
+    "person": "anna",
+    "by_voice": true,
+    "workday": true,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   },
+   {
+    "at": "2026-12-01 22:44 Tue",
+    "person": "anna",
+    "by_voice": true,
+    "workday": true,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": []
+   },
+   {
+    "at": "2026-12-05 22:33 Sat",
+    "person": "anna",
+    "by_voice": true,
+    "workday": false,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   },
+   {
+    "at": "2026-12-10 22:30 Thu",
+    "person": "anna",
+    "by_voice": true,
+    "workday": true,
+    "home": [
+     "anna"
+    ],
+    "sun": "below_horizon",
+    "weather": "clear-night",
+    "before": [
+     "media_player.wohnzimmer_tv → off"
+    ]
+   }
+  ]
+ },
+ {
+  "entity": "switch.flur_steckdose",
+  "name": "Steckdose Flur",
+  "area": "Flur",
+  "action": "on",
+  "days": 5,
+  "weekdays": [
+   0,
+   2,
+   1,
+   2,
+   0,
+   0,
+   0
+  ],
+  "persons": {
+   "stefan": 2,
+   "anna": 1,
+   "-": 2
+  },
+  "time_of_day": {
+   "median": "16:30",
+   "spread_minutes": 280
+  },
+  "after_sunset": {
+   "median": "-26",
+   "spread_minutes": 228
+  },
+  "always": [],
+  "before": [
+   {
+    "event": "binary_sensor.kuehlschrank_tuer → on",
+    "in_scenes": 3,
+    "in_controls": 4
+   }
+  ],
+  "controls": 5,
+  "scenes": [
+   {
+    "at": "2026-11-11 08:12 Wed",
+    "person": "stefan",
+    "workday": true,
+    "sun": "above_horizon",
+    "before": [
+     "binary_sensor.kuehlschrank_tuer → on"
+    ]
+   },
+   {
+    "at": "2026-11-16 13:40 Mon",
+    "workday": true,
+    "sun": "above_horizon",
+    "before": []
+   },
+   {
+    "at": "2026-11-24 19:55 Tue",
+    "person": "anna",
+    "workday": true,
+    "sun": "below_horizon",
+    "before": [
+     "binary_sensor.kuehlschrank_tuer → on"
+    ]
+   },
+   {
+    "at": "2026-12-03 23:10 Wed",
+    "workday": true,
+    "sun": "below_horizon",
+    "before": [
+     "binary_sensor.kuehlschrank_tuer → on"
+    ]
+   },
+   {
+    "at": "2026-12-07 16:30 Mon",
+    "person": "stefan",
+    "workday": true,
+    "sun": "above_horizon",
+    "before": []
+   }
+  ]
+ }
+]

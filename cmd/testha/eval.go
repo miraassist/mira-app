@@ -57,6 +57,10 @@ type ScenarioSetup struct {
 	// Rewe is korb's state at the fake for a scenario with the skill rewe
 	// (evalrewe.go).
 	Rewe *SetupRewe `yaml:"rewe"`
+	// RoutineDossiers is a JSON file under evals/scenarios with the dossiers
+	// routine_dossiers gives instead of searching (docs/spec/evals.md,
+	// Routines).
+	RoutineDossiers string `yaml:"routine_dossiers"`
 }
 
 type SetupEvent struct {
@@ -109,6 +113,8 @@ const (
 )
 
 type evalRun struct {
+	// jobLines are the service's log lines of the last job step.
+	jobLines  []string
 	dir, root string
 	env       env
 	agentURL  string

@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -167,6 +169,19 @@ func (r *evalRun) restore(ctx context.Context, s snap) error {
 // setUp puts in what the scenario starts with.
 func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 	body := map[string]any{"facts": sc.Setup.Facts}
+	if sc.Setup.RoutineDossiers != "" {
+		// The dossiers routine_dossiers gives in this scenario (docs/spec/evals.md,
+		// Routines), a JSON file beside the scenarios.
+		path := filepath.Join(r.root, "evals", "scenarios", sc.Setup.RoutineDossiers)
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("the routine dossiers: %w", err)
+		}
+		if !json.Valid(raw) {
+			return fmt.Errorf("the routine dossiers %s are no JSON", path)
+		}
+		body["routine_dossiers"] = json.RawMessage(raw)
+	}
 	if err := r.agent(ctx, "POST", "/v1/eval/reset", body, nil); err != nil {
 		return err
 	}
