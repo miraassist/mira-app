@@ -61,6 +61,14 @@ models:
     token: fake
     privacy: local
     context_tokens: 32768
+  # The fake's generation model: ai_task.mira_fake_generation in the test HA
+  # (docs/spec/generation-tasks.md, step 3).
+  fake_generation:
+    endpoint: http://localhost:8793/api/v1
+    model: fake/writer-1
+    token: fake
+    privacy: local
+    context_tokens: 32768
 # Every agent of the flows on smart; delegate stays on main.
 agents:
   conversation.voice: {model: flashlite} # 2026-11-11: Flash Lite im Test, ob die Sprach-Turns kürzer werden

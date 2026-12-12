@@ -1,7 +1,17 @@
-// Package decisionfake is a fake decision model for the tests of Mira's
-// decision models (docs/spec/decision-models.md; docs/spec/fake-devices.md):
-// a System One server as OpenRouter's, without a model, deterministic. It
-// lists one decision model and answers every question by a fixed rule:
+// Package decisionfake is a fake model server for the tests of Mira's
+// decision and generation models (docs/spec/decision-models.md,
+// docs/spec/generation-tasks.md; docs/spec/fake-devices.md): OpenRouter's
+// paths, without a model, deterministic. It lists a decision model and a
+// generation model (GET /api/v1/models; with output_modalities=decisions
+// only the decision model).
+//
+// The generation model (POST /api/v1/chat/completions) answers "Aufgabe: "
+// and the last user message; with a json_schema response format, an object
+// that fills each property by its type: a string "fake", a number 1, a
+// boolean true, an array [], an object {}.
+//
+// The decision model (POST /api/v1/systemone) answers every question by a
+// fixed rule:
 //
 //   - noul: 0.9 when the state, as text, contains "yes" or "ja", else 0.1;
 //   - choice: the first option by name, probability 1;
@@ -24,8 +34,11 @@ import (
 	"sync"
 )
 
-// Model is the one decision model the fake lists.
-const Model = "fake/decider-1"
+// Model is the decision model the fake lists; Writer its generation model.
+const (
+	Model  = "fake/decider-1"
+	Writer = "fake/writer-1"
+)
 
 // RefusedKey is the key the fake refuses.
 const RefusedKey = "refused"
@@ -49,11 +62,19 @@ func (f *Fake) Received() []json.RawMessage {
 func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v1/models":
-		write(w, http.StatusOK, map[string]any{"data": []any{map[string]any{
+		models := []any{map[string]any{
 			"id": Model, "context_length": 32768,
 			"pricing":      map[string]string{"prompt": "0.00000001", "completion": "0"},
 			"architecture": map[string]any{"output_modalities": []string{"decisions"}},
-		}}})
+		}}
+		if r.URL.Query().Get("output_modalities") != "decisions" {
+			models = append(models, map[string]any{"id": Writer, "context_length": 32768,
+				"pricing":      map[string]string{"prompt": "0", "completion": "0"},
+				"architecture": map[string]any{"output_modalities": []string{"text"}}})
+		}
+		write(w, http.StatusOK, map[string]any{"data": models})
+	case r.Method == http.MethodPost && r.URL.Path == "/api/v1/chat/completions":
+		f.chat(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/api/v1/systemone":
 		f.systemOne(w, r)
 	case r.Method == http.MethodGet && r.URL.Path == "/fake/received":
@@ -137,4 +158,71 @@ func write(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	json.NewEncoder(w).Encode(v)
+}
+
+// chat answers a chat completion of the generation model.
+func (f *Fake) chat(w http.ResponseWriter, r *http.Request) {
+	if key := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); key == "" || key == RefusedKey {
+		write(w, http.StatusUnauthorized, map[string]any{"error": map[string]any{"message": "User not found.", "code": 401}})
+		return
+	}
+	raw, _ := io.ReadAll(io.LimitReader(r.Body, 32<<20))
+	var req struct {
+		Model    string `json:"model"`
+		Messages []struct {
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		} `json:"messages"`
+		ResponseFormat *struct {
+			Type       string `json:"type"`
+			JSONSchema struct {
+				Schema map[string]any `json:"schema"`
+			} `json:"json_schema"`
+		} `json:"response_format"`
+	}
+	if err := json.Unmarshal(raw, &req); err != nil || req.Model != Writer {
+		write(w, http.StatusBadRequest, map[string]any{"error": map[string]any{"message": "Model " + req.Model + " does not exist", "code": 400}})
+		return
+	}
+	f.mu.Lock()
+	f.received = append(f.received, json.RawMessage(raw))
+	f.mu.Unlock()
+	last := ""
+	for _, m := range req.Messages {
+		if m.Role == "user" {
+			last = m.Content
+		}
+	}
+	content := "Aufgabe: " + last
+	if req.ResponseFormat != nil && req.ResponseFormat.Type == "json_schema" {
+		out, _ := json.Marshal(fill(req.ResponseFormat.JSONSchema.Schema))
+		content = string(out)
+	}
+	write(w, http.StatusOK, map[string]any{"id": "fake-chat", "model": Writer, "choices": []any{map[string]any{
+		"index": 0, "message": map[string]any{"role": "assistant", "content": content}, "finish_reason": "stop"}},
+		"usage": map[string]int{"prompt_tokens": len(raw) / 4, "completion_tokens": len(content) / 4}})
+}
+
+// fill is a value of the schema: an object with each property filled by its
+// type.
+func fill(schema map[string]any) any {
+	switch schema["type"] {
+	case "object":
+		out := map[string]any{}
+		props, _ := schema["properties"].(map[string]any)
+		for name, p := range props {
+			sub, _ := p.(map[string]any)
+			out[name] = fill(sub)
+		}
+		return out
+	case "string":
+		return "fake"
+	case "integer", "number":
+		return 1
+	case "boolean":
+		return true
+	case "array":
+		return []any{}
+	}
+	return map[string]any{}
 }
