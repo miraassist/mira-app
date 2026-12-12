@@ -1,6 +1,6 @@
 # Generation tasks in Home Assistant – Spec
 
-Status 2026-12-12: step 1 built (the service). Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
+Status 2026-12-12: steps 1 to 3 built (the service, the integration, the fake); step 4 (GT-30 on the test HA) written, not run; step 5 (the guide) open. Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
 
 ## Goal
 

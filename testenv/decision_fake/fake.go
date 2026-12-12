@@ -124,7 +124,10 @@ func (f *Fake) systemOne(w http.ResponseWriter, r *http.Request) {
 			answers[name] = map[string]any{"type": "noul", "noul": p}
 		case "choice":
 			var opts map[string]string
-			json.Unmarshal(q.Criteria, &opts)
+			if err := json.Unmarshal(q.Criteria, &opts); err != nil {
+				refuse(w, name, err)
+				return
+			}
 			names := slices.Sorted(maps.Keys(opts))
 			probs := map[string]float64{}
 			for _, o := range names {
@@ -136,7 +139,10 @@ func (f *Fake) systemOne(w http.ResponseWriter, r *http.Request) {
 			}
 		case "score":
 			var levels []string
-			json.Unmarshal(q.Criteria, &levels)
+			if err := json.Unmarshal(q.Criteria, &levels); err != nil {
+				refuse(w, name, err)
+				return
+			}
 			probs := map[string]float64{}
 			for i := range levels {
 				probs[strconv.Itoa(i)] = 0
@@ -157,7 +163,15 @@ func (f *Fake) systemOne(w http.ResponseWriter, r *http.Request) {
 func write(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(v)
+	// A write that fails has a client that left; nothing to tell it.
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+// refuse is a 400 for a question whose criteria do not read, as
+// OpenRouter's validation answers.
+func refuse(w http.ResponseWriter, name string, err error) {
+	write(w, http.StatusBadRequest, map[string]any{"error": map[string]any{
+		"message": "Invalid criteria at questions." + name + ".criteria: " + err.Error(), "code": 400}})
 }
 
 // chat answers a chat completion of the generation model.
