@@ -1,6 +1,6 @@
 # Decision models – Spec
 
-Status 2026-12-12: step 1 tried at OpenRouter, steps 2 and 3 built (the kind, the building block, the page); step 4 to build, the local trial and the
+Status 2026-12-12: step 1 tried at OpenRouter, steps 2 and 3 built (the kind, the building block, the page); step 4 built but for the e2e test DM-58, the local trial and the
 first use later. Scenarios: [decision-models.feature](decision-models.feature).
 
 ## Goal
@@ -245,7 +245,8 @@ the check fails → its message under the model, as today; nothing is saved with
 **The integration**:
 
 1. A new platform `ai_task`: per entry of `decision_models` one entity "Mira <name>" (`ai_task.mira_<name>`) with the
-   feature `EVALUATE` only. Its `_async_evaluate` sends the task to `POST /v1/evaluate` and returns Home Assistant's
+   features `EVALUATE` and `SUPPORT_ATTACHMENTS` (Home Assistant refuses any attachment before the entity is called
+   unless it says it takes them: `ai_task/task.py`, checked 2026-12-12 in 2026.12). Its `_async_evaluate` sends the task to `POST /v1/evaluate` and returns Home Assistant's
    `EvaluationTaskResult`. An attachment that is a picture (`image/png`, `image/jpeg`, `image/webp`) is read from its
    path and sent along; any other attachment ends the task with an error naming its MIME type, before anything is
    sent (decision 14).

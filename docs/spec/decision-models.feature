@@ -214,7 +214,7 @@ Feature: DM Decision models
   Scenario: DM-54 Each decision model is an ai_task entity
     Given a status with decision_models jev
     When the integration sets up
-    Then ai_task.mira_jev exists with the feature EVALUATE only
+    Then ai_task.mira_jev exists with the features EVALUATE and SUPPORT_ATTACHMENTS only
 
   @step4
   Scenario: DM-55 Entities follow the status

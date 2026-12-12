@@ -107,7 +107,7 @@ var builtSteps = map[string][]int{
 	"EP": {1, 2, 3, 4},                                         // docs/spec/meal-plan.md, Steps
 	"RC": {1, 2, 3, 4},                                         // docs/spec/calculating.md, Steps
 	"DG": {1, 2, 5},                                            // docs/spec/diagnostics.md, Steps; step 3 is tested in pytest in miraassist/mira (DG-08, DG-09)
-	"DM": {2, 3},                                               // docs/spec/decision-models.md, Steps; step 1 was the trial
+	"DM": {2, 3},                                               // docs/spec/decision-models.md, Steps; step 1 was the trial; step 4 in Go (DM-50 to 53), pytest in miraassist/mira (DM-54 to 57) and testha (DM-58)
 }
 
 var (
