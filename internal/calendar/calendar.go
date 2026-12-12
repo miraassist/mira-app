@@ -118,6 +118,11 @@ type Query struct {
 	Text    string
 	Details bool
 	Limit   int
+	// Speaker is the person who speaks (their key), "" when nobody is
+	// known. Reading all calendars (Calendar empty) for a known speaker
+	// leaves out the other persons' calendars (docs/spec/day-overview.md,
+	// decision 2).
+	Speaker string
 }
 
 // Render reads the events and writes them for the model, each with a label
@@ -126,6 +131,9 @@ func (c *Calendar) Render(ctx context.Context, q Query) (string, error) {
 	cals, err := c.pick(ctx, q.Calendar, false)
 	if err != nil {
 		return "", err
+	}
+	if strings.TrimSpace(q.Calendar) == "" && q.Speaker != "" {
+		cals = c.notOthers(ctx, cals, q.Speaker)
 	}
 	var entries []timeline.Entry
 	for _, cal := range cals {
@@ -146,6 +154,42 @@ func (c *Calendar) Render(ctx context.Context, q Query) (string, error) {
 		Lang: c.lang(ctx), Location: c.opts.Location, Now: c.opts.Clock(), Limit: q.Limit, Details: q.Details,
 		Label: func(e timeline.Entry) string { return c.label(e.Ref.(ref)) },
 	}), nil
+}
+
+// notOthers are the calendars without those of persons other than the
+// speaker: one named like another person ("Elke"), or "Pakete <login or
+// name>" of another person (docs/spec/day-overview.md, decision 2). Who a
+// calendar's name belongs to is Owner's convention.
+func (c *Calendar) notOthers(ctx context.Context, cals []Info, speaker string) []Info {
+	if c.opts.Owner == nil {
+		return cals
+	}
+	var out []Info
+	for _, cal := range cals {
+		owner := c.opts.Owner(ctx, cal.Name)
+		if owner == "" {
+			if rest, ok := cutFold(strings.TrimSpace(cal.Name), parcelsPrefix); ok {
+				owner = c.opts.Owner(ctx, rest)
+			}
+		}
+		if owner != "" && owner != speaker {
+			continue
+		}
+		out = append(out, cal)
+	}
+	return out
+}
+
+// parcelsPrefix begins the parcels' calendars: "Pakete" of the house,
+// "Pakete <login>" of a person (the skill pakete).
+const parcelsPrefix = "Pakete "
+
+// cutFold is strings.CutPrefix, case aside.
+func cutFold(s, prefix string) (string, bool) {
+	if len(s) < len(prefix) || !strings.EqualFold(s[:len(prefix)], prefix) {
+		return "", false
+	}
+	return s[len(prefix):], true
 }
 
 // label hands out the next short label for an event.
@@ -280,7 +324,7 @@ func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
 			if err != nil {
 				return "", err
 			}
-			return c.Render(ctx, Query{From: from, To: to, Calendar: a.Calendar, Text: a.Query, Details: a.Details})
+			return c.Render(ctx, Query{From: from, To: to, Calendar: a.Calendar, Text: a.Query, Details: a.Details, Speaker: inv.Person})
 		},
 	}
 }
@@ -464,7 +508,7 @@ var catalog = map[i18n.Lang]texts{
 		toolDesc:         "Liest Termine aus den Kalendern des Hauses, knapp, nach Tag, jeder mit einer Kennung wie t3 (zum Absagen). Nenne nur Termine, die dieses Werkzeug geliefert hat.",
 		fromDesc:         "Beginn: Tag (2026-10-20) oder Zeit (2026-10-20 15:00); Standard heute",
 		toDesc:           "Ende: Tag (zählt ganz) oder Zeit; Standard eine Woche nach Beginn",
-		calendarDesc:     "Ein Kalender (Name); leer für alle",
+		calendarDesc:     "Ein Kalender (Name); leer für die Kalender des Hauses und den eigenen des Sprechers. Den Kalender einer anderen Person nur, wenn der Nutzer sie nennt.",
 		queryDesc:        "Nur Termine, deren Titel das enthält, z. B. Arzt",
 		detailsDesc:      "Auch Beschreibungen (nur wenn danach gefragt wird)",
 		noCalendars:      "Es gibt keinen Kalender, den ich sehen darf. In Home Assistant müssen Kalender für Assist freigegeben sein.",
@@ -491,7 +535,7 @@ var catalog = map[i18n.Lang]texts{
 		toolDesc:         "Reads events from the household's calendars, briefly, by day, each with a label like t3 (to cancel it). Only name events this tool returned.",
 		fromDesc:         "Start: a day (2026-10-20) or a time (2026-10-20 15:00); default today",
 		toDesc:           "End: a day (counts whole) or a time; default a week after the start",
-		calendarDesc:     "One calendar (name); empty for all",
+		calendarDesc:     "One calendar (name); empty for the house's calendars and the speaker's own. Another person's calendar only when the user names them.",
 		queryDesc:        "Only events whose title contains this, e.g. dentist",
 		detailsDesc:      "Descriptions too (only when asked for)",
 		noCalendars:      "There is no calendar I may see. In Home Assistant, calendars must be exposed to Assist.",

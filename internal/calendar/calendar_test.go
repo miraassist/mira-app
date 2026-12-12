@@ -156,3 +156,79 @@ func TestDeleteCreated(t *testing.T) {
 		t.Errorf("a whole day: %v %v", err, *deleted)
 	}
 }
+
+// otherPersons is a house with the persons Anna (login anna) and Elke, their
+// calendars and parcels' calendars, the family's and the waste's.
+func otherPersons(t *testing.T) *Calendar {
+	t.Helper()
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := strings.TrimPrefix(r.URL.Path, "/api/calendars/calendar.")
+		w.Write([]byte(`[{"start":{"dateTime":"2026-10-20T10:00:00+02:00"},"end":{"dateTime":"2026-10-20T10:30:00+02:00"},"summary":"Eintrag ` + name + `","uid":"` + name + `"}]`))
+	}))
+	t.Cleanup(srv.Close)
+	return New(Options{HAURL: srv.URL, Token: "tok", Lang: i18n.DE, Location: berlin,
+		Clock: func() time.Time { return time.Date(2026, 10, 20, 7, 0, 0, 0, berlin) },
+		Calendars: func(context.Context) ([]Info, error) {
+			return []Info{{Entity: "calendar.familie", Name: "Familie"}, {Entity: "calendar.anna", Name: "Anna"},
+				{Entity: "calendar.elke", Name: "Elke"}, {Entity: "calendar.abfuhr", Name: "Abfuhrtermine"},
+				{Entity: "calendar.pakete", Name: "Pakete"}, {Entity: "calendar.pakete_anna", Name: "Pakete anna"},
+				{Entity: "calendar.pakete_elke", Name: "Pakete Elke"}}, nil
+		},
+		Owner: func(_ context.Context, name string) string {
+			switch strings.ToLower(strings.TrimSpace(name)) {
+			case "anna":
+				return "anna"
+			case "elke":
+				return "elke"
+			}
+			return ""
+		}})
+}
+
+func runAs(t *testing.T, c *Calendar, person, args string) string {
+	t.Helper()
+	out, err := c.Tool(i18n.DE).Run(context.Background(), tools.Invocation{Args: json.RawMessage(args), Person: person})
+	if err != nil {
+		t.Fatalf("%s: %v", args, err)
+	}
+	return out
+}
+
+// DO-03 With a known speaker, calendar_events leaves out the other persons' calendars
+func TestDO03_AKnownSpeakerDoesNotReadTheOtherPersonsCalendars(t *testing.T) {
+	out := runAs(t, otherPersons(t), "anna", `{"from":"2026-10-20","to":"2026-10-20"}`)
+	for _, want := range []string{"Eintrag familie", "Eintrag anna", "Eintrag abfuhr", "Eintrag pakete (Pakete)", "Eintrag pakete_anna"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+	for _, not := range []string{"Eintrag elke", "Eintrag pakete_elke"} {
+		if strings.Contains(out, not) {
+			t.Errorf("another person's %q in\n%s", not, out)
+		}
+	}
+}
+
+// DO-04 With nobody known, nothing changes
+func TestDO04_WithNobodyKnownNothingChanges(t *testing.T) {
+	out := runAs(t, otherPersons(t), "", `{"from":"2026-10-20","to":"2026-10-20"}`)
+	for _, want := range []string{"Eintrag familie", "Eintrag anna", "Eintrag elke", "Eintrag pakete_elke"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
+		}
+	}
+}
+
+// DO-05 Another person's calendar asked for by name is read
+func TestDO05_AnotherPersonsCalendarByNameIsRead(t *testing.T) {
+	if out := runAs(t, otherPersons(t), "anna", `{"from":"2026-10-20","to":"2026-10-20","calendar":"Elke"}`); !strings.Contains(out, "Eintrag elke") {
+		t.Errorf("Elke's by name:\n%s", out)
+	}
+	for l, want := range map[i18n.Lang]string{i18n.DE: "Den Kalender einer anderen Person nur, wenn der Nutzer sie nennt",
+		i18n.EN: "Another person's calendar only when the user names them"} {
+		if s := otherPersons(t).Tool(l).Schema; !strings.Contains(s, want) {
+			t.Errorf("%s: schema %s", l, s)
+		}
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/miraassist/mira-app/internal/config"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/skills"
+	"github.com/miraassist/mira-app/internal/startools"
 	"github.com/miraassist/mira-app/internal/todo"
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/trace"
@@ -160,6 +161,62 @@ func features(attrs map[string]any) int {
 	return int(f)
 }
 
+// ownOf is a person with their own calendar and to-do list: one named like
+// the login of their Home Assistant user, else like the person, case and
+// spaces aside (byName and listByName by that normal form).
+func ownOf(key string, p config.Person, logins, byName, listByName map[string]string) skills.Person {
+	norm := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+	name := p.Name
+	if name == "" {
+		name = key
+	}
+	cal := byName[norm(logins[p.Entity])]
+	if cal == "" {
+		cal = byName[norm(name)]
+	}
+	list := listByName[norm(logins[p.Entity])]
+	if list == "" {
+		list = listByName[norm(name)]
+	}
+	return skills.Person{Key: key, Name: name, Login: logins[p.Entity], Calendar: cal, List: list, Channel: len(p.Channels) > 0}
+}
+
+// turnSpeaker is the speaker of a turn for a Starlark tool's mira.turn()
+// (docs/spec/day-overview.md, decision 1): the person by key with their own
+// calendar and list, as the jobs find them; empty for a key Mira does not
+// know. It reads the calendars and the lists once; one that cannot be read
+// leaves its part empty with a log line.
+func (a *app) turnSpeaker(ctx context.Context, key string) startools.Speaker {
+	p, ok := a.persons()[key]
+	if !ok {
+		a.log.Info("mira.turn: the speaker is no person Mira knows", "person", key)
+		return startools.Speaker{}
+	}
+	norm := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+	byName, listByName := map[string]string{}, map[string]string{}
+	cals, err := a.calendarList(ctx)
+	if err != nil {
+		a.log.Warn("mira.turn: could not read the calendars; the speaker's own calendar stays empty", "person", key, "error", err)
+	}
+	for _, c := range cals {
+		byName[norm(c.Name)] = c.Name
+	}
+	lists, err := a.todoLists(ctx)
+	if err != nil {
+		a.log.Warn("mira.turn: could not read the to-do lists; the speaker's own list stays empty", "person", key, "error", err)
+	}
+	for _, l := range lists {
+		listByName[norm(l.Name)] = l.Name
+	}
+	logins := a.logins(ctx)
+	own := ownOf(key, p, logins, byName, listByName)
+	parcels := byName[norm("Pakete "+logins[p.Entity])]
+	if parcels == "" {
+		parcels = byName[norm("Pakete "+own.Name)]
+	}
+	return startools.Speaker{Person: own.Name, Login: own.Login, Calendar: own.Calendar, Parcels: parcels, List: own.List}
+}
+
 // briefingPeople are the persons a per_person skill schedule runs for: those
 // a personal message can reach, by a channel of their own or because "alone
 // at home is me" lets a satellite count as them. Each with their own
@@ -211,20 +268,7 @@ func reachablePeople(persons map[string]config.Person, logins map[string]string,
 		if len(p.Channels) == 0 && !p.AloneIsMe {
 			continue
 		}
-		name := p.Name
-		if name == "" {
-			name = key
-		}
-		cal := byName[norm(logins[p.Entity])]
-		if cal == "" {
-			cal = byName[norm(name)]
-		}
-		list := listByName[norm(logins[p.Entity])]
-		if list == "" {
-			list = listByName[norm(name)]
-		}
-		out = append(out, skills.Person{Key: key, Name: name, Login: logins[p.Entity], Calendar: cal, List: list,
-			Channel: len(p.Channels) > 0})
+		out = append(out, ownOf(key, p, logins, byName, listByName))
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
 	return out

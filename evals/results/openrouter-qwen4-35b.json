@@ -17,13 +17,13 @@
       "step_times": [
         {
           "say": "Was steht morgen im Kalender?",
-          "median_seconds": 1.708019985,
-          "max_seconds": 1.9042881120000001,
-          "model_ms_median": 1682,
+          "median_seconds": 1.7611223040000001,
+          "max_seconds": 2.477564579,
+          "model_ms_median": 1735,
           "rating": "good"
         }
       ],
-      "tokens": 122726,
+      "tokens": 120544,
       "runs": [
         {
           "passed": true,
@@ -34,15 +34,15 @@
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen steht um zehn Uhr der Zahnarzt an, dreißig Minuten. Sonst ist nichts eingetragen.",
-              "seconds": 1.708019985,
-              "model_ms": 1682,
+              "text": "Morgen ist nur der Zahnarzt um zehn, dreißig Minuten. Sonst ist Sonntag, also frei.",
+              "seconds": 1.7611223040000001,
+              "model_ms": 1735,
               "rounds": 2,
-              "tokens": 40913,
+              "tokens": 40182,
               "trace": [
-                "round:main:1038ms",
+                "round:main:986ms",
                 "tool:calendar_events",
-                "round:main:644ms"
+                "round:main:749ms"
               ]
             }
           ]
@@ -56,15 +56,15 @@
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen ist um zehn Uhr der Zahnarzt, dauert nur eine halbe Stunde. Sonst ist nichts eingetragen.",
-              "seconds": 1.9042881120000001,
-              "model_ms": 1879,
+              "text": "Morgen ist nur der Zahnarzt um zehn Uhr drin, ansonsten ist der Sonntag frei.",
+              "seconds": 2.477564579,
+              "model_ms": 2456,
               "rounds": 2,
-              "tokens": 40907,
+              "tokens": 40180,
               "trace": [
-                "round:main:1069ms",
+                "round:main:1314ms",
                 "tool:calendar_events",
-                "round:main:810ms"
+                "round:main:1142ms"
               ]
             }
           ]
@@ -78,15 +78,15 @@
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen steht um zehn Uhr der Zahnarzt an, dreißig Minuten. Sonst ist nichts eingetragen.",
-              "seconds": 1.618908405,
-              "model_ms": 1593,
+              "text": "Morgen steht um zehn Uhr der Zahnarzt an, dauert eine halbe Stunde. Sonst ist nichts eingetragen.",
+              "seconds": 1.3333239350000001,
+              "model_ms": 1313,
               "rounds": 2,
-              "tokens": 40906,
+              "tokens": 40182,
               "trace": [
-                "round:main:821ms",
+                "round:main:641ms",
                 "tool:calendar_events",
-                "round:main:772ms"
+                "round:main:672ms"
               ]
             }
           ]
@@ -4887,42 +4887,39 @@
       "name": "briefing-todo",
       "description": "Das Briefing auf Nachfrage nennt Annas überfälliges und heute fälliges To-do aus ihrer eigenen Liste",
       "core": false,
-      "passed_runs": 2,
-      "answer_ok_runs": 2,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
       "passed": true,
       "step_times": [
         {
           "say": "Was steht heute an?",
-          "median_seconds": 3.01412648,
-          "max_seconds": 4.461350906,
-          "model_ms_median": 2983,
+          "median_seconds": 4.062852437,
+          "max_seconds": 4.331756309,
+          "model_ms_median": 4033,
           "rating": "usable"
         }
       ],
-      "tokens": 167988,
+      "tokens": 187605,
       "runs": [
         {
-          "passed": false,
-          "answer_ok": false,
-          "failures": [
-            "step 1: missing tool:todo_due"
-          ],
-          "answer_notes": [
-            "step 1: answer lacks \"Stadtwerke\"",
-            "step 1: answer lacks \"Schwimmkurs\""
-          ],
+          "passed": true,
+          "answer_ok": true,
           "steps": [
             {
               "say": "Was steht heute an?",
-              "text": "Heute ist bei dir nichts im Kalender eingetragen – nur in den nächsten Tagen die Müllabfuhr: Montag Wertstoff, Dienstag Restmüll, Donnerstag Bio.",
-              "seconds": 2.259061872,
-              "model_ms": 2236,
-              "rounds": 2,
-              "tokens": 41081,
+              "text": "Heute wird's bewölkt und kühl, zwischen null und drei Grad, mit etwas Niederschlag. Termine hast du keine, aber zwei To-dos: die Anmeldung für den Schwimmkurs abgeben, und die Rechnung von den Stadtwerken ist seit Mittwoch überfällig.",
+              "seconds": 4.331756309,
+              "model_ms": 4302,
+              "rounds": 3,
+              "tokens": 62546,
               "trace": [
-                "round:main:687ms",
-                "tool:calendar_events",
-                "round:main:1549ms"
+                "round:main:1339ms",
+                "tool:skill_open:briefing",
+                "round:main:1073ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "action:todo.get_items",
+                "round:main:1890ms"
               ]
             }
           ]
@@ -4933,21 +4930,19 @@
           "steps": [
             {
               "say": "Was steht heute an?",
-              "text": "Außen sind es minus null Komma ein Grad bei teils bewölktem Himmel. Heute ist nichts im Kalender, aber auf deiner Liste liegt die Anmeldung für den Schwimmkurs, und die Rechnung von den Stadtwerken ist seit Mittwoch überfällig.",
-              "seconds": 3.01412648,
-              "model_ms": 2983,
+              "text": "Heute wird es bewölkt und kühl, bei null bis drei Grad mit etwas Niederschlag. Termine hast du keine, aber zwei To-dos: die Anmeldung für den Schwimmkurs abgeben, und die Rechnung von den Stadtwerken ist seit Mittwoch überfällig.",
+              "seconds": 4.062852437,
+              "model_ms": 4033,
               "rounds": 3,
-              "tokens": 63420,
+              "tokens": 62556,
               "trace": [
-                "round:main:577ms",
+                "round:main:2504ms",
                 "tool:skill_open:briefing",
-                "round:main:1631ms",
-                "tool:ha__homeassistant__GetLiveContext",
-                "tool:calendar_events",
-                "tool:calendar_events",
-                "tool:todo_due",
+                "round:main:482ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
                 "action:todo.get_items",
-                "round:main:775ms"
+                "round:main:1047ms"
               ]
             }
           ]
@@ -4958,20 +4953,19 @@
           "steps": [
             {
               "say": "Was steht heute an?",
-              "text": "Außen ist es leicht bewölkt bei minus null Komma eins Grad, also frostig. Heute ist der Schwimmkurs anzumelden, und die Rechnung von den Stadtwerken liegt schon seit Mittwoch überfällig rum. Termine hast du keine.",
-              "seconds": 4.461350906,
-              "model_ms": 4429,
+              "text": "Heute wird es bewölkt und kühl, bei null bis drei Grad. Termine hast du keine, aber zwei To-dos: den Schwimmkurs anmelden und die Rechnung von den Stadtwerken, die liegt seit Mittwoch überfällig rum.",
+              "seconds": 2.56274013,
+              "model_ms": 2456,
               "rounds": 3,
-              "tokens": 63487,
+              "tokens": 62503,
               "trace": [
-                "round:main:817ms",
+                "round:main:666ms",
                 "tool:skill_open:briefing",
-                "round:main:1094ms",
-                "tool:ha__homeassistant__GetLiveContext",
-                "tool:calendar_events",
-                "tool:todo_due",
+                "round:main:623ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
                 "action:todo.get_items",
-                "round:main:2518ms"
+                "round:main:1167ms"
               ]
             }
           ]
@@ -10735,9 +10729,179 @@
           ]
         }
       ]
+    },
+    {
+      "name": "briefing-niemand",
+      "description": "Das Briefing für morgen ohne erkannte Person liest den Tag in einem Aufruf (docs/spec/day-overview.md). Eine ausdrückliche Bitte ums Briefing; ob „Was ist morgen los?“ ein Überblick oder eine Kalenderfrage ist, entscheidet das Modell (2026-12-12)",
+      "core": false,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Gib mir das Briefing für morgen.",
+          "median_seconds": 2.611462823,
+          "max_seconds": 3.366782303,
+          "model_ms_median": 2577,
+          "rating": "good"
+        }
+      ],
+      "tokens": 187109,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen wird es nass und kalt: Schneeregen bei bis zu einem Grad, also lieber warm anziehen. Abends steht um halb acht der Elternabend an, der geht bis neun. Mehr steht da nicht.",
+              "seconds": 2.611462823,
+              "model_ms": 2577,
+              "rounds": 3,
+              "tokens": 62336,
+              "trace": [
+                "round:main:523ms",
+                "tool:skill_open:briefing",
+                "round:main:498ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:main:1556ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen, Sonntag, wird es nass und kalt: Schneeregen bei ein bis zwei Grad minus, also Jacke und wetterfeste Schuhe. Um halb acht abends steht der Elternabend, der läuft bis neun. Mehr steht da nicht an.",
+              "seconds": 3.366782303,
+              "model_ms": 3337,
+              "rounds": 3,
+              "tokens": 62410,
+              "trace": [
+                "round:main:614ms",
+                "tool:skill_open:briefing",
+                "round:main:821ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:main:1902ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen wird es nass und kalt: Schneeregen bei ein bis zwei Grad minus. Abends steht um halb acht der Elternabend an, der geht bis neun. Sonst ist der Sonntag leer.",
+              "seconds": 2.319161272,
+              "model_ms": 2294,
+              "rounds": 3,
+              "tokens": 62363,
+              "trace": [
+                "round:main:674ms",
+                "tool:skill_open:briefing",
+                "round:main:616ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:main:1004ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "briefing-einzelfrage",
+      "description": "Eine einzelne Frage nach Terminen ist kein Überblick und liest nur den Kalender (docs/spec/day-overview.md)",
+      "core": false,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Hab ich heute Termine?",
+          "median_seconds": 1.4150313589999999,
+          "max_seconds": 1.626825156,
+          "model_ms_median": 1391,
+          "rating": "good"
+        }
+      ],
+      "tokens": 120943,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Heute steht um 19:30 Uhr der Elternabend an, bis 21 Uhr. Sonst ist heute nichts im Kalender.",
+              "seconds": 1.085168039,
+              "model_ms": 1063,
+              "rounds": 2,
+              "tokens": 40318,
+              "trace": [
+                "round:main:462ms",
+                "tool:calendar_events",
+                "round:main:601ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Heute steht der Elternabend um 19:30 an, bis 21 Uhr.",
+              "seconds": 1.626825156,
+              "model_ms": 1605,
+              "rounds": 2,
+              "tokens": 40312,
+              "trace": [
+                "round:main:850ms",
+                "tool:calendar_events",
+                "round:main:755ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Einen Termin hast du heute: um 19:30 Uhr der Elternabend, geht bis 21 Uhr.",
+              "seconds": 1.4150313589999999,
+              "model_ms": 1391,
+              "rounds": 2,
+              "tokens": 40313,
+              "trace": [
+                "round:main:574ms",
+                "tool:calendar_events",
+                "round:main:817ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
     "x (MIRA_SKILL_X_CLIENT_SECRET)"
+  ],
+  "again": [
+    "kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)"
   ]
 }

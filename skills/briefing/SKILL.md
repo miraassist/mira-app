@@ -8,10 +8,12 @@ metadata:
     settings:
       kalender:
         label: Kalender
-        description: 'Die Kalender fürs Haus-Briefing, Namen mit Komma, z. B. "Familie". Leer heißt alle freigegebenen Kalender, auch persönliche; dann hört das ganze Haus deren Termine.' 
+        description: 'Die Kalender fürs Haus-Briefing, Namen mit Komma, z. B. "Familie, Abfuhrtermine". Auch der Müllkalender gehört hier hinein, wenn das Briefing die Abfuhr nennen soll. Leer heißt alle freigegebenen Kalender, auch persönliche; dann hört das ganze Haus deren Termine.' 
       themen:
         label: Nachrichten-Themen
         description: 'Nachrichten-Themen fürs Morgen-Briefing, mit Komma, z. B. "Deutschland, Fußball". Leer heißt keine Nachrichten.' 
+    tools:
+      reads: [weather_forecast, calendar_events, todo_due]
     jobs:
       morgen:
         description: Morgen-Briefing fürs Haus
@@ -19,9 +21,9 @@ metadata:
         task: >-
           Stell das Morgen-Briefing für heute zusammen, fürs ganze Haus (es wird
           angesagt, wenn jemand den Raum betritt, oder nebenbei erwähnt). Nur mit
-          dem, was die Werkzeuge liefern: das Wetter, wie Home Assistant es jetzt
-          meldet; die Termine von heute aus diesen Kalendern: {{kalender}} (leer heißt
-          alle); was heute an Müll abgeholt wird, falls es einen Abfallkalender gibt;
+          dem, was die Werkzeuge liefern: ruf briefing__tag mit tag heute auf, es
+          liefert das Wetter und die Termine von heute aus den Kalendern des
+          Briefings (auch Müll und Pakete, wenn sie darunter sind);
           nur wenn hier Themen stehen, zwei kurze Schlagzeilen von heute zu:
           {{themen}}; und, wenn du das Werkzeug kurioses__fakt hast, den Fakt des
           Tages: ruf es mit nummer 1 auf. Schlagzeilen zu allgemeinen Themen liest du mit web_page von
@@ -48,12 +50,11 @@ metadata:
         per_person: true
         task: >-
           Persönliches Morgen-Briefing für {{person}}. Vier mögliche Teile, alle nur,
-          wenn es sie gibt: die Termine von heute aus dem eigenen Kalender
-          {{person_calendar}} („-“ heißt: keiner, dann keine Termine); die Pakete, die
-          heute kommen, aus dem Kalender „Pakete {{person_login}}“ (nur wenn es ihn
-          gibt; „Pakete -“ heißt: keiner), mit Zeitfenster und Shop; die To-dos, die
-          heute fällig oder überfällig sind, mit todo_due aus der Liste
-          {{person_list}} („-“ heißt: keine, dann keine To-dos); und zwei kurze
+          wenn es sie gibt. Ruf briefing__tag mit tag heute auf: es liefert die
+          Termine von heute aus dem eigenen Kalender von {{person}}, die Pakete, die
+          heute kommen (mit Zeitfenster und Shop), und die To-dos, die heute fällig
+          oder überfällig sind. Es liefert auch das Wetter und die Termine des Hauses;
+          die lässt du hier weg. Und zwei kurze
           Schlagzeilen von heute zu Themen, für die sich {{person}} laut dem, was du
           über sie weißt (unten), interessiert: zu allgemeinen Themen mit web_page von
           den festen Seiten (Deutschland https://www.tagesschau.de/inland, Welt
@@ -74,10 +75,10 @@ metadata:
         description: Abend-Briefing für morgen
         task: >-
           Stell das Abend-Briefing für morgen zusammen, fürs ganze Haus. Nur mit dem,
-          was die Werkzeuge liefern: die Termine von morgen aus diesen Kalendern:
-          {{kalender}} (leer heißt alle); und das Wetter, falls Home Assistant eines
-          für morgen nennt. Kein Müll: an die Abfuhr morgen erinnert der Skill abfall
-          zur selben Zeit. Keine Nachrichten. Gibt es morgen nichts davon: importance 0
+          was die Werkzeuge liefern: ruf briefing__tag mit tag morgen auf, es liefert
+          die Termine von morgen aus den Kalendern des Briefings und das Wetter, falls
+          Home Assistant eines für morgen nennt. Kein Müll, auch wenn er darunter ist:
+          an die Abfuhr morgen erinnert der Skill abfall zur selben Zeit. Keine Nachrichten. Gibt es morgen nichts davon: importance 0
           und spoken leer. Sonst importance 1, spoken höchstens drei kurze Sätze,
           details die Termine mit Uhrzeit, expires_in_hours 5.
         first:
@@ -97,19 +98,16 @@ sie), ihre fälligen und überfälligen To-dos, wenn sie eine eigene To-do-Liste
 **Auf Nachfrage** („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen
 los?“) stellst du es jetzt zusammen, für heute oder für den Tag, nach dem gefragt wird:
 
-1. Wetter: wie Home Assistant es jetzt meldet. Erfinde keine Vorhersage.
-2. Termine mit `calendar_events` für den Tag:
-   - Kalender fürs Haus: {{kalender}} (leer heißt alle).
-   - Weißt du, wer spricht, dazu den Kalender dieser Person: der, der so heißt wie
-     sie (Annas Kalender heißt „Anna“). Die persönlichen
-     Kalender anderer Personen nimmst du nicht.
-   - Ist niemand erkannt, nur die Kalender fürs Haus.
-3. Müll: was an dem Tag abgeholt wird, falls es einen Abfallkalender gibt.
-4. To-dos: weißt du, wer spricht, und hat die Person eine eigene To-do-Liste (eine,
-   die so heißt wie sie), die To-dos, die heute fällig oder überfällig sind, mit
-   `todo_due` aus dieser Liste. Nicht die Listen anderer Personen, nicht ohne
-   erkannte Person.
-5. Nachrichten: nur wenn hier Themen stehen ({{themen}}) und der Nutzer nach dem
+1. Ruf `briefing__tag` mit dem Tag auf (heute, morgen, übermorgen oder ein Datum).
+   Es liest in einem Aufruf alles für den Tag: das Wetter, die Termine aus den
+   Kalendern fürs Haus, und wenn bekannt ist, wer spricht, dessen eigenen Kalender,
+   seine Pakete und seine fälligen und überfälligen To-dos. Lies diese Quellen nicht
+   noch einmal einzeln. Für eine einzelne Frage („Hab ich heute Termine?“) nimm
+   nicht `briefing__tag`, sondern `calendar_events`.
+2. Erfinde nichts dazu: keine Vorhersage, die das Wetter nicht nennt, keine Termine,
+   die nicht da stehen. Eine Quelle, die „nicht lesbar“ ist, nennst du kurz als nicht
+   erreichbar.
+3. Nachrichten: nur wenn hier Themen stehen ({{themen}}) und der Nutzer nach dem
    Morgen-Briefing fragt; zwei kurze Schlagzeilen. Zu allgemeinen Themen liest du
    sie mit `web_page` von festen Seiten:
    - Nachrichten allgemein: `https://www.tagesschau.de/`

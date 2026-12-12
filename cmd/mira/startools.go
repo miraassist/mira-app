@@ -69,9 +69,20 @@ func starlarkInfo(sk skills.Skill, info *ui.SkillInfo) {
 // third-party text, is refused.
 type starlarkReader struct {
 	reg atomic.Pointer[tools.Registry]
+	// speaker finds a person's speaker for mira.turn(); nil gives none.
+	speaker func(ctx context.Context, person string) startools.Speaker
 }
 
-func (s *starlarkReader) ReadTool(ctx context.Context, name string, args json.RawMessage) (string, bool, error) {
+// Speaker is the person's speaker for mira.turn() (docs/spec/day-overview.md,
+// decision 1).
+func (s *starlarkReader) Speaker(ctx context.Context, person string) startools.Speaker {
+	if s.speaker == nil {
+		return startools.Speaker{}
+	}
+	return s.speaker(ctx, person)
+}
+
+func (s *starlarkReader) ReadTool(ctx context.Context, name string, args json.RawMessage, turn startools.Turn) (string, bool, error) {
 	reg := s.reg.Load()
 	if reg == nil {
 		return "", true, fmt.Errorf("%w: %s (Mira's tools are not ready yet)", startools.ErrNoTool, name)
@@ -86,5 +97,7 @@ func (s *starlarkReader) ReadTool(ctx context.Context, name string, args json.Ra
 	if spec.WebContent {
 		return "", true, fmt.Errorf("%w: %s", startools.ErrWebContent, name)
 	}
-	return reg.Execute(ctx, tools.Invocation{Name: name, Args: args})
+	// With the turn's person, area and device, so the tool applies its
+	// rules for the speaker (docs/spec/day-overview.md, decision 1).
+	return reg.Execute(ctx, tools.Invocation{Name: name, Args: args, Person: turn.Person, Area: turn.Area, DeviceID: turn.DeviceID})
 }

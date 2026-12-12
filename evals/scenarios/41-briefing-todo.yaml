@@ -11,7 +11,8 @@ steps:
     person: anna
     expect:
       behaviour:
-        must: [tool:todo_due]
+        # Since 2026-12-12 briefing__tag reads the to-dos itself (docs/spec/day-overview.md).
+        must: [tool:briefing__tag]
       answer:
         contains: [Stadtwerke, Schwimmkurs]
         not_contains: [Reifen]

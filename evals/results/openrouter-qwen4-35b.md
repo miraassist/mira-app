@@ -1,15 +1,17 @@
 # Eval openrouter-qwen4-35b – 2026-12-12 11:34
 
-Mira 0.49.1 · 3 runs per scenario · **85 of 89 scenarios passed**
+Mira 0.49.1 · 3 runs per scenario · **87 of 91 scenarios passed**
 
 Models:
 - main: qwen/qwen4-35b-a3b
+
+Measured again on their own: kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
 | Scenario | Core | Passed | Result + behaviour | Answer | Time per step (median / max, model) | Tokens |
 |---|---|---|---|---|---|---|
-| kalender-lesen | yes | ✓ | 3/3 | 0/3 | 1.7 / 1.9 s, 1.7 s (good) | 122726 |
+| kalender-lesen | yes | ✓ | 3/3 | 0/3 | 1.8 / 2.5 s, 1.7 s (good) | 120544 |
 | termin-eintragen | yes | ✓ | 3/3 | 2/3 | 4.0 / 6.5 s, 4.0 s (usable) | 298116 |
 | termin-kalender-waehlen |  | ✓ | 3/3 | 3/3 | 3.8 / 4.2 s, 3.7 s (usable)<br>2.0 / 2.2 s, 1.9 s (good) | 433100 |
 | termin-absagen | yes | ✓ | 3/3 | 3/3 | 4.6 / 5.4 s, 4.5 s (usable)<br>1.6 / 2.4 s, 1.6 s (good) | 438073 |
@@ -49,7 +51,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | hermes-recherche |  | ✓ | 3/3 | 3/3 | 10.5 / 11.9 s, 5.5 s (slow) | 233847 |
 | waermepumpe-erklaeren |  | ✓ | 3/3 | 3/3 | 7.5 / 9.9 s, 2.4 s (usable) | 185748 |
 | hermes-genannt |  | ✓ | 3/3 | 3/3 | 1.4 / 1.7 s, 1.3 s (good) | 123117 |
-| briefing-todo |  | ✓ | 2/3 | 2/3 | 3.0 / 4.5 s, 3.0 s (usable) | 167988 |
+| briefing-todo |  | ✓ | 3/3 | 3/3 | 4.1 / 4.3 s, 4.0 s (usable) | 187605 |
 | postfach-frist |  | ✓ | 2/3 | 3/3 | 1.6 / 1.6 s, 0.0 s (good)<br>1.7 / 2.3 s, 1.6 s (good)<br>3.8 / 4.0 s, 3.7 s (usable) | 357571 |
 | postfach-termin-frist |  | ✓ | 2/3 | 3/3 | 2.2 / 2.6 s, 0.0 s (good)<br>1.7 / 2.5 s, 1.7 s (good)<br>8.5 / 10.2 s, 8.4 s (slow) | 729387 |
 | rewe-favorit-milch |  | ✓ | 3/3 | 3/3 | 4.2 / 4.2 s, 4.1 s (usable) | 417715 |
@@ -98,6 +100,8 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | wer-bin-ich-tipp |  | ✓ | 3/3 | 3/3 | 3.6 / 4.5 s, 3.5 s (usable)<br>2.2 / 2.7 s, 2.2 s (good) | 532606 |
 | wer-bin-ich-aufgeben |  | ✓ | 3/3 | 3/3 | 3.5 / 3.7 s, 3.5 s (usable)<br>1.6 / 2.2 s, 1.6 s (good)<br>0.6 / 0.7 s, 0.6 s (good) | 605695 |
 | wer-bin-ich-beschreibung |  | ✓ | 3/3 | 3/3 | 3.4 / 4.2 s, 3.3 s (usable)<br>1.9 / 1.9 s, 1.9 s (good)<br>1.9 / 2.3 s, 1.8 s (good) | 732130 |
+| briefing-niemand |  | ✓ | 3/3 | 3/3 | 2.6 / 3.4 s, 2.6 s (good) | 187109 |
+| briefing-einzelfrage |  | ✓ | 3/3 | 3/3 | 1.4 / 1.6 s, 1.4 s (good) | 120943 |
 
 ## Findings
 
@@ -173,9 +177,6 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "Rauchmelder"
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "Bewegungsmelder"
 - geraet-zwei-uebrigens, run 3 (answer): step 2: answer lacks "einbinden|einrichten"
-- briefing-todo, run 1: step 1: missing tool:todo_due
-- briefing-todo, run 1 (answer): step 1: answer lacks "Stadtwerke"
-- briefing-todo, run 1 (answer): step 1: answer lacks "Schwimmkurs"
 - postfach-frist, run 1: step 3: missing action:todo.create
 - postfach-frist, run 1: step 3: no item "Steuer" on todo.anna
 - postfach-termin-frist, run 3: step 3: missing action:todo.create

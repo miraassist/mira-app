@@ -187,7 +187,7 @@ type fakeTasker struct {
 	instruction string
 }
 
-func (f *fakeTasker) RunTask(_ context.Context, _ string, _ []string, instruction string) (string, error) {
+func (f *fakeTasker) RunTask(_ context.Context, _, _ string, _ []string, instruction string) (string, error) {
 	f.instruction = instruction
 	return f.answer, nil
 }
@@ -423,10 +423,12 @@ func TestPerPersonScheduleRunsForEachPerson(t *testing.T) {
 type perPersonTasker struct {
 	answers map[string]string
 	seen    []string
+	persons []string // whom each task ran for
 }
 
-func (f *perPersonTasker) RunTask(_ context.Context, _ string, _ []string, instruction string) (string, error) {
+func (f *perPersonTasker) RunTask(_ context.Context, _, person string, _ []string, instruction string) (string, error) {
 	f.seen = append(f.seen, instruction)
+	f.persons = append(f.persons, person)
 	for name, a := range f.answers {
 		if strings.Contains(instruction, "Termine von "+name) {
 			return a, nil
@@ -614,5 +616,40 @@ func TestSM19_SkillOpenForNoSkillSaysThereIsNone(t *testing.T) {
 		if err == nil || err.Error() != c.want {
 			t.Errorf("%s: %v", c.lang, err)
 		}
+	}
+}
+
+// DO-11 The personal job reads its person's day: a per_person job's task
+// runs with its person as the speaker, a job of the house without one
+// (docs/spec/day-overview.md, decision 3).
+func TestDO11_ThePersonalJobRunsWithItsPerson(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "tag"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	skill := "---\nname: tag\ndescription: Der Tag.\nmetadata:\n  mira:\n    schedules:\n      - name: persoenlich\n        cron: \"35 5 * * *\"\n        per_person: true\n        task: Tag von {{person}}.\n      - name: haus\n        cron: \"30 5 * * *\"\n        task: Tag des Hauses.\n---\nAnleitung.\n"
+	if err := os.WriteFile(filepath.Join(dir, "tag", "SKILL.md"), []byte(skill), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	list, problems := Load([]string{dir}, map[string]map[string]any{"tag": nil})
+	if len(problems) != 0 || len(list) != 1 {
+		t.Fatalf("load: %+v", problems)
+	}
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: clock.Real().Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tasker := &perPersonTasker{}
+	r := &Runner{Set: berlinSet(t, list[0]), Tasker: tasker, Store: st, People: func(context.Context) []Person {
+		return []Person{{Key: "anna", Name: "Anna"}, {Key: "ben", Name: "Ben"}}
+	}}
+	for i, sc := range list[0].Schedules {
+		if _, err := r.RunJob(context.Background(), list[0], i); err != nil {
+			t.Errorf("job %d (per_person %v): %v", i, sc.PerPerson, err)
+		}
+	}
+	if !slices.Equal(tasker.persons, []string{"anna", "ben", ""}) {
+		t.Errorf("persons %q", tasker.persons)
 	}
 }
