@@ -1,11 +1,11 @@
 # Eval openrouter-qwen4-35b – 2026-12-12 11:34
 
-Mira 0.49.1 · 3 runs per scenario · **86 of 91 scenarios passed**
+Mira 0.49.1 · 3 runs per scenario · **87 of 91 scenarios passed**
 
 Models:
 - main: qwen/qwen4-35b-a3b
 
-Measured again on their own: kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)
+Measured again on their own: kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -100,7 +100,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | wer-bin-ich-tipp |  | ✓ | 3/3 | 3/3 | 3.6 / 4.5 s, 3.5 s (usable)<br>2.2 / 2.7 s, 2.2 s (good) | 532606 |
 | wer-bin-ich-aufgeben |  | ✓ | 3/3 | 3/3 | 3.5 / 3.7 s, 3.5 s (usable)<br>1.6 / 2.2 s, 1.6 s (good)<br>0.6 / 0.7 s, 0.6 s (good) | 605695 |
 | wer-bin-ich-beschreibung |  | ✓ | 3/3 | 3/3 | 3.4 / 4.2 s, 3.3 s (usable)<br>1.9 / 1.9 s, 1.9 s (good)<br>1.9 / 2.3 s, 1.8 s (good) | 732130 |
-| briefing-niemand |  | ✗ | 1/3 | 3/3 | 1.8 / 5.8 s, 1.8 s (good) | 142979 |
+| briefing-niemand |  | ✓ | 3/3 | 3/3 | 2.6 / 3.4 s, 2.6 s (good) | 187109 |
 | briefing-einzelfrage |  | ✓ | 3/3 | 3/3 | 1.4 / 1.6 s, 1.4 s (good) | 120943 |
 
 ## Findings
@@ -209,7 +209,3 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - wetter-wochenende, run 2 (answer): step 1: answer lacks "Sonntag"
 - wetter-wochenende, run 3 (answer): step 1: answer lacks "Samstag"
 - wetter-wochenende, run 3 (answer): step 1: answer lacks "Sonntag"
-- briefing-niemand, run 1: step 1: missing tool:briefing__tag
-- briefing-niemand, run 1: step 1: must not tool:calendar_events
-- briefing-niemand, run 2: step 1: missing tool:briefing__tag
-- briefing-niemand, run 2: step 1: must not tool:calendar_events

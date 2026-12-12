@@ -10732,64 +10732,40 @@
     },
     {
       "name": "briefing-niemand",
-      "description": "Der Überblick für morgen ohne erkannte Person liest den Tag in einem Aufruf (docs/spec/day-overview.md)",
+      "description": "Das Briefing für morgen ohne erkannte Person liest den Tag in einem Aufruf (docs/spec/day-overview.md). Eine ausdrückliche Bitte ums Briefing; ob „Was ist morgen los?“ ein Überblick oder eine Kalenderfrage ist, entscheidet das Modell (2026-12-12)",
       "core": false,
-      "passed_runs": 1,
+      "passed_runs": 3,
       "answer_ok_runs": 3,
-      "passed": false,
+      "passed": true,
       "step_times": [
         {
-          "say": "Was ist morgen los?",
-          "median_seconds": 1.8418898289999999,
-          "max_seconds": 5.838946421,
-          "model_ms_median": 1823,
+          "say": "Gib mir das Briefing für morgen.",
+          "median_seconds": 2.611462823,
+          "max_seconds": 3.366782303,
+          "model_ms_median": 2577,
           "rating": "good"
         }
       ],
-      "tokens": 142979,
+      "tokens": 187109,
       "runs": [
         {
-          "passed": false,
+          "passed": true,
           "answer_ok": true,
-          "failures": [
-            "step 1: missing tool:briefing__tag",
-            "step 1: must not tool:calendar_events"
-          ],
           "steps": [
             {
-              "say": "Was ist morgen los?",
-              "text": "Morgen ist nur der Elternabend um halb acht, sonst nichts.",
-              "seconds": 1.140330935,
-              "model_ms": 1120,
-              "rounds": 2,
-              "tokens": 40171,
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen wird es nass und kalt: Schneeregen bei bis zu einem Grad, also lieber warm anziehen. Abends steht um halb acht der Elternabend an, der geht bis neun. Mehr steht da nicht.",
+              "seconds": 2.611462823,
+              "model_ms": 2577,
+              "rounds": 3,
+              "tokens": 62336,
               "trace": [
-                "round:main:611ms",
-                "tool:calendar_events",
-                "round:main:509ms"
-              ]
-            }
-          ]
-        },
-        {
-          "passed": false,
-          "answer_ok": true,
-          "failures": [
-            "step 1: missing tool:briefing__tag",
-            "step 1: must not tool:calendar_events"
-          ],
-          "steps": [
-            {
-              "say": "Was ist morgen los?",
-              "text": "Morgen ist der Elternabend um 19:30, bis 21 Uhr.",
-              "seconds": 1.8418898289999999,
-              "model_ms": 1823,
-              "rounds": 2,
-              "tokens": 40298,
-              "trace": [
-                "round:main:1384ms",
-                "tool:calendar_events",
-                "round:main:439ms"
+                "round:main:523ms",
+                "tool:skill_open:briefing",
+                "round:main:498ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:main:1556ms"
               ]
             }
           ]
@@ -10799,19 +10775,41 @@
           "answer_ok": true,
           "steps": [
             {
-              "say": "Was ist morgen los?",
-              "text": "Morgen wird es nass und kalt: Schneeregen bei ein bis zwei Grad unter null. Abends steht um halb acht der Elternabend an, bis neun. Sonst ist nichts geplant.",
-              "seconds": 5.838946421,
-              "model_ms": 5813,
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen, Sonntag, wird es nass und kalt: Schneeregen bei ein bis zwei Grad minus, also Jacke und wetterfeste Schuhe. Um halb acht abends steht der Elternabend, der läuft bis neun. Mehr steht da nicht an.",
+              "seconds": 3.366782303,
+              "model_ms": 3337,
               "rounds": 3,
-              "tokens": 62510,
+              "tokens": 62410,
               "trace": [
-                "round:main:2762ms",
+                "round:main:614ms",
                 "tool:skill_open:briefing",
-                "round:main:784ms",
+                "round:main:821ms",
                 "tool:briefing__tag",
                 "action:weather.get_forecasts",
-                "round:main:2267ms"
+                "round:main:1902ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Gib mir das Briefing für morgen.",
+              "text": "Morgen wird es nass und kalt: Schneeregen bei ein bis zwei Grad minus. Abends steht um halb acht der Elternabend an, der geht bis neun. Sonst ist der Sonntag leer.",
+              "seconds": 2.319161272,
+              "model_ms": 2294,
+              "rounds": 3,
+              "tokens": 62363,
+              "trace": [
+                "round:main:674ms",
+                "tool:skill_open:briefing",
+                "round:main:616ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:main:1004ms"
               ]
             }
           ]
@@ -10903,6 +10901,7 @@
     "kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
-    "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)"
+    "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)"
   ]
 }

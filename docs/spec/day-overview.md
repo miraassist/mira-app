@@ -1,6 +1,6 @@
 # The day's overview in one read – spec
 
-Status 2026-12-12: decided (the maintainer); steps 1 to 4 built, not on live; step 5 (the evals) open.
+Status 2026-12-12: decided (the maintainer); steps 1 to 5 built, not on live.
 [Tools cut by the user's intent](intent-tools.md).
 
 ## Goal
@@ -146,5 +146,9 @@ of a model round (0.5 to 1 s) per source.
 3. **`briefing__tag`** (`skills/briefing/tools.star`) and the skill's prose. Scenarios DO-06 to DO-10. Built
    2026-12-12. On live the setting `kalender` gets the waste calendar ("Abfuhrtermine") for the briefing to name it.
 4. **The jobs** run with their person and call the tool (decision 3). Scenario DO-11. Built 2026-12-12.
-5. **The evals**: `briefing-todo` and new ones for nobody known, nothing on, a failed source and another person's
-   calendar, on Gemini Flash Lite (the live model) and Qwen4 35B-A3B.
+5. **The evals**: `briefing-todo` (calls `briefing__tag`), `briefing-niemand` (an explicit request for the briefing
+   without a known person) and `briefing-einzelfrage` (a single question reads the calendar only), on Gemini Flash
+   Lite (the live model) and Qwen4 35B-A3B, 3 of 3 each (2026-12-12). "Was ist morgen los?" was left to the model
+   (the maintainer, A): both models read the calendar only in 2 of 3 runs, with the right answer; whether it is an
+   overview is judgement. Nothing on, a failed source and another person's calendar are the unit tests' (DO-04,
+   DO-05, DO-09).
