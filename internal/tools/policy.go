@@ -165,6 +165,9 @@ type TurnState struct {
 	PersonName string
 	// PersonBy is how Person is known (prompt.Turn.PersonBy).
 	PersonBy string
+	// didMu guards did: what Mira did in the turn (DidLine).
+	didMu sync.Mutex
+	did   []string
 	// TalkingPointID and TalkingPointLine are the talking point that stood
 	// in the turn (docs/spec/getting-to-know.md, decision 6), "" for none.
 	TalkingPointID, TalkingPointLine string
@@ -229,6 +232,36 @@ func (t *TurnState) HoldSummary(thread, how string) bool {
 	}
 	t.held = append(t.held, HeldSummary{thread, how})
 	return true
+}
+
+// MaxDid bounds the line of what Mira did in a turn
+// (docs/spec/getting-to-know.md, decision 30).
+const MaxDid = 500
+
+// NoteDid notes a successful call that is not read-only: its name with its
+// arguments (docs/spec/getting-to-know.md, decision 30).
+func (t *TurnState) NoteDid(name string, args []byte) {
+	if t == nil {
+		return
+	}
+	t.didMu.Lock()
+	defer t.didMu.Unlock()
+	t.did = append(t.did, strings.TrimSpace(name+" "+string(args)))
+}
+
+// DidLine is what Mira did in the turn, one call after the other, cut at
+// MaxDid characters; "" for nothing.
+func (t *TurnState) DidLine() string {
+	if t == nil {
+		return ""
+	}
+	t.didMu.Lock()
+	defer t.didMu.Unlock()
+	line := []rune(strings.Join(t.did, "; "))
+	if len(line) > MaxDid {
+		return string(line[:MaxDid-1]) + "…"
+	}
+	return string(line)
 }
 
 // TurnOver ends the turn for HoldSummary and returns what it held.

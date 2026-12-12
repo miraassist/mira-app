@@ -382,6 +382,9 @@ type LearnTurn struct {
 	Area         string
 	Private      bool
 	Said, Answer string
+	// Did is what Mira did in the turn: its successful calls that are not
+	// read-only, with their arguments (decision 30).
+	Did string
 }
 
 // TalkingPoints are the talking points of getting to know
@@ -473,7 +476,7 @@ func (e *Engine) Handle(ctx context.Context, req Request) (Response, error) {
 	}
 	if err == nil && e.learn != nil {
 		e.learn(context.WithoutCancel(ctx), LearnTurn{At: e.clock(), Person: person, Channel: req.Channel, Area: area,
-			Private: snap.Private[area], Said: req.Text, Answer: resp.Text})
+			Private: snap.Private[area], Said: req.Text, Answer: resp.Text, Did: ts.DidLine()})
 	}
 	held = ts.TurnOver()
 	e.noteFollowUp(req, person, err == nil && resp.ContinueConversation)
@@ -1198,6 +1201,9 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
 			"error", false)
 		e.noteUserActions(ctx, ts, name, args, text, e.clock())
+		if !spec.ReadOnly {
+			ts.NoteDid(name, args)
+		}
 	}
 	switch {
 	case err != nil:

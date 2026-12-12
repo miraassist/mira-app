@@ -6,6 +6,7 @@ package learning
 import (
 	"context"
 	"log/slog"
+	"time"
 
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/store"
@@ -34,9 +35,31 @@ func (l *Log) Note(ctx context.Context, t conversation.LearnTurn) {
 		return
 	}
 	err = l.Store.AddLearningRow(ctx, store.LearningRow{At: t.At, Person: t.Person, Source: store.LearningSourceTurn,
-		Channel: string(t.Channel), Area: t.Area, Said: t.Said, Answer: t.Answer})
+		Channel: string(t.Channel), Area: t.Area, Said: t.Said, Answer: t.Answer, Did: t.Did})
 	if err != nil {
 		l.Log.Warn("learning log: turn not kept; it is not learned", "person", t.Person, "error", err)
+	}
+}
+
+// NoteThread keeps how a thread of persons ended (decision 31): its summary,
+// one row per person whose learning is on; not a thread in a private area.
+// A row that cannot be written leaves a warning; the thread's end goes on.
+func (l *Log) NoteThread(ctx context.Context, at time.Time, threadID string, private bool, persons []string, summary string) {
+	if private {
+		return
+	}
+	for _, p := range persons {
+		off, err := l.Store.LearningOff(ctx, p)
+		if err != nil {
+			l.Log.Warn("learning log: could not read whether the person's learning is off; the thread's end is not kept", "thread", threadID, "person", p, "error", err)
+			continue
+		}
+		if off {
+			continue
+		}
+		if err := l.Store.AddLearningRow(ctx, store.LearningRow{At: at, Person: p, Source: store.LearningSourceThread, Said: summary}); err != nil {
+			l.Log.Warn("learning log: the thread's end not kept; it is not learned", "thread", threadID, "person", p, "error", err)
+		}
 	}
 }
 

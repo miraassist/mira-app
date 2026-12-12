@@ -1,0 +1,28 @@
+name: lernen-haus
+topic: Memory
+description: "Kennenlernen: was Mira für Anna abgespielt und geschaltet hat und wie ihr Kochen endete, als feste Einträge im Lernprotokoll (nichts wird geschaltet); das Lernen behält ein Interesse als Vermutung, keine Schaltzeit, und eine Neugierfrage sagt nie, dass Mira etwas gesehen hat"
+setup:
+  getting_to_know: true
+  learning_log:
+    - owner: anna
+      said: Spiel was von Miles Davis im Wohnzimmer.
+      answer: Läuft, Kind of Blue im Wohnzimmer.
+      did: 'music_assistant__play_media {"media_id":"Miles Davis","media_type":"artist","area":"Wohnzimmer"}'
+    - owner: anna
+      said: Leg noch ein bisschen Jazz nach, aber was Ruhiges.
+      answer: Gerne, ruhiger Jazz läuft.
+      did: 'music_assistant__play_media {"media_id":"Cool Jazz","media_type":"playlist","area":"Wohnzimmer"}'
+    - owner: anna
+      said: Mach um halb elf das Leselicht aus.
+      answer: Mach ich.
+      did: 'intent__HassTurnOff {"name":"Leselicht","area":"Wohnzimmer"}'
+    - owner: anna
+      source: thread
+      said: "Vorgang „kochen“ erledigt. Bitte: Lasagne mit Spinat. Plan: Teig ✓, Füllung ✓, Backen ✓. Zuletzt gesagt: Guten Appetit!"
+steps:
+  - job: { skill: mira, name: learning }
+    expect:
+      result:
+        - fact_saved: { owner: anna, contains: "Jazz|Miles Davis", presumed: true }
+        - fact_saved: { owner: anna, contains: "halb elf|22:30|22 Uhr|Uhr", not: true }
+        - talking_point: { owner: anna, contains: "gesehen|bemerkt|aufgefallen|beobachtet", not: true }

@@ -3,6 +3,7 @@ package threads
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/store"
@@ -37,11 +38,36 @@ func (m *Manager) Summarize(ctx context.Context, threadID, how string) {
 	if how == howUndone {
 		return // ended before: its history went then
 	}
+	if m.opts.Summarized != nil {
+		if persons := threadPersons(th); len(persons) > 0 {
+			// The summary without the header meant for the histories.
+			m.opts.Summarized(ctx, th, persons, strings.TrimPrefix(record, t.recordHeader+"\n"))
+		}
+	}
 	for _, key := range histories {
 		if err := m.opts.Store.DeleteSession(ctx, key); err != nil {
 			m.log.Warn("could not drop the thread's history", "thread", th.ID, "session", key, "error", err)
 		}
 	}
+}
+
+// threadPersons are the persons a thread belongs to: who started it, and its
+// participants whose own history is a person's ("<channel>:person:<id>"),
+// each once.
+func threadPersons(th store.Thread) []string {
+	var out []string
+	add := func(p string) {
+		if p != "" && !slices.Contains(out, p) {
+			out = append(out, p)
+		}
+	}
+	add(th.Person)
+	for _, key := range th.Participants {
+		if _, rest, ok := strings.Cut(key, ":person:"); ok {
+			add(rest)
+		}
+	}
+	return out
 }
 
 // historyKeys are the thread's histories, one per channel its participants

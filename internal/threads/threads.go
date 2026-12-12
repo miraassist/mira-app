@@ -138,6 +138,11 @@ type Options struct {
 	// one turn: the record and the answer that closes it
 	// (docs/spec/thread-history.md). Without it nothing is written.
 	Record func(ctx context.Context, key, record, ack string) error
+	// Summarized gets an ended thread's summary with the persons it belongs
+	// to (who started it, and participants known as a person), for getting
+	// to know's learning log (docs/spec/getting-to-know.md, decision 31).
+	// It must not block. Nil: nothing.
+	Summarized func(ctx context.Context, th store.Thread, persons []string, summary string)
 	// CodeStarted are the targets whose threads only Mira's code starts
 	// (a watch offer, docs/spec/device-watch.md, decision 57): thread_start
 	// refuses them.

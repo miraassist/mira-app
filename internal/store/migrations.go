@@ -688,6 +688,11 @@ CREATE TABLE getting_to_know (
     quiet_since  TEXT NOT NULL DEFAULT '',
     learning_off TEXT NOT NULL DEFAULT ''
 );`,
+	}, {
+		// What Mira did in a turn, for the learning (docs/spec/getting-to-know.md,
+		// decision 30): its successful calls that are not read-only.
+		name: "0045_learning_log_did",
+		stmt: `ALTER TABLE learning_log ADD COLUMN did TEXT NOT NULL DEFAULT '';`,
 	},
 }
 

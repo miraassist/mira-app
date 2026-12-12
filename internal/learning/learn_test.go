@@ -365,3 +365,34 @@ func TestKN31_TheFirstRunGivesACuriosityQuestionAtOnce(t *testing.T) {
 }
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// KN-36 The learning run is told what the rows from the house are
+func TestKN36_TheLearningRunIsToldWhatTheRowsFromTheHouseAre(t *testing.T) {
+	ctx := context.Background()
+	clk := fakeclock.NewFake(thursday)
+	st := open(t, clk)
+	// Given rows with what Mira did and a thread's summary
+	if err := st.AddLearningRow(ctx, store.LearningRow{At: thursday, Person: "anna", Source: store.LearningSourceTurn, Channel: "voice",
+		Said: "Spiel was von Miles Davis.", Answer: "Läuft.", Did: `music_play {"media_id":"Miles Davis","area":"Wohnzimmer"}`}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.AddLearningRow(ctx, store.LearningRow{At: thursday, Person: "anna", Source: store.LearningSourceThread,
+		Said: "Vorgang „kochen“ erledigt. Bitte: Lasagne."}); err != nil {
+		t.Fatal(err)
+	}
+	ag := &fakeAgent{answers: map[string]string{}}
+	l, _ := learner(t, st, clk, ag)
+	// When the learning run's instruction is built
+	if _, err := l.Hour(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Then it shows them as such and says to keep interests, never switching times, never said as an observation
+	got := ag.asked[0]
+	for _, want := range []string{`Mira tat dabei: music_play {"media_id":"Miles Davis","area":"Wohnzimmer"}`,
+		"Ein Vorgang endete: Vorgang „kochen“ erledigt. Bitte: Lasagne.", "nie Uhrzeiten, wann etwas geschaltet wird",
+		"sagt nie, dass Mira etwas gesehen oder bemerkt hat"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("instruction lacks %q:\n%s", want, got)
+		}
+	}
+}

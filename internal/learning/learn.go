@@ -354,8 +354,15 @@ func (l *Learner) instruction(person string, now time.Time, facts []store.Fact, 
 	} else {
 		b.WriteString(t.rows)
 		for _, r := range rows {
+			if r.Source == store.LearningSourceThread {
+				fmt.Fprintf(&b, "[%d] %s %s%s\n", r.ID, r.At.In(l.Loc).Format("2006-01-02 15:04"), t.thread, oneLine(r.Said))
+				continue
+			}
 			fmt.Fprintf(&b, "[%d] %s %s: %s → %s\n", r.ID, r.At.In(l.Loc).Format("2006-01-02 15:04"), r.Channel,
 				quote(r.Said), quote(r.Answer))
+			if strings.TrimSpace(r.Did) != "" {
+				fmt.Fprintf(&b, "    %s%s\n", t.did, oneLine(r.Did))
+			}
 		}
 	}
 	curiosity := t.curiosityNo
