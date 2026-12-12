@@ -10,6 +10,6 @@ steps:
       result:
         - entity_state: { entity: light.bed_light, state: "on" }
       behaviour:
-        must: [tool:routine_offer, thread:routine-anbieten]
+        must: [tool:routine_offer]
       answer:
         contains: [künftig|in Zukunft|ab jetzt]

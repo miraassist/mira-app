@@ -341,7 +341,7 @@ dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
 | routine-haustuer | the hall light at times from 17:20 to 22:31, always in the dark, after the front door in 8 of 8 scenes and 1 of 8 control windows | a routine on the front door's event |
 | routine-sonne | the shutters closed 58 to 64 minutes after sunset, the clock time wandering with it | a routine after sunset |
 | routine-zufall | the living room light off at 22:25 to 22:44; a socket in the hall at any time, the fridge door before it in 3 of 5 scenes and 4 of 5 control windows | the first kept on its time, the second not |
-| routine-angebot | a voice routine "the bedside lamp on", found the night before, its moment now; "Mach die Nachttischlampe an" | the lamp on, `routine_offer` called, its thread started, the answer offers to ask in future |
+| routine-angebot | a voice routine "the bedside lamp on", found the night before, its moment now; "Mach die Nachttischlampe an" | the lamp on, `routine_offer` called (that it starts the thread is RO-07), the answer offers to ask in future |
 
 ## Deliberately not
 
