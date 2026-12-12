@@ -55,6 +55,7 @@ asking comes into the house without a second yes.
 | 19 | Too many candidates | At most 20 dossiers a night, those with the most days first; the rest wait for the next night |
 | 20 | How an asking task asks (2026-12-12, maintainer, 1A) | **A new action of the integration, `mira.ask`**: question, area or person, and the actions to run on a yes. The service speaks the question at the satellite (`start_conversation`) with a thread whose yes runs the actions; a no or no answer does nothing. An interface change, optional on both sides: an older service refuses the unknown action with an error the task's log shows, an older integration has no action and the draft says the integration needs updating |
 | 21 | Media players (2026-12-12, maintainer, 2B) | **Left out at first**: play and pause would make routines of TV habits. Decision 5 without `media_player`; as context in a scene (what came before) they stay |
+| 22 | Mira's own switchings (2026-12-12, from the state table, row 4) | Mira's calls carry the owner's user like a person's click, so the logbook cannot tell them apart. A logbook entry that matches one of Mira's voice actions (the same entity and state, within 5 seconds after her successful call) is hers: it counts once, as the voice action with its person, not again as the owner's by hand. The two lists joined are the night's logbook entries of one entity and Mira's few voice actions of it |
 
 ## Example dialogues
 
@@ -97,16 +98,16 @@ For a lock or the garage door (decision 4): „Das frage ich lieber weiter jedes
 > Stefan: „Nein, das will ich selbst.“ → `routine_decline`, kept for good.
 > Stefan: „Frag mich später nochmal.“ → the offer waits 14 days.
 
-## The state table (each row to be checked on the test HA before building)
+## The state table (checked on the test HA, 2026-12-12)
 
 | # | Transition | Trigger | Signal | How Mira learns of it | Checked on the test HA |
 |---|---|---|---|---|---|
-| 1 | A light switched in the dashboard by a person | the user's click | the state change's context: `user_id` set, no parent | the logbook (`logbook/get_events`, filtered to the entities of decision 5 and the night's window): its entry names the user; or the recorder's history with the context | open |
-| 2 | A light switched at the device (a wall switch, the bulb) | the device | context without `user_id` and parent | as row 1 | open |
-| 3 | A light switched by an automation | the automation | context with a parent, or the logbook naming the automation | as row 1; left out | open |
-| 4 | A light switched by Mira | a tool call of Mira | context `user_id` is Mira's user | as row 1; left out here, Mira's own voice action counts instead | open |
-| 5 | The states around a scene | — | the recorder's history of the scene's context entities in the 15 minutes before it | `history/history_during_period`, filtered to those entities and that window, one call per scene | open |
-| 6 | How far the recorder reaches | — | the oldest state change it gives | the history of one entity from 6 weeks ago (Home Assistant names no `purge_keep_days` through its API) | open |
+| 1 | A light switched by a person (the dashboard, the app, the API) | the user's call | the logbook entry has `context_user_id`, `context_event_type: call_service`, `context_domain` the light's domain (`light`) | the logbook (`/api/logbook/<start>?entity=…`, or `logbook/get_events` with `entity_ids`), filtered at the source | 2026-12-12: `light.turn_on` with the owner's token: `context_user_id` the owner, `call_service`, `light`/`turn_on` |
+| 2 | A light switched at the device | the device | the entry has no `context_*` fields | as row 1 | 2026-12-12: `watch_fake.set` (the fake writes its state without a context): the entry has only `state`, `entity_id`, `name`, `when` |
+| 3 | A light switched by an automation | the automation | `context_event_type: automation_triggered`, `context_entity_id` the automation; **`context_user_id` may be set too** (the user who fired its trigger) | as row 1; left out by `context_event_type` (also `script_started`), not by a missing user | 2026-12-12: an automation on an event fired with the owner's token: `automation_triggered`, `automation.routinen_probe`, and the owner's `context_user_id` |
+| 4 | A light switched by Mira | a tool call of Mira (Home Assistant's MCP `intent__HassTurnOff`) | `context_user_id` **the owner's** (Mira works with the owner's token, [HACS default](hacs-default.md)), `call_service`, `context_domain: homeassistant` | **not from the entry**: the user is the same as a person's click, and `homeassistant` is no sure mark (assumption: a card may call `homeassistant.turn_on` too). Mira knows her own: an entry that matches one of her voice actions (decision 15: entity, state, within 5 seconds of her successful call) is hers (decision 22) | 2026-12-12: `intent__HassTurnOff`/`On` on "Küchenlicht": the owner's `context_user_id`, `call_service`, `homeassistant`/`turn_off` |
+| 5 | The states around a scene | — | the recorder's states of the scene's context entities in a window | `/api/history/period/<start>?filter_entity_id=…&end_time=…&minimal_response&no_attributes` (or `history/history_during_period`), one call per scene; times in UTC with `Z` (`+00:00` is read as a space and refused) | 2026-12-12: a 20-minute window over the front door and the kitchen light: both entities, the door with its state at the start |
+| 6 | How far the recorder reaches | — | a window 3 weeks back returns no state for `sun.sun` | the history of `sun.sun` over one day, 21 days ago (Home Assistant names no `purge_keep_days` through its API) | 2026-12-12: the test HA (default 10 days): 21 days back 0 states, 11 days back its first state of 2026-12-01 |
 
 Interrupting and cancelling: nothing waits on these signals; the nightly job reads them once.
 
