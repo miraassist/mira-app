@@ -304,3 +304,4 @@ skills:
     # jobs:                            # the scheduled jobs, made from the skill's job templates; the page writes this
     #   morgen: { template: morgen, cron: "45 6 * * 1-5" }            # the house briefing on weekdays at 6:45
     #   abend: { template: abend, cron: "0 18 * * *", enabled: false } # no evening briefing
+    #   nacht: { template: morgen, cron: "0 5 * * *", model: smart }   # a job on a model of its own (one of models)

@@ -60,7 +60,7 @@ func (t managerTasks) SaveOff(ctx context.Context, d tasks.Draft) (string, error
 	}
 	if err := t.m.SetEnabled(ctx, id, false); err != nil {
 		if derr := t.m.Delete(ctx, id); derr != nil {
-			return "", fmt.Errorf("switching the task %s off: %w; deleting it again: %v", id, err, derr)
+			return "", fmt.Errorf("switching the task %s off: %w; deleting it again: %w", id, err, derr)
 		}
 		return "", fmt.Errorf("switching the task %s off: %w; it is deleted again", id, err)
 	}

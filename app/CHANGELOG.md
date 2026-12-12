@@ -3,6 +3,26 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.50.0
+
+- **Mira notices your routines.** What you do the same way again and again, Mira now notices at night: the living
+  room light off around half past ten, the shutters down an hour after sunset, the hall light on when someone comes
+  home in the dark. At most once a day she offers to take one over ("I noticed … I would … Is that all right?"), after
+  your next question to her or when you ask for your messages. She has the task ready, switched off: yes switches it
+  on, no deletes it, and she never suggests that habit again. Locks and the alarm panel are never suggested. Best give
+  the nightly job a strong model; and Home Assistant should keep three weeks of history (a repair tells you how).
+- **A model for each scheduled job.** In a job's form on Mira's page you can now choose the model it runs on, say a
+  strong one for a job at night.
+- **Music by name, on the device you speak to.** "Play SWR3" plays right away on the player of the device you are
+  talking to, never on a player that is not there, and Mira says it plays only once it does.
+- **Your day in one go.** "What's on today?" and the briefing now read the weather, your appointments, your parcels
+  and your due to-dos in one step, so nothing is forgotten; other persons' calendars stay out of your briefing.
+- **Clearer skill settings.** The skills' settings show readable names on Mira's page instead of their keys.
+- **Wi-Fi devices from IoTorero** (Tasmota) are found too, and "I have a new device" makes Mira look for one first.
+- **A reference written by hand in `mira.yaml`** (such as `${WLAN_SSID}`) now stays when you save a form on the page.
+- **One more model tested:** Qwen4 35B-A3B over OpenRouter passed 87 of 91 scenarios, see the
+  [eval page](https://github.com/miraassist/mira-app/blob/main/evals/README.md).
+
 ## 0.49.1
 
 - **Questions in Greek and other scripts keep the microphone open.** After a question in Greek (ending in `;`),
