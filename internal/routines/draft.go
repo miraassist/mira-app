@@ -32,9 +32,11 @@ type Draft struct {
 	Conditions []string `json:"conditions,omitempty"`
 	// Days is "daily", "workdays", "weekends" or weekdays ("mon,tue").
 	Days string `json:"days"`
-	// Wording is the routine in one sentence, for the offer; Question the
-	// asking task's question at its moment.
+	// Wording is the routine in one sentence, for the offer; Offer the
+	// offer's question ("Soll ich dich künftig um die Zeit fragen, ob ich es
+	// ausmachen soll?"); Question the asking task's question at its moment.
 	Wording  string `json:"wording"`
+	Offer    string `json:"offer"`
 	Question string `json:"question"`
 }
 
@@ -48,6 +50,39 @@ type Routine struct {
 	Person string
 	Voice  bool
 	Draft  Draft
+	// Moment is the median time of day of its scenes; a switching within
+	// MomentMinutes of it repeats the routine (decision 24).
+	Moment        string
+	MomentMinutes int
+}
+
+// MinMoment is the least distance from a routine's median time that still
+// counts as its moment; a wider spread widens it to twice the spread.
+const MinMoment = 30
+
+// InMoment says whether the time of day hhmm ("22:40") lies within the
+// routine's moment, on the clock (23:50 and 00:10 are 20 minutes apart).
+func InMoment(median string, minutes int, hhmm string) bool {
+	a, ok1 := clockMinutes(median)
+	b, ok2 := clockMinutes(hhmm)
+	if !ok1 || !ok2 {
+		return false
+	}
+	d := a - b
+	if d < 0 {
+		d = -d
+	}
+	if d > 720 {
+		d = 1440 - d
+	}
+	return d <= minutes
+}
+
+func clockMinutes(hhmm string) (int, bool) {
+	if !clock.MatchString(hhmm) {
+		return 0, false
+	}
+	return int(hhmm[0]-'0')*600 + int(hhmm[1]-'0')*60 + int(hhmm[3]-'0')*10 + int(hhmm[4]-'0'), true
 }
 
 var (
@@ -102,8 +137,8 @@ func (d Dossier) Check(dr Draft) error {
 	if err := checkDays(dr.Days); err != nil {
 		return err
 	}
-	if strings.TrimSpace(dr.Wording) == "" || strings.TrimSpace(dr.Question) == "" {
-		return fmt.Errorf("wording and question are both needed")
+	if strings.TrimSpace(dr.Wording) == "" || strings.TrimSpace(dr.Offer) == "" || strings.TrimSpace(dr.Question) == "" {
+		return fmt.Errorf("wording, offer and question are all needed")
 	}
 	return nil
 }
@@ -147,7 +182,8 @@ func (d Dossier) Key(t Trigger) string {
 // person's when at least half of them are theirs, and found in voice
 // actions when more than half came by voice (decisions 2 and 8).
 func (d Dossier) Routine(dr Draft) Routine {
-	r := Routine{Key: d.Key(dr.Trigger), Entity: d.Entity, Action: d.Action, Draft: dr}
+	r := Routine{Key: d.Key(dr.Trigger), Entity: d.Entity, Action: d.Action, Draft: dr, Moment: d.Time.Median,
+		MomentMinutes: max(MinMoment, 2*d.Time.Minutes)}
 	n := len(d.Scenes)
 	for _, p := range sortedKeys(d.Persons) {
 		if c := d.Persons[p]; p != "-" && 2*c >= n && (r.Person == "" || c > d.Persons[r.Person]) {

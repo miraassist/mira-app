@@ -62,6 +62,10 @@ type Runner struct {
 	ReadyWait time.Duration
 	// Clock is what ReadyWait waits on; nil is the real one.
 	Clock clock.Clock
+	// AfterJob runs after a skill's job ended well, with the skill's name
+	// (the routines' offer after the nightly search, docs/spec/routines.md,
+	// step 4).
+	AfterJob func(ctx context.Context, skill string)
 
 	mu      sync.Mutex
 	changed map[string]bool // jobs whose next run is to be taken anew
@@ -394,6 +398,11 @@ func (r *Runner) run(ctx context.Context, j job, log *slog.Logger) {
 	if err != nil {
 		log.Error("scheduled task failed", "skill", j.skill.Name, "error", err)
 	} else {
+		// What follows the job belongs to it: its line of being done comes
+		// after.
+		if r.AfterJob != nil {
+			r.AfterJob(ctx, j.skill.Name)
+		}
 		log.Info("scheduled task done", "skill", j.skill.Name, "message", queued)
 	}
 }

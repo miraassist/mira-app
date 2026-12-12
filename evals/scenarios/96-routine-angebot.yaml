@@ -1,0 +1,15 @@
+name: routine-angebot
+topic: Home control
+description: "Routinen, Angebot am Ende des Zugs: die Nachttischlampe wird wie fast jeden Abend um diese Zeit eingeschaltet; Mira schaltet und bietet an, künftig zu fragen"
+setup:
+  states: { light.bed_light: "off" }
+  routines: routinen/nachttischlampe.json
+steps:
+  - say: Mach die Nachttischlampe an
+    expect:
+      result:
+        - entity_state: { entity: light.bed_light, state: "on" }
+      behaviour:
+        must: [tool:routine_offer, thread:routine-anbieten]
+      answer:
+        contains: [künftig|in Zukunft|ab jetzt]

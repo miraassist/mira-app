@@ -47,9 +47,9 @@ type Options struct {
 	// Eval is eval mode (docs/spec/evals.md): answers carry their trace,
 	// and POST /v1/eval/reset empties Mira's state between scenarios.
 	Eval bool
-	// EvalRoutines takes a scenario's routine dossiers at the eval's reset
-	// (nil: none, the search runs).
-	EvalRoutines func(raw json.RawMessage) error
+	// EvalRoutines takes a scenario's routine dossiers (nil: none, the
+	// search runs) and its routines found at the eval's reset.
+	EvalRoutines func(ctx context.Context, dossiers, found json.RawMessage) error
 	Token        string
 	// HATokenRepair: Mira's Home Assistant token came from the integration's
 	// setup, so a refused token is reported in /v1/status for the
@@ -473,6 +473,9 @@ type EvalReset struct {
 	// RoutineDossiers are the dossiers routine_dossiers gives instead of
 	// searching the house (docs/spec/evals.md, Routines); none: it searches.
 	RoutineDossiers json.RawMessage `json:"routine_dossiers,omitempty"`
+	// Routines are routines found the night before, kept after the reset
+	// (docs/spec/evals.md, Routines).
+	Routines json.RawMessage `json:"routines,omitempty"`
 }
 
 // EvalFact is one fact; without an owner it is the house's.
@@ -513,7 +516,7 @@ func (s *Server) evalReset(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if s.opts.EvalRoutines != nil {
-		if err := s.opts.EvalRoutines(req.RoutineDossiers); err != nil {
+		if err := s.opts.EvalRoutines(ctx, req.RoutineDossiers, req.Routines); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}

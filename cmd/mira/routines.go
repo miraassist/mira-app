@@ -50,6 +50,39 @@ func (n *routineNight) give(raw json.RawMessage) error {
 	return nil
 }
 
+// evalRoutines takes an eval scenario's dossiers and the routines it
+// starts with (docs/spec/evals.md, Routines), after the store's reset.
+func (a *app) evalRoutines(ctx context.Context, dossiers, found json.RawMessage) error {
+	if err := a.routineNight.give(dossiers); err != nil {
+		return err
+	}
+	if len(found) == 0 || string(found) == "null" {
+		return nil
+	}
+	var list []struct {
+		Key           string          `json:"key"`
+		Entity        string          `json:"entity"`
+		Action        string          `json:"action"`
+		Person        string          `json:"person"`
+		Voice         bool            `json:"voice"`
+		Draft         json.RawMessage `json:"draft"`
+		Moment        string          `json:"moment"`
+		MomentMinutes int             `json:"moment_minutes"`
+	}
+	if err := json.Unmarshal(found, &list); err != nil {
+		return fmt.Errorf("routines %q not understood: %w", excerpt.Bytes(found), err)
+	}
+	now := a.store.Now()
+	for _, r := range list {
+		if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
+			Voice: r.Voice, Draft: string(r.Draft), FoundAt: now.Add(-time.Hour), Moment: r.Moment,
+			MomentMinutes: r.MomentMinutes}); err != nil {
+			return fmt.Errorf("the routine %s: %w", r.Key, err)
+		}
+	}
+	return nil
+}
+
 // eval are the eval's dossiers, if it gave some.
 func (n *routineNight) eval() ([]routines.Dossier, bool) {
 	n.mu.Lock()
@@ -104,6 +137,7 @@ func (a *app) routineTools() []tools.InternalTool {
 				return a.routineFound(ctx, inv.Args)
 			},
 		},
+		a.routineOfferTool(),
 	}
 }
 
@@ -148,7 +182,7 @@ func (a *app) routineFound(ctx context.Context, args json.RawMessage) (string, e
 		return "", err
 	}
 	if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
-		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now()}); err != nil {
+		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now(), Moment: r.Moment, MomentMinutes: r.MomentMinutes}); err != nil {
 		return "", fmt.Errorf("keeping the routine %s: %w", r.Key, err)
 	}
 	a.log.Info("routines: a routine kept", "key", r.Key, "person", r.Person, "voice", r.Voice)
@@ -167,19 +201,20 @@ var routineFoundSchema = `{"type":"object","properties":{
 "conditions":{"type":"array","items":{"type":"string"},"description":"What must hold, each exactly as in the dossier's always; none when nothing is needed."},
 "days":{"type":"string","description":"daily, workdays, weekends, or weekdays such as mon,tue,wed."},
 "wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer."},
+"offer":{"type":"string","description":"The offer's question after the wording: whether Mira should ask at the routine's moment from now on."},
 "question":{"type":"string","description":"The question Mira asks at the routine's moment, before she acts."}},
-"required":["dossier","trigger","days","wording","question"]}`
+"required":["dossier","trigger","days","wording","offer","question"]}`
 
 type routineTexts struct{ dossiers, found string }
 
 var routineToolTexts = map[i18n.Lang]routineTexts{
 	i18n.DE: {
 		dossiers: "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
-		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz für das Angebot und die Frage, die Mira zu ihrem Zeitpunkt stellt. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt.",
+		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz für das Angebot, die Frage des Angebots und die Frage, die Mira zu ihrem Zeitpunkt stellt. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt.",
 	},
 	i18n.EN: {
 		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
-		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence for the offer and the question Mira asks at its moment. Mira checks the draft against the dossier and says what does not fit.",
+		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence for the offer, the offer's question and the question Mira asks at its moment. Mira checks the draft against the dossier and says what does not fit.",
 	},
 }
 
@@ -293,7 +328,20 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if err != nil {
 		return routines.Result{}, fmt.Errorf("Mira's switchings: %w", err)
 	}
-	res, err := routines.Search(ctx, routineSource{a.ha}, h, own, now, nil)
+	// What was offered is not judged again (step 4); a no is kept with it
+	// (step 5).
+	found, err := a.store.Routines(ctx)
+	if err != nil {
+		return routines.Result{}, fmt.Errorf("the routines found: %w", err)
+	}
+	offered := map[string]bool{}
+	for _, r := range found {
+		if !r.OfferedAt.IsZero() {
+			offered[r.Entity+"\x00"+r.Action] = true
+		}
+	}
+	skip := func(entity, action string) bool { return offered[entity+"\x00"+action] }
+	res, err := routines.Search(ctx, routineSource{a.ha}, h, own, now, skip)
 	if err != nil {
 		return res, err
 	}

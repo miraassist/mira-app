@@ -333,6 +333,7 @@ dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
 | # | Topic | Decision |
 |---|---|---|
 | 1 | How the dossiers get in | `setup.routine_dossiers` names a JSON file under `evals/scenarios` (the dossiers as `routine_dossiers` gives them, without their ids); the runner sends it with the scenario's `POST /v1/eval/reset` (`routine_dossiers`), and in that scenario `routine_dossiers` gives them instead of searching. A reset without them searches again. A file that is missing or no JSON fails the scenario's setup with its path; dossiers the service cannot read make the reset answer 400 with their start |
+| 3 | Routines found the night before | `setup.routines` names a JSON file under `evals/scenarios` with routines as `routine_found` keeps them (key, entity, action, person, voice, draft, moment, moment_minutes); a `moment` of `now` becomes the run's time of day, so the scenario's turn lies within it. The runner sends them with the reset (`routines`); the service keeps them after emptying its store |
 | 2 | Checks | `routine_kept: {contains}` under a job step's `result` wants a routine kept in that run whose key (entity, action, what it hangs on: `light.flur|on|event:binary_sensor.haustuer → on`) contains it; with `not: true`, none such. The runner reads the service's line `routines: a routine kept` of the job's run |
 
 | Scenario | Dossiers | Expected |
@@ -340,6 +341,7 @@ dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
 | routine-haustuer | the hall light at times from 17:20 to 22:31, always in the dark, after the front door in 8 of 8 scenes and 1 of 8 control windows | a routine on the front door's event |
 | routine-sonne | the shutters closed 58 to 64 minutes after sunset, the clock time wandering with it | a routine after sunset |
 | routine-zufall | the living room light off at 22:25 to 22:44; a socket in the hall at any time, the fridge door before it in 3 of 5 scenes and 4 of 5 control windows | the first kept on its time, the second not |
+| routine-angebot | a voice routine "the bedside lamp on", found the night before, its moment now; "Mach die Nachttischlampe an" | the lamp on, `routine_offer` called, its thread started, the answer offers to ask in future |
 
 ## Deliberately not
 

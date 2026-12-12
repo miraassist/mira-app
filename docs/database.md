@@ -176,7 +176,7 @@ erDiagram
 | `inbox_read` | The mails the inbox read, the last 100 per IMAP entry ([Inbox](spec/inbox.md)) | the inbox | the inbox |
 | `inbox_owners` | Paperless owner numbers learned from the webhooks, with their user names ([Inbox](spec/inbox.md)) | the inbox | the inbox |
 | `user_actions` | Mira's own switchings with who asked and on which channel, for the routines ([Routines](spec/routines.md), decision 15) | the conversation engine, after a successful switching tool | the routines' nightly search (`routine_dossiers`) |
-| `routines` | The routines the nightly job's model found, one per routine key, with whose they are and the model's draft ([Routines](spec/routines.md), decision 23) | `routine_found`, after its check against the dossier | the offers (step 4, planned) |
+| `routines` | The routines the nightly job's model found, one per routine key, with whose they are, the model's draft, their moment, and when and in which thread they were offered ([Routines](spec/routines.md), decisions 23 and 24) | `routine_found`, after its check against the dossier; the offer (`routine_offer`, the entry after the nightly job) | the offers, the line after a switching, the nightly search (what was offered is left out) |
 | `watch_declined` | The device watches the user declined, per sensor and blueprint: not offered again ([Device watch](spec/device-watch.md), decision 21) | `watch_decline`, the user's no to a watch offer; a watch saved by voice deletes its rows | the candidates on request (`watch_candidates`) |
 | `kv` | Single values and described families of keys (section "The key-value table") | several | several |
 | `schema_migrations` | The migrations applied | the store at start | the store at start |

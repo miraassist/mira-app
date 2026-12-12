@@ -2,45 +2,107 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 )
 
 // FoundRoutine is a routine the nightly job's model found
-// (docs/spec/routines.md, step 3); Draft is its draft as JSON.
+// (docs/spec/routines.md, steps 3 and 4); Draft is its draft as JSON.
 type FoundRoutine struct {
 	Key, Entity, Action, Person string
 	Voice                       bool
 	Draft                       string
 	FoundAt                     time.Time
+	// Moment is the median time of day of its scenes ("22:32"),
+	// MomentMinutes how far from it a switching still repeats it
+	// (decision 24).
+	Moment        string
+	MomentMinutes int
+	// OfferedAt is when it was offered (zero: not yet), Thread the offer's
+	// thread.
+	OfferedAt time.Time
+	Thread    string
 }
 
-// PutRoutine keeps a routine; found again, its draft and time are replaced.
+const routineCols = `key, entity, action, person, voice, draft, found_at, moment, moment_minutes, offered_at, thread`
+
+// PutRoutine keeps a routine; found again, its draft, moment and time are
+// replaced, its offer stays.
 func (s *Store) PutRoutine(ctx context.Context, r FoundRoutine) error {
 	_, err := s.db.ExecContext(ctx, `
-INSERT INTO routines (key, entity, action, person, voice, draft, found_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+INSERT INTO routines (key, entity, action, person, voice, draft, found_at, moment, moment_minutes)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(key) DO UPDATE SET person = excluded.person, voice = excluded.voice, draft = excluded.draft,
-    found_at = excluded.found_at`,
-		r.Key, r.Entity, r.Action, r.Person, r.Voice, r.Draft, formatTime(r.FoundAt))
+    found_at = excluded.found_at, moment = excluded.moment, moment_minutes = excluded.moment_minutes`,
+		r.Key, r.Entity, r.Action, r.Person, r.Voice, r.Draft, formatTime(r.FoundAt), r.Moment, r.MomentMinutes)
 	return err
 }
 
 // Routines are the routines found, oldest first.
 func (s *Store) Routines(ctx context.Context) ([]FoundRoutine, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT key, entity, action, person, voice, draft, found_at FROM routines ORDER BY found_at, key`)
+	rows, err := s.db.QueryContext(ctx, `SELECT `+routineCols+` FROM routines ORDER BY found_at, key`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []FoundRoutine
 	for rows.Next() {
-		var r FoundRoutine
-		var at string
-		if err := rows.Scan(&r.Key, &r.Entity, &r.Action, &r.Person, &r.Voice, &r.Draft, &at); err != nil {
+		r, err := scanRoutine(rows)
+		if err != nil {
 			return nil, err
 		}
-		r.FoundAt = parseTime(at)
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// Routine is the routine of a key; ErrNotFound for none.
+func (s *Store) Routine(ctx context.Context, key string) (FoundRoutine, error) {
+	r, err := scanRoutine(s.db.QueryRowContext(ctx, `SELECT `+routineCols+` FROM routines WHERE key = ?`, key))
+	if errors.Is(err, sql.ErrNoRows) {
+		return r, ErrNotFound
+	}
+	return r, err
+}
+
+// RoutineOffered notes a routine's offer and its thread.
+func (s *Store) RoutineOffered(ctx context.Context, key, thread string, at time.Time) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE routines SET offered_at = ?, thread = ? WHERE key = ?`,
+		formatTime(at), thread, key)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// LastRoutineOffer is when the last routine was offered; zero for never.
+func (s *Store) LastRoutineOffer(ctx context.Context) (time.Time, error) {
+	var at sql.NullString
+	if err := s.db.QueryRowContext(ctx, `SELECT MAX(offered_at) FROM routines WHERE offered_at != ''`).Scan(&at); err != nil {
+		return time.Time{}, err
+	}
+	if !at.Valid {
+		return time.Time{}, nil
+	}
+	return parseTime(at.String), nil
+}
+
+type rowScanner interface{ Scan(dest ...any) error }
+
+func scanRoutine(row rowScanner) (FoundRoutine, error) {
+	var r FoundRoutine
+	var found, offered string
+	if err := row.Scan(&r.Key, &r.Entity, &r.Action, &r.Person, &r.Voice, &r.Draft, &found, &r.Moment, &r.MomentMinutes,
+		&offered, &r.Thread); err != nil {
+		return r, err
+	}
+	r.FoundAt = parseTime(found)
+	if offered != "" {
+		r.OfferedAt = parseTime(offered)
+	}
+	return r, nil
 }

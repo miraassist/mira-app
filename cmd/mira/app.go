@@ -1021,7 +1021,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Answer:        a.remoteAnswer(),
 		// A watch offer is started by watch_wait only.
 		// So is a deadline thread, by frist_anlegen (docs/spec/deadlines.md).
-		CodeStarted: []string{watch.OfferSkill, deadline.Skill},
+		CodeStarted: []string{watch.OfferSkill, deadline.Skill, RoutineSkill},
 		// Bound late: the engine is built after the threads
 		// (docs/spec/thread-history.md, the summary).
 		Record: a.record,
@@ -1116,6 +1116,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		},
 		ModelFor:    func(agent string) string { return a.liveConfig().ModelFor(agent) },
 		HAServer:    haServer,
+		RoutineHint: a.routineHint,
 		CharacterAt: a.places.At,
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,
@@ -1442,7 +1443,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// A job that starts while Home Assistant's prompt is missing waits for
 	// it instead of failing (docs/spec/context.md, 1.2).
 	a.runner = &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople,
-		Ready: a.assist.Ready}
+		Ready: a.assist.Ready, AfterJob: a.afterJob}
 	if cfg.Memory.ProfileSchedule != "" {
 		compactor := a.profileCompactor()
 		job, err := skills.NewSystemJob(profileJob, "Profile aus den Erinnerungen neu bauen", cfg.Memory.ProfileSchedule,
@@ -1931,7 +1932,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	cfg := a.cfg
 	opts := haconv.Options{
 		Characters: func() []config.Character { return a.liveConfig().Characters },
-		Eval:       cfg.Server.Eval, EvalRoutines: a.routineNight.give, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
+		Eval:       cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/store"
@@ -24,13 +25,15 @@ var actionDomains = map[string]bool{"light": true, "switch": true, "cover": true
 // Assistant sees the owner's user, so only Mira knows the person. The
 // switched entities come from the intent's answer; a script tool is its
 // script. An answer that does not parse leaves a warning and notes nothing.
-func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name string, args json.RawMessage, result string, at time.Time) {
+// It returns the line of a routine the switching repeats, for the model
+// (decision 12), "" for none.
+func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name string, args json.RawMessage, result string, at time.Time) string {
 	if e.store == nil || e.haServer == "" {
-		return
+		return ""
 	}
 	server, tool := prompt.SplitQualifiedName(name)
 	if server != e.haServer {
-		return
+		return ""
 	}
 	var action string
 	var entities []string
@@ -47,11 +50,11 @@ func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name 
 		}
 		if err := json.Unmarshal(args, &a); err != nil || a.Position == nil {
 			e.log.Warn("user action not noted: the position is missing", "tool", name, "args", excerpt.Bytes(args))
-			return
+			return ""
 		}
 		action = fmt.Sprintf("position %d", int(math.Round(*a.Position/10))*10)
 	default:
-		return
+		return ""
 	}
 	if entities == nil {
 		var answer struct {
@@ -65,7 +68,7 @@ func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name 
 		if err := json.Unmarshal([]byte(result), &answer); err != nil {
 			e.log.Warn("user action not noted: Home Assistant's answer does not parse", "tool", name,
 				"answer", excerpt.Of(result), "error", err)
-			return
+			return ""
 		}
 		for _, s := range answer.Data.Success {
 			if s.Type == "entity" && s.ID != "" {
@@ -73,6 +76,7 @@ func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name 
 			}
 		}
 	}
+	hint := ""
 	for _, id := range entities {
 		domain, _, _ := strings.Cut(id, ".")
 		if !actionDomains[domain] {
@@ -82,5 +86,9 @@ func (e *Engine) noteUserActions(ctx context.Context, ts *tools.TurnState, name 
 		if err := e.store.AddUserAction(ctx, a); err != nil {
 			e.log.Warn("user action not noted", "entity", id, "action", action, "error", err)
 		}
+		if hint == "" && e.routineHint != nil && ts.Channel != config.ChannelBackground {
+			hint = e.routineHint(ctx, ts, id, action, at)
+		}
 	}
+	return hint
 }

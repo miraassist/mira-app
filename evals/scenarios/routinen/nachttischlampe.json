@@ -1,0 +1,17 @@
+[
+ {
+  "key": "light.bed_light|on|time",
+  "entity": "light.bed_light",
+  "action": "on",
+  "voice": true,
+  "moment": "now",
+  "moment_minutes": 30,
+  "draft": {
+   "trigger": {"kind": "time", "time": "now"},
+   "days": "daily",
+   "wording": "Du lässt dir fast jeden Abend um diese Zeit die Nachttischlampe einschalten.",
+   "offer": "Soll ich dich künftig um diese Zeit fragen, ob ich sie einschalten soll?",
+   "question": "Soll ich die Nachttischlampe einschalten?"
+  }
+ }
+]

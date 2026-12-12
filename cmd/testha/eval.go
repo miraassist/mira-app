@@ -61,6 +61,9 @@ type ScenarioSetup struct {
 	// routine_dossiers gives instead of searching (docs/spec/evals.md,
 	// Routines).
 	RoutineDossiers string `yaml:"routine_dossiers"`
+	// Routines is a JSON file under evals/scenarios with routines found the
+	// night before; a moment "now" is the scenario's time of day.
+	Routines string `yaml:"routines"`
 }
 
 type SetupEvent struct {

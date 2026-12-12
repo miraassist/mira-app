@@ -1,6 +1,6 @@
 # Routines – Spec
 
-Status 2026-12-12: steps 1 to 3 built, with the eval scenarios of step 3 (not yet run). Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+Status 2026-12-12: steps 1 to 4 built, with their eval scenarios (step 3's run on gemini-flash-lite-voice: 9 of 9). Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
 revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
 model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
@@ -57,6 +57,7 @@ asking comes into the house without a second yes.
 | 21 | Media players (2026-12-12, maintainer, 2B) | **Left out at first**: play and pause would make routines of TV habits. Decision 5 without `media_player`; as context in a scene (what came before) they stay |
 | 22 | Mira's own switchings (2026-12-12, from the state table, row 4) | Mira's calls carry the owner's user like a person's click, so the logbook cannot tell them apart. A logbook entry that matches one of Mira's voice actions (the same entity and state, within 5 seconds after her successful call) is hers: it counts once, as the voice action with its person, not again as the owner's by hand. The two lists joined are the night's logbook entries of one entity and Mira's few voice actions of it |
 | 23 | The found routine (2026-12-12, built with step 3) | **Table `routines`**, one row per routine key: the entity, the action and what it hangs on (`time`, `sunset`, `sunrise`, `event:<event>`; not its minute, so a routine found again the next night replaces its row), whose it is (a person's when at least half of its scenes are theirs, else the house's, decision 8), whether it was found in voice actions (more than half of its scenes by voice, decision 2), the model's draft (trigger, conditions, days, wording, question) and when it was found. Steps 4 and 5 add the offer and the answer to it. **Dark** is the sun below the horizon at the action (`sun below horizon` in a scene's `always`), decision 16's sun for brightness |
+| 24 | Offering, as built (2026-12-12, built with step 4) | **The moment** of a routine is the median time of day of its scenes; a switching within twice their spread, at least 30 minutes, repeats it (for every kind: the clock time is what the dossier knows of each). **The offer's question** is the model's too, written at night beside the wording (`offer` in `routine_found`). **The voice offer**: after the turn's switching is noted, a matching voice routine (same entity and action, its person or one of the house's, within its moment, no offer yet today) adds its line after Home Assistant's answer and opens `routine-anbieten` in the conversation, so `routine_offer` is there in the next round and in no other turn. `routine_offer` starts the offer's thread where the turn's thread would live (StartHere). **The entry's offer**: after the job `suchen` ended well, the oldest routine by hand not yet offered gets its thread (the person's, else the house's) and its entry; the job's line `scheduled task done` comes after it. **The target is not bound to the house** (as `ueberwachung-anbieten` is): an offer is whose routine it is (decision 8). `routine-anbieten` is code-started: `thread_start` refuses it. What was offered is left out of the next nights' search |
 
 ## Example dialogues
 
@@ -159,8 +160,10 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
   No list is fetched whole to be filtered here.
 - The model: one job run a night, only with dossiers; its rounds and time as the chosen model needs (thinking
   welcome). The dossiers (at most 20 × 30 scenes) are a few thousand tokens.
-- Offering: a voice offer adds one line to a turn's context only when the turn's switching matches a routine; no
-  extra model round. A message's offer is one entry.
+- Offering: every switching of a turn reads the table `routines` once (one row per routine found, a few dozen at
+  most); a voice offer adds one line to the tool's result and `routine-anbieten`'s tools to the turn's next round
+  only when the switching matches a routine; no extra model round. A message's offer is one entry, after the night's
+  job, with one read of the table.
 - The asking task: one spoken question at its moment, one turn for the answer.
 - Privacy: the dossiers say who was home when. With a cloud model they leave the house at night; the model's privacy
   setting applies as everywhere.
@@ -192,7 +195,10 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
    weekdays; a refusal names what the dossier has. A scene says the sun's state, decision 23. The eval scenarios
    `routine-haustuer`, `routine-sonne`, `routine-zufall` hand the job fixed dossiers ([Evals](evals.md), Routines).)
 4. **Offering** (decisions 2, 9, 12, 13, 14): the target, the tools. RO-07 to RO-09, and eval scenarios for the voice
-   offer.
+   offer. (Built 2026-12-12 as decision 24: the line after the switching (`RoutineHint` of the conversation engine),
+   `routine_offer`, the entry after the job (`AfterJob` of the scheduler), one offer a day; the eval scenario
+   `routine-angebot` starts with a routine found the night before whose moment is the run's time. The answer to an
+   offer is step 5.)
 5. **The yes and the no** (decisions 3, 9). RO-10.
 6. **The asking task** (decisions 3, 4, 20): `mira.ask` in the integration and the service. RO-11.
 7. **From asking to acting** (decisions 3, 4). RO-12.

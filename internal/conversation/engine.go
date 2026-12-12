@@ -196,6 +196,10 @@ type Options struct {
 	// HAServer is the MCP server of Home Assistant's tools ("ha"), which a
 	// character without device control does not get (decision 16).
 	HAServer string
+	// RoutineHint is the line for the model when a switching of the turn
+	// repeats a routine found the night before ("" for none)
+	// (docs/spec/routines.md, decision 12); it goes after the tool's result.
+	RoutineHint func(ctx context.Context, ts *tools.TurnState, entity, action string, at time.Time) string
 	// ModelFor names an agent's model as the running configuration has it
 	// (Mira's own as a character, decision 11); without it the config's.
 	ModelFor  func(agent string) string
@@ -248,19 +252,20 @@ type Engine struct {
 	identify          func(ctx context.Context, req Request) (person, by string)
 	// follow are the voice conversations Mira's last answer left listening,
 	// by conversation id: whose they are, at which satellite, since when.
-	followMu   sync.Mutex
-	follow     map[string]followUp
-	personName func(person string) string
-	persona    func() string
-	character  func(id string) (config.Character, bool)
-	haServer   string
-	charAt     func(device string) string
-	modelFor_  func(agent string) string
-	languages  Languages
-	tel        *telemetry.Provider
-	log        *slog.Logger
-	clock      func() time.Time
-	loc        *time.Location
+	followMu    sync.Mutex
+	follow      map[string]followUp
+	personName  func(person string) string
+	persona     func() string
+	character   func(id string) (config.Character, bool)
+	haServer    string
+	routineHint func(ctx context.Context, ts *tools.TurnState, entity, action string, at time.Time) string
+	charAt      func(device string) string
+	modelFor_   func(agent string) string
+	languages   Languages
+	tel         *telemetry.Provider
+	log         *slog.Logger
+	clock       func() time.Time
+	loc         *time.Location
 
 	// One turn per session at a time, so its history stays in order; turns
 	// of different sessions run at once, limited only by the access to the
@@ -330,6 +335,7 @@ func New(opts Options) *Engine {
 		persona:           opts.Persona,
 		character:         opts.Character,
 		haServer:          opts.HAServer,
+		routineHint:       opts.RoutineHint,
 		charAt:            opts.CharacterAt,
 		modelFor_:         opts.ModelFor,
 		languages:         opts.Languages,
@@ -1154,7 +1160,9 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 	} else {
 		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
 			"error", false)
-		e.noteUserActions(ctx, ts, name, args, text, e.clock())
+		if hint := e.noteUserActions(ctx, ts, name, args, text, e.clock()); hint != "" {
+			text += "\n\n" + hint
+		}
 	}
 	switch {
 	case err != nil:

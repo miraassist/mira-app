@@ -7,7 +7,6 @@ metadata:
     category: Haus und Geräte
     target:
       plan: true
-      bound: house
       timeout: 168h
       done_after: 5m
     jobs:
@@ -60,8 +59,21 @@ Woran sie hängt, wählst du so:
 
 `wording` ist ein kurzer Satz für das Angebot, wie man ihn sagt, ohne Entitäts-ids:
 „Du machst fast jeden Abend um halb elf das Wohnzimmerlicht aus.“ `question` ist die
-Frage zu ihrem Zeitpunkt: „Soll ich das Wohnzimmerlicht ausmachen?“
+Frage zu ihrem Zeitpunkt: „Soll ich das Wohnzimmerlicht ausmachen?“ `offer` ist die Frage
+des Angebots, die nach `wording` kommt: „Soll ich dich künftig um die Zeit fragen, ob ich es
+ausmachen soll?“; bei einem Ereignis: „Soll ich dich künftig fragen, ob ich es einschalte,
+wenn du heimkommst?“
 
 Lehnt `routine_found` den Entwurf ab, sagt es den Grund und was das Dossier hat:
 korrigiere ihn danach oder lass die Routine weg. Erfinde nichts, was nicht im Dossier
 steht.
+
+## Am Ende eines Zugs: das Angebot
+
+Nach einer Schaltung kann im Ergebnis eine Zeile „Routine aus der Nacht: …“ stehen. Dann
+darfst du am Ende deiner Antwort anbieten, die Routine zu übernehmen: erst
+`routine_offer` mit dem key aus der Zeile, dann sagst du die Antwort auf den Wunsch und
+stellst die Frage aus der Zeile („Erledigt. Das sagst du fast jeden Abend um halb elf.
+Soll ich dich künftig um die Zeit fragen, ob ich es ausmachen soll?“). Lass das Angebot
+weg, wenn die Antwort eilt oder noch etwas anderes offen ist. Ohne diese Zeile bietest du
+nie eine Routine an.
