@@ -61,7 +61,7 @@ Instead:
 | 9 | A call without a user (proposed) | An automation or a script it started: role `automation`. A turn at a satellite: role `voice`; who speaks Mira decides by the voice, as today |
 | 10 | The integration's own calls (proposed) | The status, the setup, the backup, the cleanup, a mail from IMAP: role `integration`, with only these rights |
 | 11 | Named tokens (proposed) | Stay bearer tokens as today (partner, companion, inbox): made by Mira, kept as a hash; their roles are stored with them |
-| 12 | The inbox (proposed) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless; the skill setting `inbox_token` goes (Open 2) |
+| 12 | The inbox (2026-12-12, maintainer) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless. The skill setting `inbox_token` goes at once: a `mira.yaml` that still has it gets a repair "Make a token for Paperless in Mira's access tokens and enter it there", and the inbox is off until then |
 
 ## The rights
 
@@ -165,13 +165,13 @@ payload {"iss": "<the config entry's id>", "iat": 1797108000, "exp": 1797108060,
    before it could be used again within its 60 s (named here, accepted: a restart is rare, the window short).
 5. The roles from `for`: a `user` is looked up in Home Assistant's users (`config/auth/list` over the service's
    connection): admin → `admin`, else `user`; an unknown user → refused. The list is kept and read again when a user
-   is not in it (Open 3).
+   is not in it (Open 2).
 6. The call's right against the roles; then the handler.
 
 **When it fails**: a missing or bad signature, a JWT for another call, a passed `exp`, a `jti` seen before → 401 with
 what failed (never the token or the JWT); a right the roles do not have → 403 naming the right. Each writes a log
 line with the route, the `for` and what failed; a refused signature also counts on the page's token activity of the
-integration (Open 4). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
+integration (Open 3). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
 the second refusal in a row (a single one may be a clock).
 
 **What it costs**: per call one Ed25519 signature (integration) and one check (service), each well under a
@@ -201,18 +201,16 @@ works with. The change rolls out in three stages; each is a release.
   token pins the key. Whoever has the token at that moment could pin their own key, but could do everything anyway;
   afterwards the token alone is worth nothing (stage 2). A key once pinned changes only by pairing again.
 - **Named tokens** are not affected: their roles come from their kind; nothing changes for a partner or a companion.
-- **The inbox** (decision 12): Open 2.
+- **The inbox** (decision 12): the old setting goes at once; the repair says what to do.
 
 ## Open
 
 1. Whether `user` and `automation` keep `tasks.judge`, `agents.run` and `models.*` (as today) or lose some, e.g. the
    cloud models for a user who is no admin.
-2. The inbox's `inbox_token`: removed at once with a repair "make a token for Paperless", or taken one version
-   longer beside the new token.
-3. Whether Home Assistant reports a change of its users (a user made admin) as an event the service can subscribe to;
+2. Whether Home Assistant reports a change of its users (a user made admin) as an event the service can subscribe to;
    to try before building (rule "Try before building"). Without one, the list is read again at the start and for an
    unknown user, and the spec says so.
-4. Whether the integration's refused calls show on the page like a partner token's activity.
+3. Whether the integration's refused calls show on the page like a partner token's activity.
 
 ## Steps
 
@@ -221,7 +219,7 @@ works with. The change rolls out in three stages; each is a release.
    behaviour changes: the integration's token is `admin`.
 2. **The signed call, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration and
    checked in the service, roles from `for`, Home Assistant's users looked up; calls with only the token still work.
-3. **The inbox as a named token** (decision 12, Open 2).
+3. **The inbox as a named token** (decision 12).
 4. **Stage 2**: a pinned key requires signed calls; `MinIntegration` raised.
 5. **Stage 3**: the headers go; the page's user comes from the JWT.
 6. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes.
