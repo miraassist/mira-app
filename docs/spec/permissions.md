@@ -134,7 +134,7 @@ interface's description (`/v1/openapi.*`) secure one process each, not a caller;
 | `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `messages.ack`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set`, `memory.compact` |
 | `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `messages.ack`, `quiet_mode.set`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `memory.compact` |
 | `voice` | a turn at a satellite | `conversation` |
-| `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect`, `ha.config` |
+| `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect`, `ha.config`; `page.view` and `config.edit` for the integration's options flow, which only an admin opens in Home Assistant (found building step 2) |
 | `partner` | a partner token | `status.read` |
 | `companion` | a companion token | `status.read`, `companion.register`, `skills.reload`, `models.complete` |
 | `inbox` | an inbox token | `inbox.deliver` |
@@ -274,7 +274,12 @@ works with. The change rolls out in three stages; each is a release.
    kept by their events; calls with only the integration's token still work. The service's side built 2026-12-12:
    `internal/access` (`signed.go`: the JWT checked with Go's `crypto/ed25519`, the key pinned at the pairing or on
    first use, as the JWT's header `jwk` carries it), `internal/ha/users` (read in the background, again on the three
-   events and on every connection), the pairing's `public_key`, the keys in `kv` (docs/database.md). Touches the service and the
+   events and on every connection), the pairing's `public_key`, the keys in `kv` (docs/database.md). The integration's
+   side built 2026-12-12: `signing.py` (the key in the config entry, made once for an entry from before;
+   the JWT with `cryptography`, which Home Assistant ships), every call naming whom it is for (an action's and an
+   entity's context, a turn's user or satellite, the integration's own calls), the page proxy signing for its user,
+   the pairing handing over the public key. The JWT's body hash is over the bytes the session sends (Home
+   Assistant's own JSON serialiser). Touches the service and the
    integration; the integration's minimum service is raised to this service (`MIN_SERVICE`) only if a signed call
    to an older service fails (it does not: the header is ignored there).
 3. **Companions sign** (decision 17): the public key with the pairing request, pinned when allowed or on first use;

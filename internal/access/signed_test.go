@@ -256,3 +256,16 @@ func TestPM35_ASecondKeyOnFirstUseIsRefused(t *testing.T) {
 		t.Fatalf("%d %s\n%s", rec.Code, rec.Body, logs)
 	}
 }
+
+// The integration names a key as the service does (the integration's
+// tests/ha/test_signing.py, the same fixed key: the seed 0..31).
+func TestKeyIDIsTheIntegrations(t *testing.T) {
+	seed := make([]byte, ed25519.SeedSize)
+	for i := range seed {
+		seed[i] = byte(i)
+	}
+	pub := ed25519.NewKeyFromSeed(seed).Public().(ed25519.PublicKey)
+	if got := KeyID(pub); got != "Vkdap1RjR0wChd9d" {
+		t.Fatalf("KeyID %s", got)
+	}
+}

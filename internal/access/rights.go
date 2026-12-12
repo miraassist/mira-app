@@ -79,11 +79,13 @@ var roleRights = map[string][]Right{
 		ModelsEvaluate, ModelsGenerate, MessagesSend, QuietModeSet, MessagesAck, MemoryCompact},
 	RoleAutomation: {StatusRead, Conversation, MessagesSend, QuietModeSet, TasksJudge, AgentsRun, ModelsEvaluate,
 		ModelsGenerate, MessagesAck, MemoryCompact},
-	RoleVoice:       {Conversation},
-	RoleIntegration: {StatusRead, ServiceSetup, ServiceBackup, DiagnosticsRead, MailDeliver, SkillsConnect, HAConfig},
-	RolePartner:     {StatusRead},
-	RoleCompanion:   {StatusRead, CompanionRegister, SkillsReload, ModelsComplete},
-	RoleInbox:       {InboxDeliver},
+	RoleVoice: {Conversation},
+	RoleIntegration: {StatusRead, ServiceSetup, ServiceBackup, DiagnosticsRead, MailDeliver, SkillsConnect, HAConfig,
+		// The options flow, which only an admin opens in Home Assistant.
+		PageView, ConfigEdit},
+	RolePartner:   {StatusRead},
+	RoleCompanion: {StatusRead, CompanionRegister, SkillsReload, ModelsComplete},
+	RoleInbox:     {InboxDeliver},
 }
 
 // Roles are the roles there are.
