@@ -171,3 +171,21 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     Given a due talking point for Anna in her turn
     When the check after the turn fails or answers no JSON
     Then a warning names the talking point and the error, and it stands in her next turn
+
+  @step7
+  Scenario: KN-34 The row keeps what Mira did in the turn
+    Given a turn of Anna in which Mira switched a light and read the weather
+    When the turn ends
+    Then its row has the switching call with its arguments and not the reading, cut at 500 characters
+
+  @step8
+  Scenario: KN-35 How a thread ended goes into the log
+    Given a thread of Anna and Ben, and Ben with learning off
+    When the thread ends
+    Then a row with its summary, source "thread", is in the log for Anna, none for Ben
+
+  @step8
+  Scenario: KN-36 The learning run is told what the rows from the house are
+    Given rows with what Mira did and a thread's summary
+    When the learning run's instruction is built
+    Then it shows them as such and says to keep interests, never switching times, and never to say them as an observation

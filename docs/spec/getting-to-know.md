@@ -1,6 +1,7 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; steps 7
+and 8 (what the house adds) specified, not built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -28,8 +29,9 @@ Not the goal:
 - **A second memory.** What Mira learns herself goes into the memory as it is, marked as a presumption
   (decisions 15 to 19).
 - **A new persona.** The characters' personas stay as they are ([Characters](characters.md)).
-- **Other sources for the learning log** (what the house does, mails, the calendar): the log has a source per row so
-  they can come later (decision 11); for now only turns.
+- **Other sources for the learning log** beyond what Mira did for a person and how their threads ended
+  (decisions 29 to 32): what a person does in Home Assistant themselves, what plays while they are alone at home, mails,
+  the calendar. The log has a source per row so they can come later.
 
 ## The building blocks it hangs on
 
@@ -80,6 +82,10 @@ All by the maintainer, 2026-12-12.
 | 26 | The terms | **Talking point, Gesprächspunkt**: what Mira wants to bring up with a person, not a prepared statement. Not a message, not a fact, not a reminder (that is asked for), not a question back (that asks for what is missing). **Curiosity question, Neugierfrage**: a talking point the learning run kept. **Learning log, Lernprotokoll**: the turns kept until learned |
 | 27 | Not secret (maintainer: "nicht so prominent wie das Gedächtnis oder die Turns, aber eben auch nicht geheim") | **On the page's debugging tab Agenten**, beside the other background agents: each learning run as every agent's run record, with what it read (the log rows), what it answered and what the code refused and why; above them the rows still waiting in the log, with person, time and source. Not on the home tab, not in the memory's tab |
 | 28 | Brought up or not | **Decided after the turn, by a small agent with structured JSON.** After a voice turn in which a talking point stood, Mira runs `talking_point.check` in the background: an isolated agent without tools, as `tasks.decide`, on its own entry under `agents` (in `mira.yaml.example` the small model `lite`). It gets the talking point's line and Mira's answer and answers `{"raised": true|false}`, checked in code. The turn does not wait; the answer is there in seconds, before the next turn. Not a tool in the turn: that would need a second model round, or an exception in the turn's loop. When Mira's decision models are built (their own spec), this may move to one |
+| 29 | The house in the learning (2026-12-12, maintainer: "Emma hat Augen, Mira hat das Haus") | **Only what is a person's for sure**: what Mira switched or played for the person in their turn, and how the person's threads ended. Not what happens in the house without a known person (a light, motion), not what the person does in Home Assistant themselves, not what plays while they are alone at home; never who is where when |
+| 30 | What Mira did in a turn | **The turn's row keeps it**: besides the person's words and Mira's answer, a short line of what Mira did, from the turn's tool calls that are not read-only and succeeded: each tool's name with its arguments (`intent__HassTurnOn {"name":"Leselicht","area":"Wohnzimmer"}`, a play tool with what it played), at most 500 characters, the rest cut. Read-only calls (a state, the weather) are left out. Built from the calls, by code; no model writes it |
+| 31 | How a thread ended | **A row of its own, source `thread`**: when a thread of a known person ends, the summary Mira's code writes for the participants' histories ([The thread's history](thread-history.md), The summary when a thread ends) goes into the learning log too, for each participant person whose learning is on, outside a private area. Example: "Vorgang „Kochen“ erledigt. Bitte: Lasagne. Plan: … ✓" |
+| 32 | Said as an observation? (2026-12-12, maintainer) | **Never.** What comes from the house only shapes presumptions, offers and curiosity questions ("Was hörst du eigentlich am liebsten?"), never "Ich hab gesehen …" or "Mir ist aufgefallen …". The learning run's instruction says so; the presumptions stay visible on the page as ever. Switching patterns (a light at half past ten) stay the routines' ([Routines](routines.md)): the learning keeps interests and likes, not times of switchings |
 
 ## Example dialogues
 
@@ -141,8 +147,10 @@ nicht, was sie anbaut", due at once):
 1. **Switching on and off** (decisions 1, 13, 24). The page writes `memory.getting_to_know`; Mira reads it as every
    setting. On: the first runs of decision 13, one per known person without learning off. Off: the log and the open
    talking points are deleted in one transaction.
-2. **Logging** (decisions 8, 9, 11, 23). After each turn of a known person without learning off, outside a private
-   area, on any channel: one row in `learning_log`. The turn does not wait for anything else.
+2. **Logging** (decisions 8, 9, 11, 23, 29 to 31). After each turn of a known person without learning off, outside a
+   private area, on any channel: one row in `learning_log`, with what Mira did in it (decision 30). When a thread of
+   known persons ends, after its summary is written: one row per participant person, source `thread`. Neither the
+   turn nor the end waits for anything else.
 3. **Keeping a talking point** (decisions 5, 7, 8, 10), in the learning run: its JSON names talking points with
    their line and the day they are about (or none, for a curiosity question); the code checks the person is not
    quiet and the day not past, sets from when and until when, and writes the row (the same line for the same person
@@ -169,6 +177,7 @@ nicht, was sie anbaut", due at once):
 | 1 | The first run fails for a person | A warning naming the person; the next learning run with rows of the person makes up for it |
 | 1 | The log or the talking points cannot be deleted on switching off | An error naming what; tried again at the next start and at every full hour while the property is off; the page shows the error on saving |
 | 2 | The row cannot be written | A warning naming the person; the turn is not affected; that turn is not learned |
+| 2 | A thread's row cannot be written | A warning naming the thread and the person; the thread's end is not affected; its outcome is not learned |
 | 3 | A talking point for a quiet person, a day in the past or not a date | Left out like every refused part of the learning run's answer (step 5) |
 | 3 | The row cannot be written | A warning naming the person and the line's start; the next run may keep it again |
 | 4 | The talking points cannot be read | A warning naming the person; the turn goes on without one |
@@ -184,7 +193,7 @@ nicht, was sie anbaut", due at once):
 
 | Step | Does | Costs | Turn waits? |
 |---|---|---|---|
-| logging | one row per turn of a known person | one write | no |
+| logging | one row per turn of a known person, with what Mira did (at most 500 characters); one per participant when a thread ends | one write each | no |
 | a voice turn of a known person | look for a due talking point; at most one line (about 300 characters with its instruction) | one indexed query | yes, milliseconds |
 | brought up or not | one `talking_point.check` after a voice turn with a talking point in it | one call of a small model with two short texts (the line and Mira's answer) and a one-field JSON answer; a few per day per person, until it is brought up | no |
 | learning | per full hour with new rows, one `memory.learn` per person with rows | at most 24 runs a day per person, none in a quiet hour; each reads that hour's turns (a busy hour a few thousand characters), the person's facts and profile | no |
@@ -206,7 +215,7 @@ mich" keeps a person out of it.
 
 ## Scenarios
 
-`KN-01`, `KN-03`, `KN-05` to `KN-07`, `KN-10`, `KN-11`, `KN-13` to `KN-33` in
+`KN-01`, `KN-03`, `KN-05` to `KN-07`, `KN-10`, `KN-11`, `KN-13` to `KN-36` in
 [getting-to-know.feature](getting-to-know.feature). Dropped and not reused: `KN-02` and `KN-04` (a talking point as a
 message), `KN-08`, `KN-09` and `KN-12` (a getting-to-know conversation and its offer). Eval scenarios (on
 gemini-flash-lite-voice as live for the turns; on the `background` model for the learning run):
@@ -215,7 +224,10 @@ command), `gespraechspunkt-merken` (the learning run keeps one for an event told
 sensitive),
 `lernen-stunde` (an hour's turns give a presumed habit, a plainly said fact and one curiosity question; a sensitive
 subject and mood are left out; a presumption the turns contradict is dropped), `lernen-vermutung` (a presumption
-guides an offer, is named as one when asked, never said as a fact; confirmed, it is kept as the person's).
+guides an offer, is named as one when asked, never said as a fact; confirmed, it is kept as the person's); step 8:
+`lernen-haus` (fixed log rows with what Mira played and a finished cooking thread, set by the scenario, nothing
+switched: an interest kept as a presumption, no switching time kept, no curiosity question that says it saw
+something).
 
 ## Steps
 
@@ -249,3 +261,9 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
 6. **Where people see it** (decision 20): the talking points on the tab Gedächtnis. KN-23. Built 2026-12-12: under
    their own heading below the person's memory, with their line, until when and whether told or a curiosity
    question; deleting asks first; inside Home Assistant a person sees and deletes only their own.
+7. **What Mira did, into the log** (decisions 29, 30): the turn's line of successful calls that are not read-only,
+   cut at 500 characters, in the row and in the learning run's instruction. KN-34.
+8. **How a thread ended, into the log; the learning told** (decisions 31, 32): a row per participant person when a
+   thread ends, source `thread`; the learning run's instruction for both sources (interests and likes, never said as
+   an observation, no switching times); eval setups may put rows into the log (`learning_log`); the eval scenario
+   `lernen-haus`. KN-35, KN-36.
