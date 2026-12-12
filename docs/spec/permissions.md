@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1, 2 and 4 built; the service's side of steps 5 and 6 built; steps 3 and 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: steps 1, 2 and 4 built; the service's side of steps 3, 5 and 6 built; mira-pro's side of step 3 and step 7 open. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -283,7 +283,11 @@ works with. The change rolls out in three stages; each is a release.
    integration; the integration's minimum service is raised to this service (`MIN_SERVICE`) only if a signed call
    to an older service fails (it does not: the header is ignored there).
 3. **Companions sign** (decision 17): the public key with the pairing request, pinned when allowed or on first use;
-   companions' calls checked and required signed at once. Touches the service and mira-pro in the same step.
+   companions' calls checked and required signed at once. Touches the service and mira-pro in the same step. The service's
+   side built 2026-12-12: `public_key` in `POST /v1/companions/requests` (400 naming it when it does not read),
+   pinned when the owner allows the request; every call of a companion token but `GET /v1/whoami` needs a JWT whose
+   `for` names its companion. mira-pro's side not built yet: until it signs, its calls are refused (no companion
+   is sold, decision 17).
 4. **The inbox as a named token** (decision 12): making a token with the role `inbox` in the section
    "Zugangs-Tokens", the inbox taking only such a token, the skill setting `inbox_token` gone with its repair.
    Touches the service, the page and the skill `paperless`. Built 2026-12-12: `POST /v1/ui/tokens` (admins only, the

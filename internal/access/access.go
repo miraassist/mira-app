@@ -378,6 +378,17 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 			k.whoami(rec, false, c)
 			return
 		}
+		// A companion's calls are signed, at once (decision 17).
+		if c.Companion != "" && !(r.Method == http.MethodGet && r.URL.Path == "/v1/whoami") {
+			f, err := k.companionCall(r, c.Companion)
+			if err != nil {
+				k.log.Warn("a companion's call refused", "companion", c.Companion, "method", r.Method, "path", r.URL.Path,
+					"error", err)
+				writeCallError(rec, err)
+				return
+			}
+			c.For = f
+		}
 		if ok, right, open := k.may(c, r); !ok {
 			k.log.Warn("a named token's call refused", "token", c.Name, "roles", strings.Join(c.Roles, ","),
 				"method", r.Method, "path", r.URL.Path, "right", right, "open_route", open)

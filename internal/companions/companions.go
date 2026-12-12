@@ -117,6 +117,9 @@ type Handler struct {
 // in the database is remembered, a deleted one forgotten; deleting a
 // companion token deletes its registration.
 type Tokens interface {
+	// PinCompanionKey keeps a companion's public key; an empty key forgets
+	// any before it.
+	PinCompanionKey(ctx context.Context, companion, publicKey string) error
 	Remember(t store.AccessToken)
 	Forget(ts ...store.AccessToken)
 	Delete(ctx context.Context, id string) (access.Token, error)

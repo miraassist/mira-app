@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/miraassist/mira-app/internal/access/accesstest"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +30,8 @@ type fixture struct {
 	srv       http.Handler
 	logs      *bytes.Buffer
 	restarted chan struct{}
+	// signers sign the calls of each paired companion's token.
+	signers map[string]companionSigner
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -97,7 +100,22 @@ func (f *fixture) paired(name string) string {
 	}
 	f.k.Forget(replaced...)
 	f.k.Remember(kept)
+	// It signs its calls (docs/spec/permissions.md, decision 17).
+	sg := accesstest.New(f.h.Store.Now)
+	if err := f.k.PinCompanionKey(context.Background(), name, sg.PublicKey()); err != nil {
+		f.t.Fatal(err)
+	}
+	if f.signers == nil {
+		f.signers = map[string]companionSigner{}
+	}
+	f.signers[tok] = companionSigner{sg, name}
 	return tok
+}
+
+// companionSigner signs a paired companion's calls.
+type companionSigner struct {
+	s    *accesstest.Signer
+	name string
 }
 
 // unchanged fails when a refused registration changed the one the pairing kept.
@@ -127,6 +145,9 @@ func (f *fixture) call(method, path, bearer string, body any) *httptest.Response
 	req := httptest.NewRequest(method, path, bytes.NewReader(b))
 	if bearer != "" {
 		req.Header.Set("Authorization", "Bearer "+bearer)
+	}
+	if cs, ok := f.signers[bearer]; ok {
+		req.Header.Set(access.HeaderCall, cs.s.JWT(method, path, b, map[string]any{"companion": cs.name}))
 	}
 	rec := httptest.NewRecorder()
 	f.srv.ServeHTTP(rec, req)

@@ -169,8 +169,15 @@ func UnpinIntegrationKey(ctx context.Context, st *store.Store) error {
 }
 
 // PinCompanionKey keeps a companion's public key, when its pairing is
-// allowed (decision 17).
+// allowed (decision 17); an empty key forgets any before it, and the
+// companion pins its key on its first signed call.
 func (k *Keeper) PinCompanionKey(ctx context.Context, companion, publicKey string) error {
+	if publicKey == "" {
+		if err := k.store.DeleteKV(ctx, keyCompanionPrefix+companion); err != nil && !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		return nil
+	}
 	pub, err := ParsePublicKey(publicKey)
 	if err != nil {
 		return err
@@ -318,4 +325,20 @@ func writeCallError(w http.ResponseWriter, err error) {
 		return
 	}
 	writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
+}
+
+// companionCall checks a companion's signed call against its key (pinned
+// at its pairing, or on first use): its for must name it.
+func (k *Keeper) companionCall(r *http.Request, companion string) (For, error) {
+	if r.Header.Get(HeaderCall) == "" {
+		return For{}, refuse(http.StatusUnauthorized, "%s", errSignedCallsOnly)
+	}
+	f, err := k.verify(r, keyCompanionPrefix+companion, errAnotherKeyComp)
+	if err != nil {
+		return For{}, err
+	}
+	if f.Companion != companion {
+		return For{}, refuse(http.StatusUnauthorized, "the JWT is for %q, not this companion", f.Companion)
+	}
+	return f, nil
 }

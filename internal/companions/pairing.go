@@ -47,6 +47,10 @@ type PairingRequest struct {
 	Title string `json:"title"`
 	URL   string `json:"url"`
 	Token string `json:"token"`
+	// PublicKey is the companion's Ed25519 key for its signed calls,
+	// pinned when the owner allows the request (docs/spec/permissions.md,
+	// decision 17).
+	PublicKey string `json:"public_key,omitempty"`
 }
 
 // PairingCode is the answer to a pairing request: the code the companion
@@ -85,9 +89,10 @@ func (e *HandOverError) Unwrap() error { return e.Err }
 
 type request struct {
 	OpenRequest
-	token string
-	timer clock.Timer
-	busy  bool
+	token     string
+	publicKey string
+	timer     clock.Timer
+	busy      bool
 }
 
 // pairing holds the open requests, in memory only (decision 52).
@@ -114,7 +119,13 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, Errors{Errors: map[string]string{"body": "not a pairing request: " + err.Error()}})
 		return
 	}
-	if errs := check(in.Name, in.Title, in.URL, in.Token); len(errs) > 0 {
+	errs := check(in.Name, in.Title, in.URL, in.Token)
+	if in.PublicKey != "" {
+		if _, err := access.ParsePublicKey(in.PublicKey); err != nil {
+			errs["public_key"] = err.Error()
+		}
+	}
+	if len(errs) > 0 {
 		h.log().Warn("a pairing request refused", "name", in.Name, "url", in.URL, "errors", errs)
 		writeJSON(w, http.StatusBadRequest, Errors{Errors: errs})
 		return
@@ -142,7 +153,7 @@ func (h *Handler) request(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	req := &request{OpenRequest: OpenRequest{ID: strings.ToLower(ulid.Make().String()), Name: in.Name, Title: in.Title, URL: addr, Code: code,
-		Expires: h.clock().Now().Add(requestLifetime), Replaces: replaces}, token: in.Token}
+		Expires: h.clock().Now().Add(requestLifetime), Replaces: replaces}, token: in.Token, publicKey: in.PublicKey}
 
 	h.pairing.mu.Lock()
 	if h.pairing.open == nil {
@@ -278,6 +289,12 @@ func (h *Handler) Allow(ctx context.Context, id, by string) error {
 	}
 	h.Tokens.Forget(replaced...)
 	h.Tokens.Remember(kept)
+	// Its key, for its signed calls (decision 17); none given: it pins it
+	// on its first signed call.
+	if err := h.Tokens.PinCompanionKey(ctx, req.Name, req.publicKey); err != nil {
+		h.log().Error("a companion's key could not be kept; it pins its key on its first signed call", "name", req.Name,
+			"error", err)
+	}
 	if err := h.handOver(ctx, req, token); err != nil {
 		// Nothing half paired: the token and the registration go again.
 		if _, derr := h.Tokens.Delete(context.WithoutCancel(ctx), kept.ID); derr != nil {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/miraassist/mira-app/internal/access/accesstest"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -365,6 +366,10 @@ func TestPM03_NamedTokensKeepTheirRights(t *testing.T) {
 		t.Fatal(err)
 	}
 	k.Remember(kept)
+	sg := accesstest.New(st.Now)
+	if err := k.PinCompanionKey(context.Background(), "pro", sg.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
 	// When they call what they could call before
 	for _, c := range []struct {
 		bearer, method, path string
@@ -382,7 +387,11 @@ func TestPM03_NamedTokensKeepTheirRights(t *testing.T) {
 		{companion, http.MethodPost, "/v1/conversation", http.StatusForbidden},
 		{companion, http.MethodPost, "/v1/inbox/paperless", http.StatusForbidden},
 	} {
-		if rec, _ := serve(k, c.method, c.path, c.bearer, nil); rec.Code != c.want {
+		var headers map[string]string
+		if c.bearer == companion {
+			headers = map[string]string{HeaderCall: sg.JWT(c.method, c.path, nil, map[string]any{"companion": "pro"})}
+		}
+		if rec, _ := serve(k, c.method, c.path, c.bearer, headers); rec.Code != c.want {
 			t.Errorf("%s %s: %d, want %d (%s)", c.method, c.path, rec.Code, c.want, rec.Body)
 		}
 	}
@@ -400,8 +409,10 @@ func TestPM05_ACompanionActsForItsOwnCompanionOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	k.Remember(kept)
-	// When it calls PUT /v1/companions/pro
-	rec, s := serve(k, http.MethodPut, "/v1/companions/pro", companion, nil)
+	sg := accesstest.New(st.Now)
+	// When it calls PUT /v1/companions/pro, signed (its key pinned on this first use)
+	rec, s := serve(k, http.MethodPut, "/v1/companions/pro", companion,
+		map[string]string{HeaderCall: sg.JWT(http.MethodPut, "/v1/companions/pro", nil, map[string]any{"companion": "pro"})})
 	// Then it is passed on with its companion
 	if rec.Code != http.StatusOK || s.caller.Companion != "pro" || !s.caller.Has(RoleCompanion) {
 		t.Fatalf("%d, caller %+v", rec.Code, s.caller)
@@ -473,5 +484,80 @@ func TestPM51_TheInboxTakesOnlyATokenWithInboxDeliver(t *testing.T) {
 	}
 	if pt.Code != http.StatusForbidden || !strings.Contains(pt.Body.String(), "inbox.deliver") {
 		t.Fatalf("partner %d %s", pt.Code, pt.Body)
+	}
+}
+
+// pairedPro is the companion pro, paired before signed calls: its token,
+// no key pinned.
+func pairedPro(t *testing.T) (*Keeper, *store.Store, string, *bytes.Buffer) {
+	t.Helper()
+	k, st, logs := newKeeper(t)
+	companion, row, err := NewCompanion("pro")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept, _, err := st.PairCompanion(context.Background(), row, store.Companion{Name: "pro", Title: "Pro", URL: "http://pro", Token: "t"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.Remember(kept)
+	return k, st, companion, logs
+}
+
+func signedHeader(sg *accesstest.Signer, method, path, companion string) map[string]string {
+	return map[string]string{HeaderCall: sg.JWT(method, path, nil, map[string]any{"companion": companion})}
+}
+
+// PM-40 A companion's key comes with its request and is pinned when allowed
+// (the pinning; the request and the allowing: internal/companions)
+func TestPM40_ACompanionsKeyIsPinnedWhenAllowed(t *testing.T) {
+	// Given a pairing request of the companion pro with its public key
+	k, st, companion, _ := pairedPro(t)
+	sg := accesstest.New(st.Now)
+	// When the owner allows it
+	if err := k.PinCompanionKey(context.Background(), "pro", sg.PublicKey()); err != nil {
+		t.Fatal(err)
+	}
+	// Then pro's token and key are kept, and pro's signed calls are answered with the role companion
+	rec, s := serve(k, http.MethodGet, "/v1/status", companion, signedHeader(sg, http.MethodGet, "/v1/status", "pro"))
+	if rec.Code != http.StatusOK || !s.caller.Has(RoleCompanion) || s.caller.For.Companion != "pro" {
+		t.Fatalf("%d %s, caller %+v", rec.Code, rec.Body, s.caller)
+	}
+	if err := k.PinCompanionKey(context.Background(), "pro", "kein-schluessel"); err == nil {
+		t.Fatal("a key that does not read was pinned")
+	}
+}
+
+// PM-41 A companion paired before pins its key on first use
+func TestPM41_ACompanionPairedBeforePinsItsKeyOnFirstUse(t *testing.T) {
+	// Given the companion pro paired before this step, no key pinned
+	k, st, companion, _ := pairedPro(t)
+	sg := accesstest.New(st.Now)
+	// When its first signed call comes with its token
+	if rec, _ := serve(k, http.MethodGet, "/v1/status", companion, signedHeader(sg, http.MethodGet, "/v1/status", "pro")); rec.Code != http.StatusOK {
+		t.Fatalf("first signed call: %d %s", rec.Code, rec.Body)
+	}
+	// Then its key is pinned, and a later call with only its token is 401 "this service expects signed calls"
+	rec, s := serve(k, http.MethodGet, "/v1/status", companion, nil)
+	if rec.Code != http.StatusUnauthorized || s.called || !strings.Contains(rec.Body.String(), errSignedCallsOnly) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+}
+
+// PM-42 A companion's call signed with another key is refused
+func TestPM42_ACompanionsCallSignedWithAnotherKeyIsRefused(t *testing.T) {
+	// Given pro's key pinned
+	k, st, companion, logs := pairedPro(t)
+	sg := accesstest.New(st.Now)
+	_ = k.PinCompanionKey(context.Background(), "pro", sg.PublicKey())
+	other := accesstest.New(st.Now)
+	// When a call with pro's token comes signed by another key
+	rec, s := serve(k, http.MethodGet, "/v1/status", companion, signedHeader(other, http.MethodGet, "/v1/status", "pro"))
+	// Then it is 401 "another key is pinned for this companion: pair it again", and a log line names pro and the key's id
+	if rec.Code != http.StatusUnauthorized || s.called || !strings.Contains(rec.Body.String(), errAnotherKeyComp) {
+		t.Fatalf("%d %s", rec.Code, rec.Body)
+	}
+	if !strings.Contains(logs.String(), "companion=pro") || !strings.Contains(logs.String(), other.KeyID()) {
+		t.Fatalf("log:\n%s", logs)
 	}
 }
