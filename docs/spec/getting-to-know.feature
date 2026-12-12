@@ -24,23 +24,23 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
 
   @step3
   Scenario: KN-06 The code sets the time of a talking point
-    Given Anna recognised, on Thursday
-    When the model keeps a talking point for an event on Saturday
+    Given a log row of Anna on Thursday
+    When the learning run answers a talking point for an event on Saturday
     Then it is Anna's, from Sunday until Tuesday at the end of the day; the same line kept again replaces it
 
   @step3
-  Scenario: KN-07 A talking point is refused for whom it cannot be
-    Given an unknown speaker, a quiet person, and a day in the past
-    When the model keeps a talking point in each case
-    Then the tool refuses and says why, and nothing is kept
+  Scenario: KN-07 A talking point is refused when it cannot be
+    Given a quiet person, and a day in the past
+    When the learning run answers a talking point in each case
+    Then each is refused with its reason, and the rest of the answer is written
 
-  @step6
+  @step5
   Scenario: KN-10 Quiet deletes and refuses
     Given Ben with two open talking points
     When Ben's talking points are switched quiet
     Then both are deleted, a new talking point is refused, none stands in his turns, and his turns are still logged
 
-  @step6
+  @step5
   Scenario: KN-11 Quiet can be switched off again
     Given Ben quiet
     When Ben's talking points are switched on again
@@ -70,19 +70,19 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     When the turns end
     Then the log has Anna's turns outside the private area, with her words and Mira's answer, source "turn", without tool calls; nothing of Ben or the unknown speaker
 
-  @step5
+  @step3
   Scenario: KN-17 The learning run touches only Mira's own facts
     Given Anna's fact she said, a presumed fact of Mira's, and log rows of Anna
     When the run answers to drop both, six new presumptions and two facts Anna said plainly
     Then dropping Anna's fact and the sixth presumption are refused with their reason; Mira's fact is dropped, five presumptions and both of Anna's facts are kept
 
-  @step6
+  @step5
   Scenario: KN-18 Learning off deletes Mira's presumptions
     Given Anna's memory with her own facts and two presumed facts of Mira's, and log rows of Anna
     When Anna switches learning off
     Then the two presumed facts and her log rows are deleted, her own facts stay, and her next turn is not logged
 
-  @step5
+  @step3
   Scenario: KN-19 A presumption confirmed becomes the person's
     Given a presumed fact of Mira's in Anna's memory, and a log row in which Anna said it plainly
     When the learning run confirms it naming that row
@@ -97,8 +97,8 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
   @step4
   Scenario: KN-21 Brought up, a talking point is done; left, it stays
     Given a due talking point for Anna in her turn
-    When the model brings it up and calls talking_point_raised, or leaves it
-    Then brought up, it does not come again; left, it stands in her next turn until its time runs out
+    When the check after the turn answers raised true, or raised false
+    Then with true it is marked brought up and does not come again; with false it stands in her next turn
 
   @step4
   Scenario: KN-22 Talking points come only in voice turns
@@ -124,7 +124,7 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     When a turn of Anna is built and ends
     Then no tool of it is offered, no talking point stands in the turn, and nothing is logged
 
-  @step5
+  @step3
   Scenario: KN-26 Learning runs every hour only when something is new
     Given log rows of Anna and none of Ben at a full hour
     When the hourly job runs
@@ -136,25 +136,25 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     When the property is switched off
     Then the log and the talking points are deleted at once; the presumed fact stays, marked
 
-  @step5
+  @step3
   Scenario: KN-28 Rows a failed run left go after 24 hours
     Given log rows of Anna older than 24 hours, after runs that failed
     When the hourly job runs
     Then they are deleted with a warning naming how many
 
-  @step5
+  @step3
   Scenario: KN-29 At most one curiosity question a day
     Given a curiosity question of Anna kept today
     When a later run answers another one
     Then it is refused with its reason, the rest of the answer is written
 
-  @step3
+  @step5
   Scenario: KN-30 The tools are offered only while the property is on
     Given the property on, then off
     When a turn of a known person is built
-    Then talking_point_save, talking_point_raised, talking_points_quiet and learning_off are offered while on, none while off
+    Then talking_points_quiet and learning_off are offered while on, neither while off
 
-  @step5
+  @step3
   Scenario: KN-31 Switching on gives each person a first curiosity question at once
     Given the property off, Anna with facts and Ben without any
     When the property is switched on
@@ -165,3 +165,9 @@ Feature: KN Getting to know (docs/spec/getting-to-know.md)
     Given waiting log rows and a finished learning run with a refused part
     When the tab Agenten is shown
     Then the waiting rows stand with person, time and source, and the run with what it read, what it answered, and what was refused and why
+
+  @step4
+  Scenario: KN-33 A failed check leaves the talking point open
+    Given a due talking point for Anna in her turn
+    When the check after the turn fails or answers no JSON
+    Then a warning names the talking point and the error, and it stands in her next turn

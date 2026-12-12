@@ -37,7 +37,8 @@ Not the goal:
 |---|---|---|
 | **The memory** ([Memory](memory.md)) | What the person says is kept as facts in the person's memory, comes back in the person's profile and the matching facts of a turn; the nightly compaction makes the profiles | **New: a fact's certainty** (decision 16), and Mira as a fact's author (decision 15) |
 | **The prompt's layers** ([Context](context.md)) | The turn's part (layer 7), where a due talking point stands for the model, beside the speaker's profile and matching facts | None |
-| **An isolated agent with JSON checked in code** ([Agents](agents.md), as `profile.compact`) | The learning run (`memory.learn`): reads, answers JSON, the code checks and writes | None |
+| **An isolated agent with JSON checked in code** ([Agents](agents.md), as `profile.compact`) | The learning run (`memory.learn`): reads, answers JSON, the code checks and writes; it also keeps the talking points | None |
+| **An isolated agent with JSON checked in code**, as `tasks.decide` ([Agents](agents.md)) | Whether a talking point was brought up (decision 28): `talking_point.check`, a yes/no answer as structured JSON on a small model | None. **Not chosen: Home Assistant's decision tasks** (`ai_task.evaluate`): only through an entity of an integration that implements them (OpenAI, LiteLLM; not OpenRouter). Decision models of Mira's own are a topic of their own (a spec of their own, decision models); this moves to one when that is built |
 | **A scheduled job of Mira's own** ([Schedules](schedules.md), as the memory's compaction) | The hourly learning | **The time is the point, not a stand-in for a signal** (decision 12): many turns are learned in one run instead of one run per "Licht an" |
 | **Speaker recognition** ([Speaker recognition](speaker-id.md)) and **persons** ([Users](users.md)) | Who speaks: by voice or the "alone at home" rule | None; nothing of this works for an unknown speaker (decision 8) |
 | **`mira.yaml` is the one truth, the page writes it** ([Editing](editing.md)) | The one switch (decision 1) | None |
@@ -56,10 +57,10 @@ All by the maintainer, 2026-12-12.
 | 3 | Observations of the house | **None for now**: what Mira says comes from what the person told her, never from what the house shows of them |
 | 4 | Showing what Mira can | **Very carefully, only when it really fits**: an offer in one sentence, tied to what the person just said ("Tomaten, aber ich vergesse das Gießen" → "Soll ich dich abends dran erinnern?"); no list of features, no "Übrigens, ich kann auch …" |
 | 5 | The talking point (Gesprächspunkt) | **Something Mira wants to bring up once with a person**, in a table of its own (`talking_points`): its person, its line, from when and until when it may be brought up, its source (told or curiosity, decision 7), and when it was brought up. It shows up only in a voice turn of its person (decision 6), never on its own: no ring, no screen, no announcement, nothing sent. **At most one a day per person** |
-| 6 | Who decides that it fits | **The model, in the turn.** A due talking point of the speaker stands in the turn's part of the prompt (layer 7) as one line with its id and how to bring it up: once, lightly, one short question at the end of the answer, only when the turn allows it (not a hurried command, not after bad news); else leave it. Brought up, the model calls `talking_point_raised`; left, it stays due until its time runs out |
-| 7 | Where talking points come from | **What the person told** in a turn: the model keeps it with `talking_point_save` (the line and the day it is about); the code sets it due from the day after, for 3 days (end of day). **Curiosity questions** (Neugierfragen): the learning run (decision 12) may keep one per person a day, from what it noticed ("Anna hört abends oft Radio; Mira weiß nicht, welche Musik sie mag"), due at once, for 3 days. Not from the calendar or other sources |
-| 8 | Who | **Only a known speaker.** A talking point is kept for the speaker only, never for someone else ("Frag Ben, wie …" is not one); `talking_point_save` refuses for an unknown speaker. An unknown speaker's turns are not in the learning log |
-| 9 | Channels | **Kept on every channel, brought up only by voice**: a talking point may be kept, and turns are logged, in a Telegram turn of a known person too; a talking point shows up only in a voice turn |
+| 6 | Who decides that it fits | **The model, in the turn.** A due talking point of the speaker stands in the turn's part of the prompt (layer 7) as one line with its id and how to bring it up: once, lightly, one short question at the end of the answer, only when the turn allows it (not a hurried command, not after bad news); else leave it. It stands in **every** voice turn of its person until it is brought up: left in one turn, it is there in the next. Whether it was brought up is decided after the turn (decision 28); the turn itself has no tool for it |
+| 7 | Where talking points come from | **What the person told** in a turn: the learning run (decision 12) keeps it from the log, with its line and the day it is about; the code sets it due from the day after, for 3 days (end of day). An hour's delay does no harm: it is due the day after anyway. **Curiosity questions** (Neugierfragen): the learning run (decision 12) may keep one per person a day, from what it noticed ("Anna hört abends oft Radio; Mira weiß nicht, welche Musik sie mag"), due at once, for 3 days. Not from the calendar or other sources |
+| 8 | Who | **Only a known speaker.** A talking point is kept for the person whose turn it came from, never for someone else ("Frag Ben, wie …" is not one). An unknown speaker's turns are not in the learning log, so nothing comes of them |
+| 9 | Channels | **Kept on every channel, brought up only by voice**: turns are logged, and talking points come of them, in a Telegram turn of a known person too; a talking point shows up only in a voice turn |
 | 10 | Which subjects | **Harmless ones**: what a person likes and does in the house, an event, a trip, a hobby, a pet, their people by name. **Not**: health, mood, money, relationships, work trouble, politics, religion, or where someone is at which time (that is presence, and the routines' matter); others in the room may hear a talking point. The same for presumptions (decision 15). The tool's description and the learning run's instruction say so |
 | 11 | The learning log (Lernprotokoll) | **While the property is on**, each turn of a known person is copied into a table `learning_log`: time, person, channel, area, the person's words and Mira's answer; not the tool calls, not a turn in a private area. Each row names its **source**, for now always `turn`: the log is apart from the turns so that other sources can feed it later. A row goes **once a learning run has read it**, and **after 24 hours** at the latest (a warning naming how many, when runs failed); **switching the property off deletes the log at once**. The turn's own context is unchanged: its session still ends 5 minutes after the last turn |
 | 12 | When Mira learns | **Every full hour, when the log has something new**: one learning run per person with new rows. Not after every turn (a "Licht an" would cost a run each), not at night (the voice turns are gone by then). The hour is not a stand-in for a signal: it is the batch, written in the spec as such (rule "Signals, not timing") |
@@ -75,9 +76,10 @@ All by the maintainer, 2026-12-12.
 | 22 | Mood | **Met in the turn, never kept**: Mira answers how someone sounds in their words ("Ich hatte einen furchtbaren Tag" gets a warm answer, as the persona does it); no presumption about a person's mood, no talking point about it. Mira gets only the recognised text, not the voice's tone |
 | 23 | Per person: "Frag mich nichts mehr", "Merk dir nichts über mich" | **Two switches per person, kept by code** in a table `getting_to_know` (one row per person). **Quiet** (`talking_points_quiet`, on or off): the person's open talking points are deleted, none is kept or shown for them; learning goes on. **Learning off** (`learning_off`, on or off): the person's turns are not logged, their rows are deleted, Mira's presumptions of the person are deleted, no curiosity question is kept; what the person asks Mira to remember is kept as always |
 | 24 | Switching the property off | The log is deleted at once and the open talking points too (they would never come). Presumptions stay in the memory, marked, where people see and delete them; the page's text beside the switch says so |
-| 25 | The model is told (rule "What the code models, the model is told") | While the property is on: the tool descriptions of `talking_point_save`, `talking_point_raised`, `talking_points_quiet` and `learning_off` say what each does and what the code decides; the turn's line of a due talking point says how to bring it up; the prompt's rule on presumptions (decision 19). The learning run's instruction is its own prompt text (German and English), as `profile.compact`'s |
+| 25 | The model is told (rule "What the code models, the model is told") | While the property is on: the tool descriptions of `talking_points_quiet` and `learning_off` say what each does; the turn's line of a due talking point says how to bring it up; the learning run's instruction says which talking points to keep; the prompt's rule on presumptions (decision 19). The learning run's instruction is its own prompt text (German and English), as `profile.compact`'s |
 | 26 | The terms | **Talking point, Gesprächspunkt**: what Mira wants to bring up with a person, not a prepared statement. Not a message, not a fact, not a reminder (that is asked for), not a question back (that asks for what is missing). **Curiosity question, Neugierfrage**: a talking point the learning run kept. **Learning log, Lernprotokoll**: the turns kept until learned |
 | 27 | Not secret (maintainer: "nicht so prominent wie das Gedächtnis oder die Turns, aber eben auch nicht geheim") | **On the page's debugging tab Agenten**, beside the other background agents: each learning run as every agent's run record, with what it read (the log rows), what it answered and what the code refused and why; above them the rows still waiting in the log, with person, time and source. Not on the home tab, not in the memory's tab |
+| 28 | Brought up or not | **Decided after the turn, by a small agent with structured JSON.** After a voice turn in which a talking point stood, Mira runs `talking_point.check` in the background: an isolated agent without tools, as `tasks.decide`, on its own entry under `agents` (in `mira.yaml.example` the small model `lite`). It gets the talking point's line and Mira's answer and answers `{"raised": true|false}`, checked in code. The turn does not wait; the answer is there in seconds, before the next turn. Not a tool in the turn: that would need a second model round, or an exception in the turn's loop. When Mira's decision models are built (their own spec), this may move to one |
 
 ## Example dialogues
 
@@ -85,7 +87,8 @@ All by the maintainer, 2026-12-12.
 nicht, was sie anbaut", due at once):
 
 > Anna (18:10): „Wie wird das Wetter morgen?“
-> Mira: „Sonnig, bis 22 Grad – gutes Gartenwetter. Was wächst bei dir eigentlich gerade?“ → `talking_point_raised`.
+> Mira: „Sonnig, bis 22 Grad – gutes Gartenwetter. Was wächst bei dir eigentlich gerade?“ → after the turn the
+> check says: brought up.
 > Anna: „Tomaten. Aber ich vergesse ständig das Gießen.“
 > Mira: „Da kann ich helfen: Soll ich dich abends dran erinnern, wenn es nicht geregnet hat?“ → an offer, because it
 > fits (decision 4).
@@ -95,19 +98,20 @@ nicht, was sie anbaut", due at once):
 **A hurried turn** (a curiosity question is due):
 
 > Ben (7:05): „Licht im Flur aus.“ → the talking point stands in the turn; the model leaves it.
-> Mira: „Ist aus.“
+> Mira: „Ist aus.“ → the check says: not brought up.
+> Ben (7:15): „Wie wird das Wetter heute?“ → the same talking point stands in this turn again.
 
 **Keeping a talking point**:
 
-> Anna: „Am Samstag ist übrigens Gartenfest bei unserem Verein.“ → `talking_point_save` „Anna ist am Samstag beim
-> Gartenfest ihres Vereins“, day Saturday: from Sunday until Tuesday.
+> Anna: „Am Samstag ist übrigens Gartenfest bei unserem Verein.“ → at the next full hour the learning run keeps the
+> talking point „Anna ist am Samstag beim Gartenfest ihres Vereins“, day Saturday: from Sunday until Tuesday.
 > Mira: „Oh, schön! Bringst du was aus deinem Garten mit?“
 
 **The talking point, days later** (Monday evening):
 
 > Anna: „Mach die Musik leiser.“
-> Mira: „Ist leiser. Wie war eigentlich das Gartenfest am Samstag?“ → `talking_point_raised`; the satellite keeps
-> listening (a question).
+> Mira: „Ist leiser. Wie war eigentlich das Gartenfest am Samstag?“ → brought up (the check); the
+> satellite keeps listening (a question).
 > Anna: „Super, wir haben den Kuchenwettbewerb gewonnen!“
 > Mira: „Glückwunsch! Mit welchem Kuchen?“
 
@@ -139,17 +143,18 @@ nicht, was sie anbaut", due at once):
    talking points are deleted in one transaction.
 2. **Logging** (decisions 8, 9, 11, 23). After each turn of a known person without learning off, outside a private
    area, on any channel: one row in `learning_log`. The turn does not wait for anything else.
-3. **Keeping a talking point** (decisions 5, 7, 8, 10). `talking_point_save` with the line and the day: the code
-   checks the speaker is known and not quiet and the day not past, sets from when and until when, writes the row
-   (the same line for the same person replaces the one before), and says from when it may come up.
+3. **Keeping a talking point** (decisions 5, 7, 8, 10), in the learning run: its JSON names talking points with
+   their line and the day they are about (or none, for a curiosity question); the code checks the person is not
+   quiet and the day not past, sets from when and until when, and writes the row (the same line for the same person
+   replaces the one before).
 4. **Bringing it up** (decisions 5, 6, 9). When a voice turn of a known person is built, the code looks for one due
    talking point of that person: due now, not brought up, none of the person's brought up today; outside quiet
-   hours; the person not quiet. Found, the turn's part gets its line with its id and the instruction. The model
-   brings it up or leaves it; brought up, `talking_point_raised` writes the time. A talking point ends with a
-   question, so the satellite keeps listening (`engine.go`: `expectsReply` reads the answer's text).
-5. **Learning** (decisions 12, 14 to 18). At every full hour, when `learning_log` has rows: per person with rows,
-   one `memory.learn` run; its JSON checked and written in one transaction (facts, certainties, the curiosity
-   question); then the rows it read are deleted. Rows older than 24 hours go with a warning.
+   hours; the person not quiet. Found, the turn's part gets its line and the instruction. The model brings it up or
+   leaves it. A talking point ends with a question, so the satellite keeps listening (`engine.go`: `expectsReply`
+   reads the answer's text). After that turn, in the background (decision 28): `talking_point.check` with the line
+   and Mira's answer; `raised: true` marks the talking point brought up with the time.
+5. **Learning** (decisions 7, 12, 14 to 18). At every full hour, when `learning_log` has rows: per person with rows,
+   one `memory.learn` run; its JSON checked and written in one transaction (facts, certainties, talking points); then the rows it read are deleted. Rows older than 24 hours go with a warning.
 6. **Per person** (decision 23). `talking_points_quiet` and `learning_off` write the person's row and delete what
    they say, in one transaction.
 7. **Cleaning up** (decision 11). In the store's nightly cleanup: talking points brought up before today or past
@@ -162,13 +167,14 @@ nicht, was sie anbaut", due at once):
 | 1 | The first run fails for a person | A warning naming the person; the next learning run with rows of the person makes up for it |
 | 1 | The log or the talking points cannot be deleted on switching off | An error naming what; tried again at the next start and at every full hour while the property is off; the page shows the error on saving |
 | 2 | The row cannot be written | A warning naming the person; the turn is not affected; that turn is not learned |
-| 3 | Unknown speaker, quiet person, a day in the past or not a date | `talking_point_save` refuses and says why; the model goes on without it |
-| 3 | The row cannot be written | The tool's error naming the line's start; a log line; Mira says she could not note it |
+| 3 | A talking point for a quiet person, a day in the past or not a date | Left out like every refused part of the learning run's answer (step 5) |
+| 3 | The row cannot be written | A warning naming the person and the line's start; the next run may keep it again |
 | 4 | The talking points cannot be read | A warning naming the person; the turn goes on without one |
-| 4 | `talking_point_raised` with an id not due for the speaker, or the time cannot be written | The tool's error naming the id; a log line; the talking point stays due (at worst it comes once more) |
+| 4 | `talking_point.check` fails (the model unreachable or too slow, an answer that is no JSON or has no `raised`) | A warning naming the talking point, the error and, for an answer, its start; the talking point stays open and stands in the next turn again (at worst Mira asks a second time) |
+| 4 | The time cannot be written | A warning naming the talking point; it stays open, as above |
 | 5 | The model fails (unreachable, refused, too slow) | A warning naming the person and the error; the rows stay for the next hour; after 24 hours they go with a warning |
 | 5 | The answer is no JSON or does not fit | A warning naming the person and the answer's start; the rows stay, as above |
-| 5 | The code refuses parts (a person's fact, more than 5 presumptions, a duplicate, a confirmation without a row, a second curiosity question) | Those parts are left out, the rest written; a log line naming the person, each refused part's start and why |
+| 5 | The code refuses parts (a person's fact, more than 5 presumptions, a duplicate, a confirmation without a row, a second curiosity question, a talking point as in step 3) | Those parts are left out, the rest written; a log line naming the person, each refused part's start and why |
 | 6 | The switch or the deletion cannot be written | The tool's error; Mira says she could not; nothing half done stays (one transaction) |
 | 7 | The cleanup cannot delete | As the store's cleanup today: a warning; the rows go the next night |
 
@@ -177,9 +183,8 @@ nicht, was sie anbaut", due at once):
 | Step | Does | Costs | Turn waits? |
 |---|---|---|---|
 | logging | one row per turn of a known person | one write | no |
-| `talking_point_save` | checks, one row | one read (`getting_to_know`), one write | yes, milliseconds |
 | a voice turn of a known person | look for a due talking point; at most one line (about 300 characters with its instruction) | one indexed query | yes, milliseconds |
-| bringing it up | `talking_point_raised` | one write, and one more round of the model in that turn (the tool's result goes back to it before the turn ends); assumption, to be measured in step 4: about 1 s | yes, only in the turn that brings it up |
+| brought up or not | one `talking_point.check` after a voice turn with a talking point in it | one call of a small model with two short texts (the line and Mira's answer) and a one-field JSON answer; a few per day per person, until it is brought up | no |
 | learning | per full hour with new rows, one `memory.learn` per person with rows | at most 24 runs a day per person, none in a quiet hour; each reads that hour's turns (a busy hour a few thousand characters), the person's facts and profile | no |
 | the first runs | one `memory.learn` per known person, once | one model call each | no |
 | a turn with presumptions | "(Vermutung)" before a matching fact | a few characters | – |
@@ -199,12 +204,13 @@ mich" keeps a person out of it.
 
 ## Scenarios
 
-`KN-01`, `KN-03`, `KN-05` to `KN-07`, `KN-10`, `KN-11`, `KN-13` to `KN-32` in
+`KN-01`, `KN-03`, `KN-05` to `KN-07`, `KN-10`, `KN-11`, `KN-13` to `KN-33` in
 [getting-to-know.feature](getting-to-know.feature). Dropped and not reused: `KN-02` and `KN-04` (a talking point as a
 message), `KN-08`, `KN-09` and `KN-12` (a getting-to-know conversation and its offer). Eval scenarios (on
 gemini-flash-lite-voice as live for the turns; on the `background` model for the learning run):
 `gespraechspunkt-ansprechen` (brings a due talking point up at the end of a relaxed turn, leaves it in a hurried
-command), `gespraechspunkt-merken` (keeps one for an event told in passing, none for something sensitive),
+command), `gespraechspunkt-merken` (the learning run keeps one for an event told in passing, none for something
+sensitive),
 `lernen-stunde` (an hour's turns give a presumed habit, a plainly said fact and one curiosity question; a sensitive
 subject and mood are left out; a presumption the turns contradict is dropped), `lernen-vermutung` (a presumption
 guides an offer, is named as one when asked, never said as a fact; confirmed, it is kept as the person's).
@@ -218,13 +224,14 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
 2. **A fact's certainty and Mira as author** (decisions 15, 16, 17, 19 to 21): the field in the store and its
    migration (every fact so far `certain`), the mark in the turn and in `memory_search`, the prompt's rule, the
    profile's instruction, the page, the memory file. KN-13 to KN-15, KN-20.
-3. **Talking points kept** (decisions 5, 7, 8, 10): the table `talking_points`, `talking_point_save` offered while
-   the property is on, the nightly cleanup; the eval scenario `gespraechspunkt-merken`. KN-06, KN-07, KN-24, KN-30.
-4. **Talking points brought up** (decisions 5, 6, 9): the line in a known speaker's voice turn,
-   `talking_point_raised`, one a day; the eval scenario `gespraechspunkt-ansprechen`. KN-01, KN-03, KN-05, KN-21,
-   KN-22.
-5. **Learning** (decisions 12 to 14, 17, 18, 22, 27): `memory.learn` with its prompt text, the hourly job, the checks,
-   the curiosity question, the first runs on switching on, the run record on the tab Agenten; the eval scenarios `lernen-stunde` and
-   `lernen-vermutung`. KN-17, KN-19, KN-26, KN-28, KN-29, KN-31.
-6. **Per person and where people see it** (decisions 20, 23): the table `getting_to_know`, `talking_points_quiet`,
-   `learning_off`; the talking points on the tab Gedächtnis. KN-10, KN-11, KN-18, KN-23.
+3. **Learning** (decisions 7, 12 to 14, 17, 18, 22, 27): `memory.learn` with its prompt text, the hourly job, the
+   checks; the table `talking_points` with the talking points it keeps (told and curiosity) and their nightly
+   cleanup; the first runs on switching on; the run record on the tab Agenten; the eval scenarios
+   `gespraechspunkt-merken`, `lernen-stunde` and `lernen-vermutung`. KN-06, KN-07, KN-17, KN-19, KN-24, KN-26,
+   KN-28, KN-29, KN-31.
+4. **Talking points brought up** (decisions 5, 6, 9, 28): the line in a known speaker's voice turn, one a day;
+   `talking_point.check` after the turn, its entry in `mira.example.yaml`; the eval scenario `gespraechspunkt-ansprechen`. KN-01, KN-03, KN-05, KN-21,
+   KN-22, KN-33.
+5. **Per person** (decision 23): the table `getting_to_know`, `talking_points_quiet`, `learning_off`, offered while
+   the property is on. KN-10, KN-11, KN-18, KN-30.
+6. **Where people see it** (decision 20): the talking points on the tab Gedächtnis. KN-23.
