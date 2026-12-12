@@ -1,7 +1,8 @@
 # Scenarios of docs/spec/permissions.md. Every scenario has a number (PM-01, …); the test that checks it carries the
-# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step5 say in which step it gets built.
+# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step6 say in which step it gets built.
 #
-# Groups: PM-0x rights and roles · PM-1x the signed call · PM-2x who a call is for · PM-3x backwards compatibility
+# Groups: PM-0x rights and roles · PM-1x the signed call · PM-2x who a call is for · PM-3x backwards compatibility ·
+# PM-4x companions · PM-5x the inbox · PM-6x stage 3
 
 Feature: PM Rights and roles
 
@@ -24,6 +25,13 @@ Feature: PM Rights and roles
     Given a partner token and the companion token of the companion pro, made before this step
     When the table of tokens is migrated
     Then the first has the role partner, the second the role companion and the link to pro, and no row has a kind
+
+  @step1
+  Scenario: PM-06 Odd rows of the migration
+    Given a companion token whose companion has no registration, and a row of an unknown kind
+    When the table of tokens is migrated
+    Then the first keeps the role companion without a link, the second no role; a log line names each
+    And neither may call anything that is a companion's own
 
   @step1
   Scenario: PM-05 A companion acts for its own companion only
@@ -97,7 +105,7 @@ Feature: PM Rights and roles
     When the first call with a public key and a JWT comes with the integration's token
     Then the key is pinned, and a later call with another key is refused
 
-  @step4
+  @step5
   Scenario: PM-32 Once a key is pinned, the token alone is refused
     Given a service with a pinned key
     When a call comes with only the integration's token
@@ -108,3 +116,70 @@ Feature: PM Rights and roles
     Given a service of the version before step 2
     When the new integration calls with its token and X-Mira-Call
     Then the call is answered as before; the header is not read
+
+  @step2
+  Scenario: PM-34 A key that does not read is refused at the pairing
+    Given a pairing with a public_key that is no Ed25519 key
+    When it comes
+    Then it is 400 naming public_key, and nothing is pinned
+
+  @step2
+  Scenario: PM-35 A second key on first use is refused
+    Given a service with the integration's key pinned
+    When a call with another key comes with the integration's token
+    Then it is 401 "another key is pinned: pair again", and a log line names the key's id
+
+  # --- Companions (permissions.md: A companion's signed call) -------------------------------------------------
+
+  @step3
+  Scenario: PM-40 A companion's key comes with its request and is pinned when allowed
+    Given a pairing request of the companion pro with its public key
+    When the owner allows it
+    Then pro's token and key are kept, and pro's signed calls are answered with the role companion
+
+  @step3
+  Scenario: PM-41 A companion paired before pins its key on first use
+    Given the companion pro paired before this step, no key pinned
+    When its first signed call comes with its token
+    Then its key is pinned, and a later call with only its token is 401 "this service expects signed calls"
+
+  @step3
+  Scenario: PM-42 A companion's call signed with another key is refused
+    Given pro's key pinned
+    When a call with pro's token comes signed by another key
+    Then it is 401 "another key is pinned for this companion: pair it again", and a log line names pro and the key's id
+
+  # --- The inbox (permissions.md: decision 12) ----------------------------------------------------------------
+
+  @step4
+  Scenario: PM-50 An inbox token is made on the page
+    Given the section "Zugangs-Tokens" on Mira's page of an admin
+    When a token "Paperless" with the role inbox is made
+    Then it is shown once, starts with mira_t_, and is listed with the role inbox
+
+  @step4
+  Scenario: PM-51 The inbox takes only a token with inbox.deliver
+    Given an inbox token, a partner token and the integration's token
+    When each sends POST /v1/inbox/paperless
+    Then the inbox token's is taken (202), the partner token's is 403 naming inbox.deliver, the integration's is 403
+
+  @step4
+  Scenario: PM-52 The old inbox_token makes a repair
+    Given mira.yaml with the skill paperless and its inbox_token
+    When Mira starts
+    Then the inbox is off, the repair says to make a token for Paperless in Mira's access tokens, and a log line says so once
+    And a call with the old value is 401
+
+  # --- Stage 3 (permissions.md: Backwards compatibility) ------------------------------------------------------
+
+  @step6
+  Scenario: PM-60 The page's user comes from the JWT
+    Given a signed page call for ben, who is no admin, with X-Mira-HA-Admin: 1
+    When it calls PUT /v1/ui/config
+    Then it is 403 naming config.edit: the header is not read
+
+  @step6
+  Scenario: PM-61 A page call without a signature is refused
+    Given a service at stage 3
+    When a page call comes with the integration's token and the old headers only
+    Then it is 401 "this service expects signed calls"

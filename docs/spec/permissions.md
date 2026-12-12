@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12 and 14 to 16 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12 and 14 to 17 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -27,8 +27,9 @@ Instead:
 - **Access tokens** ([Access tokens](access-tokens.md)): named tokens, kept as a hash, the check before the handlers,
   the partner activity, the page section "Zugangs-Tokens". **Departure:** a token's kind goes; a token has roles
   (decisions 3 and 16), one or more, and a companion's token the link to its companion.
-- **Companions** ([Companions](companions.md)): the companion token made at a pairing and its routes; they become the
-  role `companion`.
+- **Companions** ([Companions](companions.md)): the pairing request (`POST /v1/companions/requests`), the owner
+  allowing it, the companion token and its routes. They become the role `companion`; **New:** the companion's public
+  key comes with its request and is pinned when the owner allows it (decision 17).
 - **The setup and the pairing** ([Setup](setup.md)): `/v1/pair` with a code or a rejoin key, `/v1/prove`. **New:**
   the integration's public key is handed over and pinned there (decision 7).
 - **Versions** ([Versions](versions.md)): `MinIntegration`, `MIN_SERVICE`, the repairs when a partner is too old;
@@ -60,12 +61,14 @@ Instead:
 | 8 | Admin or not (proposed) | Not claimed: the JWT names the Home Assistant user; whether that user is an admin the service asks Home Assistant itself, with its own connection |
 | 9 | A call without a user (proposed) | An automation or a script it started: role `automation`. A turn at a satellite: role `voice`; who speaks Mira decides by the voice, as today |
 | 10 | The integration's own calls (proposed) | The status, the setup, the backup, the cleanup, a mail from IMAP: role `integration`, with only these rights |
-| 11 | Named tokens (proposed) | Stay bearer tokens as today (partner, companion, inbox): made by Mira, kept as a hash; their roles are stored with them |
+| 11 | Named tokens (proposed) | Made by Mira and kept as a hash, with their roles; a partner's and the inbox's are bearer tokens, a companion's token comes with a signed call (decision 17) |
 | 12 | The inbox (2026-12-12, maintainer) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless. The skill setting `inbox_token` goes at once: a `mira.yaml` that still has it gets a repair "Make a token for Paperless in Mira's access tokens and enter it there", and the inbox is off until then |
 | 13 | Knowing who is admin (2026-12-12, tried) | Home Assistant reports a change of a user: `user_updated` with the `user_id` when a user is made admin (seen on the test HA 2026-12-12, compat check HC-12; also fired for any other change of the user, `auth/__init__.py`), `user_added`, `user_removed`. The service keeps the list and reads it again on these events: no polling, no asking per call |
 | 14 | What `user` and `automation` may (2026-12-12, maintainer) | What an action or an `ai_task` entity offers them today: nothing is taken away. Home Assistant itself lets a user who is no admin call any action; being stricter than it gains little in a household. Urgent messages (a call) are the one case with real harm; narrowed later, by a decision of its own, if needed |
 | 15 | Refused calls of the integration (2026-12-12, maintainer) | A log line each, and the repair after the second refusal in a row; not shown in the page's section "Zugangs-Tokens" (which shows a partner token's activity) |
 | 16 | A token's kind (2026-12-12, maintainer) | Goes. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
+| 17 | Companions sign too (2026-12-12, maintainer) | A companion (such as mira-pro) is a client like the integration and signs its calls the same way: its own Ed25519 key, the public key handed over with its pairing request and pinned when the owner allows it; `for` is the companion itself. No stages: no companion is sold yet, so the service and the companion change in the same step ([Companions](companions.md); a companion's side may break with the service's) |
+| 18 | Who stays a bearer token (proposed) | A partner token (only `status.read`) and the inbox token (Paperless sends a fixed header and cannot sign) |
 
 ## The rights
 
@@ -196,11 +199,39 @@ so a leak of the service's database gives no token. A token has (decision 16):
 
 - **The column `kind` goes**; a row of today gets its roles from it at the migration: `partner` → the role
   `partner`; `companion` → the role `companion` and the link to the companion of its name.
+- **When the migration meets something odd**:
+  - a companion token whose companion has no registration any more: it keeps the role `companion` without a link, so
+    it may call nothing that is a companion's own (`companion.register`, `models.complete`); a log line at the
+    migration names the token; the page lists it as "Companion ohne Anmeldung", to be deleted;
+  - a row with a kind other than `partner` and `companion` (none is known): it gets no role and may call nothing; a
+    log line names the token and its kind; the page lists it without a role;
+  - the migration itself fails (the database): the service does not start, and the error names the migration, as
+    every migration of Mira's ([Database](../database.md)).
 - **`X-Partner-User`** is believed only from a caller with the role `partner` (as today with a partner token).
 - **What the page shows a named token** (today a partner and a companion see the house's memory only) comes from its
   rights: without `memory.all` it sees no person's memory.
 - **The section "Zugangs-Tokens"** shows each token's roles instead of its kind; a token is made there with its
   roles (the inbox's: `inbox`); a companion's token is made only by its pairing.
+
+### A companion's signed call
+
+A companion signs as the integration does (decision 17), with its own key:
+
+- **The key**: the companion makes an Ed25519 key pair once and keeps the private key in its own data; its
+  `POST /v1/companions/requests` carries the public key (`public_key`, base64url) beside what it carries today.
+  The owner allowing the request pins the key with the companion's token.
+- **Every call** carries the companion token (as today) and `X-Mira-Call` with `"for": {"companion": "<its name>"}`;
+  the service checks it as an integration's call, against the companion's pinned key.
+- **A companion paired before this step** pins its key on its first signed call with its token (trust on first use,
+  as the integration's); from then on its token alone is refused.
+- **In the companion (mira-pro)**: its client to Mira (`internal/mira`, the one function that sends every call) signs
+  each call; its pairing request sends the public key; its fake of Mira (`fakemira`) checks the signature as Mira
+  does, so its tests fail when it signs wrongly.
+
+**When it fails**: a request with a public key that is no Ed25519 key → 400 naming `public_key`, nothing pinned; a
+signed call with a key other than the pinned one → 401 "another key is pinned for this companion: pair it again",
+and a log line with the companion's name and the key's id; a call with only the token once a key is pinned → 401
+"this service expects signed calls"; the companion shows its own error as today (its status page, its log).
 
 ## Backwards compatibility
 
@@ -213,6 +244,9 @@ works with. The change rolls out in three stages; each is a release.
 | **2. Signed once pinned** | Once a key is pinned, a call with only the token is refused (401 "this service expects signed calls"): a token that turns up somewhere is no longer enough | As stage 1 | An integration older than stage 1 after a key was pinned (it was downgraded): its calls are refused; the service raises `MinIntegration` to stage 1's version, so the integration's repair "update the integration" names it |
 | **3. Headers go** | `X-Mira-HA-User` and `X-Mira-HA-Admin` are no longer read; the page's user comes from the JWT's `for` | The page proxy stops sending the headers | Only versions from stage 1 on are supported (`MinIntegration`) |
 
+- **When handing the key over fails**: a pairing with a `public_key` that is no Ed25519 key → 400 naming the field,
+  nothing pinned, the integration's setup shows the error; a key on first use while another is pinned → 401 "another
+  key is pinned: pair again", a log line, and the integration's repair to pair again.
 - **Stage 1 can be released alone**: it changes nothing for a household until the integration is updated, and then
   only that calls are signed.
 - **Trust on first use** (stage 1, an integration paired before): the first call with a key and the integration's
@@ -226,11 +260,21 @@ works with. The change rolls out in three stages; each is a release.
 
 1. **Rights and roles in the service**: the list of rights, the roles, every route mapped to one right (a test that
    no route is without one); the named tokens' roles and companion link instead of their kind (decision 16, a
-   migration of the table `access_tokens`); the check in front of the handlers. No behaviour changes: the
-   integration's token is `admin`, every existing token keeps what it may.
-2. **The signed call, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration and
-   checked in the service, roles from `for`, Home Assistant's users looked up; calls with only the token still work.
-3. **The inbox as a named token** (decision 12).
-4. **Stage 2**: a pinned key requires signed calls; `MinIntegration` raised.
-5. **Stage 3**: the headers go; the page's user comes from the JWT.
-6. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes.
+   migration of the table `access_tokens`, with its odd rows); the check in front of the handlers. No behaviour
+   changes: the integration's token is `admin`, every existing token keeps what it may. Touches the service only.
+2. **The integration signs, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration
+   (the page proxy too, still with its headers) and checked in the service, roles from `for`, Home Assistant's users
+   kept by their events; calls with only the integration's token still work. Touches the service and the
+   integration; the integration's minimum service is raised to this service (`MIN_SERVICE`) only if a signed call
+   to an older service fails (it does not: the header is ignored there).
+3. **Companions sign** (decision 17): the public key with the pairing request, pinned when allowed or on first use;
+   companions' calls checked and required signed at once. Touches the service and mira-pro in the same step.
+4. **The inbox as a named token** (decision 12): making a token with the role `inbox` in the section
+   "Zugangs-Tokens", the inbox taking only such a token, the skill setting `inbox_token` gone with its repair.
+   Touches the service, the page and the skill `paperless`.
+5. **Stage 2**: a pinned key requires signed calls of the integration; `MinIntegration` raised to step 2's
+   integration. Touches the service.
+6. **Stage 3**: the service no longer reads `X-Mira-HA-User`, `X-Mira-HA-Admin`; the page's user comes from the
+   JWT; the integration's page proxy stops sending them. Touches the service and the integration.
+7. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes; in
+   both languages.
