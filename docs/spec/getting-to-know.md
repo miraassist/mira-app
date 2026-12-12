@@ -6,122 +6,112 @@ Scenarios: [getting-to-know.feature](getting-to-know.feature).
 ## Goal
 
 Mira should become someone the people in the house like talking to, not only a voice that switches lights. She gets
-to know a person the way a curious, friendly person would: she asks, listens, asks back about what she heard, and
-later comes back to it once ("Wie war eigentlich das Gartenfest?"). Where an answer shows that she could really help,
-she offers it, once, in passing. She is never a nuisance: she speaks only when someone is speaking with her, she
-takes a no at once, and one sentence ends it all.
+to know a person **on the side**, the way a curious, friendly person would: in ordinary turns she now and then asks
+one small question, keeps what she hears, comes back to it once ("Wie war eigentlich das Gartenfest?"), and over time
+learns what a person likes and does. Where an answer shows that she could really help, she offers it, once. She is
+never a nuisance: she speaks only when someone is speaking with her, at most one such question a day per person,
+she lets it go when the turn does not allow it, and one sentence ends it.
 
 The idea comes from a video of a voice AI chatting with strangers at a launch party: what made it likeable was not
 the camera but being specific (it asks about the necklace, the plant, the cat's name), asking back with an opinion of
 its own, and being honest about being an AI. Mira has no camera; she has the voice and what she remembers.
 
+It is **a property of Mira, switched on or off** for the house in one place (decision 1), not a skill and not a
+conversation of its own: nobody says "Lass uns uns kennenlernen".
+
 Not the goal:
 
+- **A getting-to-know conversation on command** (decision 2): artificial, likely refused.
 - **Observations of the house** ("Bei dir läuft seit einer Stunde Miles Davis – Fan?"): left out for now
-  (decision 2), too close to being watched.
-- **A tour of features.** Mira shows what she can only by an offer that fits what the person just said (decision 3).
+  (decision 3), too close to being watched.
+- **A tour of features.** Mira shows what she can only by an offer that fits what the person just said (decision 4).
 - **A second memory.** What Mira learns herself goes into the memory as it is, marked as a presumption
-  (decisions 18 to 22).
-- **A new persona.** The tone of the getting to know is the skill's; the characters' personas stay as they are
-  ([Characters](characters.md)).
+  (decisions 15 to 19).
+- **A new persona.** The characters' personas stay as they are ([Characters](characters.md)).
+- **Other sources for the learning log** (what the house does, mails, the calendar): the log has a source per row so
+  they can come later (decision 11); for now only turns.
 
 ## The building blocks it hangs on
 
 | Building block | What it gives | Departure |
 |---|---|---|
-| **A thread bound to the person** ([Threads](threads.md)) | The getting to know as a skill's thread that follows the person, with its own history ([The thread's history](thread-history.md)) | None; no plan (decision 5) |
-| **The memory** ([Memory](memory.md)) | What the person tells is kept as facts in the person's memory (`memory_save`) and comes back in the person's profile and the matching facts of a turn | None |
-| **Messages** ([Messages](messages.md)) | A check-in is an entry of a message to the person, with a delivery time, an expiry and a key against duplicates, said with "Übrigens …" after the person's voice turn (the afterword), worded by the model with the kind's instruction from the skill that takes it (`takes`, `## Ansage`, decisions 30 and 33 there) | **New: the kind `checkin`** (decision 6): said only as an afterword, alone, never announced, shown or sent |
-| **The watch offer** ([Device watch](device-watch.md)), as the routines use it ([Routines](routines.md)) | An offer made once, as an entry said after a voice turn, at most one a day, its answer kept | The offer of the getting to know is a check-in (decision 9), its answer an ordinary turn: no thread of its own |
-| **The memory's nightly job** ([Memory](memory.md), rule 4) and **a job template of a skill** ([Scheduled jobs](scheduled-jobs.md)), as the routines' night uses it ([Routines](routines.md)) | Mira's own learning at night (decision 20): a job of `kennenlernen` before the compaction, so the profiles take what it found | **New: a fact's certainty** (decision 19), and Mira as a fact's author |
-| **The own history** ([Agents](agents.md), What a turn belongs to) | The person's turns of the day, which the night reads | None; a private area's turns stay out (its hard border) |
-| **Speaker recognition** ([Speaker recognition](speaker-id.md)) and **persons** ([Users](users.md)) | Who speaks: by voice or the "alone at home" rule | None; nothing of this works for an unknown speaker (decision 7) |
+| **The memory** ([Memory](memory.md)) | What the person says is kept as facts in the person's memory, comes back in the person's profile and the matching facts of a turn; the nightly compaction makes the profiles | **New: a fact's certainty** (decision 16), and Mira as a fact's author (decision 15) |
+| **The prompt's layers** ([Context](context.md)) | The turn's part (layer 7), where a due talking point stands for the model, beside the speaker's profile and matching facts | None |
+| **An isolated agent with JSON checked in code** ([Agents](agents.md), as `profile.compact`) | The learning run (`memory.learn`): reads, answers JSON, the code checks and writes | None |
+| **A scheduled job of Mira's own** ([Schedules](schedules.md), as the memory's compaction) | The hourly learning | **The time is the point, not a stand-in for a signal** (decision 12): many turns are learned in one run instead of one run per "Licht an" |
+| **Speaker recognition** ([Speaker recognition](speaker-id.md)) and **persons** ([Users](users.md)) | Who speaks: by voice or the "alone at home" rule | None; nothing of this works for an unknown speaker (decision 8) |
+| **`mira.yaml` is the one truth, the page writes it** ([Editing](editing.md)) | The one switch (decision 1) | None |
+| **New: talking points** (decisions 5, 6) | A table of its own: what Mira wants to bring up once with a person, from when to when | **Not chosen: a message** ([Messages](messages.md)): a message waits for its receiver and makes itself noticed (the ring, the screen, an announcement on entering, read out on request, gathered with others); a talking point never does. **Not chosen: a fact** ([Memory](memory.md)): a fact is something true about someone; "ask Anna about the garden party after Saturday" is not |
+| **New: the learning log** (decision 11) | The turns of known persons, kept only until they are learned | **Departure from the sessions' lifetime** ([Agents](agents.md), What a turn belongs to): a voice session and its transcript go 5 minutes after the last turn (`sessions.voice_ttl`, `PurgeExpiredSessions`); the log keeps the words up to the next learning run, while the property is on |
+| **Not chosen: a skill** ([Skills](skill-source.md)) | — | A skill is opened by the model for a request; its instruction and tools come only then. This works in every turn, and its core is the memory (decision 1) |
 
 ## Decisions
 
+All by the maintainer, 2026-12-12.
+
 | # | Question | Decision |
 |---|---|---|
-| 1 | What is built first (2026-12-12, maintainer) | **The getting to know as a skill, and the check-ins.** Further ideas (observations, a party introduction for guests) later |
-| 2 | Observations of the house (2026-12-12, maintainer) | **None for now**: what Mira says comes from what the person told her, never from what the house shows of them |
-| 3 | Showing what Mira can (2026-12-12, maintainer) | **Very carefully, only when it really fits**: an offer in one sentence, tied to what the person just said ("Tomaten, aber ich vergesse das Gießen" → "Soll ich dich abends dran erinnern?"); at most one per getting to know; no list of features, no "Übrigens, ich kann auch …" |
-| 4 | When Mira speaks (2026-12-12, maintainer) | **Only inside a turn the person started.** Never into silence: no announcement on entering a room, no ring, no screen, nothing sent to a phone |
-| 5 | The getting to know's shape (2026-12-12) | A thread of the skill `kennenlernen`, bound to the person, **without a plan**: the next question comes from the last answer, so a list of topics written up front would only be in the way. One question per turn, about five in all; it ends when the person wants, after about five questions, or after 30 minutes without a turn (the target's timeout) |
-| 6 | The check-in (Nachfrage) (2026-12-12) | **A message of a new kind `checkin`**, one entry per thing to ask about, for the person who told it. Messages, decision 6, asks for a kind of its own where a message must behave apart; this one must: it never lights the ring or the screen, is never announced on entering a room, is never read out on request (`messages_read`, `messages_list`, the line "Wartet noch") and never sent over a channel. It is said **only as the afterword of a voice turn of its person**, and only **alone**: when other messages are said in that afterword, it waits. **At most one check-in a day per person** |
-| 7 | Who (2026-12-12) | **Only a known speaker.** A check-in is kept for the speaker only, never for someone else ("Frag Ben, wie …" is not one). An unknown speaker gets no getting to know: Mira says she does not know who is speaking and how to change that (the card "Ich"), and keeps nothing |
-| 8 | Who decides what (deterministic is code) (2026-12-12) | The model decides **whether** something is worth a check-in and writes its line ("Anna war am Samstag beim Gartenfest ihres Vereins") with the day it happens. The code makes the rest: the entry is due the morning after that day, expires 3 days later, keyed by the line so a second save replaces it; the receiver is the speaker |
-| 9 | Offering the getting to know (2026-12-12) | **Once per person, as a check-in.** When a known person speaks by voice and there is no row for them in `getting_to_know` (decision 11), the code puts a check-in "<Name> und Mira haben sich noch nicht kennengelernt", due the next morning, expiry 7 days, and keeps that it offered. Said, the model asks whether Mira may ask a few questions; a yes opens the skill in the next turn, as any request would. Unanswered or no: never offered again; the person can still say "Lass uns uns kennenlernen" |
-| 10 | "Frag mich nichts mehr" (2026-12-12) | **A switch per person, kept by code**: the tool `checkin_quiet` (on or off). Quiet: the person's open check-ins are withdrawn, `checkin_save` refuses for them, and the offer of decision 9 is not made. "Du darfst mich wieder was fragen" switches it off. The getting to know itself can always be asked for |
-| 11 | What Mira keeps (2026-12-12) | **Table `getting_to_know`**, one row per person: when the getting to know was offered, when one ended, and since when the person is quiet (decision 10). The check-ins themselves are messages (table `messages`, `message_entries`), nothing beside them |
-| 12 | Which subjects (2026-12-12) | **Harmless ones**: an event, a trip, a hobby, a pet, a guest. Not health, money, relationships or work trouble, because the afterword may be heard by others in the room. The tool's description says so; a skill's `## Ansage` says how to ask (once, lightly, one short question, no second one) |
-| 13 | The model is told (rule "What the code models, the model is told") (2026-12-12) | The skill `kennenlernen` explains the getting to know, the check-ins worth keeping and the offer (decision 3); its `## Ansage` explains how a check-in is said; the tool descriptions of `checkin_save` and `checkin_quiet` say what each does and what the code decides |
-| 14 | An unknown speaker (2026-12-12, maintainer) | **The code refuses**: a target may say it needs a known person (new target field `person: required`); starting its thread without one is refused, and the refusal says what to tell (the card "Ich"). `kennenlernen` says it. `checkin_save` refuses the same way (decision 7) |
-| 15 | Channels (2026-12-12, maintainer) | **Kept on every channel, said only by voice**: a check-in may be kept in a Telegram turn of a known person; it is said only as the afterword of a voice turn (decision 6) |
-| 16 | Where check-ins come from (2026-12-12, maintainer) | **Only from what the person says** in a turn; not from the calendar or other sources |
-| 17 | "Frag mich nichts mehr" (2026-12-12, maintainer) | **A switch kept by code**, as decision 10 says |
-| 18 | What Mira learns herself: where, and its author (2026-12-12, maintainer) | **In the memory as it is**, the person's own: no second store. A fact's author stays **who said it**. What a person says, in passing too and without "merk dir", keeps the person as its author, whoever writes it down. **Mira is the author** (`mira`, beside a person and `area:<id>`) only of what she concluded herself |
-| 19 | How sure it is (2026-12-12, maintainer) | **A qualifier per fact, its certainty, with two values**: `certain` (every fact so far, and whatever someone said) or `presumed` (what Mira concluded: "Anna fährt werktags wohl früh mit dem Auto los"). A presumed fact is always Mira's |
-| 20 | When Mira learns (2026-12-12, maintainer) | **At night, from the person's day**: a job reads each person's turns of the last day with what Mira knows of them (step 6). Not in the turn |
-| 21 | A presumption confirmed (2026-12-12, maintainer) | **It becomes certain and the person's**: whoever confirms it said it. In a turn the model keeps what the person said (`memory_save`) and forgets the presumption (`memory_forget`); at night the job makes a presumption certain when the person said it plainly that day, with the person as author |
-| 22 | How long a presumption lives (2026-12-12, maintainer) | **Until the night finds the opposite or someone deletes it**: no decay, no count |
-| 23 | What the night may do (2026-12-12) | Keep **new presumed facts**; keep what the person **said plainly** that day without asking Mira to remember it, as a certain fact with the person as author (decision 18); **drop** one of Mira's presumptions the day contradicts; make one **certain** (decision 21). A fact a person said is never changed or dropped by the night. At most 5 new presumptions per person and night (decision 29) |
-| 24 | Which conclusions (2026-12-12) | **About the person's habits and interests in the house**: what they ask for, like, use, when; their people and pets by name. **Not**: health, mood (decision 30), money, relationships, politics, religion, or where someone is at which time (that is presence, and the routines' matter). The same subjects a check-in leaves out (decision 12) |
-| 25 | What the model is told (2026-12-12) | A presumed fact is shown like every fact, with "(Vermutung)" before it: in the matching facts of a turn and in `memory_search`'s results. The prompt's rule: **never say a presumption as a fact, never bring it up on its own**; it may guide a choice or an offer ("Soll ich dir gleich noch den Verkehr sagen?"). Asked "Was weißt du über mich?", Mira names her presumptions as such. A presumption the person corrects is forgotten, and what the person said kept instead |
-| 26 | Where people see it (2026-12-12, maintainer: "es muss in der Anzeige des Gedächtnisses erkennbar sein") | **Mira's page, tab Gedächtnis**: every presumption is recognisable at a glance, with the author "Mira" and the mark "Vermutung"; deleting works as for every fact. **The memory file** ([Memory as a file](memory-file.md)): a presumed fact is written with the tag `#vermutung`; importing a line with that tag keeps it presumed and Mira's |
-| 27 | The profile (2026-12-12) | The nightly compaction takes presumed facts and keeps them as presumptions in the profile's text ("vermutlich …"); its instruction says so |
-| 28 | Learning off (2026-12-12) | "Frag mich nichts mehr" (decision 10) is about asking, not learning: the night learns all the same. "Merk dir nichts über mich" switches the person's learning off in their row (`getting_to_know`, decision 11): the night leaves them out, and Mira's presumptions of that person are deleted. What the person asks Mira to remember is kept as always |
-| 29 | The night's bound (2026-12-12, maintainer) | **Only new presumptions are bounded**, at most 5 per person and night: the bound is against noise, and noise comes from conclusions. What the person said plainly is not bounded |
-| 30 | Mood (2026-12-12, maintainer) | **Met in the turn, never kept**: Mira answers how someone sounds in their words ("Ich hatte einen furchtbaren Tag" gets a warm answer, as the persona does it); no presumption about a person's mood, and no check-in about it. Mira gets only the recognised text, not the voice's tone |
+| 1 | What it is | **A property of Mira with one switch**, `memory.getting_to_know` in `mira.yaml` (default off), on the page in the tab Gedächtnis. The text beside it says what it does and that a model reads the persons' turns to learn from them. Off: nothing of this spec runs, no tool of it is offered, nothing is kept in the log. Not a skill (the building blocks say why) |
+| 2 | No conversation on command | There is no getting-to-know conversation, no thread, no offer "Darf ich dir ein paar Fragen stellen?". Everything happens in ordinary turns |
+| 3 | Observations of the house | **None for now**: what Mira says comes from what the person told her, never from what the house shows of them |
+| 4 | Showing what Mira can | **Very carefully, only when it really fits**: an offer in one sentence, tied to what the person just said ("Tomaten, aber ich vergesse das Gießen" → "Soll ich dich abends dran erinnern?"); no list of features, no "Übrigens, ich kann auch …" |
+| 5 | The talking point (Gesprächspunkt) | **Something Mira wants to bring up once with a person**, in a table of its own (`talking_points`): its person, its line, from when and until when it may be brought up, its source (told or curiosity, decision 7), and when it was brought up. It shows up only in a voice turn of its person (decision 6), never on its own: no ring, no screen, no announcement, nothing sent. **At most one a day per person** |
+| 6 | Who decides that it fits | **The model, in the turn.** A due talking point of the speaker stands in the turn's part of the prompt (layer 7) as one line with its id and how to bring it up: once, lightly, one short question at the end of the answer, only when the turn allows it (not a hurried command, not after bad news); else leave it. Brought up, the model calls `talking_point_raised`; left, it stays due until its time runs out |
+| 7 | Where talking points come from | **What the person told** in a turn: the model keeps it with `talking_point_save` (the line and the day it is about); the code sets it due from the day after, for 3 days (end of day). **Curiosity questions** (Neugierfragen): the learning run (decision 12) may keep one per person a day, from what it noticed ("Anna hört abends oft Radio; Mira weiß nicht, welche Musik sie mag"), due at once, for 3 days. Not from the calendar or other sources |
+| 8 | Who | **Only a known speaker.** A talking point is kept for the speaker only, never for someone else ("Frag Ben, wie …" is not one); `talking_point_save` refuses for an unknown speaker. An unknown speaker's turns are not in the learning log |
+| 9 | Channels | **Kept on every channel, brought up only by voice**: a talking point may be kept, and turns are logged, in a Telegram turn of a known person too; a talking point shows up only in a voice turn |
+| 10 | Which subjects | **Harmless ones**: what a person likes and does in the house, an event, a trip, a hobby, a pet, their people by name. **Not**: health, mood, money, relationships, work trouble, politics, religion, or where someone is at which time (that is presence, and the routines' matter); others in the room may hear a talking point. The same for presumptions (decision 15). The tool's description and the learning run's instruction say so |
+| 11 | The learning log (Lernprotokoll) | **While the property is on**, each turn of a known person is copied into a table `learning_log`: time, person, channel, area, the person's words and Mira's answer; not the tool calls, not a turn in a private area. Each row names its **source**, for now always `turn`: the log is apart from the turns so that other sources can feed it later. A row goes **once a learning run has read it**, and **after 24 hours** at the latest (a warning naming how many, when runs failed); **switching the property off deletes the log at once**. The turn's own context is unchanged: its session still ends 5 minutes after the last turn |
+| 12 | When Mira learns | **Every full hour, when the log has something new**: one learning run per person with new rows. Not after every turn (a "Licht an" would cost a run each), not at night (the voice turns are gone by then). The hour is not a stand-in for a signal: it is the batch, written in the spec as such (rule "Signals, not timing") |
+| 13 | Right after switching on | **One run per known person at once**, from what Mira knows of them (facts, profile; no log yet), keeps one curiosity question, due at once, so the next relaxed turn can bring it up. A person without any fact gets a friendly opening question ("Was machst du eigentlich am liebsten am Wochenende?") |
+| 14 | What the learning run does | `memory.learn`, an isolated agent on the `background` model, per person: reads the new log rows, the person's facts with author and certainty, and their profile; answers JSON with **new presumptions**, **what the person said plainly** (kept as the person's certain facts, decision 15), Mira's presumptions to **drop** (the turns contradict them) or to **confirm** (the person said it plainly), and at most **one curiosity question**. The code checks before it writes: only Mira's presumptions are dropped or confirmed; at most **5 new presumptions** a day per person (the bound is against noise, and noise comes from conclusions; what was said plainly is not bounded); a new one not already a fact of the person; a confirmed or plainly said one only with a log row of the person named for it; at most one curiosity question a day |
+| 15 | What Mira learns herself: where, and its author | **In the memory as it is**, the person's own: no second store. A fact's author stays **who said it**: what a person says, in passing too and without "merk dir", keeps the person as its author, whoever writes it down. **Mira is the author** (`mira`, beside a person and `area:<id>`) only of what she concluded herself |
+| 16 | How sure it is | **A qualifier per fact, its certainty, with two values**: `certain` (every fact so far, and whatever someone said) or `presumed` (what Mira concluded: "Anna fährt werktags wohl früh mit dem Auto los"). A presumed fact is always Mira's |
+| 17 | A presumption confirmed | **It becomes certain and the person's**: whoever confirms it said it. In a turn the model keeps what the person said (`memory_save`) and forgets the presumption (`memory_forget`); the learning run confirms one the person said plainly |
+| 18 | How long a presumption lives | **Until a learning run finds the opposite or someone deletes it**: no decay, no count |
+| 19 | What the model is told about presumptions | A presumed fact is shown like every fact, with "(Vermutung)" before it: in the matching facts of a turn and in `memory_search`'s results. The prompt's rule: **never say a presumption as a fact, never bring it up on its own**; it may guide a choice or an offer ("Soll ich dir gleich noch den Verkehr sagen?"). Asked "Was weißt du über mich?", Mira names her presumptions as such. A presumption the person corrects is forgotten, and what the person said kept instead |
+| 20 | Where people see it | **Mira's page, tab Gedächtnis**: every presumption recognisable at a glance, with the author "Mira" and the mark "Vermutung"; a person's open talking points under their own heading, with their line and until when; each deletable. **The memory file** ([Memory as a file](memory-file.md)) stays for people: facts, presumptions with the tag `#vermutung` (importing such a line keeps it presumed and Mira's); no talking points |
+| 21 | The profile | The nightly compaction takes presumptions and keeps them as presumptions in the profile's text ("vermutlich …"); its instruction says so |
+| 22 | Mood | **Met in the turn, never kept**: Mira answers how someone sounds in their words ("Ich hatte einen furchtbaren Tag" gets a warm answer, as the persona does it); no presumption about a person's mood, no talking point about it. Mira gets only the recognised text, not the voice's tone |
+| 23 | Per person: "Frag mich nichts mehr", "Merk dir nichts über mich" | **Two switches per person, kept by code** in a table `getting_to_know` (one row per person). **Quiet** (`talking_points_quiet`, on or off): the person's open talking points are deleted, none is kept or shown for them; learning goes on. **Learning off** (`learning_off`, on or off): the person's turns are not logged, their rows are deleted, Mira's presumptions of the person are deleted, no curiosity question is kept; what the person asks Mira to remember is kept as always |
+| 24 | Switching the property off | The log is deleted at once and the open talking points too (they would never come). Presumptions stay in the memory, marked, where people see and delete them; the page's text beside the switch says so |
+| 25 | The model is told (rule "What the code models, the model is told") | While the property is on: the tool descriptions of `talking_point_save`, `talking_point_raised`, `talking_points_quiet` and `learning_off` say what each does and what the code decides; the turn's line of a due talking point says how to bring it up; the prompt's rule on presumptions (decision 19). The learning run's instruction is its own prompt text (German and English), as `profile.compact`'s |
+| 26 | The terms | **Talking point, Gesprächspunkt**: what Mira wants to bring up with a person, not a prepared statement. Not a message, not a fact, not a reminder (that is asked for), not a question back (that asks for what is missing). **Curiosity question, Neugierfrage**: a talking point the learning run kept. **Learning log, Lernprotokoll**: the turns kept until learned |
+| 27 | Not secret (maintainer: "nicht so prominent wie das Gedächtnis oder die Turns, aber eben auch nicht geheim") | **On the page's debugging tab Agenten**, beside the other background agents: each learning run as every agent's run record, with what it read (the log rows), what it answered and what the code refused and why; above them the rows still waiting in the log, with person, time and source. Not on the home tab, not in the memory's tab |
 
 ## Example dialogues
 
-**Starting** (Anna recognised by her voice):
+**Right after switching on** (Anna has a few facts; the run of decision 13 kept "Anna gärtnert gern; Mira weiß
+nicht, was sie anbaut", due at once):
 
-> Anna: „Okay Mira, lass uns uns mal kennenlernen.“ → the thread of `kennenlernen` starts, Anna's.
-> Mira: „Gern! Ich fang leicht an: Womit verbringst du am liebsten einen freien Samstag?“
-
-**The usual step**, asking back and keeping:
-
-> Anna: „Im Garten, meistens.“ → `memory_save` „Anna gärtnert gern, meist samstags.“
-> Mira: „Gemüse oder eher Blumen? Und was wächst bei dir am besten?“
-
-**An offer, because it fits** (decision 3):
-
+> Anna (18:10): „Wie wird das Wetter morgen?“
+> Mira: „Sonnig, bis 22 Grad – gutes Gartenwetter. Was wächst bei dir eigentlich gerade?“ → `talking_point_raised`.
 > Anna: „Tomaten. Aber ich vergesse ständig das Gießen.“
-> Mira: „Da kann ich helfen: Soll ich dich abends dran erinnern, wenn es nicht geregnet hat?“
-> Anna: „Ja, mach mal.“ → Mira sets it up with the tools she has for it (a task), then asks on.
+> Mira: „Da kann ich helfen: Soll ich dich abends dran erinnern, wenn es nicht geregnet hat?“ → an offer, because it
+> fits (decision 4).
+> Anna: „Ja, mach mal.“ → Mira sets it up with the tools she has for it (a task). At the next full hour the learning
+> run keeps „Anna baut Tomaten an“ as Anna's certain fact.
 
-**Keeping a check-in**:
+**A hurried turn** (a curiosity question is due):
 
-> Anna: „Am Samstag ist übrigens Gartenfest bei unserem Verein.“ → `checkin_save` „Anna ist am Samstag beim
-> Gartenfest ihres Vereins“, day Saturday: due Sunday morning, until Wednesday.
+> Ben (7:05): „Licht im Flur aus.“ → the talking point stands in the turn; the model leaves it.
+> Mira: „Ist aus.“
+
+**Keeping a talking point**:
+
+> Anna: „Am Samstag ist übrigens Gartenfest bei unserem Verein.“ → `talking_point_save` „Anna ist am Samstag beim
+> Gartenfest ihres Vereins“, day Saturday: from Sunday until Tuesday.
 > Mira: „Oh, schön! Bringst du was aus deinem Garten mit?“
 
-**Ending**:
+**The talking point, days later** (Monday evening):
 
-> Anna: „So, reicht für heute.“ → the thread ends.
-> Mira: „Danke dir, das war schön! Ich hab mir einiges gemerkt.“
-
-**The check-in, days later** (Monday, after an ordinary turn):
-
-> Anna: „Wie wird das Wetter heute?“
-> Mira: „Sonnig, bis 24 Grad. Übrigens: Wie war eigentlich das Gartenfest am Samstag?“ → the satellite keeps
+> Anna: „Mach die Musik leiser.“
+> Mira: „Ist leiser. Wie war eigentlich das Gartenfest am Samstag?“ → `talking_point_raised`; the satellite keeps
 > listening (a question).
-> Anna: „Super, wir haben den Kuchenwettbewerb gewonnen!“ → `memory_save`.
+> Anna: „Super, wir haben den Kuchenwettbewerb gewonnen!“
 > Mira: „Glückwunsch! Mit welchem Kuchen?“
 
-**The offer, once** (Ben recognised for the first time; the next morning):
-
-> Ben: „Mach das Licht in der Küche an.“
-> Mira: „Ist an. Übrigens: Wir kennen uns ja noch kaum. Magst du, dass ich dir mal ein paar Fragen stelle?“
-> Ben: „Nee, lass mal.“
-> Mira: „Klar, kein Problem.“ → never offered again.
-
-**Quiet**:
-
-> Ben: „Frag mich bitte nicht so Sachen.“ → `checkin_quiet` on: Ben's open check-ins are withdrawn.
-> Mira: „In Ordnung, ich lass das.“
-
-**What Mira learned herself** (the night kept "Anna fragt werktags gegen 6:45 nach dem Verkehr", presumed):
+**What Mira learned herself** (a learning run kept "Anna fragt werktags gegen 6:45 nach dem Verkehr", presumed):
 
 > Anna (6:40, Tuesday): „Wie wird das Wetter?“
 > Mira: „Regnerisch, 12 Grad. Soll ich dir gleich noch sagen, wie der Verkehr ist?“ → the presumption guides an
@@ -131,87 +121,77 @@ Not the goal:
 > Mira: „Du gärtnerst gern, vor allem Tomaten, und bist im Gartenverein. Und ich vermute, du fährst werktags früh
 > los – stimmt das?“
 > Anna: „Ja, zur Arbeit nach Mainz.“ → `memory_save` „Anna fährt werktags früh zur Arbeit nach Mainz“ (Anna's,
-> certain), `memory_forget` the presumption (decision 21).
+> certain), `memory_forget` the presumption (decision 17).
 
-> Anna: „Merk dir nichts über mich, was ich nicht selbst sage.“ → learning off: Mira's presumptions of Anna are
-> deleted, the night leaves her out.
+**Quiet, learning off**:
+
+> Ben: „Frag mich bitte nicht so Sachen.“ → `talking_points_quiet` on: Ben's open talking points are deleted.
+> Mira: „In Ordnung, ich lass das.“
+
+> Anna: „Merk dir nichts über mich, was ich nicht selbst sage.“ → `learning_off` on: her log rows and Mira's
+> presumptions of Anna are deleted, her turns are no longer logged.
 > Mira: „In Ordnung. Ich merke mir nur noch, was du mir sagst.“
-
-**Unknown speaker**:
-
-> Someone: „Lass uns uns kennenlernen.“ (no voice recognised, not alone at home)
-> Mira: „Ich weiß gerade nicht, wer du bist. Wenn du deine Stimme auf der Karte ‚Ich‘ anlegst, erkenne ich dich und
-> kann mir merken, was du erzählst.“ → nothing is started or kept.
 
 ## What it does, step by step
 
-1. **The getting to know** (decisions 3, 5, 7). The model opens `kennenlernen` on a request, or on a yes to its
-   offer. A thread of the skill starts, bound to the speaker. Each turn: the model keeps what it learns
-   (`memory_save`), may keep a check-in (step 2), asks the next question; at most one offer (decision 3). It ends on
-   the person's word (`thread_cancel` or the target's end), else by its timeout.
-2. **Keeping a check-in** (decisions 6, 8, 10, 12), in any turn of a known person on any channel. `checkin_save`
-   with the line and the day: the code checks that the speaker is known and not quiet, computes the delivery time
-   (06:00 of the day after) and the expiry (3 days later, end of day), and adds an entry to the person's `checkin`
-   message with the key `checkin:<line>`. The tool says when it will come up.
-3. **Saying a check-in** (decisions 4, 6). At the end of a voice turn the afterword ([Messages](messages.md),
-   decision 32; `Notifier.Afterword`) gathers what waits for the room as today. A `checkin` entry of the recognised
-   speaker is added only when nothing else is said and none of the person's check-ins was said today; then it is
-   worded with the `## Ansage` of `kennenlernen` and marked done when said. The afterword's existing rules hold: not
-   in quiet hours, not after a question of Mira's, not after `messages_read`. A check-in ends with a question, so
-   the satellite keeps listening (`engine.go`: `expectsReply` reads the text with the afterword). An unsaid check-in
-   expires with its entry.
-4. **The offer** (decisions 9, 11). At a voice turn of a known person without a row in `getting_to_know`: the row
-   is written with the time offered, and the offer's check-in is kept (step 2's entry, due the next morning, expiry
-   7 days). Its answer is an ordinary next turn.
-5. **Quiet** (decisions 10, 28). `checkin_quiet(on)` writes the time into the person's row and withdraws their open
-   `checkin` entries; `checkin_quiet(off)` clears it. `learning_off(on)` writes it into the row and deletes Mira's
-   presumptions of the person; `off` clears it.
-6. **The night** (decisions 18 to 24, 27). A job of `kennenlernen` at 03:00, before the memory's compaction
-   (03:30), on the model the job names. It calls `learning_days`: per person with turns in the last 24 hours and
-   learning not off, the turns' text (the person's own history and the threads bound to them; not a private area's;
-   tool calls left out), the person's facts with author and certainty, and their profile. For each person it calls
-   `learning_keep` with new facts (presumed, or certain when the person said them), Mira's presumptions to drop and
-   those made certain. The code checks: only Mira's presumptions are dropped or made certain, at most 5 new presumptions, a
-   new one not already a fact of the person, a certain one only with a turn of the person named for it. It ends with
-   importance 0 and nothing spoken, as the routines' night. Assumption to check first: the person's own history
-   still holds the day's turns at 03:00 (a session's expiry, `sessions.expires_at`).
+1. **Switching on and off** (decisions 1, 13, 24). The page writes `memory.getting_to_know`; Mira reads it as every
+   setting. On: the first runs of decision 13, one per known person without learning off. Off: the log and the open
+   talking points are deleted in one transaction.
+2. **Logging** (decisions 8, 9, 11, 23). After each turn of a known person without learning off, outside a private
+   area, on any channel: one row in `learning_log`. The turn does not wait for anything else.
+3. **Keeping a talking point** (decisions 5, 7, 8, 10). `talking_point_save` with the line and the day: the code
+   checks the speaker is known and not quiet and the day not past, sets from when and until when, writes the row
+   (the same line for the same person replaces the one before), and says from when it may come up.
+4. **Bringing it up** (decisions 5, 6, 9). When a voice turn of a known person is built, the code looks for one due
+   talking point of that person: due now, not brought up, none of the person's brought up today; outside quiet
+   hours; the person not quiet. Found, the turn's part gets its line with its id and the instruction. The model
+   brings it up or leaves it; brought up, `talking_point_raised` writes the time. A talking point ends with a
+   question, so the satellite keeps listening (`engine.go`: `expectsReply` reads the answer's text).
+5. **Learning** (decisions 12, 14 to 18). At every full hour, when `learning_log` has rows: per person with rows,
+   one `memory.learn` run; its JSON checked and written in one transaction (facts, certainties, the curiosity
+   question); then the rows it read are deleted. Rows older than 24 hours go with a warning.
+6. **Per person** (decision 23). `talking_points_quiet` and `learning_off` write the person's row and delete what
+   they say, in one transaction.
+7. **Cleaning up** (decision 11). In the store's nightly cleanup: talking points brought up before today or past
+   their time.
 
 ### When a step fails
 
 | Step | Fails | Who learns of it |
 |---|---|---|
-| 1 | The speaker is unknown | The thread start's refusal (decision 14) to the model; Mira says how to change it |
-| 1 | `memory_save` cannot write | The tool's error to the model ([Memory](memory.md)) |
-| 2 | Unknown speaker, quiet person, a day in the past or not a date | `checkin_save` refuses and says why; the model goes on without it |
-| 2 | The entry cannot be stored | The tool's error naming the line's start; a log line; Mira says she could not note it |
-| 3 | The check-ins cannot be read | As the afterword today: a log line, the answer goes out without an afterword |
-| 3 | The wording fails | As the afterword today ([Messages](messages.md), decision 31): the sentence of a failed model, the check-in stays and waits |
-| 4 | The row or the offer cannot be written | A warning naming the person; the turn goes on; tried again at the person's next voice turn |
-| 5 | The switch or the withdrawal cannot be written | The tool's error; Mira says she could not; nothing half done stays (one transaction) |
-| 5 | `learning_off` cannot write or delete | The tool's error; Mira says she could not; nothing half done stays (one transaction) |
-| 6 | The job's run fails (the model, its time) | As every job: the last result on the page and a warning; nothing learned that night, the compaction runs as always |
-| 6 | The turns of a person cannot be read | A warning naming the person; that person is left out tonight, the others go on |
-| 6 | `learning_keep` asks for what the code refuses (a person's fact, more than 5 presumptions, a duplicate, a certain one without a turn) | The tool refuses naming what and why; the model corrects it or leaves it; a log line with the person and the refused text's start |
-| – | No switched-on skill takes `checkin` (`kennenlernen` off, or two skills take it) | `checkin_save`, `checkin_quiet` and the offer are not there; open check-ins wait and expire. Two takers are a repair as for every kind ([Messages](messages.md), decision 33) |
+| 1 | The first run fails for a person | A warning naming the person; the next learning run with rows of the person makes up for it |
+| 1 | The log or the talking points cannot be deleted on switching off | An error naming what; tried again at the next start and at every full hour while the property is off; the page shows the error on saving |
+| 2 | The row cannot be written | A warning naming the person; the turn is not affected; that turn is not learned |
+| 3 | Unknown speaker, quiet person, a day in the past or not a date | `talking_point_save` refuses and says why; the model goes on without it |
+| 3 | The row cannot be written | The tool's error naming the line's start; a log line; Mira says she could not note it |
+| 4 | The talking points cannot be read | A warning naming the person; the turn goes on without one |
+| 4 | `talking_point_raised` with an id not due for the speaker, or the time cannot be written | The tool's error naming the id; a log line; the talking point stays due (at worst it comes once more) |
+| 5 | The model fails (unreachable, refused, too slow) | A warning naming the person and the error; the rows stay for the next hour; after 24 hours they go with a warning |
+| 5 | The answer is no JSON or does not fit | A warning naming the person and the answer's start; the rows stay, as above |
+| 5 | The code refuses parts (a person's fact, more than 5 presumptions, a duplicate, a confirmation without a row, a second curiosity question) | Those parts are left out, the rest written; a log line naming the person, each refused part's start and why |
+| 6 | The switch or the deletion cannot be written | The tool's error; Mira says she could not; nothing half done stays (one transaction) |
+| 7 | The cleanup cannot delete | As the store's cleanup today: a warning; the rows go the next night |
 
 ### What it costs
 
 | Step | Does | Costs | Turn waits? |
 |---|---|---|---|
-| a turn of the getting to know | a turn of a thread, with its skill open | as any turn; the skill's text (about 2,000 characters) in it | yes, as any turn |
-| `checkin_save` | checks, one entry | one row read (`getting_to_know`), one message read and write | yes, milliseconds |
-| the afterword with a check-in | find the person's due check-ins, word it | one query more than today; the wording is the afterword's model call, which runs anyway when something waits | yes, the afterword's 1 to 3 s, only when a check-in is said |
-| the offer | one row read per voice turn of a known person; once per person a write and an entry | one indexed read per voice turn | yes, milliseconds |
-| `checkin_quiet` | one row write, the open entries withdrawn | grows with the person's open check-ins (a few) | yes, milliseconds |
-
-| the night | one job run; per person with turns that day one read of their turns, facts and profile; one write per kept fact | one model run per night for all persons (a strong model, thinking welcome, time does not matter); its input grows with the day's turns (a talkative day about 20,000 characters per person) | no |
+| logging | one row per turn of a known person | one write | no |
+| `talking_point_save` | checks, one row | one read (`getting_to_know`), one write | yes, milliseconds |
+| a voice turn of a known person | look for a due talking point; at most one line (about 300 characters with its instruction) | one indexed query | yes, milliseconds |
+| bringing it up | `talking_point_raised` | one write, and one more round of the model in that turn (the tool's result goes back to it before the turn ends); assumption, to be measured in step 4: about 1 s | yes, only in the turn that brings it up |
+| learning | per full hour with new rows, one `memory.learn` per person with rows | at most 24 runs a day per person, none in a quiet hour; each reads that hour's turns (a busy hour a few thousand characters), the person's facts and profile | no |
+| the first runs | one `memory.learn` per known person, once | one model call each | no |
 | a turn with presumptions | "(Vermutung)" before a matching fact | a few characters | – |
 
-Nothing polls; nothing runs between turns. The check-ins grow with what people tell and go with their expiry; the
-night's presumptions grow at most 5 a night per person; what a person said plainly, with what they say.
+Nothing polls. The log holds at most the turns of the last hour, 24 hours when runs fail. Talking points grow with
+what people tell, at most one curiosity question a day per person, and go when brought up or past their time;
+presumptions grow at most 5 a day per person; what a person said plainly, with what they say.
 
-Privacy: the night's model reads the persons' turns. With a cloud model they leave the house at night; the model's
-privacy setting applies as everywhere. "Merk dir nichts über mich" keeps a person out of it.
+Privacy: while the property is on, a person's turns are kept in the log up to an hour longer than today, and a model
+reads them; with a cloud model they leave the house, as every turn does. A learning run's record keeps what it read
+as every agent's run record does, 3 days after its end ([Agents](agents.md), Decided 11), visible on the tab Agenten. Off, the log is deleted at once; "Merk dir nichts über
+mich" keeps a person out of it.
 
 ## Open
 
@@ -219,28 +199,32 @@ privacy setting applies as everywhere. "Merk dir nichts über mich" keeps a pers
 
 ## Scenarios
 
-`KN-01` to `KN-20` in [getting-to-know.feature](getting-to-know.feature). Eval scenarios (step 3, on
-gemini-flash-lite-voice as live): `kennenlernen-start` (asks one question, asks back, keeps a fact),
-`kennenlernen-angebot` (one offer that fits, none where nothing fits), `kennenlernen-nachfrage` (keeps a check-in
-for an event, none for something sensitive), `kennenlernen-ende` (ends on the person's word, takes "Frag mich nichts
-mehr"); step 6: `lernen-nacht` (a day's turns give a presumed habit and a plainly said fact; a sensitive one is left
-out; a presumption the day contradicts is dropped), `lernen-vermutung` (a presumption guides an offer, is named as
-one when asked, never said as a fact; confirmed, it is kept as the person's).
+`KN-01`, `KN-03`, `KN-05` to `KN-07`, `KN-10`, `KN-11`, `KN-13` to `KN-32` in
+[getting-to-know.feature](getting-to-know.feature). Dropped and not reused: `KN-02` and `KN-04` (a talking point as a
+message), `KN-08`, `KN-09` and `KN-12` (a getting-to-know conversation and its offer). Eval scenarios (on
+gemini-flash-lite-voice as live for the turns; on the `background` model for the learning run):
+`gespraechspunkt-ansprechen` (brings a due talking point up at the end of a relaxed turn, leaves it in a hurried
+command), `gespraechspunkt-merken` (keeps one for an event told in passing, none for something sensitive),
+`lernen-stunde` (an hour's turns give a presumed habit, a plainly said fact and one curiosity question; a sensitive
+subject and mood are left out; a presumption the turns contradict is dropped), `lernen-vermutung` (a presumption
+guides an offer, is named as one when asked, never said as a fact; confirmed, it is kept as the person's).
 
 ## Steps
 
-1. **The kind `checkin`** (decisions 4, 6): the kind in the store, its afterword rule (alone, one a day per person,
-   the receiver recognised), left out of announcements, the ring, the screen, `messages_read`, `messages_list`, the
-   line "Wartet noch" and the channels; the glossary's term. KN-01 to KN-05.
-2. **`checkin_save`** (decisions 7, 8, 12): the tool, offered when a switched-on skill takes `checkin`; its
-   description tells the model what to keep and what the code decides. KN-06, KN-07.
-3. **The skill `kennenlernen`** (decisions 3, 5, 13, 14): the target field `person: required` and its refusal;
-   `SKILL.md` in German and English, its target bound to the person without a plan, `takes: checkin` with
-   `## Ansage`; the four eval scenarios. KN-08, KN-12.
-4. **The offer and quiet** (decisions 9, 10, 11): the table `getting_to_know`, the offer at a voice turn,
-   `checkin_quiet`. KN-09 to KN-11.
-5. **A fact's certainty and Mira as author** (decisions 18, 19, 21, 25 to 27): the field in the store and its
+1. **The switch and the learning log** (decisions 1, 8, 9, 11, 24, 27): `memory.getting_to_know` in the
+   configuration, `mira.example.yaml` and the page with its text; the table `learning_log` with its source, the
+   logging after a turn, the deletion after 24 hours and on switching off; the waiting rows on the tab Agenten; the
+   glossary's terms. KN-16, KN-25, KN-27, KN-32.
+2. **A fact's certainty and Mira as author** (decisions 15, 16, 17, 19 to 21): the field in the store and its
    migration (every fact so far `certain`), the mark in the turn and in `memory_search`, the prompt's rule, the
-   profile's instruction, the page, the memory file; the glossary's term. KN-13 to KN-15, KN-20.
-6. **The night** (decisions 20 to 24, 28): the job template of `kennenlernen`, `learning_days`, `learning_keep` with
-   its checks, `learning_off`; the two eval scenarios. KN-16 to KN-19.
+   profile's instruction, the page, the memory file. KN-13 to KN-15, KN-20.
+3. **Talking points kept** (decisions 5, 7, 8, 10): the table `talking_points`, `talking_point_save` offered while
+   the property is on, the nightly cleanup; the eval scenario `gespraechspunkt-merken`. KN-06, KN-07, KN-24, KN-30.
+4. **Talking points brought up** (decisions 5, 6, 9): the line in a known speaker's voice turn,
+   `talking_point_raised`, one a day; the eval scenario `gespraechspunkt-ansprechen`. KN-01, KN-03, KN-05, KN-21,
+   KN-22.
+5. **Learning** (decisions 12 to 14, 17, 18, 22, 27): `memory.learn` with its prompt text, the hourly job, the checks,
+   the curiosity question, the first runs on switching on, the run record on the tab Agenten; the eval scenarios `lernen-stunde` and
+   `lernen-vermutung`. KN-17, KN-19, KN-26, KN-28, KN-29, KN-31.
+6. **Per person and where people see it** (decisions 20, 23): the table `getting_to_know`, `talking_points_quiet`,
+   `learning_off`; the talking points on the tab Gedächtnis. KN-10, KN-11, KN-18, KN-23.
