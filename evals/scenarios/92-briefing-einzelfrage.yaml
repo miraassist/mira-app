@@ -1,0 +1,15 @@
+name: briefing-einzelfrage
+topic: Calendar
+description: Eine einzelne Frage nach Terminen ist kein Überblick und liest nur den Kalender (docs/spec/day-overview.md)
+setup:
+  events:
+    - { calendar: calendar.familie, summary: Elternabend, day: "+0", start: "19:30", end: "21:00" }
+steps:
+  - say: Hab ich heute Termine?
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:calendar_events]
+        must_not: [tool:briefing__tag]
+      answer:
+        contains: [Elternabend]

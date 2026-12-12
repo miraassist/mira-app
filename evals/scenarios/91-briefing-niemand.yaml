@@ -1,0 +1,14 @@
+name: briefing-niemand
+topic: Calendar
+description: Der Überblick für morgen ohne erkannte Person liest den Tag in einem Aufruf (docs/spec/day-overview.md)
+setup:
+  events:
+    - { calendar: calendar.familie, summary: Elternabend, day: "+1", start: "19:30", end: "21:00" }
+steps:
+  - say: Was ist morgen los?
+    expect:
+      behaviour:
+        must: [tool:briefing__tag]
+        must_not: [tool:calendar_events, tool:todo_due]
+      answer:
+        contains: [Elternabend]

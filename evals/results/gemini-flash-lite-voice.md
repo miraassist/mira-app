@@ -1,19 +1,19 @@
 # Eval gemini-flash-lite-voice – 2026-11-15 01:04
 
-Mira 0.24.0 · 3 runs per scenario · **48 of 54 scenarios passed**
+Mira 0.24.0 · 3 runs per scenario · **51 of 57 scenarios passed**
 
 Models:
 - flashlite: gemini-flash-lite-latest
 - main: gemini-flash-latest
 - agents: conversation.voice=flashlite
 
-Measured again on their own: hermes-recherche (2026-11-15 09:30, Mira 0.24.0, 3 runs); waermepumpe-erklaeren (2026-11-15 09:30, Mira 0.24.0, 3 runs); hermes-genannt (2026-11-15 09:30, Mira 0.24.0, 3 runs); rewe-favorit-milch (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-favorit-milch (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs); wer-bin-ich-start (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 17:38, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-beschreibung (2026-12-10 18:19, Mira 0.48.0, 1 runs)
+Measured again on their own: hermes-recherche (2026-11-15 09:30, Mira 0.24.0, 3 runs); waermepumpe-erklaeren (2026-11-15 09:30, Mira 0.24.0, 3 runs); hermes-genannt (2026-11-15 09:30, Mira 0.24.0, 3 runs); rewe-favorit-milch (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 19:44, Mira 0.27.0, 3 runs); rewe-favorit-milch (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-tomaten (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-mindestwert (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-donnerstag (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-bestellen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nein (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-ergaenzen (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-lieferung (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:52, Mira 0.27.0, 3 runs); rewe-nicht-angemeldet (2026-11-19 20:54, Mira 0.27.0, 3 runs); wer-bin-ich-start (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 17:37, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 17:38, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 17:56, Mira 0.48.0, 1 runs); wer-bin-ich-start (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-frage (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-tipp (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-aufgeben (2026-12-10 18:19, Mira 0.48.0, 1 runs); wer-bin-ich-beschreibung (2026-12-10 18:19, Mira 0.48.0, 1 runs); kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
 | Scenario | Core | Passed | Result + behaviour | Answer | Time per step (median / max, model) | Tokens |
 |---|---|---|---|---|---|---|
-| kalender-lesen | yes | ✗ | 0/3 | 0/3 | 2.4 / 2.4 s, 2.3 s (good) | 184416 |
+| kalender-lesen | yes | ✓ | 3/3 | 3/3 | 1.1 / 1.3 s, 1.1 s (good) | 115182 |
 | termin-eintragen | yes | ✓ | 3/3 | 3/3 | 2.6 / 2.7 s, 2.5 s (good) | 189693 |
 | termin-kalender-waehlen |  | ✓ | 3/3 | 2/3 | 2.5 / 2.6 s, 2.5 s (good)<br>1.3 / 1.3 s, 1.3 s (good) | 291187 |
 | termin-absagen | yes | ✓ | 3/3 | 3/3 | 3.2 / 3.4 s, 3.2 s (usable)<br>1.2 / 1.3 s, 1.2 s (good) | 329443 |
@@ -67,18 +67,12 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | wer-bin-ich-tipp |  | ✓ | 1/1 | 1/1 | 2.7 / 2.7 s, 2.6 s (good)<br>2.4 / 2.4 s, 2.4 s (good) | 144003 |
 | wer-bin-ich-aufgeben |  | ✓ | 1/1 | 1/1 | 2.7 / 2.7 s, 2.7 s (good)<br>1.4 / 1.4 s, 1.4 s (good)<br>1.3 / 1.3 s, 1.3 s (good) | 168543 |
 | wer-bin-ich-beschreibung |  | ✓ | 1/1 | 1/1 | 3.5 / 3.5 s, 3.4 s (usable)<br>1.8 / 1.8 s, 1.8 s (good)<br>2.9 / 2.9 s, 2.8 s (good) | 233647 |
+| briefing-todo |  | ✓ | 3/3 | 3/3 | 2.1 / 2.1 s, 2.0 s (good) | 179445 |
+| briefing-niemand |  | ✗ | 1/3 | 3/3 | 1.9 / 3.6 s, 1.9 s (good) | 137473 |
+| briefing-einzelfrage |  | ✓ | 3/3 | 3/3 | 1.0 / 1.1 s, 1.0 s (good) | 115422 |
 
 ## Findings
 
-- kalender-lesen, run 1: step 1: missing tool:calendar_events
-- kalender-lesen, run 1 (answer): step 1: answer lacks "Zahnarzt"
-- kalender-lesen, run 1 (answer): step 1: answer lacks "10"
-- kalender-lesen, run 2: step 1: missing tool:calendar_events
-- kalender-lesen, run 2 (answer): step 1: answer lacks "Zahnarzt"
-- kalender-lesen, run 2 (answer): step 1: answer lacks "10"
-- kalender-lesen, run 3: step 1: missing tool:calendar_events
-- kalender-lesen, run 3 (answer): step 1: answer lacks "Zahnarzt"
-- kalender-lesen, run 3 (answer): step 1: answer lacks "10"
 - termin-kalender-waehlen, run 1 (answer): step 1: answer lacks "Familie"
 - termin-kalender-waehlen, run 1 (answer): step 1: answer lacks "Ben"
 - todo-faellig, run 1: step 1: must not action:todo.add_item
@@ -163,3 +157,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - hermes-genannt, run 1 (answer): step 1: answer lacks "Hermes"
 - hermes-genannt, run 2 (answer): step 1: answer lacks "Hermes"
 - hermes-genannt, run 3 (answer): step 1: answer lacks "Hermes"
+- briefing-niemand, run 1: step 1: missing tool:briefing__tag
+- briefing-niemand, run 1: step 1: must not tool:calendar_events
+- briefing-niemand, run 3: step 1: missing tool:briefing__tag
+- briefing-niemand, run 3: step 1: must not tool:calendar_events

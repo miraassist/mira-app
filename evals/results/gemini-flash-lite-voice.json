@@ -13,106 +13,73 @@
       "name": "kalender-lesen",
       "description": "Termine von morgen erfragen",
       "core": true,
-      "passed_runs": 0,
-      "answer_ok_runs": 0,
-      "passed": false,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
+      "passed": true,
       "step_times": [
         {
           "say": "Was steht morgen im Kalender?",
-          "median_seconds": 2.390869593,
-          "max_seconds": 2.391018634,
-          "model_ms_median": 2342,
+          "median_seconds": 1.08001382,
+          "max_seconds": 1.288334246,
+          "model_ms_median": 1053,
           "rating": "good"
         }
       ],
-      "tokens": 184416,
+      "tokens": 115182,
       "runs": [
         {
-          "passed": false,
-          "answer_ok": false,
-          "failures": [
-            "step 1: missing tool:calendar_events"
-          ],
-          "answer_notes": [
-            "step 1: answer lacks \"Zahnarzt\"",
-            "step 1: answer lacks \"10\""
-          ],
+          "passed": true,
+          "answer_ok": true,
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen steht nichts im Kalender.",
-              "seconds": 2.317064164,
-              "model_ms": 2274,
-              "rounds": 4,
-              "tokens": 61472,
+              "text": "Morgen steht um 10 Uhr Zahnarzt im Kalender.",
+              "seconds": 1.08001382,
+              "model_ms": 1047,
+              "rounds": 2,
+              "tokens": 38394,
               "trace": [
-                "round:flashlite:526ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:510ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:627ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:611ms"
+                "round:flashlite:521ms",
+                "tool:calendar_events",
+                "round:flashlite:526ms"
               ]
             }
           ]
         },
         {
-          "passed": false,
-          "answer_ok": false,
-          "failures": [
-            "step 1: missing tool:calendar_events"
-          ],
-          "answer_notes": [
-            "step 1: answer lacks \"Zahnarzt\"",
-            "step 1: answer lacks \"10\""
-          ],
+          "passed": true,
+          "answer_ok": true,
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen steht nichts im Kalender.",
-              "seconds": 2.391018634,
-              "model_ms": 2342,
-              "rounds": 4,
-              "tokens": 61472,
+              "text": "Morgen steht um 10 Uhr Zahnarzt im Kalender.",
+              "seconds": 1.288334246,
+              "model_ms": 1263,
+              "rounds": 2,
+              "tokens": 38394,
               "trace": [
-                "round:flashlite:533ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:535ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:541ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:733ms"
+                "round:flashlite:560ms",
+                "tool:calendar_events",
+                "round:flashlite:703ms"
               ]
             }
           ]
         },
         {
-          "passed": false,
-          "answer_ok": false,
-          "failures": [
-            "step 1: missing tool:calendar_events"
-          ],
-          "answer_notes": [
-            "step 1: answer lacks \"Zahnarzt\"",
-            "step 1: answer lacks \"10\""
-          ],
+          "passed": true,
+          "answer_ok": true,
           "steps": [
             {
               "say": "Was steht morgen im Kalender?",
-              "text": "Morgen steht nichts im Kalender.",
-              "seconds": 2.390869593,
-              "model_ms": 2344,
-              "rounds": 4,
-              "tokens": 61472,
+              "text": "Morgen steht um 10 Uhr Zahnarzt im Kalender.",
+              "seconds": 1.0772981,
+              "model_ms": 1053,
+              "rounds": 2,
+              "tokens": 38394,
               "trace": [
-                "round:flashlite:516ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:653ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:579ms",
-                "tool:ha__calendar__get_events",
-                "round:flashlite:596ms"
+                "round:flashlite:477ms",
+                "tool:calendar_events",
+                "round:flashlite:576ms"
               ]
             }
           ]
@@ -6292,6 +6259,260 @@
           ]
         }
       ]
+    },
+    {
+      "name": "briefing-todo",
+      "description": "Das Briefing auf Nachfrage nennt Annas überfälliges und heute fälliges To-do aus ihrer eigenen Liste",
+      "core": false,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Was steht heute an?",
+          "median_seconds": 2.055600083,
+          "max_seconds": 2.070707358,
+          "model_ms_median": 2020,
+          "rating": "good"
+        }
+      ],
+      "tokens": 179445,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was steht heute an?",
+              "text": "Es ist bewölkt bei null Grad. Außerdem hast du noch die Rechnung der Stadtwerke vom Mittwoch offen und heute den Schwimmkurs.",
+              "seconds": 2.055600083,
+              "model_ms": 2020,
+              "rounds": 3,
+              "tokens": 59805,
+              "trace": [
+                "round:flashlite:453ms",
+                "tool:skill_open:briefing",
+                "round:flashlite:1000ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "action:todo.get_items",
+                "round:flashlite:567ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was steht heute an?",
+              "text": "Das Wetter zeigt sich heute bewölkt bei null bis drei Grad. Deine To-do-Liste hat zwei Einträge: Die Rechnung der Stadtwerke ist seit Mittwoch überfällig, und heute musst du noch die Anmeldung für den Schwimmkurs abgeben.",
+              "seconds": 1.805159632,
+              "model_ms": 1774,
+              "rounds": 3,
+              "tokens": 59829,
+              "trace": [
+                "round:flashlite:580ms",
+                "tool:skill_open:briefing",
+                "round:flashlite:527ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "action:todo.get_items",
+                "round:flashlite:667ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was steht heute an?",
+              "text": "Es ist bewölkt bei null Grad. Außerdem hast du noch die Rechnung der Stadtwerke von Mittwoch offen und musst heute die Anmeldung für den Schwimmkurs abgeben.",
+              "seconds": 2.070707358,
+              "model_ms": 2032,
+              "rounds": 3,
+              "tokens": 59811,
+              "trace": [
+                "round:flashlite:924ms",
+                "tool:skill_open:briefing",
+                "round:flashlite:479ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "action:todo.get_items",
+                "round:flashlite:629ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "briefing-niemand",
+      "description": "Der Überblick für morgen ohne erkannte Person liest den Tag in einem Aufruf (docs/spec/day-overview.md)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 3,
+      "passed": false,
+      "step_times": [
+        {
+          "say": "Was ist morgen los?",
+          "median_seconds": 1.934541445,
+          "max_seconds": 3.647799246,
+          "model_ms_median": 1911,
+          "rating": "good"
+        }
+      ],
+      "tokens": 137473,
+      "runs": [
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 1: missing tool:briefing__tag",
+            "step 1: must not tool:calendar_events"
+          ],
+          "steps": [
+            {
+              "say": "Was ist morgen los?",
+              "text": "Ich schaue nach Terminen für morgen. Sonntag steht der Elternabend von 19:30 bis 21:00 Uhr an.",
+              "seconds": 1.934541445,
+              "model_ms": 1911,
+              "rounds": 2,
+              "tokens": 38739,
+              "trace": [
+                "round:flashlite:1306ms",
+                "tool:calendar_events",
+                "round:flashlite:605ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was ist morgen los?",
+              "text": "Morgen gibt es Schneeregen bei minus 1 bis 1 Grad und um 19:30 Uhr einen Elternabend.",
+              "seconds": 3.647799246,
+              "model_ms": 3620,
+              "rounds": 3,
+              "tokens": 60342,
+              "trace": [
+                "round:flashlite:1558ms",
+                "tool:skill_open:briefing",
+                "round:flashlite:851ms",
+                "tool:briefing__tag",
+                "action:weather.get_forecasts",
+                "round:flashlite:1211ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 1: missing tool:briefing__tag",
+            "step 1: must not tool:calendar_events"
+          ],
+          "steps": [
+            {
+              "say": "Was ist morgen los?",
+              "text": "Morgen steht um 19 Uhr 30 ein Elternabend an.",
+              "seconds": 1.049481035,
+              "model_ms": 1028,
+              "rounds": 2,
+              "tokens": 38392,
+              "trace": [
+                "round:flashlite:541ms",
+                "tool:calendar_events",
+                "round:flashlite:487ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "briefing-einzelfrage",
+      "description": "Eine einzelne Frage nach Terminen ist kein Überblick und liest nur den Kalender (docs/spec/day-overview.md)",
+      "core": false,
+      "passed_runs": 3,
+      "answer_ok_runs": 3,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Hab ich heute Termine?",
+          "median_seconds": 0.98019077,
+          "max_seconds": 1.05757657,
+          "model_ms_median": 958,
+          "rating": "good"
+        }
+      ],
+      "tokens": 115422,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Heute um halb acht steht Elternabend an.",
+              "seconds": 0.98019077,
+              "model_ms": 958,
+              "rounds": 2,
+              "tokens": 38469,
+              "trace": [
+                "round:flashlite:501ms",
+                "tool:calendar_events",
+                "round:flashlite:457ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Heute hast du um neunzehn Uhr dreißig Elternabend.",
+              "seconds": 1.05757657,
+              "model_ms": 1036,
+              "rounds": 2,
+              "tokens": 38474,
+              "trace": [
+                "round:flashlite:511ms",
+                "tool:calendar_events",
+                "round:flashlite:525ms"
+              ]
+            }
+          ]
+        },
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Hab ich heute Termine?",
+              "text": "Heute steht um 19:30 Uhr der Elternabend im Kalender Familie an.",
+              "seconds": 0.962003546,
+              "model_ms": 941,
+              "rounds": 2,
+              "tokens": 38479,
+              "trace": [
+                "round:flashlite:460ms",
+                "tool:calendar_events",
+                "round:flashlite:481ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -6333,6 +6554,10 @@
     "wer-bin-ich-frage (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
     "wer-bin-ich-tipp (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
     "wer-bin-ich-aufgeben (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
-    "wer-bin-ich-beschreibung (2026-12-10 18:19, Mira 0.48.0, 1 runs)"
+    "wer-bin-ich-beschreibung (2026-12-10 18:19, Mira 0.48.0, 1 runs)",
+    "kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
+    "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)"
   ]
 }
