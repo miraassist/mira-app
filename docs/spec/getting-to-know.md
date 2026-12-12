@@ -1,6 +1,6 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 5 built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -246,4 +246,6 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
    the property is on. KN-10, KN-11, KN-18, KN-30. Built 2026-12-12; a quiet person's talking points
    are refused by the learning run too. The eval `kennenlernen-schalter` (added while building: whether the model
    calls the two tools) passed on gemini-flash-lite-voice (1 run, 2026-12-12).
-6. **Where people see it** (decision 20): the talking points on the tab Gedächtnis. KN-23.
+6. **Where people see it** (decision 20): the talking points on the tab Gedächtnis. KN-23. Built 2026-12-12: under
+   their own heading below the person's memory, with their line, until when and whether told or a curiosity
+   question; deleting asks first; inside Home Assistant a person sees and deletes only their own.

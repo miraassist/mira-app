@@ -711,6 +711,9 @@ type MemoryOf struct {
 	Profile        string       `json:"profile"`
 	ProfileUpdated string       `json:"profile_updated,omitempty"`
 	Facts          []MemoryFact `json:"facts"`
+	// TalkingPoints are a person's open talking points
+	// (docs/spec/getting-to-know.md, decision 20).
+	TalkingPoints []TalkingPointView `json:"talking_points,omitempty"`
 }
 
 // Memories are the memories the viewer may see.
@@ -768,6 +771,17 @@ func (h *Handler) memory(w http.ResponseWriter, r *http.Request) {
 				item.Told = f.CreatedAt.In(h.opts.Location).Format(stamp)
 			}
 			m.Facts = append(m.Facts, item)
+		}
+		if owner != store.OwnerHouse {
+			tps, err := h.opts.Store.TalkingPoints(ctx, owner)
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			for _, tp := range tps {
+				m.TalkingPoints = append(m.TalkingPoints, TalkingPointView{ID: tp.ID, Line: tp.Line, Source: tp.Source,
+					From: tp.From.In(h.opts.Location).Format(stamp), Until: tp.Until.In(h.opts.Location).Format(stamp)})
+			}
 		}
 		out.Memories = append(out.Memories, m)
 	}

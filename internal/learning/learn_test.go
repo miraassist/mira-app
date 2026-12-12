@@ -22,12 +22,11 @@ var thursday = time.Date(2026, 12, 10, 18, 30, 0, 0, time.UTC)
 
 // fakeAgent answers the learning run per person and notes what it was asked.
 type fakeAgent struct {
-	mu       sync.Mutex
-	answers  map[string]string // person (by a word of the instruction) → answer
-	fail     map[string]bool
-	asked    []string
-	steps    []string
-	failWith error
+	mu      sync.Mutex
+	answers map[string]string // person (by a word of the instruction) → answer
+	fail    map[string]bool
+	asked   []string
+	steps   []string
 }
 
 func (f *fakeAgent) AskRun(_ context.Context, _, instruction string, _ json.RawMessage) (string, string, error) {

@@ -86,3 +86,50 @@ func TestKN20_TheMemoryTabShowsAPresumptionAsOne(t *testing.T) {
 		t.Errorf("facts not listed: %s", body)
 	}
 }
+
+// KN-23 The tab Gedächtnis shows a person's talking points, and each can be
+// deleted
+func TestKN23_TheMemoryTabShowsAPersonsTalkingPoints(t *testing.T) {
+	srv, _, st := setup(t)
+	ctx := context.Background()
+	now := st.Now()
+	// Given two open talking points for Anna and one for Ben
+	if err := st.ApplyLearned(ctx, store.Learned{Person: "anna", TalkingPoints: []store.TalkingPoint{
+		{ID: "t1", Line: "Anna war beim Gartenfest", Source: store.TalkingPointTold, From: now, Until: now.Add(72 * time.Hour)},
+		{ID: "t2", Line: "Welche Musik Anna mag", Source: store.TalkingPointCuriosity, From: now, Until: now.Add(72 * time.Hour)}}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.ApplyLearned(ctx, store.Learned{Person: "ben", TalkingPoints: []store.TalkingPoint{
+		{ID: "t3", Line: "Bens Spiel", Source: store.TalkingPointTold, From: now, Until: now.Add(72 * time.Hour)}}}); err != nil {
+		t.Fatal(err)
+	}
+	// When Anna opens the tab Gedächtnis inside Home Assistant
+	code, body := asHA(t, srv, "GET", "/v1/ui/memory", "u-anna", false, "")
+	var out Memories
+	if err := json.Unmarshal([]byte(body), &out); err != nil || code != 200 {
+		t.Fatalf("%d %s", code, body)
+	}
+	// Then her talking points stand under her memory, with their line and until when; Ben's are not there
+	var got []TalkingPointView
+	for _, m := range out.Memories {
+		if m.Owner == "anna" {
+			got = m.TalkingPoints
+		}
+		if m.Owner == "ben" {
+			t.Errorf("Ben's memory shown to Anna")
+		}
+	}
+	if len(got) != 2 || got[0].Line == "" || got[0].Until == "" {
+		t.Fatalf("talking points %+v", got)
+	}
+	// And each can be deleted: hers by her, Ben's not
+	if code, _ := asHA(t, srv, "DELETE", "/v1/ui/talking-points/t3", "u-anna", false, ""); code != 404 {
+		t.Errorf("Anna deleted Ben's: %d", code)
+	}
+	if code, _ := asHA(t, srv, "DELETE", "/v1/ui/talking-points/t1", "u-anna", false, ""); code != 200 {
+		t.Errorf("Anna could not delete hers: %d", code)
+	}
+	if tps, _ := st.TalkingPoints(ctx, "anna"); len(tps) != 1 || tps[0].ID != "t2" {
+		t.Errorf("left %+v", tps)
+	}
+}

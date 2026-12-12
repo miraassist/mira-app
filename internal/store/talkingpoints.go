@@ -295,3 +295,34 @@ func (s *Store) LearningOff(ctx context.Context, person string) (bool, error) {
 	}
 	return since != "", err
 }
+
+// GetTalkingPoint returns one talking point, open or brought up.
+func (s *Store) GetTalkingPoint(ctx context.Context, id string) (TalkingPoint, error) {
+	var tp TalkingPoint
+	var from, until, raised, created string
+	err := s.db.QueryRowContext(ctx, `SELECT `+talkingPointColumns+` FROM talking_points WHERE id = ?`, id).
+		Scan(&tp.ID, &tp.Person, &tp.Line, &tp.Source, &tp.About, &from, &until, &raised, &created)
+	if err == sql.ErrNoRows {
+		return TalkingPoint{}, ErrNotFound
+	}
+	if err != nil {
+		return TalkingPoint{}, err
+	}
+	tp.From, tp.Until, tp.CreatedAt = parseTime(from), parseTime(until), parseTime(created)
+	if raised != "" {
+		tp.RaisedAt = parseTime(raised)
+	}
+	return tp, nil
+}
+
+// DeleteTalkingPoint deletes one talking point (the page, decision 20).
+func (s *Store) DeleteTalkingPoint(ctx context.Context, id string) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM talking_points WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

@@ -1,7 +1,11 @@
 package ui
 
 import (
+	"errors"
 	"net/http"
+	"slices"
+
+	"github.com/miraassist/mira-app/internal/store"
 
 	"github.com/miraassist/mira-app/internal/api"
 )
@@ -49,6 +53,27 @@ type TalkingPointView struct {
 func (h *Handler) learningRoutes() {
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/learning-log", Summary: "The learning log's rows still waiting", Response: LearningLog{}, Errors: []int{403, 500}}), h.auth(h.learningLog))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/talking-points", Summary: "The open talking points by person", Response: TalkingPoints{}, Errors: []int{403, 500}}), h.auth(h.talkingPoints))
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/talking-points/{id}", Summary: "Delete a talking point", Response: Deleted{}, Errors: []int{404, 500}}), h.authAnyone(h.deleteTalkingPoint))
+}
+
+// deleteTalkingPoint deletes a talking point; inside Home Assistant only one
+// of the memories the viewer sees (their own), as forgetting a fact.
+func (h *Handler) deleteTalkingPoint(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	tp, err := h.opts.Store.GetTalkingPoint(r.Context(), id)
+	if v := h.viewer(r); errors.Is(err, store.ErrNotFound) || (err == nil && v.limited && !slices.Contains(v.owners(), tp.Person)) {
+		writeError(w, http.StatusNotFound, "no such talking point")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	if err := h.opts.Store.DeleteTalkingPoint(r.Context(), id); err != nil && !errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, Deleted{Deleted: true})
 }
 
 func (h *Handler) talkingPoints(w http.ResponseWriter, r *http.Request) {

@@ -6776,6 +6776,29 @@ paths:
                               - id
                               - text
                               - updated
+                        talking_points:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: string
+                              line:
+                                type: string
+                              source:
+                                type: string
+                              from:
+                                type: string
+                              until:
+                                type: string
+                            required:
+                              - id
+                              - line
+                              - source
+                              - from
+                              - until
                       required:
                         - owner
                         - profile
@@ -8155,6 +8178,49 @@ paths:
                 $ref: '#/components/schemas/Error'
         "403":
           description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/talking-points/{id}:
+    delete:
+      tags:
+        - page
+      summary: Delete a talking point
+      operationId: deleteV1UiTalkingPointsId
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                required:
+                  - deleted
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
           content:
             application/json:
               schema:

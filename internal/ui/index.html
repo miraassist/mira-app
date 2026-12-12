@@ -660,6 +660,13 @@ const I18N = {
   "no_profile": "Noch kein Profil.",
   "last_compacted": "Zuletzt verdichtet: ",
   "presumed": "Vermutung",
+  "tp_title": "Gesprächspunkte von {name}",
+  "tp_hint": "Was Mira bei {name} einmal ansprechen möchte, wenn es gerade passt. Danach ist es weg.",
+  "tp_until": "bis",
+  "tp_told": "erzählt",
+  "tp_curiosity": "Neugierfrage",
+  "tp_delete": "Löschen",
+  "tp_delete_confirm": "Diesen Gesprächspunkt löschen? Mira spricht ihn dann nicht mehr an.",
   "gtk_title": "Kennenlernen",
   "gtk_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und sie merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Was sie selbst vermutet, steht hier als „Vermutung“. Ausschalten löscht die aufgehobenen Gespräche; Vermutungen bleiben, bis du sie löschst.",
   "gtk_on": "Kennenlernen eingeschaltet",
@@ -1273,6 +1280,13 @@ const I18N = {
   "no_profile": "No profile yet.",
   "last_compacted": "Last compacted: ",
   "presumed": "Presumption",
+  "tp_title": "Talking points of {name}",
+  "tp_hint": "What Mira would like to bring up once with {name} when it fits. After that it is gone.",
+  "tp_until": "until",
+  "tp_told": "told",
+  "tp_curiosity": "curiosity question",
+  "tp_delete": "Delete",
+  "tp_delete_confirm": "Delete this talking point? Mira will not bring it up then.",
   "gtk_title": "Getting to know",
   "gtk_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and she remembers what she notices. For that she keeps your conversations until an AI model has learned from them: every full hour, for one day at most. What she presumes herself shows here as \"presumption\". Switching it off deletes the kept conversations; presumptions stay until you delete them.",
   "gtk_on": "Getting to know switched on",
@@ -2943,8 +2957,20 @@ function memoryCard(m, r) {
         ${f.told ? `<p class="hint">${T.edited} ${esc(f.updated)}</p>` : ""}
         ${applyRow(`<button class="danger" type="button" onclick="forget('${esc(f.id)}')">${T.forget}</button>`)}
       </form>`)).join("");
+  // A person's open talking points (docs/spec/getting-to-know.md, decision 20).
+  const tps = (m.talking_points || []);
+  const talking = tps.length === 0 ? "" : `<section class="list-section memory">${listHead(T.tp_title.replace("{name}", name), tps.length, T.tp_hint.replaceAll("{name}", name))}
+    <div class="card-list">${tps.map(tp => cardItem({ kind: "talkingpoint", name: esc(T.tp_until + " " + tp.until), short: esc(tp.line),
+      tags: badge(tp.source === "curiosity" ? T.tp_curiosity : T.tp_told, true), attrs: ` data-tp="${esc(tp.id)}"` },
+      `<p>${esc(tp.line)}</p><div class="actions left"><span class="spacer"></span><button class="danger" type="button" onclick="deleteTalkingPoint('${esc(tp.id)}')">${T.tp_delete}</button></div>`)).join("")}</div></section>`;
   return `<section class="list-section memory">${listHead(esc(title), m.facts.length, hint)}
-    <div class="card-list">${profile}${facts}</div></section>`;
+    <div class="card-list">${profile}${facts}</div></section>${talking}`;
+}
+// deleteTalkingPoint deletes a talking point after asking.
+async function deleteTalkingPoint(id) {
+  if (!await ask({ text: T.tp_delete_confirm, ok: T.tp_delete, danger: true })) return;
+  try { await api("DELETE", "/v1/ui/talking-points/" + encodeURIComponent(id)); } catch (e) { message(e.message, false); return; }
+  render();
 }
 // saveFact stores a fact's new text; the card stays where it is (a fact may
 // be far down, on the card "Ich").
