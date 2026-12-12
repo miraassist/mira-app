@@ -1,8 +1,8 @@
 # Routines – Spec
 
-Status 2026-12-12: draft. Decisions 1 to 14 confirmed by the maintainer (5 to 14 as proposed; 6, 7 and 10 revised
-the same day by decisions 15 to 19, also the maintainer's); nothing built. The state table is not checked yet; the
-questions under "Open" are not decided. Needs a job's own model ([Scheduled jobs](scheduled-jobs.md), decision 15).
+Status 2026-12-12: specified, nothing built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
+model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
 ## Goal
 
