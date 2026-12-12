@@ -83,6 +83,7 @@ By the spec that describes the block, the most used first; the names are how the
 What Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what Home Assistant offers):
 
 - [characters](spec/characters.md): Home Assistant's Assist pipelines
+- [decision-models](spec/decision-models.md): Home Assistant's decision tasks
 - [device-onboarding](spec/device-onboarding.md): Home Assistant's own APIs: nothing rebuilt: `mqtt.publish` to talk to Zigbee2MQTT, the device registry …
 - [diagnostics](spec/diagnostics.md): Home Assistant's diagnostics: every integration can offer "Download diagnostics" (Settings → Devices & …
 - [found-devices](spec/found-devices.md): Home Assistant's own APIs: nothing rebuilt: its config flows for the yes (the frontend's …
@@ -103,7 +104,7 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [companions](spec/companions.md): Departure: a partner token may do two more things
 - [companions](spec/companions.md): New: Mira passes on what she does not understand
 - [deadlines](spec/deadlines.md): Departure: `Ended` is told how the thread ended
-- [decision-models](spec/decision-models.md): Not chosen: Home Assistant's decision tasks
+- [decision-models](spec/decision-models.md): Departure: Mira does not ask her decisions through Home Assistant's decision tasks – Home Assistant reaches a decision model only through an entity …
 - [decision-models](spec/decision-models.md): Not chosen: Jev Router
 - [device-onboarding](spec/device-onboarding.md): Departure: the thread waits for a signal from outside (the device …
 - [device-watch](spec/device-watch.md): New: table `watch_declined`
@@ -135,6 +136,7 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 A block without a link to the spec that describes it (a hint to add one):
 
 - [companions](spec/companions.md): The integration's panel
+- [decision-models](spec/decision-models.md): The integration's status
 - [repairs](spec/repairs.md): The integration's texts
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
 

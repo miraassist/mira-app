@@ -1,9 +1,9 @@
 # Scenarios of docs/spec/decision-models.md. Every scenario has a number (DM-01, …); the Go test that checks it carries
-# the number in its name (TestDM01_…). The tags @step2, @step3 say in which step (decision-models.md, "Steps") it gets
+# the number in its name (TestDM01_…). The tags @step2 to @step4 say in which step (decision-models.md, "Steps") it gets
 # built.
 #
 # Groups: DM-0x the kind · DM-1x who may name a decision model · DM-2x asking a decision · DM-3x when it fails ·
-# DM-4x the page
+# DM-4x the page · DM-5x in Home Assistant
 
 Feature: DM Decision models
 
@@ -148,10 +148,11 @@ Feature: DM Decision models
   # --- The page (decision-models.md: The page "Modelle") ------------------------------------------------------
 
   @step3
-  Scenario: DM-40 Adding a decision model shows only its fields
-    Given the page "Modelle" adding a model
+  Scenario: DM-40 Adding a decision model goes provider, kind, model, properties
+    Given the page "Modelle" adding a model with the provider OpenRouter
     When "Art" is set to "Entscheidung"
-    Then only endpoint, model, token, privacy, parallel and fallback are shown, and saving writes kind decision
+    Then the model list is asked with output_modalities=decisions, and after a pick only privacy, parallel, fallback, context and timeout are shown
+    And saving writes kind decision with the model as picked
 
   @step3
   Scenario: DM-41 The check asks one small question
@@ -160,15 +161,15 @@ Feature: DM Decision models
     Then one request goes to <endpoint>/systemone with one yes/no question, and a 401 shows the message for a refused key
 
   @step3
-  Scenario: DM-42 Context and price from OpenRouter's endpoints
-    Given a decision model at OpenRouter that the check accepted
-    When the page asks for its context
-    Then it reads <endpoint>/models/<model>/endpoints, writes context_tokens 262144, and shows "0,042 $ pro Million Eingabe-Token"
+  Scenario: DM-42 Context and price come from the list entry
+    Given OpenRouter's list of decision models naming typesafe/jev-1.14 with context_length 262144 and pricing.prompt 0.000000042
+    When it is picked
+    Then context_tokens is 262144, and "0,042 $ pro Million Eingabe-Token" is shown and not written into mira.yaml
 
   @step3
   Scenario: DM-43 No price, nothing shown
-    Given a server that names no price for the model
-    When the page asks
+    Given a server whose list names no price for the model
+    When it is picked
     Then no price is shown, and nothing is written for it
 
   @step3
@@ -176,3 +177,65 @@ Feature: DM Decision models
     Given a generation model and a decision model in mira.yaml
     When the page lists the models
     Then each shows its kind
+
+  @step3
+  Scenario: DM-45 A list that cannot be fetched leaves the text field
+    Given the server's list fails
+    When "Art" is set to "Entscheidung"
+    Then the model is a text field, and the log names the URL and the error
+
+  # --- In Home Assistant (decision-models.md: Mira's decision models in Home Assistant) -----------------------
+
+  @step4
+  Scenario: DM-50 The status names the decision models
+    Given mira.yaml has main and the decision model jev
+    When the integration asks GET /v1/status
+    Then decision_models lists jev with its model and privacy, and not main
+
+  @step4
+  Scenario: DM-51 POST /v1/decide answers in Home Assistant's form
+    Given the decision model jev answering as tried at OpenRouter
+    When POST /v1/decide asks a noul, a choice and a score question
+    Then the answer has noul as a probability, choice with its probabilities, and score with its probabilities as a list by level
+
+  @step4
+  Scenario: DM-52 POST /v1/decide refuses what it cannot ask
+    Given a model main of kind generation, and questions with a choice without criteria
+    When POST /v1/decide names main, and then jev with those questions
+    Then the first is 404 naming main, the second 400 naming the question
+
+  @step4
+  Scenario: DM-53 The block's error is a 502 with its message
+    Given jev whose server answers 401
+    When POST /v1/decide asks it
+    Then the answer is 502 saying the key was refused, and the service logged it
+
+  @step4
+  Scenario: DM-54 Each decision model is an ai_task entity
+    Given a status with decision_models jev
+    When the integration sets up
+    Then ai_task.mira_jev exists with the feature EVALUATE only
+
+  @step4
+  Scenario: DM-55 Entities follow the status
+    Given the entity ai_task.mira_jev
+    When the status no longer names jev, and later names perplexity
+    Then ai_task.mira_jev is removed from the registry, and ai_task.mira_perplexity appears
+
+  @step4
+  Scenario: DM-56 An older service gives no entities
+    Given a status without decision_models
+    When the integration sets up
+    Then there is no ai_task entity and no error
+
+  @step4
+  Scenario: DM-57 An error of the service reaches the caller
+    Given POST /v1/decide answering 502 "key refused"
+    When ai_task.evaluate runs on ai_task.mira_jev
+    Then Home Assistant raises an error with that message
+
+  @step4
+  Scenario: DM-58 ai_task.evaluate on the test HA answers through Mira
+    Given the test HA with Mira's entity of a decision model whose server is a fake
+    When an automation calls ai_task.evaluate with a noul question
+    Then its response has the fake's probability
