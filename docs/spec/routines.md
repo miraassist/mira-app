@@ -27,7 +27,7 @@ asking comes into the house without a second yes.
 | **A scheduled job** ([Scheduled jobs](scheduled-jobs.md)), with its own model (decision 15 there) | The nightly search, on a model the user chooses for it (a strong one, with thinking; time does not matter) | A job template of the skill `routine-anbieten`, on by default with its first job at night |
 | **The watch offer** ([Device watch](device-watch.md), decisions 11, 15, 19, 50 to 54) | A thread of the house started by code, an entry of a message that offers, the yes drafting a task through the skill `aufgabe`, a declined list so an offer is never repeated | A target of its own, `routine-anbieten`, built the same way; its fields are the routine, not a device and a blueprint |
 | **Tasks** ([Tasks](tasks.md), skill `aufgabe`, finisher `tasks.automation`) | What a yes becomes: an automation labelled "Mira", listed, switched off and deleted as every task | The draft comes from the routine (time, sun, trigger, conditions), not from the user's words |
-| **The asking task** (new, step 6) | A task that asks first | No building block asks at a satellite at a task's time and acts on the yes; open question 1 |
+| **The asking task** (new, step 6) | A task that asks first | No building block asks at a satellite at a task's time and acts on the yes: the new action `mira.ask` (decision 20) |
 | **Repairs** | The note that the recorder keeps too little (decision 17) | None |
 
 ## Decided
@@ -38,7 +38,7 @@ asking comes into the house without a second yes.
 | 2 | Where the offer comes (2026-12-12, maintainer) | **A routine found in voice commands: at the end of the turn that repeats it**, by voice ("Erledigt. Das sagst du fast jeden Abend um halb elf. Soll ich das künftig übernehmen?"). **A routine found in switchings by hand: an entry of a message** to the person or the house; nobody is speaking with Mira at that moment |
 | 3 | What a yes makes (2026-12-12, maintainer) | **An asking task**: at the routine's moment Mira asks at the satellite ("Soll ich das Wohnzimmerlicht ausmachen?") and acts on the yes. "Mach das ab jetzt einfach" (or the page) makes it a task that acts without asking |
 | 4 | Devices for safety (2026-12-12, maintainer) | Locks, alarm panels and everything labelled "Mira: nachfragen" (a garage door) are offered too, but **only as an asking task**; they never become a task that acts without asking |
-| 5 | Which switchings count | The domains `light`, `switch`, `cover`, `climate`, `fan`, `media_player` (on/off/play/pause only), `lock`, `alarm_control_panel`, and `scene`/`script` run by a person. Not counted: what carries the label "Mira: nicht überwachen"; what an automation or Mira did on her own (the context, state table rows 1 to 4) |
+| 5 | Which switchings count | The domains `light`, `switch`, `cover`, `climate`, `fan`, `lock`, `alarm_control_panel`, and `scene`/`script` run by a person. Not counted: what carries the label "Mira: nicht überwachen"; what an automation or Mira did on her own (the context, state table rows 1 to 4) |
 | 6 | What makes a routine (revised by decision 16) | **Counting is code, judging is the model's.** The code finds a **candidate**: the same action on the same entity (or the same scene) on at least 5 different days within the window (decision 17), and lays out its scenes and what they share (decision 16). Whether it is a routine, and on what it hangs (a time, the sun, an event, a condition), the model decides (decision 18) |
 | 7 | The model's part (revised by decision 18) | Once a night, as a scheduled job, only when there are new candidates |
 | 8 | Whose routine | A voice routine is the recognised person's; one without a known person is the area's satellite's. A routine by hand is the person's when Home Assistant names the user (`context.user_id`), else the house's. An offer goes to whose routine it is |
@@ -53,6 +53,8 @@ asking comes into the house without a second yes.
 | 17 | How far back (2026-12-12, maintainer, 1C) | **As far as the recorder keeps**, at most 6 weeks. When it keeps less than 3 weeks (Home Assistant's default is 10 days), a repair says so and how to raise it (`recorder: purge_keep_days`); routines are still found, on fewer days |
 | 18 | The model's judgement (2026-12-12, maintainer) | A scheduled job of `routine-anbieten` at night, on the model the job names (a strong one with thinking; its time does not matter): the model calls `routine_dossiers` (code: the night's dossiers), judges each (a routine a person would want taken over, or a visit, a holiday, chance such as "the fridge runs, then the hall light"), and for each routine calls `routine_found` with what it hangs on (a time, the sun with an offset, an event, conditions), its days, its wording and the asking task's question. The code checks the draft against the dossier (the event and the conditions must be in it) before it keeps it |
 | 19 | Too many candidates | At most 20 dossiers a night, those with the most days first; the rest wait for the next night |
+| 20 | How an asking task asks (2026-12-12, maintainer, 1A) | **A new action of the integration, `mira.ask`**: question, area or person, and the actions to run on a yes. The service speaks the question at the satellite (`start_conversation`) with a thread whose yes runs the actions; a no or no answer does nothing. An interface change, optional on both sides: an older service refuses the unknown action with an error the task's log shows, an older integration has no action and the draft says the integration needs updating |
+| 21 | Media players (2026-12-12, maintainer, 2B) | **Left out at first**: play and pause would make routines of TV habits. Decision 5 without `media_player`; as context in a scene (what came before) they stay |
 
 ## Example dialogues
 
@@ -126,7 +128,7 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
 5. **The yes and the no.** `routine_accept` ends the offer's thread as done and saves the drafted asking task
    through the finisher `tasks.automation`; `routine_decline` keeps the no; "später" moves it 14 days.
 6. **The asking task.** At its moment it asks at the satellite of its area (or of the person) and acts on the yes;
-   open question 1 decides how.
+   through `mira.ask` (decision 20).
 7. **From asking to acting.** The skill `aufgabe` changes an asking task into one that acts, except for the devices
    of decision 4.
 
@@ -160,15 +162,7 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
 
 ## Open
 
-1. **How an asking task asks.** No building block asks at a satellite at a task's moment and acts on the yes.
-   - **A:** A new action of the integration, `mira.ask` (question, area or person, the actions to run on a yes): the
-     service speaks it (`start_conversation`) with a thread whose yes runs the actions. An interface change, optional
-     on both sides
-   - **B:** The task sends an entry (`mira.send_message`) whose thread's yes runs the actions; no new action, but the
-     question comes as a message, not at its moment
-2. **Media players.** Counting play and pause risks routines like "pause at 20:15" from a TV habit.
-   - **A:** count them
-   - **B:** leave media players out at first
+- Nothing.
 
 ## Scenarios
 
@@ -185,5 +179,5 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
 4. **Offering** (decisions 2, 9, 12, 13, 14): the target, the tools. RO-07 to RO-09, and eval scenarios for the voice
    offer.
 5. **The yes and the no** (decisions 3, 9). RO-10.
-6. **The asking task** (decisions 3, 4; open question 1). RO-11.
+6. **The asking task** (decisions 3, 4, 20): `mira.ask` in the integration and the service. RO-11.
 7. **From asking to acting** (decisions 3, 4). RO-12.
