@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12, 14 and 15 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12 and 14 to 16 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -24,9 +24,9 @@ Instead:
 
 ## The building blocks it hangs on
 
-- **Access tokens** ([Access tokens](access-tokens.md)): named tokens, kept as a hash, their kind, the check before
-  the handlers, the partner activity, the page section "Zugangs-Tokens". **Departure:** a token's kind becomes its
-  roles (decision 3); a token may have more than one.
+- **Access tokens** ([Access tokens](access-tokens.md)): named tokens, kept as a hash, the check before the handlers,
+  the partner activity, the page section "Zugangs-Tokens". **Departure:** a token's kind goes; a token has roles
+  (decisions 3 and 16), one or more, and a companion's token the link to its companion.
 - **Companions** ([Companions](companions.md)): the companion token made at a pairing and its routes; they become the
   role `companion`.
 - **The setup and the pairing** ([Setup](setup.md)): `/v1/pair` with a code or a rejoin key, `/v1/prove`. **New:**
@@ -65,6 +65,7 @@ Instead:
 | 13 | Knowing who is admin (2026-12-12, tried) | Home Assistant reports a change of a user: `user_updated` with the `user_id` when a user is made admin (seen on the test HA 2026-12-12, compat check HC-12; also fired for any other change of the user, `auth/__init__.py`), `user_added`, `user_removed`. The service keeps the list and reads it again on these events: no polling, no asking per call |
 | 14 | What `user` and `automation` may (2026-12-12, maintainer) | What an action or an `ai_task` entity offers them today: nothing is taken away. Home Assistant itself lets a user who is no admin call any action; being stricter than it gains little in a household. Urgent messages (a call) are the one case with real harm; narrowed later, by a decision of its own, if needed |
 | 15 | Refused calls of the integration (2026-12-12, maintainer) | A log line each, and the repair after the second refusal in a row; not shown in the page's section "Zugangs-Tokens" (which shows a partner token's activity) |
+| 16 | A token's kind (2026-12-12, maintainer) | Goes. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
 
 ## The rights
 
@@ -184,8 +185,22 @@ and on each of the three user events, one call over the existing connection.
 ### Named tokens
 
 The partner, companion and inbox tokens stay bearer tokens (decision 11): they are made by Mira and kept as a hash,
-so a leak of the service's database gives no token. Each row gets its roles (a column `roles`); the existing kinds
-become `partner` and `companion`.
+so a leak of the service's database gives no token. A token has (decision 16):
+
+| Field | Meaning |
+|---|---|
+| `name` | as today, unique regardless of case |
+| `roles` | one or more of the roles above; what it may is what any of them allows |
+| `companion` | the companion it belongs to, for a token made at a companion's pairing; empty for one made on the page. `companion.register` and `models.complete` act for that companion only; deleting the token ends its registration, as today |
+| `prefix` | its first characters, for recognising it; a new token starts with `mira_t_`, the old `mira_p_` and `mira_c_` stay recognised |
+
+- **The column `kind` goes**; a row of today gets its roles from it at the migration: `partner` → the role
+  `partner`; `companion` → the role `companion` and the link to the companion of its name.
+- **`X-Partner-User`** is believed only from a caller with the role `partner` (as today with a partner token).
+- **What the page shows a named token** (today a partner and a companion see the house's memory only) comes from its
+  rights: without `memory.all` it sees no person's memory.
+- **The section "Zugangs-Tokens"** shows each token's roles instead of its kind; a token is made there with its
+  roles (the inbox's: `inbox`); a companion's token is made only by its pairing.
 
 ## Backwards compatibility
 
@@ -203,14 +218,16 @@ works with. The change rolls out in three stages; each is a release.
 - **Trust on first use** (stage 1, an integration paired before): the first call with a key and the integration's
   token pins the key. Whoever has the token at that moment could pin their own key, but could do everything anyway;
   afterwards the token alone is worth nothing (stage 2). A key once pinned changes only by pairing again.
-- **Named tokens** are not affected: their roles come from their kind; nothing changes for a partner or a companion.
+- **Named tokens**: their roles and companion link come from their kind once, at the migration of step 1; a partner
+  or a companion notices nothing; an old prefix stays valid.
 - **The inbox** (decision 12): the old setting goes at once; the repair says what to do.
 
 ## Steps
 
 1. **Rights and roles in the service**: the list of rights, the roles, every route mapped to one right (a test that
-   no route is without one), the named tokens' roles (column `roles`); the check in front of the handlers. No
-   behaviour changes: the integration's token is `admin`.
+   no route is without one); the named tokens' roles and companion link instead of their kind (decision 16, a
+   migration of the table `access_tokens`); the check in front of the handlers. No behaviour changes: the
+   integration's token is `admin`, every existing token keeps what it may.
 2. **The signed call, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration and
    checked in the service, roles from `for`, Home Assistant's users looked up; calls with only the token still work.
 3. **The inbox as a named token** (decision 12).

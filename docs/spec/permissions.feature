@@ -20,6 +20,18 @@ Feature: PM Rights and roles
     Then the first two are answered, the third is 403 naming the right messages.send
 
   @step1
+  Scenario: PM-04 A token's kind becomes its roles and its companion
+    Given a partner token and the companion token of the companion pro, made before this step
+    When the table of tokens is migrated
+    Then the first has the role partner, the second the role companion and the link to pro, and no row has a kind
+
+  @step1
+  Scenario: PM-05 A companion acts for its own companion only
+    Given the companion token of pro
+    When it calls PUT /v1/companions/pro and PUT /v1/companions/other
+    Then the first is answered, the second is 403
+
+  @step1
   Scenario: PM-03 Named tokens keep their rights
     Given a partner token and a companion token made before this step
     When they call what they could call before
