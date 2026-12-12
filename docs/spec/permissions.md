@@ -62,6 +62,7 @@ Instead:
 | 10 | The integration's own calls (proposed) | The status, the setup, the backup, the cleanup, a mail from IMAP: role `integration`, with only these rights |
 | 11 | Named tokens (proposed) | Stay bearer tokens as today (partner, companion, inbox): made by Mira, kept as a hash; their roles are stored with them |
 | 12 | The inbox (2026-12-12, maintainer) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless. The skill setting `inbox_token` goes at once: a `mira.yaml` that still has it gets a repair "Make a token for Paperless in Mira's access tokens and enter it there", and the inbox is off until then |
+| 13 | Knowing who is admin (2026-12-12, tried) | Home Assistant reports a change of a user: `user_updated` with the `user_id` when a user is made admin (seen on the test HA 2026-12-12, compat check HC-12; also fired for any other change of the user, `auth/__init__.py`), `user_added`, `user_removed`. The service keeps the list and reads it again on these events: no polling, no asking per call |
 
 ## The rights
 
@@ -163,20 +164,21 @@ payload {"iss": "<the config entry's id>", "iat": 1797108000, "exp": 1797108060,
 3. `iat` and `exp`: at most 60 s apart, `exp` not passed, `iat` not more than 30 s ahead (two clocks on one network).
 4. `jti` not seen before; seen ids are kept until their `exp` has passed, in memory: after a restart a JWT seen
    before it could be used again within its 60 s (named here, accepted: a restart is rare, the window short).
-5. The roles from `for`: a `user` is looked up in Home Assistant's users (`config/auth/list` over the service's
-   connection): admin → `admin`, else `user`; an unknown user → refused. The list is kept and read again when a user
-   is not in it (Open 2).
+5. The roles from `for`: a `user` is looked up in Home Assistant's users: admin → `admin`, else `user`; an unknown
+   user → refused. The service reads the users (`config/auth/list` over its connection) at its start and keeps them;
+   it subscribes to `user_added`, `user_updated` and `user_removed` and reads the list again on each (decision 13).
+   Admin is what Home Assistant counts as one: the owner, or active and in the group `system-admin`.
 6. The call's right against the roles; then the handler.
 
 **When it fails**: a missing or bad signature, a JWT for another call, a passed `exp`, a `jti` seen before → 401 with
 what failed (never the token or the JWT); a right the roles do not have → 403 naming the right. Each writes a log
 line with the route, the `for` and what failed; a refused signature also counts on the page's token activity of the
-integration (Open 3). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
+integration (Open 2). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
 the second refusal in a row (a single one may be a clock).
 
 **What it costs**: per call one Ed25519 signature (integration) and one check (service), each well under a
-millisecond; a SHA-256 of the body; a lookup in a map of seen ids. Home Assistant's user list is read once at the
-start and when an unknown user comes, one call over the existing connection.
+millisecond; a SHA-256 of the body; a lookup in a map of seen ids. Home Assistant's user list is read at the start
+and on each of the three user events, one call over the existing connection.
 
 ### Named tokens
 
@@ -207,10 +209,7 @@ works with. The change rolls out in three stages; each is a release.
 
 1. Whether `user` and `automation` keep `tasks.judge`, `agents.run` and `models.*` (as today) or lose some, e.g. the
    cloud models for a user who is no admin.
-2. Whether Home Assistant reports a change of its users (a user made admin) as an event the service can subscribe to;
-   to try before building (rule "Try before building"). Without one, the list is read again at the start and for an
-   unknown user, and the spec says so.
-3. Whether the integration's refused calls show on the page like a partner token's activity.
+2. Whether the integration's refused calls show on the page like a partner token's activity.
 
 ## Steps
 

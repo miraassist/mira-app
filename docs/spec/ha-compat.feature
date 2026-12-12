@@ -52,3 +52,9 @@ Feature: Compatibility with Home Assistant (docs/spec/ha-compat.md)
     Then the first delete is refused as "Blueprint in use" and the second deletes it
     And a Home Assistant that deletes a blueprint in use fails the check
     And the probe is gone afterwards either way
+
+  @step1
+  Scenario: HC-12 A user made admin is reported as user_updated
+    Given a probe user that is no admin
+    When it is made an admin
+    Then the event user_updated comes with its user id, config/auth/list shows it as an admin, and the probe user is deleted

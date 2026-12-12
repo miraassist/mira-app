@@ -268,3 +268,60 @@ func TestHC11_ABlueprintInUseIsRefusedAndFreedAfterItsAutomation(t *testing.T) {
 		t.Errorf("probe left: %+v", ha)
 	}
 }
+
+// usersFake is Home Assistant's users for HC-12: it reports an update as
+// user_updated unless silent.
+type usersFake struct {
+	silent  bool
+	users   map[string]bool // id → is admin
+	handler haws.EventHandler
+}
+
+func (f *usersFake) Call(_ context.Context, cmd map[string]any) (json.RawMessage, error) {
+	switch cmd["type"] {
+	case "config/auth/create":
+		f.users = map[string]bool{"probe": false}
+		return json.RawMessage(`{"user":{"id":"probe"}}`), nil
+	case "config/auth/update":
+		f.users["probe"] = true
+		if !f.silent && f.handler != nil {
+			f.handler(haws.Event{EventType: "user_updated", Data: json.RawMessage(`{"user_id":"probe"}`)})
+		}
+		return json.RawMessage(`{}`), nil
+	case "config/auth/list":
+		out := []map[string]any{}
+		for id, admin := range f.users {
+			groups := []string{"system-users"}
+			if admin {
+				groups = []string{"system-admin"}
+			}
+			out = append(out, map[string]any{"id": id, "is_owner": false, "is_active": true, "group_ids": groups})
+		}
+		raw, _ := json.Marshal(out)
+		return raw, nil
+	case "config/auth/delete":
+		delete(f.users, "probe")
+		return json.RawMessage(`null`), nil
+	}
+	return nil, fmt.Errorf("unexpected %v", cmd["type"])
+}
+
+func (f *usersFake) Subscribe(_ context.Context, _ string, h haws.EventHandler) (func(), error) {
+	f.handler = h
+	return func() { f.handler = nil }, nil
+}
+
+func TestHC12_AUserMadeAdminIsReportedAsUserUpdated(t *testing.T) {
+	ha := &usersFake{}
+	if r := checkUserEvents(context.Background(), ha); !r.ok {
+		t.Fatalf("check %v", r)
+	}
+	if len(ha.users) != 0 {
+		t.Errorf("probe user left: %v", ha.users)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel() // the wait ends at once: no event is coming
+	if r := checkUserEvents(ctx, &usersFake{silent: true}); r.ok || !strings.Contains(r.detail, "no user_updated") {
+		t.Errorf("a silent Home Assistant passed: %v", r)
+	}
+}

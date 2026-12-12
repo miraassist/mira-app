@@ -89,7 +89,8 @@ func compatCmd(ctx context.Context, dir string) error {
 	if results[0].ok {
 		results = append(results, checkTools(host.Tools()), checkPrompt(ctx, host, snap.SatelliteDevices))
 	}
-	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()), checkBlueprintRemoval(ctx, c))
+	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()), checkBlueprintRemoval(ctx, c),
+		checkUserEvents(ctx, c))
 	services, err := c.Services(ctx)
 	if err != nil {
 		results = append(results, check{id: "HC-05", what: "actions Mira calls", detail: err.Error()})
@@ -493,4 +494,100 @@ func errText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+// usersHA is what HC-12 needs of Home Assistant.
+type usersHA interface {
+	caller
+	Subscribe(ctx context.Context, eventType string, handler haws.EventHandler) (func(), error)
+}
+
+// checkUserEvents: HC-12. A user made admin is reported as the event
+// user_updated with its user id, and config/auth/list then shows it as Home
+// Assistant counts an admin (User.is_admin: the owner, or active and in the
+// group system-admin) (docs/spec/permissions.md, Open 2): the service can
+// keep Home Assistant's users without asking again. A probe user is made and
+// deleted.
+func checkUserEvents(ctx context.Context, c usersHA) check {
+	r := check{id: "HC-12", what: "a user made admin is reported as user_updated"}
+	raw, err := c.Call(ctx, map[string]any{"type": "config/auth/create", "name": "Mira compat probe",
+		"group_ids": []string{"system-users"}, "local_only": true})
+	if err != nil {
+		r.detail = "config/auth/create: " + err.Error()
+		return r
+	}
+	var made struct {
+		User struct {
+			ID string `json:"id"`
+		} `json:"user"`
+	}
+	if err := json.Unmarshal(raw, &made); err != nil || made.User.ID == "" {
+		r.detail = "config/auth/create answered " + cut(string(raw), 200)
+		return r
+	}
+	id := made.User.ID
+	defer func() { _, _ = c.Call(ctx, map[string]any{"type": "config/auth/delete", "user_id": id}) }()
+	updated := make(chan string, 4)
+	stop, err := c.Subscribe(ctx, "user_updated", func(e haws.Event) {
+		var d struct {
+			UserID string `json:"user_id"`
+		}
+		_ = json.Unmarshal(e.Data, &d)
+		select {
+		case updated <- d.UserID:
+		default:
+		}
+	})
+	if err != nil {
+		r.detail = "subscribing to user_updated: " + err.Error()
+		return r
+	}
+	defer stop()
+	if _, err := c.Call(ctx, map[string]any{"type": "config/auth/update", "user_id": id,
+		"group_ids": []string{"system-admin"}}); err != nil {
+		r.detail = "config/auth/update: " + err.Error()
+		return r
+	}
+	// real time: a bound of waiting for Home Assistant's event; the check runs against the real test HA
+	wait, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	for {
+		select {
+		case got := <-updated:
+			if got != id {
+				continue
+			}
+		case <-wait.Done():
+			r.detail = "no user_updated for the probe user within 10 s"
+			return r
+		}
+		break
+	}
+	raw, err = c.Call(ctx, map[string]any{"type": "config/auth/list"})
+	if err != nil {
+		r.detail = "config/auth/list: " + err.Error()
+		return r
+	}
+	var users []struct {
+		ID       string   `json:"id"`
+		IsOwner  bool     `json:"is_owner"`
+		IsActive bool     `json:"is_active"`
+		GroupIDs []string `json:"group_ids"`
+	}
+	if err := json.Unmarshal(raw, &users); err != nil {
+		r.detail = "config/auth/list answered " + cut(string(raw), 200)
+		return r
+	}
+	for _, u := range users {
+		if u.ID == id {
+			if !u.IsOwner && !(u.IsActive && slices.Contains(u.GroupIDs, "system-admin")) {
+				r.detail = fmt.Sprintf("config/auth/list does not show the probe as an admin after the update: active %v, groups %v", u.IsActive, u.GroupIDs)
+				return r
+			}
+			r.ok = true
+			return r
+		}
+	}
+	r.detail = "the probe user is not in config/auth/list"
+	return r
 }
