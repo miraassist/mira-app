@@ -8,11 +8,14 @@ metadata:
     chapter: "## Einkaufen bei REWE"
     settings:
       limit:
+        label: Höchstbetrag (Euro)
         description: Höchstbetrag einer Bestellung in Euro, z. B. 150. korb bestellt nie darüber.
         required: true
       liste:
+        label: Einkaufsliste
         description: "Die To-do-Liste mit dem Einkaufszettel. Ohne: die Liste Einkaufsliste."
       programm:
+        label: Eigenes Programm
         description: "Optional: Pfad zu einem eigenen korb statt des geladenen."
     program:
       name: korb

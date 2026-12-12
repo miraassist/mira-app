@@ -22,9 +22,11 @@ metadata:
         description: Neue Videos auf YouTube zu Themen
         parameters:
           themen:
+            label: Themen
             description: 'Themen, mit Komma, z. B. "Home Assistant Voice, lokale KI"'
             required: true
           empfaenger:
+            label: Empfänger
             description: Wer die Liste bekommt (Name der Person in Home Assistant). Leer heißt das ganze Haus.
         to: "{{empfaenger}}"
         window: 24h

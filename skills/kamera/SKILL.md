@@ -7,6 +7,7 @@ metadata:
     category: Haus und Geräte
     settings:
       skript:
+        label: Skript für Kamerafragen
         description: Für Fragen an eine Kamera ein Skript in Home Assistant, für Assist freigegeben, mit den Feldern kamera und frage, das die Antwort zurückgibt (Vorlage im Guide), z. B. script.kamera_fragen. Leer heißt, Mira zeigt Kameras nur.
     target:
       timeout: 2m

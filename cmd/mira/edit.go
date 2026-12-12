@@ -187,7 +187,7 @@ func (e *editor) skillsState(top *yaml.Node, st *ui.EditState) {
 		values := config.MapGet(entries, name)
 		s := ui.SkillEdit{Enabled: skillOn(values, name), Settings: map[string]string{}, Own: !bundled(dir)}
 		for _, d := range f.SettingDecls() {
-			def := ui.SettingDef{Name: d.Name, Description: d.Description, Required: d.Required, Secret: d.Secret}
+			def := ui.SettingDef{Name: d.Name, Label: d.Label, Description: d.Description, Required: d.Required, Secret: d.Secret}
 			v := config.MapGet(values, d.Name)
 			if d.Secret {
 				def.SecretSet = v != nil && v.Value != "" && secretValue(v.Value, secrets) != ""

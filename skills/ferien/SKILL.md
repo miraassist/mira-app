@@ -7,6 +7,7 @@ metadata:
     category: Kalender und Alltag
     settings:
       bundesland:
+        label: Bundesland
         description: Dein Bundesland als Kürzel, z. B. BW, BY, NW oder HE.
         required: true
 ---

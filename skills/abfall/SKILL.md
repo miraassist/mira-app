@@ -8,9 +8,11 @@ metadata:
     chapter: "## Skills: zum Beispiel die Müllabfuhr"
     settings:
       calendar:
+        label: Abfuhrkalender
         description: Der Kalender mit den Abfuhrterminen in Home Assistant, Name oder Entität (z. B. calendar.abfuhrtermine). Er muss für Assist freigegeben sein.
         required: true
       types:
+        label: Abfallarten
         description: Abfallarten, die interessieren, als Wortteile mit Komma, z. B. "Restabfall, Wertstoff". Leer heißt alle.
     jobs:
       abfuhr:

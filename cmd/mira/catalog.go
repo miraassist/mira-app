@@ -191,7 +191,7 @@ func (a *app) skillInfo(sk skills.Skill) ui.SkillInfo {
 	for _, name := range sortedNames(sk.Settings) {
 		decl := sk.Settings[name]
 		v, set := values[name]
-		s := ui.SettingInfo{Name: name, Description: decl.Description, Secret: decl.Secret,
+		s := ui.SettingInfo{Name: name, Label: decl.Label, Description: decl.Description, Secret: decl.Secret,
 			Set: set && strings.TrimSpace(fmt.Sprint(v)) != ""}
 		if set && !decl.Secret {
 			s.Value = fmt.Sprint(v)

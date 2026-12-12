@@ -7,13 +7,16 @@ metadata:
     category: Post und Telefon
     settings:
       url:
+        label: Adresse des MCP-Servers
         description: Adresse des Paperless-MCP-Servers (baruchiro/paperless-mcp im HTTP-Modus), z. B. http://paperless-mcp:3000/mcp.
         required: true
       token:
+        label: API-Token
         description: Der API-Token deines Paperless-Benutzers. Mira sieht die Dokumente, die dieser Benutzer sieht.
         required: true
         secret: true
       inbox_token:
+        label: Kennwort fürs Postfach
         description: "Optional: ein eigenes Kennwort für Miras Postfach. Ein Workflow in Paperless schickt damit Dokumente mit dem Tag Mira an Mira (Anleitung im Guide). Ohne es ist das Postfach aus."
         secret: true
     mcp:

@@ -134,7 +134,9 @@ type PhonebookInfo struct {
 
 // SettingInfo is a skill's setting; a secret one shows only whether it is set.
 type SettingInfo struct {
-	Name        string `json:"name"`
+	Name string `json:"name"`
+	// Label is the name the page shows; the key when empty (docs/spec/setting-labels.md).
+	Label       string `json:"label,omitempty"`
 	Description string `json:"description,omitempty"`
 	Value       string `json:"value,omitempty"`
 	Secret      bool   `json:"secret,omitempty"`

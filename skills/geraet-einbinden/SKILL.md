@@ -7,15 +7,20 @@ metadata:
     category: Haus und Geräte
     settings:
       wlan_ssid:
+        label: WLAN-Name
         description: Der Name deines WLANs (2,4 GHz). Damit richtet Mira Geräte ein, die nach dem WLAN fragen.
       wlan_password:
+        label: WLAN-Passwort
         description: Das Passwort deines WLANs. Mira sagt es nie und gibt es nur an Geräte weiter, die du einbindest.
         secret: true
       mqtt_host:
+        label: MQTT-Broker
         description: Der MQTT-Broker für Tasmota-Geräte (Adresse, wie Home Assistant ihn nutzt). Nur für Tasmota nötig.
       mqtt_user:
+        label: MQTT-Benutzer
         description: Der Benutzer am MQTT-Broker für Tasmota-Geräte.
       mqtt_password:
+        label: MQTT-Passwort
         description: Das Passwort am MQTT-Broker für Tasmota-Geräte.
         secret: true
     takes: device

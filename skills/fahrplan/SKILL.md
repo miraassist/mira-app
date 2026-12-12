@@ -10,9 +10,11 @@ metadata:
         methods: [GET]
     settings:
       haltestelle:
+        label: Haltestelle
         description: Die Haltestelle des Hauses, so geschrieben, wie der Verkehrsverbund oder die Bahn sie schreibt (wie in deren App oder Fahrplan), z. B. "Karlsruhe Hbf", "Oldenburg(Oldb) Pulverturm" oder "Durlach Bahnhof".
         required: true
       verbund:
+        label: Verkehrsverbund
         description: Für Straßenbahn und Bus der Verkehrsverbund als Kürzel, wie die Fahrplanauskunft ihn kennt, z. B. VBN (Bremen und Oldenburg), KVV, MVV, VRR, VBB oder RMV. Leer heißt, nur Züge der Bahn.
 ---
 # Fahrplan

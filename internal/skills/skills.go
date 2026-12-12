@@ -328,6 +328,9 @@ func (f Finish) String() string {
 }
 
 type Setting struct {
+	// Label is the setting's short name on the page; the key when empty
+	// (docs/spec/setting-labels.md).
+	Label       string `yaml:"label"`
 	Description string `yaml:"description"`
 	Required    bool   `yaml:"required"`
 	// Secret settings (URLs with an address or a token) are never shown to

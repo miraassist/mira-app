@@ -7,6 +7,7 @@ metadata:
     category: Haus und Geräte
     settings:
       bildschirme:
+        label: Bildschirme
         description: Die Echo Show mit TECHO5, auf denen beim Klingeln das Bild der Türkamera erscheint, als ESPHome-Namen mit Komma, z. B. "show, show_bad". Leer heißt, Mira sagt das Klingeln nur an.
     target:
       timeout: 15m

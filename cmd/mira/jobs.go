@@ -266,7 +266,7 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 		ti := ui.TemplateInfo{Key: t.Key, Description: t.Description, PerPerson: t.PerPerson, Uses: t.Uses}
 		for _, k := range t.ParamNames() {
 			d := t.Parameters[k]
-			ti.Parameters = append(ti.Parameters, ui.SettingInfo{Name: k, Description: d.Description, Secret: d.Secret,
+			ti.Parameters = append(ti.Parameters, ui.SettingInfo{Name: k, Label: d.Label, Description: d.Description, Secret: d.Secret,
 				Required: d.Required})
 		}
 		info.Templates = append(info.Templates, ti)

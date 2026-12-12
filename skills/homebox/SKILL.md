@@ -8,9 +8,11 @@ metadata:
     chapter: "## Dinge im Haus finden"
     settings:
       url:
+        label: Adresse
         description: Die Adresse deines HomeBox, so wie du es im Browser öffnest, ohne / am Ende, z. B. http://homebox.local:7745.
         required: true
       token:
+        label: API-Key
         description: Ein API-Key aus HomeBox. Du erstellst ihn in HomeBox in deinem Profil unter „API-Keys“ mit „API-Key erstellen“. Mira darf damit alles, was dein Konto darf.
         required: true
         secret: true

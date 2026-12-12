@@ -7,8 +7,10 @@ metadata:
     category: Kalender und Alltag
     settings:
       kalender:
+        label: Kalender
         description: 'Die Kalender fürs Haus-Briefing, Namen mit Komma, z. B. "Familie". Leer heißt alle freigegebenen Kalender, auch persönliche; dann hört das ganze Haus deren Termine.' 
       themen:
+        label: Nachrichten-Themen
         description: 'Nachrichten-Themen fürs Morgen-Briefing, mit Komma, z. B. "Deutschland, Fußball". Leer heißt keine Nachrichten.' 
     jobs:
       morgen:

@@ -7,9 +7,11 @@ metadata:
     category: Wissen
     settings:
       url:
+        label: Adresse des Agenten
         description: Adresse des Recherche-Agenten, der A2A spricht, z. B. http://192.168.1.20:9900 (Hermes mit eingeschaltetem A2A).
         required: true
       token:
+        label: Token
         description: "Optional: der Token, wenn der Agent einen verlangt (bei Hermes, sobald er von anderen Geräten erreichbar ist)."
         secret: true
     agents:

@@ -127,7 +127,9 @@ type SkillEdit struct {
 
 // SettingDef is a setting a skill declares.
 type SettingDef struct {
-	Name        string `json:"name"`
+	Name string `json:"name"`
+	// Label is the name the page shows; the key when empty (docs/spec/setting-labels.md).
+	Label       string `json:"label,omitempty"`
 	Description string `json:"description,omitempty"`
 	Required    bool   `json:"required,omitempty"`
 	Secret      bool   `json:"secret,omitempty"`

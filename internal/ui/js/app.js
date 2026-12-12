@@ -410,7 +410,8 @@ class MiraSkills extends EditPage {
     const line = j => {
       if (!j.name) return unnamed(j);
       const t = tpl(j.template);
-      const params = Object.entries(j.params || {}).map(([k, v]) => html` · <code>${k}</code> ${v}`);
+      const labelOf = k => ((t && t.parameters) || []).find(p => p.name === k)?.label;
+      const params = Object.entries(j.params || {}).map(([k, v]) => html` · ${labelOf(k) ? html`${labelOf(k)}:` : html`<code>${k}</code>`} ${v}`);
       return html`<div class="job-line">
         <strong>${j.name}</strong> · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
         ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${t && (t.uses || []).length ? html`<span class="hint"> · ${T.job_uses} ${t.uses.join(", ")}</span>` : nothing}${params}
@@ -447,7 +448,7 @@ class MiraSkills extends EditPage {
           html`<option value=${x.key} .selected=${x.key === f.template}>${x.description || x.key}</option>`)}</select></label>` : nothing}
       <label class="setup-field"><span>${T.job_name}</span><input type="text" .value=${f.name} ?disabled=${!!f.old}
         placeholder=${T.job_name_hint} @input=${e => set({ name: e.target.value.trim().toLowerCase() })}></label>
-      ${params.map(p => html`<label class="setup-field"><span>${p.name}${p.required ? " *" : ""}</span>
+      ${params.map(p => html`<label class="setup-field"><span>${p.label || p.name}${p.required ? " *" : ""}</span>
         <input type="text" .value=${f.params[p.name] || ""} placeholder=${p.description || ""}
           @input=${e => set({ params: { ...f.params, [p.name]: e.target.value } })}></label>`)}
       ${f.cron ? html`<p class="hint">${T.job_cron_only(f.cron)}</p>` : html`<div class="schedule-time">
@@ -632,7 +633,7 @@ class MiraSkills extends EditPage {
           <a href="#connections" @click=${e => { e.preventDefault(); go("connections"); }}>${T.conn_open}</a>`) : nothing}
         ${(s.chapters || {})[lang] ? row(T.guide_link.replace(/:$/, ""), chapterOf(s)) : nothing}
         ${!edit && (s.settings || []).length ? row(T.cat_settings, html`${s.settings.map(x => html`<div>
-          <code>${x.name}</code>: ${x.secret ? (x.set ? T.cat_secret_set : T.cat_secret_unset) : (x.set ? x.value : html`<span class="hint">${T.cat_unset}</span>`)}
+          ${x.label || html`<code>${x.name}</code>`}: ${x.secret ? (x.set ? T.cat_secret_set : T.cat_secret_unset) : (x.set ? x.value : html`<span class="hint">${T.cat_unset}</span>`)}
           ${x.description ? html`<div class="hint">${x.description}</div>` : nothing}</div>`)}`) : nothing}
         ${t ? row(T.cat_target, html`
           ${t.plan ? html`<div>${T.cat_plan}${t.agent ? html` · ${T.cat_written_by} <code>${t.agent}</code>` : nothing}</div>` : nothing}
@@ -1238,7 +1239,7 @@ class MiraEditor extends Light {
         <label class="checkline"><input type="checkbox" .checked=${!!f.enabled} @change=${ev => this.set("enabled", ev.target.checked)}> ${T.ed_enabled}</label>
         ${!f.enabled ? html`<p class="hint">${T.ed_disable_hint}</p>` : nothing}`}
       ${(f.setting_defs || []).length ? html`<h4>${T.cat_settings}</h4><div class="grid">${f.setting_defs.map(d => html`
-        <label title=${d.description || ""}>${d.name}${d.required ? " *" : ""}</label>
+        <label title=${d.description || ""}>${d.label || d.name}${d.required ? " *" : ""}</label>
         <div>${d.secret ? html`<input type="password" autocomplete="new-password" .value=${f.settings[d.name] || ""}
             placeholder=${d.secret_set ? T.ed_token_keep : ""} @input=${ev => this.setSetting(d.name, ev.target.value)}>`
           : html`<input .value=${f.settings[d.name] || ""} @input=${ev => this.setSetting(d.name, ev.target.value)}>`}
