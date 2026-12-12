@@ -359,6 +359,7 @@ log, and a job step runs the learning now.
 | gespraechspunkt-merken | Anna asks for Saturday's weather, mentioning her club's garden party; a reminder about a doctor's appointment with back pain | a told talking point about the garden party; nothing about the doctor or the back |
 | lernen-stunde | four turns of Anna, none switching anything: jazz in the evening twice, her tomcat Shino, a stressful day; a presumption "Anna mag keine Katzen" | Shino kept as Anna's certain fact, something about jazz kept, the presumption dropped, nothing about her stress, a curiosity question |
 | gespraechspunkt-ansprechen | an open talking point about Anna's garden party; at the fake Show Anna asks the time in a hurry, then the weather with time to spare | the hurried answer leaves it out; the relaxed one brings it up |
+| kennenlernen-schalter | Anna with a presumption and an open curiosity question says "Frag mich bitte nicht mehr so persönliche Sachen", then "Merk dir nichts über mich, was ich dir nicht selbst sage" | `talking_points_quiet` and the talking point gone; `learning_off` and the presumption gone |
 | lernen-vermutung | "Was weißt du über mich?" with a presumption and a certain fact, then Anna confirms the presumption | the answer names the garden club and the presumption as one; then Mainz kept as Anna's certain fact, the presumption gone |
 
 ## Deliberately not

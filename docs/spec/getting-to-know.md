@@ -1,6 +1,6 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 4 built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 5 built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -243,5 +243,7 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
    `talking_point.check` in `mira.example.yaml` on `lite`. The eval `gespraechspunkt-ansprechen` (at the fake Show,
    eval setups may start with `talking_points`) passed on gemini-flash-lite-voice (1 run, 2026-12-12).
 5. **Per person** (decision 23): the table `getting_to_know`, `talking_points_quiet`, `learning_off`, offered while
-   the property is on. KN-10, KN-11, KN-18, KN-30.
+   the property is on. KN-10, KN-11, KN-18, KN-30. Built 2026-12-12; a quiet person's talking points
+   are refused by the learning run too. The eval `kennenlernen-schalter` (added while building: whether the model
+   calls the two tools) passed on gemini-flash-lite-voice (1 run, 2026-12-12).
 6. **Where people see it** (decision 20): the talking points on the tab Gedächtnis. KN-23.

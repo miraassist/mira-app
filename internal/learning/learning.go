@@ -25,7 +25,15 @@ func (l *Log) Note(ctx context.Context, t conversation.LearnTurn) {
 	if t.Person == "" || t.Private {
 		return
 	}
-	err := l.Store.AddLearningRow(ctx, store.LearningRow{At: t.At, Person: t.Person, Source: store.LearningSourceTurn,
+	off, err := l.Store.LearningOff(ctx, t.Person)
+	if err != nil {
+		l.Log.Warn("learning log: could not read whether the person's learning is off; the turn is not kept", "person", t.Person, "error", err)
+		return
+	}
+	if off {
+		return
+	}
+	err = l.Store.AddLearningRow(ctx, store.LearningRow{At: t.At, Person: t.Person, Source: store.LearningSourceTurn,
 		Channel: string(t.Channel), Area: t.Area, Said: t.Said, Answer: t.Answer})
 	if err != nil {
 		l.Log.Warn("learning log: turn not kept; it is not learned", "person", t.Person, "error", err)

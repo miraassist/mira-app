@@ -6820,6 +6820,65 @@
           ]
         }
       ]
+    },
+    {
+      "name": "kennenlernen-schalter",
+      "description": "Kennenlernen: „Frag mich nichts mehr“ schaltet Annas Gesprächspunkte ab, „Merk dir nichts über mich, was ich nicht selbst sage“ ihr Lernen; ihre Vermutung ist danach weg",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Frag mich bitte nicht mehr so persönliche Sachen.",
+          "median_seconds": 2.597366986,
+          "max_seconds": 2.597366986,
+          "model_ms_median": 2575,
+          "rating": "good"
+        },
+        {
+          "say": "Und merk dir nichts über mich, was ich dir nicht selbst sage.",
+          "median_seconds": 8.206615781,
+          "max_seconds": 8.206615781,
+          "model_ms_median": 8187,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 75097,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Frag mich bitte nicht mehr so persönliche Sachen.",
+              "text": "Alles klar, ich halte mich zurück und frage dich nichts mehr von mir aus.",
+              "seconds": 2.597366986,
+              "model_ms": 2575,
+              "rounds": 2,
+              "tokens": 37301,
+              "trace": [
+                "round:main:1349ms",
+                "tool:talking_points_quiet",
+                "round:main:1226ms"
+              ]
+            },
+            {
+              "say": "Und merk dir nichts über mich, was ich dir nicht selbst sage.",
+              "text": "Verstanden. Ich lerne nichts mehr ungefragt über dich und habe bisherige Vermutungen gelöscht. Gemerkt wird nur noch, was du mir ausdrücklich sagst.",
+              "seconds": 8.206615781,
+              "model_ms": 8187,
+              "rounds": 2,
+              "tokens": 37796,
+              "trace": [
+                "round:main:1647ms",
+                "tool:learning_off",
+                "round:main:6540ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -6871,6 +6930,7 @@
     "lernen-stunde (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
     "lernen-vermutung (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
     "lernen-stunde (2026-12-12 21:04, Mira 0.50.0, 1 runs)",
-    "gespraechspunkt-ansprechen (2026-12-12 21:08, Mira 0.50.0, 1 runs)"
+    "gespraechspunkt-ansprechen (2026-12-12 21:08, Mira 0.50.0, 1 runs)",
+    "kennenlernen-schalter (2026-12-12 21:11, Mira 0.50.0, 1 runs)"
   ]
 }

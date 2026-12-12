@@ -237,3 +237,61 @@ func (s *Store) PersonQuiet(ctx context.Context, person string) (bool, error) {
 	}
 	return since != "", err
 }
+
+// SetQuiet switches a person's talking points quiet or back on
+// (docs/spec/getting-to-know.md, decision 23); quiet deletes their open ones,
+// in one transaction.
+func (s *Store) SetQuiet(ctx context.Context, person string, on bool) error {
+	since := ""
+	if on {
+		since = formatTime(s.now())
+	}
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO getting_to_know(person, quiet_since) VALUES (?, ?)
+ON CONFLICT(person) DO UPDATE SET quiet_since = excluded.quiet_since`, person, since); err != nil {
+			return err
+		}
+		if on {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM talking_points WHERE person = ? AND raised_at = ''`, person); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// SetLearningOff switches a person's learning off or back on (decision 23);
+// off deletes their rows of the learning log and Mira's presumptions of them,
+// in one transaction. What the person asked Mira to remember stays.
+func (s *Store) SetLearningOff(ctx context.Context, person string, off bool) error {
+	since := ""
+	if off {
+		since = formatTime(s.now())
+	}
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO getting_to_know(person, learning_off) VALUES (?, ?)
+ON CONFLICT(person) DO UPDATE SET learning_off = excluded.learning_off`, person, since); err != nil {
+			return err
+		}
+		if off {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM learning_log WHERE person = ?`, person); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `DELETE FROM memory_facts WHERE owner = ? AND author = ? AND certainty = ?`,
+				person, AuthorMira, CertaintyPresumed); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// LearningOff says whether a person switched their learning off.
+func (s *Store) LearningOff(ctx context.Context, person string) (bool, error) {
+	var since string
+	err := s.db.QueryRowContext(ctx, `SELECT learning_off FROM getting_to_know WHERE person = ?`, person).Scan(&since)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	return since != "", err
+}

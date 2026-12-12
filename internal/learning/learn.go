@@ -136,6 +136,13 @@ func (l *Learner) Hour(ctx context.Context) (string, error) {
 // First is the run right after switching on (decision 13): no log yet, only
 // what Mira knows; it keeps one curiosity question, due at once.
 func (l *Learner) First(ctx context.Context, person string) error {
+	off, err := l.Store.LearningOff(ctx, person)
+	if err != nil {
+		return err
+	}
+	if off {
+		return l.Store.SetFirstRunDone(ctx, person)
+	}
 	if _, err := l.run(ctx, person, nil); err != nil {
 		return err
 	}
@@ -162,6 +169,10 @@ func (l *Learner) run(ctx context.Context, person string, rows []store.LearningR
 	if err != nil {
 		return Result{}, err
 	}
+	quiet, err := l.Store.PersonQuiet(ctx, person)
+	if err != nil {
+		return Result{}, err
+	}
 	t := i18n.Pick(catalog, l.Lang)
 	raw, callID, err := l.Ask.AskRun(ctx, t.system, l.instruction(person, now, facts, profile, rows,
 		max(0, MaxPresumedADay-presumed), curious == 0), answerSchema)
@@ -172,7 +183,7 @@ func (l *Learner) run(ctx context.Context, person string, rows []store.LearningR
 	if err := json.Unmarshal([]byte(raw), &a); err != nil {
 		return Result{}, fmt.Errorf("the answer is no JSON of the learning run: %q: %w", excerpt.Of(raw), err)
 	}
-	learned, res := l.check(person, now, today, a, facts, rows, presumed, curious)
+	learned, res := l.check(person, now, today, a, facts, rows, presumed, curious, quiet)
 	if err := l.Store.ApplyLearned(ctx, learned); err != nil {
 		return Result{}, fmt.Errorf("write what was learned: %w", err)
 	}
@@ -193,7 +204,7 @@ func (l *Learner) run(ctx context.Context, person string, rows []store.LearningR
 
 // check keeps what holds of an answer (decision 14) and names the rest.
 func (l *Learner) check(person string, now, today time.Time, a answer, facts []store.Fact, rows []store.LearningRow,
-	presumedToday, curiousToday int) (store.Learned, Result) {
+	presumedToday, curiousToday int, quiet bool) (store.Learned, Result) {
 	learned := store.Learned{Person: person}
 	var res Result
 	refuse := func(part, text, reason string) {
@@ -271,6 +282,8 @@ func (l *Learner) check(person string, now, today time.Time, a answer, facts []s
 		line := strings.TrimSpace(tp.Line)
 		day, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(tp.Day), l.Loc)
 		switch {
+		case quiet:
+			refuse("talking_point", line, "the person switched talking points quiet")
 		case line == "":
 			refuse("talking_point", line, "empty")
 		case err != nil:
@@ -286,6 +299,8 @@ func (l *Learner) check(person string, now, today time.Time, a answer, facts []s
 	for i, c := range a.Curiosity {
 		line := strings.TrimSpace(c.Line)
 		switch {
+		case quiet:
+			refuse("curiosity", line, "the person switched talking points quiet")
 		case line == "":
 			refuse("curiosity", line, "empty")
 		case curiousToday > 0 || i > 0:

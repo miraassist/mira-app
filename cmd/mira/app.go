@@ -550,6 +550,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// The calculator (docs/spec/calculating.md): arithmetic and dates of a
 	// person's question, worked out in code.
 	internal = append(internal, calc.New(calc.Options{Lang: a.lang, Clock: a.clock}).Tool())
+	// A person's two switches of getting to know (docs/spec/getting-to-know.md,
+	// decision 23), while it is on.
+	internal = append(internal, gettingToKnowTools(cfg, a.lang, a.store)...)
 	// The answering machine at the satellite (docs/spec/voicemail.md).
 	a.voicemail = a.newVoicemail()
 	internal = append(internal, a.voicemail.Tools()...)
@@ -2182,6 +2185,15 @@ func (a *app) profileCompactor() *profile.Compactor {
 
 // profileJob is the name of Mira's own schedule that rebuilds the profiles.
 const profileJob = "profile"
+
+// gettingToKnowTools are a person's two switches, offered only while getting
+// to know is on (docs/spec/getting-to-know.md, decisions 1, 23).
+func gettingToKnowTools(cfg config.Config, lang i18n.Lang, st *store.Store) []tools.InternalTool {
+	if !cfg.Memory.GettingToKnow {
+		return nil
+	}
+	return learning.Tools(lang, st)
+}
 
 // quietAt says whether a time is in the quiet hours (no talking point then,
 // docs/spec/getting-to-know.md, step 4 of What it does).

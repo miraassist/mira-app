@@ -271,6 +271,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `hook_try` | (set by its caller) | `internal/hooks/rules.go` |
 | `house_check` |  | `internal/tasks/check.go` |
 | `keep_listening` |  | `internal/satellite/satellite.go` |
+| `learning_off` |  | `internal/learning/tools.go` |
 | `list_walk` | liste-durchgehen | `internal/todo/walk.go` |
 | `matter_code` | (set by its caller) | `internal/matter/matter.go` |
 | `matter_pairing_start` | (set by its caller) | `internal/matter/matter.go` |
@@ -303,6 +304,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `sound_play` |  | `internal/satellite/satellite.go` |
 | `state_history` |  | `internal/history/history.go` |
 | `stay_silent` |  | `internal/satellite/satellite.go` |
+| `talking_points_quiet` |  | `internal/learning/tools.go` |
 | `task_delete` |  | `internal/tasks/tools.go` |
 | `task_enable` |  | `internal/tasks/tools.go` |
 | `task_list` |  | `internal/tasks/tools.go` |
