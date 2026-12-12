@@ -1,6 +1,6 @@
 # Decision models – Spec
 
-Status 2026-12-12: step 1 tried at OpenRouter, steps 2 and 3 built (the kind, the building block, the page); step 4 built but for the e2e test DM-58, the local trial and the
+Status 2026-12-12: step 1 tried at OpenRouter, steps 2 to 4 built (the kind, the building block, the page, Home Assistant's decision tasks; DM-58 green on the test HA 2026-12-12), the local trial and the
 first use later. Scenarios: [decision-models.feature](decision-models.feature).
 
 ## Goal
