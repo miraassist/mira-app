@@ -182,19 +182,20 @@ var routineFoundSchema = `{"type":"object","properties":{
   "required":["kind"]},
 "conditions":{"type":"array","items":{"type":"string"},"description":"What must hold, each exactly as in the dossier's always; none when nothing is needed."},
 "days":{"type":"string","description":"daily, workdays, weekends, or weekdays such as mon,tue,wed."},
-"wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer: what the person does, not what Mira would do."}},
-"required":["dossier","trigger","days","wording"]}`
+"wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer: what the person does."},
+"proposal":{"type":"string","description":"What Mira would do from now on and why, in one or two short spoken sentences, without entity ids; the offer asks \"Passt das?\" after it."}},
+"required":["dossier","trigger","days","wording","proposal"]}`
 
 type routineTexts struct{ dossiers, found string }
 
 var routineToolTexts = map[i18n.Lang]routineTexts{
 	i18n.DE: {
 		dossiers: "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
-		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage und ein Satz für das Angebot. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
+		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz, was die Person tut, und ein oder zwei Sätze, was Mira künftig tun würde und warum. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
 	},
 	i18n.EN: {
 		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
-		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days and one sentence for the offer. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
+		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence of what the person does, and one or two of what Mira would do from now on and why. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
 	},
 }
 

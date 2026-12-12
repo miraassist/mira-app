@@ -22,8 +22,8 @@ import (
 // The offer of a routine (docs/spec/routines.md, steps 4 and 5): after the
 // nightly job, one routine a day gets its task written by code from the
 // night's draft, saved as one of Mira's tasks switched off, and an entry
-// that offers it in the words Mira proposes every task with (decisions 2
-// and 3); a yes switches the task on, a no deletes it and is kept
+// that offers it in the night's words: what the person does, what Mira
+// would do and why (decisions 2 and 3); a yes switches the task on, a no deletes it and is kept
 // (decision 8).
 
 // FieldRoutine is the offer thread's field with the routine's key.
@@ -34,13 +34,12 @@ const routineOfferTime = 12 * time.Hour
 
 // routineTasks is what the offer needs: the house its conditions are
 // written with, and of Mira's tasks (tasks.Manager) saving switched off,
-// switching on, deleting, and the proposal's words.
+// switching on and deleting.
 type routineTasks interface {
 	House(ctx context.Context) (routines.House, error)
 	SaveOff(ctx context.Context, d tasks.Draft) (string, error)
 	Enable(ctx context.Context, id string) error
 	Delete(ctx context.Context, id string) error
-	Proposal(d tasks.Draft) string
 }
 
 // managerTasks are Mira's tasks as the offer uses them.
@@ -72,7 +71,6 @@ func (t managerTasks) Enable(ctx context.Context, id string) error {
 	return t.m.SetEnabled(ctx, id, true)
 }
 func (t managerTasks) Delete(ctx context.Context, id string) error { return t.m.Delete(ctx, id) }
-func (t managerTasks) Proposal(d tasks.Draft) string               { return t.m.ProposalText(d) }
 
 // offerTasks are the tasks the offer works with: a test's, else Mira's.
 func (a *app) offerTasks() (routineTasks, error) {
@@ -240,9 +238,8 @@ func (a *app) entityName(id string) string {
 	return id
 }
 
-// routineSummary says when the task switches, for its proposal; what it
-// switches and under which conditions ProposalText says from the
-// automation.
+// routineSummary says when the task switches, for the task's summary on
+// Mira's page of tasks.
 func (a *app) routineSummary(d routines.Draft) string {
 	t := i18n.Pick(routineOfferTexts, a.lang)
 	var when string
@@ -297,7 +294,7 @@ func (a *app) postRoutineOffer(ctx context.Context, tk routineTasks, r store.Fou
 	if receiver == "" {
 		receiver = store.ReceiverHouse
 	}
-	spoken := fmt.Sprintf(i18n.Pick(routineOfferTexts, a.lang).entry, d.Wording, tk.Proposal(task))
+	spoken := fmt.Sprintf(i18n.Pick(routineOfferTexts, a.lang).entry, d.Wording, d.Proposal)
 	if _, _, err := a.store.PutMessage(ctx, store.Message{
 		ID: ulid.Make().String(), Kind: store.KindSimple, Source: store.SourceTask,
 		DedupeKey: "routine:" + r.Key, Importance: 1, Receiver: receiver, Spoken: spoken, ThreadID: th.ID,
@@ -419,7 +416,7 @@ var routineOfferTexts = map[i18n.Lang]offerTexts{
 		workdays:     ", an Arbeitstagen",
 		weekends:     ", am Wochenende",
 		weekdays:     ", an den Tagen %s",
-		entry:        "Mir ist aufgefallen: %s %s",
+		entry:        "Mir ist aufgefallen: %s %s Passt das?",
 		acceptDesc:   "Ja zum Angebot einer Routine: schaltet die vorbereitete Aufgabe ein und beendet das Angebot.",
 		declineDesc:  "Nein zum Angebot einer Routine: löscht die vorbereitete Aufgabe; Mira schlägt diese Routine nie wieder vor.",
 		accepted:     "Die Aufgabe ist eingeschaltet. Sag in einem Satz, dass du das ab jetzt machst.",
@@ -435,7 +432,7 @@ var routineOfferTexts = map[i18n.Lang]offerTexts{
 		workdays:     ", on workdays",
 		weekends:     ", at weekends",
 		weekdays:     ", on %s",
-		entry:        "I noticed: %s %s",
+		entry:        "I noticed: %s %s Is that all right?",
 		acceptDesc:   "Yes to a routine's offer: switches the prepared task on and ends the offer.",
 		declineDesc:  "No to a routine's offer: deletes the prepared task; Mira never suggests this routine again.",
 		accepted:     "The task is on. Say in one sentence that you will do it from now on.",

@@ -67,10 +67,6 @@ func (f *fakeTasks) Delete(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *fakeTasks) Proposal(d tasks.Draft) string {
-	return "Mein Vorschlag für die Aufgabe " + d.Title + ": " + d.Summary + " Soll ich so vorgehen?"
-}
-
 // routineApp is an app with a store and the threads of routine-anbieten on
 // a clock the test moves, and fake tasks.
 func routineApp(t *testing.T, clk *clock.Fake) (*app, *fakeTasks, *bytes.Buffer) {
@@ -134,7 +130,7 @@ func answerOffer(t *testing.T, a *app, tool, key string) (string, error) {
 // RO-08 A routine is offered in a message, with its task switched off:
 // after the nightly job the code writes the routine's task (its trigger,
 // conditions, the switching), it is saved switched off, and an entry to
-// Stefan offers it in the words of a task's proposal, leading to its thread
+// Stefan offers it in the night's words, leading to its thread
 // for 12 hours. Another skill's job offers nothing.
 func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 	ctx := context.Background()
@@ -143,7 +139,8 @@ func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 	key := "light.flur|on|event:binary_sensor.haustuer → on"
 	putRoutine(t, a, key, "stefan", routines.Draft{Trigger: routines.Trigger{Kind: "event", Event: "binary_sensor.haustuer → on"},
 		Conditions: []string{"sun below horizon", "stefan home"}, Days: "workdays",
-		Wording: "Wenn du abends heimkommst, machst du gleich das Flurlicht an."}, now)
+		Wording:  "Wenn du abends heimkommst, machst du gleich das Flurlicht an.",
+		Proposal: "Ich würde es künftig einschalten, wenn die Haustür aufgeht und es dunkel ist; dann stehst du nicht im Finstern."}, now)
 
 	a.afterJob(ctx, "kurioses")
 	if len(tk.saved) != 0 {
@@ -177,7 +174,7 @@ func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 	m, err := a.store.OpenMessageByDedupeKey(ctx, "routine:"+key)
 	if err != nil || m.Receiver != "stefan" || m.ThreadID != th.ID || !m.ExpiresAt.Equal(now.Add(12*time.Hour)) ||
 		m.Spoken != "Mir ist aufgefallen: Wenn du abends heimkommst, machst du gleich das Flurlicht an. "+
-			"Mein Vorschlag für die Aufgabe light.flur: Wenn binary_sensor.haustuer auf on wechselt, an Arbeitstagen. Soll ich so vorgehen?" {
+			"Ich würde es künftig einschalten, wenn die Haustür aufgeht und es dunkel ist; dann stehst du nicht im Finstern. Passt das?" {
 		t.Errorf("entry %+v %v", m, err)
 	}
 }
@@ -293,11 +290,11 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 	door := "binary_sensor.haustuer → on"
 	a.routineNight.set([]routines.Dossier{{Entity: "light.flur", Action: "on", Persons: map[string]int{"stefan": 6},
 		Before: []routines.Event{{Event: door, Scenes: 6}}, Answered: []string{"no: time"}, Scenes: make([]routines.Scene, 6)}})
-	if _, err := a.routineFound(ctx, json.RawMessage(`{"dossier":1,"trigger":{"kind":"time","time":"19:00"},"days":"daily","wording":"x"}`)); err == nil ||
+	if _, err := a.routineFound(ctx, json.RawMessage(`{"dossier":1,"trigger":{"kind":"time","time":"19:00"},"days":"daily","wording":"x","proposal":"p"}`)); err == nil ||
 		!strings.Contains(err.Error(), "answered already") {
 		t.Errorf("the declined routine kept again: %v", err)
 	}
-	if _, err := a.routineFound(ctx, json.RawMessage(`{"dossier":1,"trigger":{"kind":"event","event":"`+door+`"},"days":"daily","wording":"x"}`)); err != nil {
+	if _, err := a.routineFound(ctx, json.RawMessage(`{"dossier":1,"trigger":{"kind":"event","event":"`+door+`"},"days":"daily","wording":"x","proposal":"p"}`)); err != nil {
 		t.Errorf("the same light on another trigger: %v", err)
 	}
 

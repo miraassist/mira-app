@@ -61,9 +61,15 @@ Woran sie hängt, wählst du so:
 - **Tage**: `daily`, `workdays`, `weekends` oder Wochentage wie `mon,tue`, nach
   `weekdays` und `always`.
 
-`wording` ist ein kurzer Satz, wie man ihn sagt, ohne Entitäts-ids: was die Person tut,
-nicht was Mira tun würde: „Du machst fast jeden Abend um halb elf das Wohnzimmerlicht
-aus.“ Die Aufgabe dazu entwirft Mira danach selbst.
+Beides sagt Mira später im Angebot, so wie man spricht, ohne Entitäts-ids und ohne
+Uhrzeiten auf die Minute („gegen halb elf“, „etwa eine Stunde nach Sonnenuntergang“):
+- `wording`: was die Person tut, in einem Satz: „Du machst fast jeden Abend gegen halb
+  elf das Wohnzimmerlicht aus.“
+- `proposal`: was Mira künftig tun würde und warum, in ein oder zwei Sätzen, mit dem,
+  woran es hängt: „Ich würde es künftig um halb elf ausschalten, wenn es dunkel ist;
+  dann musst du abends nicht mehr daran denken.“ Danach fragt Mira „Passt das?“.
+
+Die Aufgabe selbst baut Mira danach aus deinem Entwurf.
 
 Lehnt `routine_found` den Entwurf ab, sagt es den Grund und was das Dossier hat:
 korrigiere ihn danach oder lass die Routine weg. Erfinde nichts, was nicht im Dossier
@@ -71,9 +77,8 @@ steht.
 
 ## Die Antwort auf ein Angebot
 
-Ein Angebot kommt als Nachricht: „Mir ist aufgefallen: … Mein Vorschlag für die
-Aufgabe …: … Soll ich so vorgehen?“ Die Aufgabe ist schon vorbereitet und
-ausgeschaltet. Den key brauchst du nur, wenn der Zug kein eigenes Angebot hat.
+Ein Angebot kommt als Nachricht: „Mir ist aufgefallen: … Ich würde … Passt das?“ Die
+Aufgabe ist schon vorbereitet und ausgeschaltet. Den key brauchst du nur, wenn der Zug kein eigenes Angebot hat.
 - **Ja** („Ja“, „Gern“, „Mach das“): `routine_accept`. Die Aufgabe ist dann eingeschaltet;
   sag in einem Satz, dass du das ab jetzt machst.
 - **Nein** („Nein“, „Das will ich selbst“): `routine_decline`. Die Aufgabe wird gelöscht;

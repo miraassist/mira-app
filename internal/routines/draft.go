@@ -33,8 +33,12 @@ type Draft struct {
 	// Days is "daily", "workdays", "weekends" or weekdays ("mon,tue").
 	Days string `json:"days"`
 	// Wording is the routine in one sentence, for the offer ("Du machst
-	// fast jeden Abend um halb elf das Wohnzimmerlicht aus.").
-	Wording string `json:"wording"`
+	// fast jeden Abend um halb elf das Wohnzimmerlicht aus."); Proposal
+	// what Mira would do from now on, and why, in one or two spoken
+	// sentences ("Ich würde es künftig um halb elf ausschalten, wenn es
+	// dunkel ist; dann musst du nicht mehr daran denken.").
+	Wording  string `json:"wording"`
+	Proposal string `json:"proposal"`
 }
 
 // Routine is a routine kept: the dossier's entity and action with the
@@ -102,8 +106,8 @@ func (d Dossier) Check(dr Draft) error {
 	if err := checkDays(dr.Days); err != nil {
 		return err
 	}
-	if strings.TrimSpace(dr.Wording) == "" {
-		return fmt.Errorf("wording is needed")
+	if strings.TrimSpace(dr.Wording) == "" || strings.TrimSpace(dr.Proposal) == "" {
+		return fmt.Errorf("wording and proposal are both needed")
 	}
 	return nil
 }

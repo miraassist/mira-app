@@ -13,7 +13,7 @@ func TestRO15_TheDraftsOtherChecks(t *testing.T) {
 	sp := Spread{Median: "60", Minutes: 5}
 	d := Dossier{Entity: "cover.wohnzimmer", Action: "closed", Sunset: &sp,
 		Before: []Event{{Event: "user cover.wohnzimmer → closed"}}}
-	ok := Draft{Trigger: Trigger{Kind: "sun", Sun: "sunset", Offset: 60}, Days: "mon,tue", Wording: "w"}
+	ok := Draft{Trigger: Trigger{Kind: "sun", Sun: "sunset", Offset: 60}, Days: "mon,tue", Wording: "w", Proposal: "p"}
 	if err := d.Check(ok); err != nil {
 		t.Errorf("the sun: %v", err)
 	}
@@ -21,12 +21,13 @@ func TestRO15_TheDraftsOtherChecks(t *testing.T) {
 		dr   Draft
 		want string
 	}{
-		"a time that is none": {Draft{Trigger: Trigger{Kind: "time", Time: "25:00"}, Days: "daily", Wording: "w"}, "25:00"},
-		"sunrise not in it":   {Draft{Trigger: Trigger{Kind: "sun", Sun: "sunrise"}, Days: "daily", Wording: "w"}, "no offset from sunrise"},
-		"the action itself":   {Draft{Trigger: Trigger{Kind: "event", Event: "user cover.wohnzimmer → closed"}, Days: "daily", Wording: "w"}, "the action itself"},
-		"days":                {Draft{Trigger: Trigger{Kind: "time", Time: "22:30"}, Days: "mo", Wording: "w"}, `"mo"`},
-		"no wording":          {Draft{Trigger: Trigger{Kind: "time", Time: "22:30"}, Days: "daily"}, "wording"},
-		"a kind that is none": {Draft{Trigger: Trigger{Kind: "motion"}, Days: "daily", Wording: "w"}, "motion"},
+		"a time that is none": {Draft{Trigger: Trigger{Kind: "time", Time: "25:00"}, Days: "daily", Wording: "w", Proposal: "p"}, "25:00"},
+		"sunrise not in it":   {Draft{Trigger: Trigger{Kind: "sun", Sun: "sunrise"}, Days: "daily", Wording: "w", Proposal: "p"}, "no offset from sunrise"},
+		"the action itself":   {Draft{Trigger: Trigger{Kind: "event", Event: "user cover.wohnzimmer → closed"}, Days: "daily", Wording: "w", Proposal: "p"}, "the action itself"},
+		"days":                {Draft{Trigger: Trigger{Kind: "time", Time: "22:30"}, Days: "mo", Wording: "w", Proposal: "p"}, `"mo"`},
+		"no wording":          {Draft{Trigger: Trigger{Kind: "time", Time: "22:30"}, Days: "daily", Proposal: "p"}, "wording"},
+		"no proposal":         {Draft{Trigger: Trigger{Kind: "time", Time: "22:30"}, Days: "daily", Wording: "w"}, "proposal"},
+		"a kind that is none": {Draft{Trigger: Trigger{Kind: "motion"}, Days: "daily", Wording: "w", Proposal: "p"}, "motion"},
 	} {
 		if err := d.Check(c.dr); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: %v", name, err)

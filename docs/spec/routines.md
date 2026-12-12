@@ -8,8 +8,8 @@ maintainer; the state table checked on the test HA the same day. A job's own mod
 
 People do the same things by hand again and again: the living room light off at half past ten, the shutters down an
 hour after sunset, the hall light on when someone comes home in the dark, the coffee machine on after the bathroom
-light. Mira notices such a **routine** and offers once to take it over: "Mir ist aufgefallen … Mein Vorschlag für die
-Aufgabe … Soll ich so vorgehen?" A yes switches on a **task**, the building block Mira already has, prepared
+light. Mira notices such a **routine** and offers once to take it over: "Mir ist aufgefallen … Ich würde … Passt
+das?" A yes switches on a **task**, the building block Mira already has, prepared
 beforehand and switched off.
 
 A routine is not only a time. It may hang on the sun ("an hour after sunset"), on an event ("when the front door
@@ -24,7 +24,7 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 |---|---|---|
 | **Home Assistant's recorder and logbook** | Every state change of the house with its context (who caused it: a person, an automation, Mira, the device), for as long as the recorder keeps it | None: Mira reads it, filtered at the source by entity and time; she keeps only what Home Assistant does not know (decision 10) |
 | **A scheduled job** ([Scheduled jobs](scheduled-jobs.md)), with its own model (decision 15 there) | The nightly search, on a model the user chooses for it (a strong one, with thinking; time does not matter) | A job template of the skill `routine-anbieten`, always on, its first job at night |
-| **Mira's tasks** ([Tasks](tasks.md), `tasks.Manager`: saving with the integration's check and the label "Mira", switching on and off, deleting, `ProposalText`) | The automation saved switched off, switched on by a yes, deleted by a no; the proposal in the words of every task | **The automation is written by code** from the night's draft, not by the planner of `aufgabe` (decision 3) |
+| **Mira's tasks** ([Tasks](tasks.md), `tasks.Manager`: saving with the integration's check and the label "Mira", switching on and off, deleting) | The automation saved switched off, switched on by a yes, deleted by a no | **The automation is written by code** from the night's draft, not by the planner of `aufgabe` (decision 3) |
 | **The watch offer** ([Device watch](device-watch.md)) | A thread started by code, an entry of a message leading to it, its yes and no as tools of the offer's skill | A target of its own, `routine-anbieten`, built the same way; its field is the routine's key |
 | **Messages** ([Messages](messages.md)) | An entry said with "Übrigens …" after a voice turn or when asked for ("Hast du eine Nachricht?", the LED ring) | None |
 | **Repairs** | The note that the recorder keeps too little (decision 12) | None |
@@ -34,11 +34,11 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 | # | Question | Decision |
 |---|---|---|
 | 1 | Where routines come from (2026-12-12) | **User actions by hand and by voice.** Switchings by hand (a switch, the app, a dashboard) are where most routines arise; Mira's own voice commands come with them, since they carry the clearest intent |
-| 2 | How Mira offers (2026-12-12) | **Always as an entry of a message**, to whose routine it is (decision 7): said with "Übrigens …" after a voice turn of that person or room, or when someone asks for their messages. Mira never asks at a time of her own, only when someone is speaking with her. The entry: kind `simple`, importance 1, `dedupe_key` `routine:<routine key>`, **expiry 12 hours**, spoken "Mir ist aufgefallen: <the routine in the model's words> <the task's proposal as `ProposalText` words every task, which ends with its question: „Soll ich so vorgehen?“>", leading to the offer's thread. **At most one offer a day** in the whole house |
+| 2 | How Mira offers (2026-12-12) | **Always as an entry of a message**, to whose routine it is (decision 7): said with "Übrigens …" after a voice turn of that person or room, or when someone asks for their messages. Mira never asks at a time of her own, only when someone is speaking with her. The entry: kind `simple`, importance 1, `dedupe_key` `routine:<routine key>`, **expiry 12 hours**, spoken "Mir ist aufgefallen: <wording> <proposal> Passt das?", both written by the night's model with the dossier before it: what the person does, and what Mira would do from now on and why; leading to the offer's thread. **At most one offer a day** in the whole house |
 | 3 | What an offer brings (2026-12-12) | **The task, written by code and saved switched off before the offer.** The night's draft is already the automation's structure, so after the nightly job the code writes the automation of the one routine it offers: the draft's trigger (`time` at its minute; `sun` with its offset; `event` a state trigger on the event's entity and state), its conditions (`sun below/above horizon` on `sun.sun`; `workday`/`no workday` on the workday sensor; `<person> home` on the person's entity; `weather <state>` on the weather entity), its days (a weekday condition; `workdays` the workday sensor when there is one), and the switching that repeats the user action (`turn_on`/`turn_off`, `open_cover`/`close_cover`/`set_cover_position`, `set_hvac_mode`, a script's `turn_on`); titled with the entity's name, its summary when it switches. Saved as one of Mira's tasks (the integration's check, the label "Mira") and switched off at once. **A yes switches it on; a no deletes it.** The planner of `aufgabe` is not used: tried on the test HA (2026-12-12, the eval scenarios of step 3), it saw neither `sun.sun` nor the persons (not exposed to Assist), asked back for a measure as for a watch, took a watch's blueprint, or wrote no trigger |
 | 4 | Devices for safety (2026-12-12) | Locks, alarm panels and everything labelled "Mira: nachfragen" (a garage door) **are not offered**: a task may not switch them (the integration's check), and nothing else would come of it |
 | 5 | Which switchings count | The domains `light`, `switch`, `cover`, `climate`, `fan`, and `scene`/`script` run by a person. Not counted: media players (play and pause would make routines of TV habits; as context in a scene they stay), what decision 4 leaves out, what carries the label "Mira: nicht überwachen", what an automation or Mira did on her own (the context, state table rows 1 to 4) |
-| 6 | Counting is code, judging is the model's (2026-12-12) | The code finds a **candidate**: the same action on the same entity on at least 5 different days within the window (decision 12), and lays out its scenes (decision 11). A scheduled job of `routine-anbieten` at night, on the model the job names, calls `routine_dossiers`, judges each dossier (a routine a person would want taken over, or a visit, a holiday, chance such as "the fridge runs, then the hall light"), and for each routine calls `routine_found` with what it hangs on (a time, the sun with an offset, an event, conditions), its days and its wording. The code checks the draft against the dossier (the event and the conditions must be in it) before it keeps it |
+| 6 | Counting is code, judging is the model's (2026-12-12) | The code finds a **candidate**: the same action on the same entity on at least 5 different days within the window (decision 12), and lays out its scenes (decision 11). A scheduled job of `routine-anbieten` at night, on the model the job names, calls `routine_dossiers`, judges each dossier (a routine a person would want taken over, or a visit, a holiday, chance such as "the fridge runs, then the hall light"), and for each routine calls `routine_found` with what it hangs on (a time, the sun with an offset, an event, conditions), its days, its wording (what the person does) and its proposal (what Mira would do and why, decision 2). The code checks the draft against the dossier (the event and the conditions must be in it) before it keeps it |
 | 7 | Whose routine | A routine is the person's whose scenes are at least half of its scenes: by voice the recognised person, by hand the person Home Assistant names (`context.user_id`); else the house's. The offer goes to whose it is |
 | 8 | Answers and repetition (2026-12-12) | **A no is kept for good** per routine: its key, the entity, the action and what it hangs on (the same light at another time or on another event is another routine). A yes is kept too: the routine is a task. **An offer nobody answers** ends with its entry after 12 hours; its automation is deleted, and the routine is offered again when a later night finds it again. A routine whose task the code cannot write (a condition without its entity, a switching no task repeats) is kept as `cannot` and not offered again; one whose task cannot be saved waits for the next night |
 | 9 | What is already a task | A routine whose entity and action an existing task of Mira or an automation of the house already does on most of its days is no candidate |
@@ -57,18 +57,18 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 switched off):
 
 > Anna (22:40): „Mach das Licht im Wohnzimmer aus.“
-> Mira: „Erledigt. Übrigens: Mir ist aufgefallen, du machst fast jeden Abend um halb elf das Wohnzimmerlicht aus.
-> Mein Vorschlag für die Aufgabe Wohnzimmerlicht am Abend: Ich schalte es jeden Abend um 22:30 aus. Soll ich so
-> vorgehen?“
+> Mira: „Erledigt. Übrigens: Mir ist aufgefallen, du machst fast jeden Abend gegen halb elf das Wohnzimmerlicht aus.
+> Ich würde es künftig um halb elf ausschalten, wenn es dunkel ist; dann musst du abends nicht mehr daran denken.
+> Passt das?“
 > Anna: „Ja.“ → `routine_accept`: the task is switched on.
 > Mira: „Gut, ab heute mache ich das.“
 
 **On request** (the LED ring shows a message):
 
 > Stefan: „Hast du eine Nachricht für mich?“
-> Mira: „Mir ist aufgefallen: Wenn du abends heimkommst und es dunkel ist, machst du gleich das Flurlicht an. Mein
-> Vorschlag für die Aufgabe Flurlicht beim Heimkommen: Ich schalte es ein, wenn die Haustür aufgeht und die Sonne
-> untergegangen ist. Soll ich so vorgehen?“
+> Mira: „Mir ist aufgefallen: Wenn du abends heimkommst und es dunkel ist, machst du gleich das Flurlicht an. Ich
+> würde es künftig einschalten, sobald die Haustür aufgeht und es dunkel ist; dann stehst du nicht im Finstern.
+> Passt das?“
 > Stefan: „Nein, das will ich selbst.“ → `routine_decline`: the task is deleted, the no kept for good.
 > Mira: „In Ordnung, das schlage ich nicht wieder vor.“
 
@@ -165,10 +165,10 @@ signal: it is an entry, answered in a turn.
    ([Evals](evals.md), Routines) (built 2026-12-12: `routine_dossiers` numbers the night's dossiers and keeps them
    for `routine_found`; the draft's event must be one of the dossier's `before` and not the action itself, its
    conditions in `always`, the sun only with the dossier's offset from it, the switching one a task repeats, the days
-   `daily`, `workdays`, `weekends` or weekdays; a refusal names what the dossier has).
+   `daily`, `workdays`, `weekends` or weekdays, a wording and a proposal; a refusal names what the dossier has).
 4. **Offering** (decisions 2, 3, 4, 7): the task written and switched off, the thread, the entry, one a day. RO-08,
    RO-09 (built 2026-12-12: `AfterJob` of the scheduler; the task written by `routines.Task`, saved by `SaveDraft` and
-   switched off; worded by `ProposalText`).
+   switched off; the entry in the night's words).
 5. **The yes and the no** (decisions 8, 16): `routine_accept`, `routine_decline`, the cleanup. RO-10, RO-16, RO-17
    (built 2026-12-12). The eval scenarios of step 3 check the offered task too (`routine_task`): written from the
    analysis and switched off; the spoken yes and no are not an eval of their own.
