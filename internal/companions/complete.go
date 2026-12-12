@@ -69,7 +69,7 @@ func (h *Handler) complete(w http.ResponseWriter, r *http.Request) {
 	// token or the integration's, which the access check marks; anyone else
 	// is no caller here.
 	caller, ok := access.CallerFrom(r.Context())
-	if !ok || (caller.Kind != access.KindCompanion && caller.Kind != access.KindIntegration) {
+	if !ok || !caller.May(access.ModelsComplete) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}

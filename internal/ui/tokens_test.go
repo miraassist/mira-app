@@ -34,7 +34,13 @@ func tokenServer(t *testing.T) (*httptest.Server, *access.Keeper, *store.Store, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(k.Check(New(Options{Token: "secret", Tokens: k, Logger: log, Store: st})))
+	h := New(Options{Token: "secret", Tokens: k, Logger: log, Store: st})
+	rr, err := access.NewRouteRights(h.Mux().AllRoutes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	k.SetRoutes(rr)
+	srv := httptest.NewServer(k.Check(h))
 	t.Cleanup(srv.Close)
 	return srv, k, st, logs
 }
@@ -66,7 +72,7 @@ func TestAT10_ThePageMakesNoTokenAnyMore(t *testing.T) {
 		t.Fatal("the page still offers to make a token")
 	}
 	// A token made before stays listed, never with its value.
-	token, _, _ := k.Make(context.Background(), "Elektro Meier")
+	token, _, _ := k.Make(context.Background(), "Elektro Meier", access.RolePartner)
 	code, body := call(t, srv, "GET", "/v1/ui/tokens", "secret", "")
 	if code != http.StatusOK || !strings.Contains(body, "Elektro Meier") || strings.Contains(body, token) {
 		t.Fatalf("list: %d %s", code, body)
@@ -84,7 +90,7 @@ func TestAT10_ThePageMakesNoTokenAnyMore(t *testing.T) {
 
 func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
 	srv, k, st, logs := tokenServer(t)
-	token, made, _ := k.Make(context.Background(), "Elektro Meier")
+	token, made, _ := k.Make(context.Background(), "Elektro Meier", access.RolePartner)
 	if code, body := call(t, srv, "DELETE", "/v1/ui/tokens/"+made.ID, "secret", ""); code != http.StatusOK ||
 		!strings.Contains(body, `"deleted":true`) {
 		t.Fatalf("delete: %d %s", code, body)
@@ -109,7 +115,7 @@ func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
 	}
 	tokens, _ := k.List(context.Background())
 	for _, tk := range tokens {
-		if tk.Kind == access.KindCompanion {
+		if tk.Companion != "" {
 			if code, body := callAs(t, srv, "DELETE", "/v1/ui/tokens/"+tk.ID, "", map[string]string{HeaderHAUser: "u-admin", HeaderHAAdmin: "1"}); code != http.StatusOK {
 				t.Fatalf("disconnect: %d %s", code, body)
 			}
@@ -128,7 +134,7 @@ func TestAT11_DeletingAsksInThePagesDialog(t *testing.T) {
 
 func TestAT12_ThePageShowsWhatThePartnerDid(t *testing.T) {
 	srv, k, st, _ := tokenServer(t)
-	_, made, _ := k.Make(context.Background(), "Elektro Meier")
+	_, made, _ := k.Make(context.Background(), "Elektro Meier", access.RolePartner)
 	base := time.Date(2026, 11, 16, 10, 0, 0, 0, time.UTC)
 	for i, p := range []string{"/v1/status", "/v1/ui/tasks", "/v1/ui/config"} {
 		if err := st.RecordAccessCall(context.Background(), store.AccessCall{TokenID: made.ID, TokenName: made.Name,
@@ -164,7 +170,7 @@ func TestAT14_APartnerSeesOnlyTheHousesMemory(t *testing.T) {
 	if _, err := st.SaveFact(ctx, store.Fact{ID: "f1", Owner: store.OwnerHouse, Text: "Der Müll kommt dienstags"}); err != nil {
 		t.Fatal(err)
 	}
-	token, _, _ := k.Make(ctx, "Elektro Meier")
+	token, _, _ := k.Make(ctx, "Elektro Meier", access.RolePartner)
 	if code, body := call(t, srv, "GET", "/v1/ui/memory", token, ""); code != http.StatusForbidden ||
 		strings.Contains(body, "dienstags") {
 		t.Fatalf("memory: %d %s", code, body)
@@ -180,7 +186,7 @@ func TestAT14_APartnerSeesOnlyTheHousesMemory(t *testing.T) {
 
 func TestAT15_APartnerTokenCannotManageAccess(t *testing.T) {
 	srv, k, _, _ := tokenServer(t)
-	token, made, _ := k.Make(context.Background(), "Elektro Meier")
+	token, made, _ := k.Make(context.Background(), "Elektro Meier", access.RolePartner)
 	for _, c := range []struct{ method, path, body string }{
 		{"GET", "/v1/ui/tokens", ""},
 		{"POST", "/v1/ui/tokens", `{"name":"Hintertür"}`},

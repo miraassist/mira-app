@@ -226,11 +226,17 @@ func TestHE08_APartnersCallIsRefusedAndShown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token, info, err := keeper.Make(ctx, "Elektro Meier")
+	token, info, err := keeper.Make(ctx, "Elektro Meier", access.RolePartner)
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(keeper.Check(New(Options{Token: "secret", HA: client, Logger: quiet})))
+	h := New(Options{Token: "secret", HA: client, Logger: quiet})
+	rr, err := access.NewRouteRights(h.Mux().AllRoutes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	keeper.SetRoutes(rr)
+	srv := httptest.NewServer(keeper.Check(h))
 	t.Cleanup(srv.Close)
 
 	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/ha/services/input_select/select_option",

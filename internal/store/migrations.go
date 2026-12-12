@@ -693,6 +693,16 @@ CREATE TABLE getting_to_know (
 		// decision 30): its successful calls that are not read-only.
 		name: "0045_learning_log_did",
 		stmt: `ALTER TABLE learning_log ADD COLUMN did TEXT NOT NULL DEFAULT '';`,
+	}, {
+		// A token's kind becomes its roles (docs/spec/permissions.md,
+		// decision 16): partner and companion become the roles of the same
+		// name; an unknown kind becomes no role. The companion a token
+		// belongs to stays where it is (companions.token_id).
+		name: "0046_access_token_roles",
+		stmt: `
+ALTER TABLE access_tokens ADD COLUMN roles TEXT NOT NULL DEFAULT '';
+UPDATE access_tokens SET roles = kind WHERE kind IN ('partner', 'companion');
+ALTER TABLE access_tokens DROP COLUMN kind;`,
 	},
 }
 

@@ -650,7 +650,9 @@ type viewer struct {
 }
 
 func (h *Handler) viewer(r *http.Request) viewer {
-	if c, ok := access.CallerFrom(r.Context()); ok && (c.Kind == access.KindPartner || c.Kind == access.KindCompanion) {
+	// A named token without memory.all sees the house's memory only
+	// (docs/spec/permissions.md, Named tokens).
+	if c, ok := access.CallerFrom(r.Context()); ok && c.TokenID != "" && !c.May(access.MemoryAll) {
 		return viewer{limited: true, admin: true, partner: true}
 	}
 	user := r.Header.Get(HeaderHAUser)

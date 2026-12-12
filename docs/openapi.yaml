@@ -639,6 +639,274 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/companions/requests:
+    post:
+      tags:
+        - access
+      summary: A companion service asks to be paired; the owner allows it on Mira's page (docs/spec/companions.md)
+      description: Without a token. Mira calls the companion's /v1/ping first and keeps the request in memory for 15 minutes.
+      operationId: postV1CompanionsRequests
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                title:
+                  type: string
+                url:
+                  type: string
+                token:
+                  type: string
+              required:
+                - name
+                - title
+                - url
+                - token
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: string
+                  expires:
+                    type: string
+                required:
+                  - code
+                  - expires
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/companions/{name}:
+    delete:
+      tags:
+        - access
+      summary: A companion service removes its registration
+      operationId: deleteV1CompanionsName
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+        - access
+      summary: A companion service registers itself (with its companion token); the answer has Mira's Home Assistant
+      operationId: putV1CompanionsName
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                url:
+                  type: string
+                token:
+                  type: string
+                skills_page:
+                  type: string
+                speaker_id:
+                  type:
+                    - "null"
+                    - object
+                  properties:
+                    url:
+                      type: string
+                    token:
+                      type: string
+                  required:
+                    - url
+                    - token
+              required:
+                - title
+                - url
+                - token
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  home_assistant:
+                    type:
+                      - "null"
+                      - object
+                    properties:
+                      url:
+                        type: string
+                      token:
+                        type: string
+                    required:
+                      - url
+                      - token
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/complete:
+    post:
+      tags:
+        - access
+      summary: Run a prompt on one of Mira's models, for a companion service (docs/spec/companions.md, decisions 13 to 20)
+      operationId: postV1Complete
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                model:
+                  type: string
+                system:
+                  type: string
+                text:
+                  type: string
+                local_only:
+                  type: boolean
+              required:
+                - text
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  text:
+                    type: string
+                  model:
+                    type: string
+                  privacy:
+                    type: string
+                  input_tokens:
+                    type: integer
+                  output_tokens:
+                    type: integer
+                required:
+                  - text
+                  - model
+                  - privacy
+                  - input_tokens
+                  - output_tokens
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "502":
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/conversation:
     post:
       tags:
@@ -2447,6 +2715,32 @@ paths:
                 $ref: '#/components/schemas/Error'
         "429":
           description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/skills/reload:
+    post:
+      tags:
+        - skills
+      summary: 'Read the skills again: the service restarts (docs/spec/companions.md)'
+      operationId: postV1SkillsReload
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  restarting:
+                    type: boolean
+                required:
+                  - restarting
+        "401":
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -8917,7 +9211,13 @@ paths:
                           type: string
                         name:
                           type: string
-                        kind:
+                        roles:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        companion:
                           type: string
                         prefix:
                           type: string
@@ -8926,7 +9226,7 @@ paths:
                       required:
                         - id
                         - name
-                        - kind
+                        - roles
                         - prefix
                         - created
                 required:
@@ -9615,6 +9915,12 @@ paths:
                     type: string
                   name:
                     type: string
+                  roles:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
                 required:
                   - kind
                   - name

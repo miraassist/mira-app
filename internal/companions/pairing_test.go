@@ -180,11 +180,11 @@ func TestBS37_AllowingMakesACompanionTokenAndHandsItOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := <-c.paired
-	if got.auth != "Bearer its-own-token" || !strings.HasPrefix(got.token, "mira_c_") {
+	if got.auth != "Bearer its-own-token" || !strings.HasPrefix(got.token, "mira_t_") {
 		t.Fatalf("hand-over %+v", got)
 	}
 	tokens, _ := f.h.Store.AccessTokens(context.Background())
-	if len(tokens) != 1 || tokens[0].Kind != access.KindCompanion || tokens[0].Hash == got.token || strings.Contains(tokens[0].Hash, got.token) {
+	if len(tokens) != 1 || len(tokens[0].Roles) != 1 || tokens[0].Roles[0] != access.RoleCompanion || tokens[0].Companion == "" || tokens[0].Hash == got.token || strings.Contains(tokens[0].Hash, got.token) {
 		t.Fatalf("kept %+v", tokens)
 	}
 	all, _ := f.h.Store.Companions(context.Background())
@@ -267,7 +267,7 @@ func TestBS41_ACompanionTokenCallsOnlyWhatACompanionNeeds(t *testing.T) {
 		t.Errorf("another's %d", rec.Code)
 	}
 	rec := f.call("POST", "/v1/conversation", tok, nil)
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "a companion token may only") {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "may not") {
 		t.Errorf("anything else %d %s", rec.Code, rec.Body)
 	}
 	if rec := f.call("POST", "/v1/companions/requests", tok, nil); rec.Code != http.StatusForbidden {
@@ -327,7 +327,7 @@ func TestBS43_DisconnectingDeletesTheTokenAndTheRegistrationTogether(t *testing.
 func TestBS44_APartnerTokenRegistersNoLonger(t *testing.T) {
 	f := newFixture(t)
 	rec := f.call("PUT", "/v1/companions/pro", f.partner("Pro"), Registration{Title: "Pro", URL: "http://mira-pro:8792", Token: "s"})
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "a partner token may only ask who it is and the state") {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "may not") {
 		t.Errorf("answer %d %s", rec.Code, rec.Body)
 	}
 }
@@ -372,7 +372,7 @@ func (f *fixture) tokenID(tok string) string {
 	f.t.Helper()
 	rows, _ := f.h.Store.AccessTokens(context.Background())
 	for _, r := range rows {
-		if r.Kind == access.KindCompanion && r.Hash == access.HashOf(tok) {
+		if r.Companion != "" && r.Hash == access.HashOf(tok) {
 			return r.ID
 		}
 	}

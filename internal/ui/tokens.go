@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/miraassist/mira-app/internal/access"
 	"github.com/miraassist/mira-app/internal/api"
@@ -73,11 +74,11 @@ func (h *Handler) deleteToken(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	if t.Kind == access.KindCompanion {
+	if t.Companion != "" {
 		// Its registration went with it (docs/spec/companions.md, decisions 56 and 60).
 		h.log.Info("companion disconnected", "name", t.Name, "by", r.Header.Get(HeaderHAUser))
 	} else {
-		h.log.Info("access token deleted on the page", "name", t.Name, "kind", t.Kind)
+		h.log.Info("access token deleted on the page", "name", t.Name, "roles", strings.Join(t.Roles, ","))
 	}
 	writeJSON(w, http.StatusOK, Deleted{Deleted: true})
 }

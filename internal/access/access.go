@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,17 +25,9 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-// Kinds of callers.
-const (
-	KindIntegration = "integration"
-	KindPartner     = "partner"
-	// KindCompanion is the token Mira makes for one companion service when
-	// the owner allows its pairing (docs/spec/companions.md, decision 49).
-	KindCompanion = "companion"
-)
-
-// HeaderPartnerUser names the partner user; Mira trusts it only with a
-// partner token (decision 5).
+// HeaderPartnerUser names the partner user; Mira trusts it only from a
+// caller with the role partner (docs/spec/access-tokens.md, decision 5;
+// docs/spec/permissions.md, decision 16).
 const HeaderPartnerUser = "X-Partner-User"
 
 // Headers of Home Assistant's proxy, ignored with a partner token
@@ -44,12 +37,20 @@ const (
 	headerHAAdmin = "X-Mira-HA-Admin"
 )
 
-// tokenPrefix marks a partner token wherever it turns up (a log, a file);
-// companionPrefix a companion token.
+// tokenPrefix marks a named token wherever it turns up (a log, a file)
+// (docs/spec/permissions.md, decision 16); the two before it stay
+// recognised: a partner's and a companion's of earlier versions.
 const (
-	tokenPrefix     = "mira_p_"
-	companionPrefix = "mira_c_"
+	tokenPrefix        = "mira_t_"
+	oldPartnerPrefix   = "mira_p_"
+	oldCompanionPrefix = "mira_c_"
 )
+
+// namedPrefix reports whether a bearer looks like a named token.
+func namedPrefix(bearer string) bool {
+	return strings.HasPrefix(bearer, tokenPrefix) || strings.HasPrefix(bearer, oldPartnerPrefix) ||
+		strings.HasPrefix(bearer, oldCompanionPrefix)
+}
 
 // prefixLen is how much of a token is kept to recognise it on the page.
 const prefixLen = 10
@@ -63,13 +64,38 @@ var ErrNameTaken = store.ErrNameTaken
 // ErrNoName: a token needs a name.
 var ErrNoName = errors.New("a token needs a name")
 
-// Caller is who made a call.
+// Caller is who made a call: a named token (TokenID set) or the
+// integration, with the roles that decide what it may
+// (docs/spec/permissions.md). Companion is the companion a token belongs
+// to.
 type Caller struct {
 	TokenID     string
 	Name        string
-	Kind        string
+	Roles       []string
+	Companion   string
 	PartnerUser string
 }
+
+// May reports whether the caller has the right. What is a companion's
+// own needs the companion the token belongs to: a companion token whose
+// registration is gone may call none of it (docs/spec/permissions.md,
+// Named tokens).
+func (c Caller) May(right Right) bool {
+	if c.TokenID != "" && c.Companion == "" && slices.Contains(companionOwn, right) {
+		others := slices.DeleteFunc(slices.Clone(c.Roles), func(r string) bool { return r == RoleCompanion })
+		return Allows(others, right)
+	}
+	return Allows(c.Roles, right)
+}
+
+// companionOwn are the rights that act for the companion a token belongs to.
+var companionOwn = []Right{CompanionRegister, ModelsComplete, SkillsReload}
+
+// Has reports whether the caller has the role.
+func (c Caller) Has(role string) bool { return slices.Contains(c.Roles, role) }
+
+// Integration is the caller of the integration's token.
+func (c Caller) Integration() bool { return c.TokenID == "" && c.Name == RoleIntegration }
 
 type ctxKey struct{}
 
@@ -80,13 +106,15 @@ func CallerFrom(ctx context.Context) (Caller, bool) {
 	return c, ok
 }
 
-// Token is one stored token as the page shows it.
+// Token is one stored token as the page shows it: its roles, and the
+// companion it belongs to (docs/spec/permissions.md, decision 16).
 type Token struct {
-	ID      string    `json:"id"`
-	Name    string    `json:"name"`
-	Kind    string    `json:"kind"`
-	Prefix  string    `json:"prefix"`
-	Created time.Time `json:"created"`
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Roles     []string  `json:"roles"`
+	Companion string    `json:"companion,omitempty"`
+	Prefix    string    `json:"prefix"`
+	Created   time.Time `json:"created"`
 }
 
 // Keeper holds the tokens in memory, so a call costs no read of the
@@ -95,6 +123,9 @@ type Keeper struct {
 	store       *store.Store
 	integration string
 	log         *slog.Logger
+	// rights finds a call's right by its route; set once by SetRoutes
+	// before the service answers.
+	rights *RouteRights
 
 	mu     sync.RWMutex
 	byHash map[string]store.AccessToken
@@ -120,6 +151,15 @@ func (k *Keeper) load(ctx context.Context) error {
 	m := make(map[string]store.AccessToken, len(list))
 	for _, t := range list {
 		m[t.Hash] = t
+		// The odd rows of the migration (docs/spec/permissions.md, Named
+		// tokens): said at every start until the owner deletes them.
+		switch {
+		case len(t.Roles) == 0:
+			k.log.Warn("an access token has no role and may call nothing; delete it on Mira's page", "token", t.Name)
+		case slices.Contains(t.Roles, RoleCompanion) && t.Companion == "":
+			k.log.Warn("a companion token has no registration and may call nothing of a companion's own; delete it on Mira's page",
+				"token", t.Name)
+		}
 	}
 	k.mu.Lock()
 	k.byHash = m
@@ -135,18 +175,33 @@ func hashOf(token string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Make makes a partner token and answers it once; only its hash is kept.
-// The page makes none any more (docs/spec/companions.md, decision 46).
-func (k *Keeper) Make(ctx context.Context, name string) (string, Token, error) {
+// SetRoutes gives the check every route's right; the service calls it once,
+// before it answers.
+func (k *Keeper) SetRoutes(rr *RouteRights) { k.rights = rr }
+
+// ErrRole: a role that does not exist, or none.
+var ErrRole = errors.New("a token needs at least one known role")
+
+// Make makes a named token with its roles and answers it once; only its
+// hash is kept (docs/spec/permissions.md, decision 16).
+func (k *Keeper) Make(ctx context.Context, name string, roles ...string) (string, Token, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", Token{}, ErrNoName
+	}
+	if len(roles) == 0 {
+		return "", Token{}, ErrRole
+	}
+	for _, r := range roles {
+		if !KnownRole(r) {
+			return "", Token{}, fmt.Errorf("%w: %q", ErrRole, r)
+		}
 	}
 	token, err := newToken(tokenPrefix)
 	if err != nil {
 		return "", Token{}, err
 	}
-	t, err := k.store.AddAccessToken(ctx, name, KindPartner, hashOf(token), token[:prefixLen])
+	t, err := k.store.AddAccessToken(ctx, name, roles, hashOf(token), token[:prefixLen])
 	if err != nil {
 		return "", Token{}, err
 	}
@@ -159,12 +214,12 @@ func (k *Keeper) Make(ctx context.Context, name string) (string, Token, error) {
 // transaction as the registration (store.PairCompanion) and then hands it
 // to Remember.
 func NewCompanion(name string) (token string, row store.AccessToken, err error) {
-	token, err = newToken(companionPrefix)
+	token, err = newToken(tokenPrefix)
 	if err != nil {
 		return "", store.AccessToken{}, err
 	}
-	return token, store.AccessToken{Name: CompanionTokenName(name), Kind: KindCompanion, Hash: hashOf(token),
-		Prefix: token[:prefixLen]}, nil
+	return token, store.AccessToken{Name: CompanionTokenName(name), Roles: []string{RoleCompanion}, Hash: hashOf(token),
+		Prefix: token[:prefixLen], Companion: name}, nil
 }
 
 // CompanionTokenName is the name a companion's token is kept under: no
@@ -221,13 +276,12 @@ func (k *Keeper) List(ctx context.Context) ([]Token, error) {
 }
 
 func tokenOf(t store.AccessToken) Token {
-	return Token{ID: t.ID, Name: t.Name, Kind: t.Kind, Prefix: t.Prefix, Created: t.Created}
+	return Token{ID: t.ID, Name: t.Name, Roles: t.Roles, Companion: t.Companion, Prefix: t.Prefix, Created: t.Created}
 }
 
-// named finds the partner or companion token a bearer is; ok is false for
-// none.
+// named finds the named token a bearer is; ok is false for none.
 func (k *Keeper) named(bearer string) (store.AccessToken, bool) {
-	if !strings.HasPrefix(bearer, tokenPrefix) && !strings.HasPrefix(bearer, companionPrefix) {
+	if !namedPrefix(bearer) {
 		return store.AccessToken{}, false
 	}
 	k.mu.RLock()
@@ -240,42 +294,17 @@ func (k *Keeper) isIntegration(bearer string) bool {
 	return k.integration != "" && subtle.ConstantTimeCompare([]byte(bearer), []byte(k.integration)) == 1
 }
 
-// allowed is all a named token may call. A partner token: who it is
-// (answered by the check itself) and the state (decision 23). Since Mira
-// works with the owner's Home Assistant token, the rest of the interface
-// would be an administrator's access without a sign-in; the partner works in
-// Home Assistant itself instead. A companion token besides: its registration
-// (the handler checks that the name is its own), a reload of the skills and
-// a completion on one of Mira's models (docs/spec/companions.md, decision
-// 49).
-func allowed(kind string, r *http.Request) bool {
-	if r.Method == http.MethodGet && (r.URL.Path == "/v1/whoami" || r.URL.Path == "/v1/status") {
-		return true
+// refused is a named token's 403: the right its roles do not have, or an
+// open route, which is for callers without a token.
+func refused(right Right, open bool) string {
+	if right == "" && !open {
+		return "a named token may not call this: no route of the interface"
 	}
-	if kind != KindCompanion {
-		return false
+	if open {
+		return "a named token may not call this route: it is for callers without a token"
 	}
-	switch {
-	case (r.Method == http.MethodPut || r.Method == http.MethodDelete) && strings.HasPrefix(r.URL.Path, "/v1/companions/") &&
-		!strings.HasPrefix(r.URL.Path, "/v1/companions/requests"):
-		// Its own registration (docs/spec/companions.md, decisions 6, 57).
-		return true
-	case r.Method == http.MethodPost && r.URL.Path == "/v1/skills/reload":
-		// Reading the skills again, when the skills it brings changed (companions.md, decision 10).
-		return true
-	case r.Method == http.MethodPost && r.URL.Path == "/v1/complete":
-		// A prompt on one of Mira's models, the key staying with her (companions.md, decisions 13 to 16).
-		return true
-	}
-	return false
+	return fmt.Sprintf("this token may not %s: none of its roles has the right", right)
 }
-
-// refusedText is the 403's error for a partner token's call elsewhere;
-// refusedCompanion a companion token's.
-const (
-	refusedText      = "a partner token may only ask who it is and the state"
-	refusedCompanion = "a companion token may only ask who it is and the state, register its companion, reload the skills and ask a model"
-)
 
 // Check wraps the HTTP interface: it answers GET /v1/whoami, passes a
 // partner token's call on with the integration's token, and keeps it in
@@ -284,7 +313,7 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		bearer := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		t, isNamed := k.named(bearer)
-		if !isNamed && (strings.HasPrefix(bearer, tokenPrefix) || strings.HasPrefix(bearer, companionPrefix)) {
+		if !isNamed && namedPrefix(bearer) {
 			// A token that was deleted (a companion disconnected): 401, so its
 			// holder knows (docs/spec/companions.md, "When something fails").
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "this token is no longer valid"})
@@ -298,13 +327,18 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 				return
 			}
 			if k.isIntegration(bearer) {
+				// Until it signs its calls, the integration's token is
+				// everything (docs/spec/permissions.md, stage 1).
 				r = r.WithContext(context.WithValue(r.Context(), ctxKey{},
-					Caller{Name: KindIntegration, Kind: KindIntegration}))
+					Caller{Name: RoleIntegration, Roles: []string{RoleAdmin}}))
 			}
 			next.ServeHTTP(w, r)
 			return
 		}
-		c := Caller{TokenID: t.ID, Name: t.Name, Kind: t.Kind, PartnerUser: r.Header.Get(HeaderPartnerUser)}
+		c := Caller{TokenID: t.ID, Name: t.Name, Roles: t.Roles, Companion: t.Companion}
+		if c.Has(RolePartner) {
+			c.PartnerUser = r.Header.Get(HeaderPartnerUser)
+		}
 		rec := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		if !unrecorded(r) {
 			defer func() { k.record(r, c, rec.status) }()
@@ -313,12 +347,10 @@ func (k *Keeper) Check(next http.Handler) http.Handler {
 			k.whoami(rec, false, c)
 			return
 		}
-		if !allowed(t.Kind, r) {
-			text := refusedText
-			if t.Kind == KindCompanion {
-				text = refusedCompanion
-			}
-			writeJSON(rec, http.StatusForbidden, map[string]string{"error": text})
+		if ok, right, open := k.may(c, r); !ok {
+			k.log.Warn("a named token's call refused", "token", c.Name, "roles", strings.Join(c.Roles, ","),
+				"method", r.Method, "path", r.URL.Path, "right", right, "open_route", open)
+			writeJSON(rec, http.StatusForbidden, map[string]string{"error": refused(right, open)})
 			return
 		}
 		r = r.Clone(context.WithValue(r.Context(), ctxKey{}, c))
@@ -341,18 +373,44 @@ func unrecorded(r *http.Request) bool {
 	return r.Method == http.MethodGet && r.URL.Path == "/v1/status"
 }
 
-// Who is GET /v1/whoami's answer: the calling token's kind and name.
+// may reports whether a named token's call is allowed by its roles; the
+// right asked for, and whether the route is open (for callers without a
+// token). A path no route serves is refused as well.
+func (k *Keeper) may(c Caller, r *http.Request) (ok bool, right Right, open bool) {
+	if k.rights == nil {
+		// No route's right known: nothing is allowed to a named token.
+		return false, "", false
+	}
+	right, open, known := k.rights.Of(r)
+	switch {
+	case !known:
+		// No route of the interface: nothing a named token may reach.
+		return false, "", false
+	case open:
+		return false, "", true
+	}
+	return c.May(right), right, false
+}
+
+// Who is GET /v1/whoami's answer: the calling token's name and roles, and
+// kind, its first role (integration for the integration's token), for a
+// caller of an earlier version that reads it.
 type Who struct {
-	Kind string `json:"kind"`
-	Name string `json:"name"`
+	Kind  string   `json:"kind"`
+	Name  string   `json:"name"`
+	Roles []string `json:"roles,omitempty"`
 }
 
 func (k *Keeper) whoami(w http.ResponseWriter, integration bool, c Caller) {
 	switch {
-	case c.Kind == KindPartner || c.Kind == KindCompanion:
-		writeJSON(w, http.StatusOK, Who{Name: c.Name, Kind: c.Kind})
+	case c.TokenID != "":
+		kind := ""
+		if len(c.Roles) > 0 {
+			kind = c.Roles[0]
+		}
+		writeJSON(w, http.StatusOK, Who{Name: c.Name, Kind: kind, Roles: c.Roles})
 	case integration:
-		writeJSON(w, http.StatusOK, Who{Name: KindIntegration, Kind: KindIntegration})
+		writeJSON(w, http.StatusOK, Who{Name: RoleIntegration, Kind: RoleIntegration, Roles: []string{RoleAdmin}})
 	default:
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong bearer token"})
 	}
@@ -361,7 +419,7 @@ func (k *Keeper) whoami(w http.ResponseWriter, integration bool, c Caller) {
 // record keeps one partner call; a failed write does not stop the call
 // (it has run already) and leaves a log line.
 func (k *Keeper) record(r *http.Request, c Caller, status int) {
-	k.log.Info("partner call", "kind", c.Kind, "token", c.Name, "partner_user", c.PartnerUser, "method", r.Method,
+	k.log.Info("partner call", "roles", strings.Join(c.Roles, ","), "token", c.Name, "partner_user", c.PartnerUser, "method", r.Method,
 		"path", r.URL.Path, "status", status)
 	// real time: a bound of writing the access log; no test waits for it
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), recordTimeout)

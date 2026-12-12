@@ -793,6 +793,10 @@ const I18N = {
   "tok_delete_ask": "Token „%s“ löschen? Wer es nutzt, kommt danach nicht mehr an Mira.",
   "tok_gone": "Dieses Token ist schon gelöscht.",
   "tok_since": "angelegt %s",
+  "tok_orphan": "Companion %s (ohne Anmeldung, bitte löschen)",
+  "role_admin": "Administrator", "role_user": "Benutzer", "role_automation": "Automation", "role_voice": "Sprache",
+  "role_integration": "Integration", "role_partner": "Partner", "role_companion": "Companion", "role_inbox": "Posteingang",
+  "role_none": "ohne Rolle",
   "tok_activity": "Was mit diesem Token getan wurde",
   "tok_activity_none": "Noch nichts.",
   "tok_more": "Mehr",
@@ -1415,6 +1419,10 @@ const I18N = {
   "tok_delete_ask": "Delete the token \"%s\"? Whoever uses it can no longer reach Mira afterwards.",
   "tok_gone": "This token is already deleted.",
   "tok_since": "created %s",
+  "tok_orphan": "Companion %s (no registration, please delete)",
+  "role_admin": "Administrator", "role_user": "User", "role_automation": "Automation", "role_voice": "Voice",
+  "role_integration": "Integration", "role_partner": "Partner", "role_companion": "Companion", "role_inbox": "Inbox",
+  "role_none": "no role",
   "tok_activity": "What was done with this token",
   "tok_activity_none": "Nothing yet.",
   "tok_more": "More",
@@ -2224,12 +2232,17 @@ async function tokens() {
         <button type="button" class="secondary" onclick="pairingAnswer('${esc(q.id)}', false)">${T.pair_decline}</button>
         <button type="button" class="primary" onclick="pairingAnswer('${esc(q.id)}', true)">${T.pair_allow}</button></div>`);
   const card = t => {
-    const comp = t.kind === "companion" ? t.name.replace(/^companion:/, "") : "";
-    const name = comp ? titleOf(comp) : t.name;
+    // A token's roles (docs/spec/permissions.md, decision 16); a companion's
+    // token is shown as its companion, one without a registration as such.
+    const comp = t.companion || "";
+    const roles = t.roles || [];
+    const orphan = !comp && roles.includes("companion");
+    const name = comp ? titleOf(comp) : orphan ? T.tok_orphan.replace("%s", t.name.replace(/^companion:/, "")) : t.name;
     const short = comp ? T.comp_since.replace("%s", localTime(t.created)) : T.tok_since.replace("%s", localTime(t.created));
     const del = comp ? T.comp_disconnect : T.tok_delete;
     return cardItem({ kind: "key", name: esc(name), short: esc(short),
-      tags: badge(esc(t.prefix) + "…", true), attrs: ` data-id="${esc(t.id)}"` }, `
+      tags: (roles.length ? roles : [""]).map(r => badge(esc(r ? (T["role_" + r] || r) : T.role_none))).join("") +
+        badge(esc(t.prefix) + "…", true), attrs: ` data-id="${esc(t.id)}"` }, `
       <h4>${T.tok_activity}</h4><div id="act-${esc(t.id)}" class="hint">${T.loading}</div>
       <div class="actions left"><span class="spacer"></span>
         <button type="button" class="secondary" onclick="tokenDelete('${esc(t.id)}', '${esc(name)}', ${comp ? "true" : "false"})">${del}</button></div>`);

@@ -56,6 +56,17 @@ func newFixture(t *testing.T) *fixture {
 		list, _ := f.h.List(r.Context())
 		writeJSON(w, http.StatusOK, list)
 	}))
+	// The interface's other routes the tests call, described only: their
+	// rights are what counts here.
+	for _, r := range []api.Route{{Method: "GET", Path: "/v1/status"}, {Method: "GET", Path: "/v1/whoami"},
+		{Method: "POST", Path: "/v1/conversation"}} {
+		mux.Before(r)
+	}
+	rr, err := access.NewRouteRights(mux.AllRoutes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.k.SetRoutes(rr)
 	f.srv = f.k.Check(mux)
 	return f
 }
@@ -101,7 +112,7 @@ func (f *fixture) unchanged() {
 // partner makes a partner token, as the page made them before decision 46.
 func (f *fixture) partner(name string) string {
 	f.t.Helper()
-	tok, _, err := f.k.Make(context.Background(), name)
+	tok, _, err := f.k.Make(context.Background(), name, access.RolePartner)
 	if err != nil {
 		f.t.Fatal(err)
 	}

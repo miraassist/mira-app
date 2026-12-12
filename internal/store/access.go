@@ -11,14 +11,43 @@ import (
 )
 
 // An access token beside the integration's (docs/spec/access-tokens.md):
-// only its hash and first characters are kept.
+// only its hash and first characters are kept. Its roles say what it may
+// (docs/spec/permissions.md, decision 16); Companion is the companion it
+// belongs to (companions.token_id), read only.
 type AccessToken struct {
-	ID      string
-	Name    string
-	Kind    string
-	Hash    string
-	Prefix  string
-	Created time.Time
+	ID        string
+	Name      string
+	Roles     []string
+	Hash      string
+	Prefix    string
+	Created   time.Time
+	Companion string
+}
+
+// tokenColumns are what a token's queries read, with its companion.
+const tokenColumns = `a.id, a.name, a.roles, a.hash, a.prefix, a.created_at, COALESCE(c.name, '')`
+
+const tokenFrom = `FROM access_tokens a LEFT JOIN companions c ON c.token_id = a.id`
+
+// joinRoles keeps roles as one column.
+func joinRoles(roles []string) string { return strings.Join(roles, ",") }
+
+func splitRoles(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, ",")
+}
+
+// scanToken reads one row of tokenColumns.
+func scanToken(sc interface{ Scan(...any) error }) (AccessToken, error) {
+	var t AccessToken
+	var roles, created string
+	if err := sc.Scan(&t.ID, &t.Name, &roles, &t.Hash, &t.Prefix, &created, &t.Companion); err != nil {
+		return AccessToken{}, err
+	}
+	t.Roles, t.Created = splitRoles(roles), parseTime(created)
+	return t, nil
 }
 
 // ErrNameTaken is returned when an access token of that name exists.
@@ -26,8 +55,8 @@ var ErrNameTaken = errors.New("name taken")
 
 // AddAccessToken stores a token's hash under a new name; ErrNameTaken for a
 // name in use, whatever its case.
-func (s *Store) AddAccessToken(ctx context.Context, name, kind, hash, prefix string) (AccessToken, error) {
-	t := AccessToken{ID: strings.ToLower(ulid.Make().String()), Name: name, Kind: kind, Hash: hash, Prefix: prefix,
+func (s *Store) AddAccessToken(ctx context.Context, name string, roles []string, hash, prefix string) (AccessToken, error) {
+	t := AccessToken{ID: strings.ToLower(ulid.Make().String()), Name: name, Roles: roles, Hash: hash, Prefix: prefix,
 		Created: s.now()}
 	// A name is taken regardless of upper and lower case ("Test", "test").
 	have, err := s.AccessTokens(ctx)
@@ -40,27 +69,25 @@ func (s *Store) AddAccessToken(ctx context.Context, name, kind, hash, prefix str
 		}
 	}
 	_, err = s.db.ExecContext(ctx, `
-INSERT INTO access_tokens(id, name, kind, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		t.ID, t.Name, t.Kind, t.Hash, t.Prefix, formatTime(t.Created))
+INSERT INTO access_tokens(id, name, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		t.ID, t.Name, joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created))
 	return t, err
 }
 
 // AccessTokens lists the stored tokens, oldest first.
 func (s *Store) AccessTokens(ctx context.Context) ([]AccessToken, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, kind, hash, prefix, created_at FROM access_tokens ORDER BY created_at, id`)
+		`SELECT `+tokenColumns+` `+tokenFrom+` ORDER BY a.created_at, a.id`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	var out []AccessToken
 	for rows.Next() {
-		var t AccessToken
-		var created string
-		if err := rows.Scan(&t.ID, &t.Name, &t.Kind, &t.Hash, &t.Prefix, &created); err != nil {
+		t, err := scanToken(rows)
+		if err != nil {
 			return nil, err
 		}
-		t.Created = parseTime(created)
 		out = append(out, t)
 	}
 	return out, rows.Err()
@@ -72,17 +99,14 @@ func (s *Store) AccessTokens(ctx context.Context) ([]AccessToken, error) {
 func (s *Store) DeleteAccessToken(ctx context.Context, id string) (AccessToken, error) {
 	var t AccessToken
 	err := s.withTx(ctx, func(tx *sql.Tx) error {
-		var created string
-		err := tx.QueryRowContext(ctx,
-			`SELECT id, name, kind, hash, prefix, created_at FROM access_tokens WHERE id = ?`, id).
-			Scan(&t.ID, &t.Name, &t.Kind, &t.Hash, &t.Prefix, &created)
+		var err error
+		t, err = scanToken(tx.QueryRowContext(ctx, `SELECT `+tokenColumns+` `+tokenFrom+` WHERE a.id = ?`, id))
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		if err != nil {
 			return err
 		}
-		t.Created = parseTime(created)
 		if _, err := tx.ExecContext(ctx, `DELETE FROM companions WHERE token_id = ?`, id); err != nil {
 			return err
 		}

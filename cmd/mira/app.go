@@ -2129,6 +2129,14 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 	}
 	// Every call passes the check of the access tokens first
 	// (docs/spec/access-tokens.md).
+	// Each route's right (docs/spec/permissions.md); a route without one is
+	// a fault of the code (TestPM01 catches it): named tokens may then call
+	// nothing, and the log says why.
+	if rr, err := access.NewRouteRights(mux.AllRoutes()); err != nil {
+		a.log.Error("the routes' rights could not be read; named tokens may call nothing", "error", err)
+	} else {
+		a.tokens.SetRoutes(rr)
+	}
 	checked := a.tokens.Check(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		watch.Seen(r.Context(), r.Header.Get(ui.HeaderIntegration))

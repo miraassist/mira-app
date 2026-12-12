@@ -70,8 +70,8 @@ func (s *Store) PairCompanion(ctx context.Context, t AccessToken, c Companion) (
 			}
 		}
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO access_tokens(id, name, kind, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			t.ID, t.Name, t.Kind, t.Hash, t.Prefix, formatTime(t.Created)); err != nil {
+INSERT INTO access_tokens(id, name, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+			t.ID, t.Name, joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created)); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `
@@ -83,6 +83,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 	if err != nil {
 		return AccessToken{}, nil, err
 	}
+	t.Companion = c.Name
 	return t, replaced, nil
 }
 
@@ -90,7 +91,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 // registration under that name, and one with the token's name.
 func pairedBefore(ctx context.Context, tx *sql.Tx, companion, token string) ([]AccessToken, error) {
 	rows, err := tx.QueryContext(ctx, `
-SELECT a.id, a.name, a.kind, a.hash, a.prefix, a.created_at FROM access_tokens a
+SELECT `+tokenColumns+` `+tokenFrom+`
 WHERE a.id IN (SELECT token_id FROM companions WHERE name = ?) OR lower(a.name) = lower(?)`, companion, token)
 	if err != nil {
 		return nil, err
@@ -98,12 +99,10 @@ WHERE a.id IN (SELECT token_id FROM companions WHERE name = ?) OR lower(a.name) 
 	defer rows.Close()
 	var out []AccessToken
 	for rows.Next() {
-		var old AccessToken
-		var created string
-		if err := rows.Scan(&old.ID, &old.Name, &old.Kind, &old.Hash, &old.Prefix, &created); err != nil {
+		old, err := scanToken(rows)
+		if err != nil {
 			return nil, err
 		}
-		old.Created = parseTime(created)
 		out = append(out, old)
 	}
 	return out, rows.Err()

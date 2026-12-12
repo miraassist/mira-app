@@ -89,6 +89,7 @@ func All(version string) []api.Route {
 		Integration: haconv.New(haconv.Options{}),
 		Page:        ui.New(ui.Options{}),
 		Setup:       &setup.Handler{},
+		Companions:  &companions.Handler{},
 		Version:     version,
 	})
 	return m.AllRoutes()

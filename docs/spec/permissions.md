@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: spec; nothing built. Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
+Status 2026-12-12: step 1 built (rights and roles in the service, the tokens' roles). Decisions 1 to 4, 6, 12, 14 to 17 and 19 by the maintainer, 13 tried; the rest proposed.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -195,17 +195,18 @@ so a leak of the service's database gives no token. A token has (decision 16):
 |---|---|
 | `name` | as today, unique regardless of case |
 | `roles` | one or more of the roles above; what it may is what any of them allows |
-| `companion` | the companion it belongs to, for a token made at a companion's pairing; empty for one made on the page. `companion.register` and `models.complete` act for that companion only; deleting the token ends its registration, as today |
+| `companion` | the companion it belongs to, for a token made at a companion's pairing; empty for one made on the page. `companion.register`, `models.complete` and `skills.reload` act for that companion only and need it; deleting the token ends its registration, as today. Kept where it is today: the registration's `token_id` (one truth, no second column) |
 | `prefix` | its first characters, for recognising it; a new token starts with `mira_t_`, the old `mira_p_` and `mira_c_` stay recognised |
 
 - **The column `kind` goes**; a row of today gets its roles from it at the migration: `partner` → the role
   `partner`; `companion` → the role `companion` and the link to the companion of its name.
 - **When the migration meets something odd**:
   - a companion token whose companion has no registration any more: it keeps the role `companion` without a link, so
-    it may call nothing that is a companion's own (`companion.register`, `models.complete`); a log line at the
-    migration names the token; the page lists it as "Companion ohne Anmeldung", to be deleted;
+    it may call nothing that is a companion's own (`companion.register`, `models.complete`, `skills.reload`); a log
+    line at every start names the token until it is deleted; the page lists it as "Companion … (ohne Anmeldung, bitte
+    löschen)";
   - a row with a kind other than `partner` and `companion` (none is known): it gets no role and may call nothing; a
-    log line names the token and its kind; the page lists it without a role;
+    log line at every start names the token; the page lists it "ohne Rolle";
   - the migration itself fails (the database): the service does not start, and the error names the migration, as
     every migration of Mira's ([Database](../database.md)).
 - **`X-Partner-User`** is believed only from a caller with the role `partner` (as today with a partner token).
@@ -263,6 +264,8 @@ works with. The change rolls out in three stages; each is a release.
    no route is without one); the named tokens' roles and companion link instead of their kind (decision 16, a
    migration of the table `access_tokens`, with its odd rows); the check in front of the handlers. No behaviour
    changes: the integration's token is `admin`, every existing token keeps what it may. Touches the service only.
+   Built 2026-12-12: `internal/access` (the rights, the roles, `RouteRights`), the migration `0046_access_token_roles`;
+   a named token's call on an open route or a path no route serves is refused as well (403).
 2. **The integration signs, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration
    (the page proxy too, still with its headers) and checked in the service, roles from `for`, Home Assistant's users
    kept by their events; calls with only the integration's token still work. Touches the service and the

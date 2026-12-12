@@ -155,7 +155,7 @@ func (h *Handler) Register(mux *api.Mux) {
 // companion is the caller when it is a companion token (docs/spec/companions.md, decision 49).
 func companion(r *http.Request) (access.Caller, bool) {
 	c, ok := access.CallerFrom(r.Context())
-	return c, ok && c.Kind == access.KindCompanion
+	return c, ok && c.TokenID != "" && c.Has(access.RoleCompanion)
 }
 
 // refusedRegistration is the 403 of a registration without a companion token (decision 47).
@@ -333,7 +333,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 	// A companion token or the integration's: the access check marks both; anyone else is no caller here.
 	c, ok := access.CallerFrom(r.Context())
-	if !ok || (c.Kind != access.KindCompanion && c.Kind != access.KindIntegration) {
+	if !ok || !c.May(access.SkillsReload) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}
