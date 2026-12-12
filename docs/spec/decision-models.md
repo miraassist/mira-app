@@ -57,6 +57,8 @@ one directly, in the cloud or in the house.
 | 13 | Home Assistant's version (2026-12-12, maintainer) | The integration needs Home Assistant 2026.11 (the feature `EVALUATE`); `hacs.json` and the manifest's minimum are raised |
 | 14 | Pictures (2026-12-12, maintainer; tried the same day) | A state may carry pictures: Home Assistant's attachments that are pictures (PNG, JPEG, WebP) go to the decision model as `image_url` parts of the state. Another kind of attachment (a PDF, a sound) is refused with an error naming its type: Jev reads no files |
 | 15 | Scope of the build (2026-12-12, maintainer) | Steps 2 to 4 in one go (replaces decision 10's "no Home Assistant yet"; still no use moves) |
+| 16 | `mira.decide` (2026-12-12, maintainer) | `mira.decide` (`POST /v1/decide`, the action that gives an automation a yes or no) goes once this is built: Home Assistant's `ai_task.evaluate` on Mira's decision model does the same. Nobody uses it. Its removal is a step of its own (step 5) |
+| 17 | Later (2026-12-12, maintainer) | The local server (Ollama) is not tried now; pictures for a generation model stay out: a decision with pictures on a generation model is the caller's error |
 
 ## The protocol (tried 2026-12-12 at OpenRouter)
 
@@ -172,7 +174,7 @@ One call, `decide.Ask(ctx, model, state, questions)`, in a new package `internal
    (waits for a free request, as every model call); with pictures the state is a list: the text, then one `image_url`
    part per picture. **Generation model**: one chat request with a strict JSON schema (pictures it does not take:
    Mira's model client sends no pictures today, so a decision with pictures on a generation model is the caller's
-   error "this model takes no pictures", naming the model; Open 2)
+   error "this model takes no pictures", naming the model; decision 17)
    built from the questions (yes/no: a boolean; choice: one of the option names; score: one of the level indexes);
    the answer becomes probability 1 for what was chosen, 0 for the rest. Its log line says the decision was answered
    by a generation model.
@@ -259,11 +261,9 @@ the model; the caller waits for both. Nothing grows with the number of models bu
 
 ## Open
 
-1. The local server (Ollama from 0.35 with Strands Decider 2B): its endpoint, whether it answers `/systemone` in the
-   same form, how its list tells a decision model, and its errors. Tried before a use needs a local decision model
-   (decision 8). Ollama on this machine is 0.33.2.
-2. Pictures on a generation model (decision 7 with decision 14): Mira's model client sends text only. Proposed and
-   built for now: the caller's error. The other way would be image parts in the model client.
+1. The local server (Ollama from 0.35 with Strands Decider 2B), deferred (decision 17): its endpoint, whether it
+   answers `/systemone` in the same form, how its list tells a decision model, and its errors. Tried before a use needs
+   a local decision model (decision 8).
 
 
 ## Steps
@@ -275,5 +275,7 @@ the model; the caller waits for both. Nothing grows with the number of models bu
    the list.
 4. **In Home Assistant**: `decision_models` in the status, `POST /v1/evaluate`, the integration's `ai_task` entities;
    a coded e2e test against the test HA (`ai_task.evaluate` on Mira's entity, answered by a fake decision server).
-5. **Trying the local server** (Open 1), its formats into this spec.
-6. **First use**: in the spec of the feature that uses it.
+5. **`mira.decide` goes** (decision 16): the route `POST /v1/decide`, the agent `tasks.decide`, the integration's action
+   and their tests and docs.
+6. **Trying the local server** (Open 1, deferred), its formats into this spec.
+7. **First use**: in the spec of the feature that uses it.

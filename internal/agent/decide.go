@@ -96,7 +96,7 @@ func (r *Runtime) decideOnce(ctx context.Context, use, name string, mustBeLocal 
 	}
 	if !model.IsDecision() {
 		if len(req.Pictures) > 0 {
-			return decide.Result{}, fmt.Errorf("model %s takes no pictures: it is a generation model (docs/spec/decision-models.md, Open 2)", name)
+			return decide.Result{}, fmt.Errorf("model %s takes no pictures: it is a generation model (docs/spec/decision-models.md, decision 17)", name)
 		}
 		spec := Spec{Name: use, Model: name, Profile: Isolated, Instructions: decide.Instructions,
 			Output: decide.Schema(req), Limits: Limits{MaxRounds: 1}}

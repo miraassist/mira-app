@@ -438,7 +438,7 @@ func TestAGenerationRunRefusesADecisionModel(t *testing.T) {
 }
 
 // Pictures go as image_url parts of the state (decision 14); a generation
-// model takes none (Open 2).
+// model takes none (decision 17).
 func TestPicturesGoAsImageParts(t *testing.T) {
 	e := setup(t)
 	srv := newSysOne(t, answerWith(200, `{"answers":{"red":{"type":"noul","noul":0.98}}}`))
