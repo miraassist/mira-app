@@ -1,6 +1,7 @@
 # Decision models – Spec
 
-Status 2026-12-12: draft, an outline; nothing built. Decisions 1 and 2 by the maintainer, the rest proposed.
+Status 2026-12-12: spec; step 1 tried at OpenRouter (2026-12-12), steps 2 and 3 to build, the local trial and the
+first use later. Scenarios: [decision-models.feature](decision-models.feature).
 
 ## Goal
 
@@ -14,11 +15,22 @@ one directly, in the cloud or in the house.
 
 ## The building blocks it hangs on
 
-| Building block | What it gives | Departure |
-|---|---|---|
-| **The models in `mira.yaml`** ([Models](models.md)) | A named entry with endpoint, model, token, privacy, parallel; the page that adds and checks a model | **New: a model's kind** (decision 3) |
-| **Retries** ([Retries](retry.md)) | Retryable and fatal errors, bounds, waits | None |
-| **Not chosen: Home Assistant's decision tasks** (`ai_task.evaluate`, Home Assistant 2026.11) | Decision questions through an `ai_task` entity and a default decision model set in Home Assistant | Home Assistant offers it only through an entity of an integration that implements it (checked 2026-12-12 in its source: OpenAI and LiteLLM do, OpenRouter does not). A household would have to set up such an integration just for this, and a decision model reached through OpenRouter or run locally is out of reach. Mira reaches her models herself (rule "Do not rebuild what Home Assistant offers": the reason for the departure) |
+- **The models in `mira.yaml`** ([Models](models.md)): a named entry with endpoint, model, token, privacy, parallel,
+  fallback; Mira's own agents name their model under `agents`. **Departure: a model's kind** (decision 3).
+- **Context size** ([Models](models.md), Context size): the page asks the model's server once when the model is
+  chosen. **Departure:** for OpenRouter it also reads the model's endpoints, where a decision model's context and
+  price stand (decision 9).
+- **Structured answers** ([Models](models.md), steps 10 and 12; `internal/llm`): a generation model answers to a JSON
+  schema. Used when a decision has no decision model (decision 7).
+- **Retries** ([Retries](retry.md), `internal/retry`): retryable and fatal errors, bounds, waits.
+- **Privacy as a rule** ([Models](models.md)): `local` or `cloud`, an agent that must stay in the house.
+- **Not chosen: Home Assistant's decision tasks** (`ai_task.evaluate`, Home Assistant 2026.11): decision questions
+  through an `ai_task` entity and a default decision model set in Home Assistant. Home Assistant offers it only
+  through an entity of an integration that implements it (checked 2026-12-12 in its source: OpenAI and LiteLLM do,
+  OpenRouter does not). A household would have to set up such an integration just for this, and a decision model
+  reached through OpenRouter or run locally is out of reach. Mira reaches her models herself.
+- **Not chosen: Jev Router** (`typesafe/jev-router` at OpenRouter): not a decision model but a router that picks a
+  generation model per request, on `/v1/responses`; it does not take a state and questions.
 
 ## Decisions
 
@@ -26,32 +38,164 @@ one directly, in the cloud or in the house.
 |---|---|---|
 | 1 | Its own topic (2026-12-12, maintainer) | Decision models are specified and built apart from any feature that uses them. Getting to know (its own spec) decides with a generation model and structured JSON until this is built |
 | 2 | Why in Mira (2026-12-12, maintainer) | Home Assistant's way needs an entity of an integration that routes to a decision model; then Mira can as well have the kind of model herself and use it directly |
-| 3 | A model's kind | A model entry gets a **kind**: `generation` (the default, every model so far) or `decision`. A decision model is never used for a conversation or a text; an agent that needs one names it |
-| 4 | Which interface | **System One** (`/v1/systemone`): by the maintainer's research (2026-12-12, not yet tried) the same protocol reaches Jev at OpenRouter (only the base URL changes) and runs in the house (Ollama from 0.35, Strands Decider 2B). Not OpenRouter's Decisions API (alpha, only there), not OpenAI's Decisions API (built differently; a second interface later if wanted) |
-| 5 | The questions | The three types: yes/no (`noul`, the probability of yes), choice (named options, a probability each), score (ordered levels, a probability each). A state as text or JSON. No reasoning comes back, only probabilities |
-| 6 | Who uses it | An agent or a check names a decision model the way agents name their models today. First candidates: whether a talking point was brought up (getting to know), the tasks' assessment and decision. Which move, and when, is decided per use, each in its own spec |
+| 3 | A model's kind (2026-12-12, maintainer) | A model entry gets a **kind**: `generation` (the default, every model so far) or `decision`. A decision model is never used for a conversation or a text |
+| 4 | Which interface (2026-12-12, maintainer; tried the same day) | **System One** (`POST <endpoint>/systemone`): the same protocol reaches Jev at OpenRouter and, by the maintainer's research, runs in the house (Ollama from 0.35, Strands Decider 2B; not yet tried). Not OpenRouter's Decisions API (alpha, only there), not OpenAI's Decisions API (built differently; a second interface later if wanted) |
+| 5 | The questions (2026-12-12, maintainer) | System One's three types for text: **yes/no** (`noul`, the probability of yes), **choice** (named options, a probability each), **score** (ordered levels, a probability each). A state as text or JSON. No reasoning comes back, only probabilities. The fourth type `box` (a place in a picture) is not taken: Mira asks about no pictures |
+| 6 | Who uses it (2026-12-12, maintainer) | A use names its decision model under `agents`, the way Mira's own agents name their models today (`tasks.assess: { model: jev }`). A use of the wrong kind is a problem of that entry. Which use moves, and when, is decided per use, each in its own spec |
+| 7 | Without a decision model (2026-12-12, maintainer) | A decision whose use names a generation model (or names none, so `main`) is answered by that model with structured JSON, as today. The block does that itself, so a use asks the same way in both cases |
+| 8 | Trying (2026-12-12, maintainer) | First only Jev at OpenRouter; the local server (Ollama, Strands Decider) is tried later, before a use needs it in the house |
+| 9 | Context and cost on the page (2026-12-12, maintainer) | The page shows a decision model's context and its price per million input tokens when the server names them. Output tokens cost nothing at Jev |
+| 10 | Scope of the first build (2026-12-12, maintainer) | Steps 2 and 3: the kind, the block, the page. No use moves in it |
 
-## What it does (outline)
+## The protocol (tried 2026-12-12 at OpenRouter)
 
-- **The building block**: one call, "these questions on this state", gives the answers with their probabilities; the
-  errors classified as in [Retries](retry.md); an error names the model and the start of the state.
-- **The page "Modelle"** adds a decision model like any other (endpoint, model, token, privacy) and checks it with
-  one small question.
-- **Privacy** holds as for every model: a decision model is `local` or `cloud`, and an agent that must stay in the
-  house takes a local one.
+**Request** `POST https://openrouter.ai/api/v1/systemone`, `Authorization: Bearer <key>`,
+`Content-Type: application/json`:
+
+```json
+{
+  "model": "typesafe/jev-1.14",
+  "state": "Talking point: holidays by the sea in summer. The person's answer: …",
+  "questions": {
+    "brought_up": {"type": "noul", "instructions": "Does the answer take up the talking point?"},
+    "mood": {"type": "choice", "instructions": "What is the mood of the answer?",
+             "criteria": {"positive": "glad, content", "neutral": "matter-of-fact", "negative": "annoyed, sad"}},
+    "detail": {"type": "score", "instructions": "How detailed is the answer?",
+               "criteria": ["one word", "a short sentence", "several details"]}
+  }
+}
+```
+
+- `state` is a string or a JSON object (both tried: an object answered as well).
+- `noul` may carry `criteria: {"true": "…", "false": "…"}` (documented, not tried).
+
+**Answer** (HTTP 200, 0.37 s):
+
+```json
+{
+  "model": "typesafe/jev-1.14-20261014",
+  "answers": {
+    "brought_up": {"type": "noul", "noul": 0.98},
+    "mood": {"type": "choice", "choice": "positive",
+             "probabilities": {"positive": 1, "neutral": 0, "negative": 0}, "confidence": 1},
+    "detail": {"type": "score", "score": 1.67, "legend": {"0": "one word", "1": "a short sentence", "2": "several details"},
+               "probabilities": {"0": 0, "1": 0.33, "2": 0.67}, "confidence": 0.5}
+  },
+  "usage": {"input_tokens": 431, "output_tokens": 72, "cost": 0.000018102, "is_byok": false, "cost_details": {…}},
+  "id": "gen-dec-…",
+  "provider": "TypeSafe"
+}
+```
+
+- `score` is continuous, the expected level (0 to N-1); `probabilities` are keyed by the level's index.
+- `confidence` comes with choice and score, not with noul.
+
+**Errors** (tried 2026-12-12):
+
+| Case | Answer |
+|---|---|
+| Key refused | 401 `{"error":{"message":"User not found.","code":401}}` |
+| No key | 401 `{"error":{"message":"No cookie auth credentials found","code":401}}` |
+| Unknown model, or a generation model | 400 `{"error":{"message":"Model … does not exist","code":400}}` |
+| Unknown question type | 400, the message a validation list naming the path (`questions.a.type`) and the four types |
+
+**Context and price** stand not in OpenRouter's `GET /api/v1/models` (it lists only Jev Router) but in
+`GET /api/v1/models/<model>/endpoints`: `endpoints[0].context_length` 262 144, `pricing.prompt` "0.000000042" (USD
+per input token, 0.042 per million), `pricing.completion` "0". The alias `~typesafe/jev-latest` has no endpoints
+there; its context and price are not shown.
+
+## What it does
+
+### The kind in `mira.yaml`
+
+```yaml
+models:
+  jev:
+    kind: decision               # generation (default) | decision
+    endpoint: https://openrouter.ai/api/v1
+    model: typesafe/jev-1.14
+    token: ${OPENROUTER_TOKEN}
+    privacy: cloud
+agents:
+  tasks.assess: { model: jev }   # a use, once its own spec moves it
+```
+
+- A decision model takes the fields `endpoint`, `model`, `token`, `privacy`, `parallel`, `timeout`, `fallback`,
+  `context_tokens`. Any other field (`temperature`, `max_tokens`, `reasoning_effort`, `cache_prompt`, warming up,
+  `pin_slots`, …) is a problem of that model: loading fails, and the error names the model and the field.
+- An unknown kind fails loading; the error names the model and the two kinds.
+- **`main` is always a generation model**: `main` with `kind: decision` fails loading, and the error says so.
+- **Who may name a decision model**: Mira's own agents are marked in the code as a *decision* use or a *generation*
+  use. A generation use (a conversation, `delegate`, `mail.read`, …) or a YAML agent of a skill that names a decision
+  model does not start: a problem of that entry, shown in Home Assistant (Repairs), naming the agent and the model;
+  Mira starts all the same (as [Models](models.md), Privacy as a rule). A decision use may name either kind
+  (decision 7). In this build no decision use exists yet (decision 10); the rule and its problem are built and tested
+  with a use the test sets up.
+- **Fallback**: a decision model's `fallback` may name a model of either kind; the block asks each in its own way.
+  Privacy holds as for every fallback.
+
+### The building block: asking a decision
+
+One call, `decide.Ask(ctx, model, state, questions)`, in a new package `internal/decide`:
+
+1. **Takes** the model (as the use names it), the state (a string, or a value written as JSON), and the questions:
+   each with a name and one of `YesNo{Instructions, True, False}`, `Choice{Instructions, Options (name → text)}`,
+   `Score{Instructions, Levels []string}`.
+2. **Decision model**: one `POST <endpoint>/systemone` with the questions as above, through the model's `parallel`
+   (waits for a free request, as every model call). **Generation model**: one chat request with a strict JSON schema
+   built from the questions (yes/no: a boolean; choice: one of the option names; score: one of the level indexes);
+   the answer becomes probability 1 for what was chosen, 0 for the rest. Its log line says the decision was answered
+   by a generation model.
+3. **Gives back** per question: yes/no the probability of yes; choice the chosen name and a probability per option;
+   score the expected level and a probability per level; the confidence where the model gives one. And the model
+   that answered, the input tokens and the cost when the server names it.
+
+**What it costs**: one HTTP request per call, whatever the number of questions; the caller waits for it (0.37 s for
+three questions at OpenRouter, tried). The input tokens grow with the state and the number of questions (431 tokens
+for a state of two sentences and three questions: 0.0000181 USD). Nothing runs after it.
+
+**When it fails** (every row leaves a log line where it happens, naming the model, the endpoint and the start of the
+state, never the token):
+
+| Case | Kind | What happens |
+|---|---|---|
+| Connection lost, 5xx | retryable | as the model client ([Retries](retry.md), row 3): 3 attempts, 250 ms then 500 ms; after the last, the fallback if one is configured, else the caller's error |
+| 429 | retryable | the same bound; a wait the server names is kept (at most 30 s, never past the caller's deadline), else 1 s then 2 s |
+| The model's `timeout` fired | fatal | the fallback if one is configured, else the caller's error (the call already took its time) |
+| 401, 403 | fatal | at once the caller's error "key refused", naming the model (as [Models](models.md), When a model fails) |
+| 400 (unknown model, wrong request) | fatal | at once the caller's error with the server's message (cut to 300 characters) and the model |
+| 200 but the body is not the answer above, a question has no answer, or an answer has another type than asked | fatal | the caller's error "answer not readable", naming the model, the question and the start of the body |
+| A generation model's answer does not fit the schema | fatal | as [Models](models.md) step 12: the caller's error with the start of the answer |
+| Every model failed (with fallbacks) | — | the caller's error names each model tried. What the user learns is decided by the use, in its own spec |
+
+The block makes no repair itself; a use that keeps an important function from working makes one (in its spec).
+
+### The page "Modelle"
+
+1. **Adding a model** gets a choice "Art": "Gespräch" (generation, the default) or "Entscheidung" (decision). For a
+   decision model only its fields are shown (endpoint, model, token, privacy, parallel, fallback).
+2. **The check**: for a decision model, one small question (`state` "Test", one yes/no question) instead of the chat
+   request; the same messages for a refused key and for no answer as for any model. A 400 shows the server's message.
+3. **Context and price**: once the check succeeds, the page asks for the context as today, and for OpenRouter also
+   `GET <endpoint>/models/<model>/endpoints` (decision 9). It writes `context_tokens` as today and shows the price
+   "0,042 $ pro Million Eingabe-Token" beside it. The price is not written into `mira.yaml` (no setting). When the
+   server names neither, nothing is shown; when the request fails, the page shows nothing and the log names the URL
+   and the error.
+4. **The list of models** shows the kind beside each model.
 
 ## Open
 
-1. The exact request and answer of System One, at OpenRouter (Jev) and in Ollama: tried before building (rule "Try
-   before building"), written here with the date.
-2. How a decision model's context and cost are given: input tokens only, by the research; whether the page shows
-   more.
-3. Whether a decision without a decision model configured falls back to a generation model with JSON, or the agent
-   that needs it says so as a problem.
+1. The local server (Ollama from 0.35 with Strands Decider 2B): its endpoint, whether it answers `/systemone` in the
+   same form, and its errors. Tried before a use needs a local decision model (decision 8). Ollama on this
+   machine is 0.33.2.
+2. Whether a decision model at OpenRouter should be named by its version (`typesafe/jev-1.14`) or by the alias
+   `~typesafe/jev-latest`: the alias follows new versions but has no context and price to show.
 
 ## Steps
 
-1. **Trying**: one real call to Jev through OpenRouter and one to a local server; the formats into this spec.
-2. **The kind and the building block**: the configuration, the client, the retries, the tests.
-3. **The page**: adding and checking a decision model.
-4. **First use**: in the spec of the feature that uses it.
+1. **Trying** at OpenRouter: done 2026-12-12 (The protocol).
+2. **The kind and the building block**: the kind in the configuration and its checks, `internal/decide` with both
+   ways (decision model, generation model), the retries and the errors, unit tests against a fake server.
+3. **The page**: the kind when adding and in the list, the check, context and price.
+4. **Trying the local server** (Open 1), its formats into this spec.
+5. **First use**: in the spec of the feature that uses it.

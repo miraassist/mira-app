@@ -62,7 +62,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
 | [memory](spec/memory.md) | The memory | [meal-plan](spec/meal-plan.md) |
-| [models](spec/models.md) | The models in `mira.yaml` | [decision-models](spec/decision-models.md) |
+| [models](spec/models.md) | Context size; Privacy as a rule; Structured answers; The models in `mira.yaml` | [decision-models](spec/decision-models.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
@@ -104,6 +104,7 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [companions](spec/companions.md): New: Mira passes on what she does not understand
 - [deadlines](spec/deadlines.md): Departure: `Ended` is told how the thread ended
 - [decision-models](spec/decision-models.md): Not chosen: Home Assistant's decision tasks
+- [decision-models](spec/decision-models.md): Not chosen: Jev Router
 - [device-onboarding](spec/device-onboarding.md): Departure: the thread waits for a signal from outside (the device …
 - [device-watch](spec/device-watch.md): New: table `watch_declined`
 - [device-watch](spec/device-watch.md): New: the blueprints
