@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -10,11 +12,147 @@ import (
 	"time"
 
 	"github.com/miraassist/mira-app/internal/channels/haconv"
+	"github.com/miraassist/mira-app/internal/excerpt"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/routines"
+	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/watch"
 )
+
+// RoutineSkill is the skill of the nightly job and of the routine offers
+// (docs/spec/routines.md).
+const RoutineSkill = "routine-anbieten"
+
+// routineNight is the last search's dossiers, which routine_found checks a
+// draft against; a new search replaces them.
+type routineNight struct {
+	mu       sync.Mutex
+	dossiers []routines.Dossier
+}
+
+func (n *routineNight) set(d []routines.Dossier) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.dossiers = d
+}
+
+func (n *routineNight) get(id int) (routines.Dossier, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if id < 1 || id > len(n.dossiers) {
+		return routines.Dossier{}, false
+	}
+	return n.dossiers[id-1], true
+}
+
+// routineTools are the nightly job's tools (docs/spec/routines.md, step 3):
+// routine_dossiers runs the search, routine_found keeps a routine after
+// checking its draft against the dossier (RO-15). Both come with the skill
+// routine-anbieten, to its job too.
+func (a *app) routineTools() []tools.InternalTool {
+	t := i18n.Pick(routineToolTexts, a.lang)
+	return []tools.InternalTool{
+		{
+			Name: "routine_dossiers", Description: t.dossiers, Skill: RoutineSkill, Background: true, ReadOnly: true,
+			Schema: `{"type":"object","properties":{}}`,
+			Run: func(ctx context.Context, _ tools.Invocation) (string, error) {
+				res, err := a.routineSearch(ctx)
+				if err != nil {
+					return "", err
+				}
+				a.routineNight.set(res.Dossiers)
+				return routineDossiersResult(res)
+			},
+		},
+		{
+			Name: "routine_found", Description: t.found, Skill: RoutineSkill, Background: true,
+			Schema: routineFoundSchema,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				return a.routineFound(ctx, inv.Args)
+			},
+		},
+	}
+}
+
+// routineDossiersResult is the dossiers for the model, numbered from 1.
+func routineDossiersResult(res routines.Result) (string, error) {
+	type numbered struct {
+		ID int `json:"id"`
+		routines.Dossier
+	}
+	out := struct {
+		Dossiers     []numbered `json:"dossiers"`
+		Waiting      int        `json:"waiting_for_next_night,omitempty"`
+		RecorderDays int        `json:"recorder_days"`
+	}{Dossiers: []numbered{}, Waiting: res.Waiting, RecorderDays: int(res.Reach.Hours() / 24)}
+	for i, d := range res.Dossiers {
+		out.Dossiers = append(out.Dossiers, numbered{ID: i + 1, Dossier: d})
+	}
+	b, err := json.Marshal(out)
+	return string(b), err
+}
+
+// routineFound checks a draft against its dossier and keeps the routine.
+func (a *app) routineFound(ctx context.Context, args json.RawMessage) (string, error) {
+	var in struct {
+		Dossier int `json:"dossier"`
+		routines.Draft
+	}
+	if err := json.Unmarshal(args, &in); err != nil {
+		return "", fmt.Errorf("%q not understood: %w", excerpt.Bytes(args), err)
+	}
+	d, ok := a.routineNight.get(in.Dossier)
+	if !ok {
+		return "", fmt.Errorf("no dossier %d of tonight's search; call routine_dossiers first and take an id it gives", in.Dossier)
+	}
+	if err := d.Check(in.Draft); err != nil {
+		a.log.Info("routines: a draft refused", "entity", d.Entity, "action", d.Action, "reason", err)
+		return "", err
+	}
+	r := d.Routine(in.Draft)
+	draft, err := json.Marshal(r.Draft)
+	if err != nil {
+		return "", err
+	}
+	if err := a.store.PutRoutine(ctx, store.FoundRoutine{Key: r.Key, Entity: r.Entity, Action: r.Action, Person: r.Person,
+		Voice: r.Voice, Draft: string(draft), FoundAt: a.store.Now()}); err != nil {
+		return "", fmt.Errorf("keeping the routine %s: %w", r.Key, err)
+	}
+	a.log.Info("routines: a routine kept", "key", r.Key, "person", r.Person, "voice", r.Voice)
+	return "kept: " + r.Key, nil
+}
+
+var routineFoundSchema = `{"type":"object","properties":{
+"dossier":{"type":"integer","description":"The dossier's id from routine_dossiers."},
+"trigger":{"type":"object","description":"What the routine hangs on.","properties":{
+  "kind":{"type":"string","enum":["time","sun","event"]},
+  "time":{"type":"string","description":"kind time: the time of day, HH:MM."},
+  "sun":{"type":"string","enum":["sunset","sunrise"],"description":"kind sun."},
+  "offset_minutes":{"type":"integer","description":"kind sun: minutes after it, negative before."},
+  "event":{"type":"string","description":"kind event: one of the dossier's events in before, exactly as written there."}},
+  "required":["kind"]},
+"conditions":{"type":"array","items":{"type":"string"},"description":"What must hold, each exactly as in the dossier's always; none when nothing is needed."},
+"days":{"type":"string","description":"daily, workdays, weekends, or weekdays such as mon,tue,wed."},
+"wording":{"type":"string","description":"The routine in one short spoken sentence, for the offer."},
+"question":{"type":"string","description":"The question Mira asks at the routine's moment, before she acts."}},
+"required":["dossier","trigger","days","wording","question"]}`
+
+type routineTexts struct{ dossiers, found string }
+
+var routineToolTexts = map[i18n.Lang]routineTexts{
+	i18n.DE: {
+		dossiers: "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
+		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz für das Angebot und die Frage, die Mira zu ihrem Zeitpunkt stellt. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt.",
+	},
+	i18n.EN: {
+		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
+		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence for the offer and the question Mira asks at its moment. Mira checks the draft against the dossier and says what does not fit.",
+	},
+}
+
+var errNoHA = errors.New("no connection to Home Assistant")
 
 // routineSource reads the logbook and the recorder for the routines'
 // search through the websocket, filtered by Home Assistant.
@@ -112,6 +250,9 @@ func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
 // when the recorder reaches less than 3 weeks (decision 17) and names every
 // scene it had to leave out.
 func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
+	if a.ha == nil {
+		return routines.Result{}, errNoHA
+	}
 	h, err := a.routineHouse(ctx)
 	if err != nil {
 		return routines.Result{}, err

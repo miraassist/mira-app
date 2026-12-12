@@ -620,6 +620,20 @@ CREATE TABLE user_actions (
 );
 CREATE INDEX idx_user_actions_entity_at ON user_actions(entity_id, at);
 CREATE INDEX idx_user_actions_at ON user_actions(at);`,
+	}, {
+		// The routines the nightly job's model found (docs/spec/routines.md,
+		// step 3): one row per routine key, its draft as the model wrote it.
+		name: "0041_routines",
+		stmt: `
+CREATE TABLE routines (
+    key      TEXT PRIMARY KEY,
+    entity   TEXT NOT NULL,
+    action   TEXT NOT NULL,
+    person   TEXT NOT NULL DEFAULT '',
+    voice    INTEGER NOT NULL DEFAULT 0,
+    draft    TEXT NOT NULL,
+    found_at TEXT NOT NULL
+);`,
 	},
 }
 

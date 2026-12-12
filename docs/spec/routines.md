@@ -1,6 +1,6 @@
 # Routines – Spec
 
-Status 2026-12-12: steps 1 and 2 built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+Status 2026-12-12: steps 1 to 3 built (step 3 without its eval scenarios). Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
 revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
 model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
@@ -56,6 +56,7 @@ asking comes into the house without a second yes.
 | 20 | How an asking task asks (2026-12-12, maintainer, 1A) | **A new action of the integration, `mira.ask`**: question, area or person, and the actions to run on a yes. The service speaks the question at the satellite (`start_conversation`) with a thread whose yes runs the actions; a no or no answer does nothing. An interface change, optional on both sides: an older service refuses the unknown action with an error the task's log shows, an older integration has no action and the draft says the integration needs updating |
 | 21 | Media players (2026-12-12, maintainer, 2B) | **Left out at first**: play and pause would make routines of TV habits. Decision 5 without `media_player`; as context in a scene (what came before) they stay |
 | 22 | Mira's own switchings (2026-12-12, from the state table, row 4) | Mira's calls carry the owner's user like a person's click, so the logbook cannot tell them apart. A logbook entry that matches one of Mira's voice actions (the same entity and state, within 5 seconds after her successful call) is hers: it counts once, as the voice action with its person, not again as the owner's by hand. The two lists joined are the night's logbook entries of one entity and Mira's few voice actions of it |
+| 23 | The found routine (2026-12-12, built with step 3) | **Table `routines`**, one row per routine key: the entity, the action and what it hangs on (`time`, `sunset`, `sunrise`, `event:<event>`; not its minute, so a routine found again the next night replaces its row), whose it is (a person's when at least half of its scenes are theirs, else the house's, decision 8), whether it was found in voice actions (more than half of its scenes by voice, decision 2), the model's draft (trigger, conditions, days, wording, question) and when it was found. Steps 4 and 5 add the offer and the answer to it. **Dark** is the sun below the horizon at the action (`sun below horizon` in a scene's `always`), decision 16's sun for brightness |
 
 ## Example dialogues
 
@@ -122,7 +123,8 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
    (decision 11) or offered. When the recorder reaches less than 3 weeks (row 6), it makes the repair.
 3. **The nightly job** (decision 18): the job template `suchen` of `routine-anbieten`, its first job at 3:45, with
    the task to judge the dossiers and call `routine_found` for each routine. `routine_found` checks the draft against
-   the dossier and keeps the routine.
+   the dossier and keeps the routine (decision 23). The skill is always on, as `ueberwachung-anbieten`; its job can
+   be switched off and given its model on the skills page.
 4. **Offering.** Voice routines by decision 12; routines by hand by decision 13; both through a thread of the
    target `routine-anbieten` (code-started, as `ueberwachung-anbieten`), with the routine in its fields; at most one a
    day (decision 9).
@@ -184,7 +186,11 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
    them).
 3. **The nightly job** (decision 18): the skill `routine-anbieten` with its job template, `routine_found` and its
    check; needs a job's own model. RO-15; eval scenarios for the model's judgement (a dossier of a real routine, one
-   of chance).
+   of chance). (Built 2026-12-12 without the eval scenarios: `routine_dossiers` numbers the night's dossiers and keeps
+   them for `routine_found`; the draft's event must be one of the dossier's `before` and not the action itself, its
+   conditions in `always`, the sun only with the dossier's offset from it, the days `daily`, `workdays`, `weekends` or
+   weekdays; a refusal names what the dossier has. A scene says the sun's state, decision 23. The eval scenarios
+   wait for a way to hand the job fixed dossiers.)
 4. **Offering** (decisions 2, 9, 12, 13, 14): the target, the tools. RO-07 to RO-09, and eval scenarios for the voice
    offer.
 5. **The yes and the no** (decisions 3, 9). RO-10.

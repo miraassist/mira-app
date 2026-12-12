@@ -1,11 +1,19 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/routines"
+	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/store/storetest"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // RO-13 (the repair): a recorder that keeps less than 3 weeks makes a repair
@@ -20,5 +28,64 @@ func TestRO13_TheRepairOfARecorderThatKeepsTooLittle(t *testing.T) {
 	p.set(false, 30*24*time.Hour, i18n.DE)
 	if _, ok := p.problem(); ok {
 		t.Error("the repair stays with a recorder that keeps enough")
+	}
+}
+
+// RO-15 A draft is checked against its dossier: the hall light with the
+// front door before it; routine_found with the front door as its event is
+// kept, with a motion sensor that is not in the dossier refused with the
+// reason, and a condition that did not hold in every scene too.
+func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 3, 45, 0, 0, time.UTC)
+	st, err := store.Open(ctx, store.Options{Path: storetest.Path(t), Clock: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	a := &app{store: st, lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	door := "binary_sensor.haustuer → on"
+	a.routineNight.set([]routines.Dossier{{
+		Entity: "light.flur", Action: "on", Days: 8, Persons: map[string]int{"stefan": 7, "-": 1},
+		Always: []string{"stefan home", "sun below horizon"},
+		Before: []routines.Event{{Event: door, Scenes: 8, Controls: 1}}, Controls: 9,
+		Scenes: make([]routines.Scene, 8),
+	}})
+	var found tools.InternalTool
+	for _, tl := range a.routineTools() {
+		if tl.Name == "routine_found" {
+			found = tl
+		}
+	}
+	call := func(args string) (string, error) {
+		return found.Run(ctx, tools.Invocation{Name: "routine_found", Args: json.RawMessage(args)})
+	}
+	out, err := call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.haustuer → on"},
+		"conditions":["sun below horizon"],"days":"daily","wording":"Wenn du abends heimkommst, machst du das Flurlicht an.",
+		"question":"Soll ich das Flurlicht einschalten?"}`)
+	if err != nil || !strings.Contains(out, "light.flur|on|event:"+door) {
+		t.Fatalf("the front door: %q %v", out, err)
+	}
+	_, err = call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.flur_bewegung → on"},
+		"days":"daily","wording":"x","question":"y"}`)
+	if err == nil || !strings.Contains(err.Error(), "binary_sensor.flur_bewegung") || !strings.Contains(err.Error(), door) {
+		t.Errorf("the motion sensor: %v", err)
+	}
+	_, err = call(`{"dossier":1,"trigger":{"kind":"event","event":"binary_sensor.haustuer → on"},
+		"conditions":["workday"],"days":"daily","wording":"x","question":"y"}`)
+	if err == nil || !strings.Contains(err.Error(), `"workday"`) {
+		t.Errorf("a condition not in always: %v", err)
+	}
+	if _, err := call(`{"dossier":2,"trigger":{"kind":"time","time":"22:30"},"days":"daily","wording":"x","question":"y"}`); err == nil {
+		t.Error("a dossier that is not tonight's was taken")
+	}
+	kept, err := st.Routines(ctx)
+	if err != nil || len(kept) != 1 {
+		t.Fatalf("kept %+v %v", kept, err)
+	}
+	r := kept[0]
+	if r.Entity != "light.flur" || r.Person != "stefan" || r.Voice || !r.FoundAt.Equal(now) ||
+		!strings.Contains(r.Draft, `"question":"Soll ich das Flurlicht einschalten?"`) {
+		t.Errorf("kept %+v", r)
 	}
 }

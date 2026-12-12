@@ -220,7 +220,9 @@ type app struct {
 	// routineProblem is the repair of a recorder that keeps too little
 	// (docs/spec/routines.md, decision 17).
 	routineProblem routineProblem
-	structure      *structure.Cache
+	// routineNight is the last search's dossiers, for routine_found.
+	routineNight routineNight
+	structure    *structure.Cache
 	// pictures draws and shows pictures (docs/spec/pictures.md).
 	pictures *picture.Drawer
 	// serviceCache keeps Home Assistant's actions (lookup.go).
@@ -582,6 +584,8 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.deadlines = deadline.New(deadline.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Store: a.store,
 		Threads: lateThreads{a}, Create: a.todo.Create, Act: a.callAction})
 	internal = append(internal, a.deadlines.Tools()...)
+	// Routines (docs/spec/routines.md, step 3): the nightly job's tools.
+	internal = append(internal, a.routineTools()...)
 	// The meal plan (docs/spec/meal-plan.md): the skill essensplan's tools
 	// over the calendar named Essensplan; its recipes are read in the
 	// background for the service's lifetime (ctx), not the turn's.
@@ -1677,7 +1681,7 @@ func (a *app) haUser(ctx context.Context) string {
 // builtinTargets are the goal skills that are always on.
 func builtinTargets() []string {
 	return []string{"aufgabe", "aufgabe-aendern", "merken", "wecker", "termin", "termin-absagen", "todo", "kochen", "regel",
-		"ueberwachung-anbieten"}
+		"ueberwachung-anbieten", RoutineSkill}
 }
 
 // builtinSkills are Mira's own skills beside the goals and the mail that

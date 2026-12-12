@@ -106,7 +106,10 @@ type Scene struct {
 	Sunrise *int     `json:"minutes_after_sunrise,omitempty"`
 	Home    []string `json:"home,omitempty"`
 	Lux     *float64 `json:"lux,omitempty"`
-	Weather string   `json:"weather,omitempty"`
+	// Sun is sun.sun's state at the action: "below_horizon" is dark where
+	// no illuminance sensor tells (decision 16, the sun for brightness).
+	Sun     string `json:"sun,omitempty"`
+	Weather string `json:"weather,omitempty"`
 	// Before are the changes in the 15 minutes before: "binary_sensor.haustuer → on".
 	Before []string `json:"before,omitempty"`
 }
@@ -141,7 +144,8 @@ type Dossier struct {
 	Time     Spread         `json:"time_of_day"`
 	Sunset   *Spread        `json:"after_sunset,omitempty"`
 	Sunrise  *Spread        `json:"after_sunrise,omitempty"`
-	// Always is what held in every scene ("workday", "anna home", "weather rainy").
+	// Always is what held in every scene ("workday", "anna home",
+	// "sun below horizon", "weather rainy").
 	Always []string `json:"always,omitempty"`
 	// LuxRange is the lowest and highest brightness seen.
 	LuxRange []float64 `json:"lux_range,omitempty"`
@@ -219,7 +223,7 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 	}
 	sunsets, sunrises := sunTimes(sun[Sun])
 	for _, k := range cands {
-		d, skipped := dossier(ctx, src, h, groups[k], actions, sunsets, sunrises, days[k])
+		d, skipped := dossier(ctx, src, h, groups[k], actions, sun[Sun], sunsets, sunrises, days[k])
 		res.Skipped = append(res.Skipped, skipped...)
 		if len(d.Scenes) > 0 {
 			res.Dossiers = append(res.Dossiers, d)
@@ -350,7 +354,8 @@ func (h House) contextIDs(area string) []string {
 // dossier builds a candidate's scenes (the newest MaxScenes) and counts.
 // Each scene reads its 15 minutes before, and a control window at the same
 // time the day before, when the action did not come then.
-func dossier(ctx context.Context, src Source, h House, list, all []Action, sunsets, sunrises []time.Time, days int) (Dossier, []string) {
+func dossier(ctx context.Context, src Source, h House, list, all []Action, sun []haws.Change, sunsets, sunrises []time.Time,
+	days int) (Dossier, []string) {
 	loc := h.loc()
 	first := list[0]
 	d := Dossier{Entity: first.EntityID, Name: h.Names[first.EntityID], Area: h.Areas[first.EntityID],
@@ -416,6 +421,10 @@ func dossier(ctx context.Context, src Source, h House, list, all []Action, sunse
 				}
 			}
 		}
+		if st := stateAt(sun, a.At); st != "" {
+			s.Sun = st
+			held["sun "+strings.ReplaceAll(st, "_", " ")] = true
+		}
 		if h.Weather != "" {
 			if st, ok := last(states[h.Weather]); ok {
 				s.Weather = st
@@ -477,6 +486,18 @@ func dossier(ctx context.Context, src Source, h House, list, all []Action, sunse
 		return d.Before[i].Event < d.Before[j].Event
 	})
 	return d, skipped
+}
+
+// stateAt is the state changes give at t, "" before the first.
+func stateAt(changes []haws.Change, t time.Time) string {
+	st := ""
+	for _, c := range changes {
+		if c.At.After(t) {
+			break
+		}
+		st = c.State
+	}
+	return st
 }
 
 // last is the state an entity had at the end of the window.

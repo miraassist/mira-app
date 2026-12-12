@@ -165,7 +165,7 @@ func TestRO04_ACandidatesDossierSaysWhatItsScenesShare(t *testing.T) {
 		d.Time.Median != "22:35" || d.Time.Minutes != 10 || d.Persons["stefan"] != 6 {
 		t.Errorf("dossier %+v", d)
 	}
-	if strings.Join(d.Always, ",") != "stefan home,workday" {
+	if strings.Join(d.Always, ",") != "stefan home,sun below horizon,workday" {
 		t.Errorf("always %v", d.Always)
 	}
 }
