@@ -22,27 +22,24 @@ const (
 )
 
 type queueTexts struct {
-	desc, idDesc, typeDesc, whenDesc, playerDesc string
-	noID, badWhen                                string
-	unknown, nonePlays, severalFrom              string
-	next, end, afterStation                      string
-	readFailed, queueFailed                      string
+	desc, whenDesc, playerDesc      string
+	badWhen                         string
+	unknown, nonePlays, severalFrom string
+	next, end, afterStation         string
+	readFailed, queueFailed         string
 }
 
 var queueCatalog = map[i18n.Lang]queueTexts{
 	i18n.DE: {
 		desc: "Reiht einen Titel, ein Album, einen Künstler oder eine Playlist in die Warteschlange der Musik ein, die gerade läuft, ohne sie zu unterbrechen. " +
 			"Als Nächstes nach dem laufenden Stück („Spiel danach Bohemian Rhapsody“, „Als Nächstes bitte was von Queen“) oder hinten an („Setz das auf die Liste“, " +
-			"„Häng Thriller hinten an“, „Reih noch was von Adele ein“). Such das Stück zuerst mit media_player__search_media auf dem Player, der spielt, " +
-			"und gib hier den Treffer an. media_player__play_media ersetzt dagegen, was läuft. Nur für Musik aus Music Assistant.",
-		idDesc:     "Der media_content_id eines Treffers von media_player__search_media.",
-		typeDesc:   "Der media_content_type desselben Treffers, wenn er einen hat.",
+			"„Häng Thriller hinten an“, „Reih noch was von Adele ein“). Gib das Stück mit seinem Namen an; vorher wird nichts gesucht. " +
+			"music_play ersetzt dagegen, was läuft. Nur für Musik aus Music Assistant.",
 		whenDesc:   "„next“: gleich nach dem laufenden Stück; „end“: ans Ende der Warteschlange (Standard).",
 		playerDesc: "Wo, nur wenn der Nutzer es sagt: ein Raum oder der Name eines Music-Assistant-Players. Sonst findet das Werkzeug selbst, wo Musik läuft.",
-		noID:       "the arguments of %s have no media_content_id: %.200q",
 		badWhen:    "when of %s is %q, not \"next\" or \"end\"",
 		unknown:    "Ergebnis: nichts eingereiht. „%s“ ist weder ein Raum mit einem Music-Assistant-Player noch ein solcher Player. Die Player: %s.",
-		nonePlays:  "Ergebnis: nichts eingereiht. Gerade läuft dort keine Musik, also gibt es keine Warteschlange. Spiel den Treffer stattdessen mit media_player__play_media.",
+		nonePlays:  "Ergebnis: nichts eingereiht. Gerade läuft dort keine Musik, also gibt es keine Warteschlange. Spiel es stattdessen mit music_play.",
 		severalFrom: "Ergebnis: nichts eingereiht. Musik läuft an mehreren Orten: %s. Frag den Nutzer, wo er es einreihen will, " +
 			"und ruf music_queue dann mit player auf.",
 		next:         "Ergebnis: eingereiht auf %s, als Nächstes nach dem laufenden Stück.",
@@ -54,16 +51,13 @@ var queueCatalog = map[i18n.Lang]queueTexts{
 	i18n.EN: {
 		desc: "Puts a song, an album, an artist or a playlist into the queue of the music that plays, without interrupting it. " +
 			"Next after the current song (\"Play Bohemian Rhapsody after this\", \"Next, something by Queen\") or at the end (\"Put this on the list\", " +
-			"\"Add Thriller at the end\", \"Queue something by Adele\"). Search the item first with media_player__search_media on the player that plays " +
-			"and give the hit here. media_player__play_media, by contrast, replaces what plays. Only for music from Music Assistant.",
-		idDesc:     "The media_content_id of a hit of media_player__search_media.",
-		typeDesc:   "The media_content_type of the same hit, when it has one.",
+			"\"Add Thriller at the end\", \"Queue something by Adele\"). Give the item by its name; nothing is searched first. " +
+			"music_play, by contrast, replaces what plays. Only for music from Music Assistant.",
 		whenDesc:   "\"next\": right after the current song; \"end\": at the end of the queue (the default).",
 		playerDesc: "Where, only when the user says so: a room or the name of a Music Assistant player. Otherwise the tool finds where music plays.",
-		noID:       "the arguments of %s have no media_content_id: %.200q",
 		badWhen:    "when of %s is %q, not \"next\" or \"end\"",
 		unknown:    "Result: nothing queued. \"%s\" is neither a room with a Music Assistant player nor such a player. The players: %s.",
-		nonePlays:  "Result: nothing queued. No music plays there now, so there is no queue. Play the hit with media_player__play_media instead.",
+		nonePlays:  "Result: nothing queued. No music plays there now, so there is no queue. Play it with music_play instead.",
 		severalFrom: "Result: nothing queued. Music plays in several places: %s. Ask the user where to queue it, " +
 			"then call music_queue with player.",
 		next:         "Result: queued on %s, next after the current song.",
@@ -77,16 +71,10 @@ var queueCatalog = map[i18n.Lang]queueTexts{
 // QueueTool is music_queue, offered while there is a Music Assistant player.
 func QueueTool(o Options) tools.InternalTool {
 	q := i18n.Pick(queueCatalog, o.Lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"media_content_id":   map[string]any{"type": "string", "description": q.idDesc},
-			"media_content_type": map[string]any{"type": "string", "description": q.typeDesc},
-			"when":               map[string]any{"type": "string", "enum": []string{"next", "end"}, "description": q.whenDesc},
-			"player":             map[string]any{"type": "string", "description": q.playerDesc},
-		},
-		"required": []string{"media_content_id"},
-	})
+	props := itemProperties(o.Lang)
+	props["when"] = map[string]any{"type": "string", "enum": []string{"next", "end"}, "description": q.whenDesc}
+	props["player"] = map[string]any{"type": "string", "description": q.playerDesc}
+	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
@@ -95,18 +83,15 @@ func QueueTool(o Options) tools.InternalTool {
 		Name: ToolQueue, Description: q.desc, Schema: string(schema),
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			it, err := parseItem(ToolQueue, inv.Args, true)
+			if err != nil {
+				return "", err
+			}
 			var a struct {
-				ID     string `json:"media_content_id"`
-				Type   string `json:"media_content_type"`
 				When   string `json:"when"`
 				Player string `json:"player"`
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil {
-				return "", fmt.Errorf("the arguments of %s are no JSON object: %.200q", ToolQueue, string(inv.Args))
-			}
-			if strings.TrimSpace(a.ID) == "" {
-				return "", fmt.Errorf(q.noID, ToolQueue, string(inv.Args))
-			}
+			_ = json.Unmarshal(inv.Args, &a) // parseItem read it as an object already
 			enqueue := EnqueueAdd
 			switch strings.TrimSpace(a.When) {
 			case "", "end":
@@ -115,7 +100,7 @@ func QueueTool(o Options) tools.InternalTool {
 			default:
 				return "", fmt.Errorf(q.badWhen, ToolQueue, a.When)
 			}
-			return queue(ctx, o, q, log, inv.Area, strings.TrimSpace(a.ID), strings.TrimSpace(a.Type), enqueue, a.Player)
+			return queue(ctx, o, q, log, inv.Area, it, enqueue, a.Player)
 		},
 	}
 }
@@ -125,7 +110,7 @@ func QueueTool(o Options) tools.InternalTool {
 // "radiobrowser://radio/…").
 func station(contentID string) bool { return strings.Contains(contentID, "://radio/") }
 
-func queue(ctx context.Context, o Options, q queueTexts, log *slog.Logger, turnArea, id, mediaType, enqueue, player string) (string, error) {
+func queue(ctx context.Context, o Options, q queueTexts, log *slog.Logger, turnArea string, it Item, enqueue, player string) (string, error) {
 	players := o.Players()
 	candidates := players
 	if strings.TrimSpace(player) != "" {
@@ -151,12 +136,13 @@ func queue(ctx context.Context, o Options, q queueTexts, log *slog.Logger, turnA
 	default:
 		return fmt.Sprintf(q.severalFrom, list(several)), nil
 	}
-	if err := o.Queue(ctx, target.Entity, id, mediaType, enqueue); err != nil {
-		log.Warn("music_queue: Home Assistant refused to queue", "player", target.Entity, "media_id", id, "enqueue", enqueue, "error", err)
+	if err := o.Queue(ctx, target.Entity, it, enqueue); err != nil {
+		log.Warn("music_queue: Home Assistant refused to queue", "player", target.Entity, "media", it.Media, "media_type", it.Type,
+			"enqueue", enqueue, "error", err)
 		return "", fmt.Errorf(q.queueFailed, err)
 	}
 	radio := station(states[target.Entity].Content)
-	log.Info("music queued", "player", target.Entity, "media_id", id, "enqueue", enqueue, "after_station", radio)
+	log.Info("music queued", "player", target.Entity, "media", it.Media, "media_type", it.Type, "enqueue", enqueue, "after_station", radio)
 	answer := fmt.Sprintf(q.end, where(target))
 	if enqueue == EnqueueNext {
 		answer = fmt.Sprintf(q.next, where(target))

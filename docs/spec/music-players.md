@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) decided, not built. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -837,4 +837,5 @@ prefix.
 16. **`music_play`** (part 9, decisions 59 to 62; `internal/music`, `cmd/mira`). Scenarios MU-64 to MU-69. Built
     2026-12-12; the run on live ("Spiel SWR3" at the Dot 2) is left for the maintainer.
 17. **By name, in one call** (part 10, decisions 63 to 66; `internal/music`, `cmd/mira`). Scenarios MU-75 to MU-80.
-    Rows N1 to N5 tried on the test HA 2026-12-12 with the maintainer's go.
+    Rows N1 to N5 tried on the test HA 2026-12-12 with the maintainer's go. Built 2026-12-12; the run on live ("Spiel
+    SWR3" at the Dot 2: one call, one model round) is left for the maintainer.

@@ -35,7 +35,7 @@ func TestMU27_MusicMoreIsThereOnlyWithMusicAssistantPlayers(t *testing.T) {
 		t.Errorf("with players: %+v", tl)
 	}
 	for _, example := range []string{"Spiel mehr davon", "Mehr in der Art", "Spiel Ähnliches", "Spiel was wie Queen",
-		"media_player__search_media", "nach dem laufenden Stück"} {
+		"vorher wird nichts gesucht", "nach dem laufenden Stück"} {
 		if !strings.Contains(tl.Description, example) {
 			t.Errorf("description lacks %q", example)
 		}
@@ -48,7 +48,7 @@ func TestMU27_MusicMoreIsThereOnlyWithMusicAssistantPlayers(t *testing.T) {
 			t.Errorf("English description lacks %q: %q", example, en)
 		}
 	}
-	if strings.Contains(tl.Schema, "required") || !strings.Contains(tl.Schema, `"media_content_id"`) || !strings.Contains(tl.Schema, `"player"`) {
+	if strings.Contains(tl.Schema, "required") || !strings.Contains(tl.Schema, `"media"`) || !strings.Contains(tl.Schema, `"player"`) {
 		t.Errorf("schema %s", tl.Schema)
 	}
 	if moreTool(&fakeHA{}, nil, &logs).Enabled() {
@@ -89,14 +89,14 @@ func TestMU29_WithAHitTheHitIsTheSeed(t *testing.T) {
 	var logs bytes.Buffer
 	ha := &fakeHA{states: map[string]string{"media_player.show_five": "playing"},
 		contents: map[string]string{"media_player.show_five": playing}}
-	out, err := askMore(t, moreTool(ha, house(), &logs), "", map[string]string{"media_content_id": hit})
+	out, err := askMore(t, moreTool(ha, house(), &logs), "", map[string]string{"media": hit})
 	if err != nil || !slices.Equal(ha.more, []string{"media_player.show_five <- " + hit}) ||
-		!strings.Contains(out, "Musik in der Art des Treffers") || strings.Contains(out, "Radiosender") {
+		!strings.Contains(out, "Musik in dieser Art") || strings.Contains(out, "Radiosender") {
 		t.Errorf("%q %v %v", out, err, ha.more)
 	}
 	ha = &fakeHA{states: map[string]string{"media_player.show_five": "playing"},
 		contents: map[string]string{"media_player.show_five": "library://radio/1"}}
-	out, err = askMore(t, moreTool(ha, house(), &logs), "", map[string]string{"media_content_id": hit})
+	out, err = askMore(t, moreTool(ha, house(), &logs), "", map[string]string{"media": hit})
 	if err != nil || len(ha.more) != 1 || !strings.Contains(out, "Radiosender") || !strings.Contains(out, "„weiter“") {
 		t.Errorf("after a station: %q %v %v", out, err, ha.more)
 	}
@@ -138,11 +138,11 @@ func TestMU31_WhenNothingPlaysNothingIsCalled(t *testing.T) {
 	ha := &fakeHA{states: map[string]string{}}
 	tl := moreTool(ha, house(), &logs)
 	if out, err := askMore(t, tl, "", map[string]string{}); err != nil || !strings.Contains(out, "keine Musik") ||
-		strings.Contains(out, "media_player__play_media") {
+		strings.Contains(out, "music_play") {
 		t.Errorf("without a hit: %q %v", out, err)
 	}
-	if out, err := askMore(t, tl, "", map[string]string{"media_content_id": hit}); err != nil || !strings.Contains(out, "keine Musik") ||
-		!strings.Contains(out, "media_player__play_media") {
+	if out, err := askMore(t, tl, "", map[string]string{"media": hit}); err != nil || !strings.Contains(out, "keine Musik") ||
+		!strings.Contains(out, "music_play") {
 		t.Errorf("with a hit: %q %v", out, err)
 	}
 	if len(ha.more) != 0 {

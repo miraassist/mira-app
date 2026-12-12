@@ -99,9 +99,23 @@ func hiddenVolumeTool(qualified string) bool {
 	return server == haServer && slices.Contains(music.HiddenHATools, name)
 }
 
+// musicItemData is music_assistant.play_media's data for an item by name:
+// media_id, and media_type, artist and album when given
+// (docs/spec/music-players.md, decisions 63 and 65).
+func musicItemData(it music.Item) map[string]any {
+	data := map[string]any{"media_id": it.Media}
+	for key, v := range map[string]string{"media_type": it.Type, "artist": it.Artist, "album": it.Album} {
+		if v != "" {
+			data[key] = v
+		}
+	}
+	return data
+}
+
 // hiddenPlayTool says whether a qualified tool name is Home Assistant's
-// play_media while there is a Music Assistant player: music_play replaces it
-// then (docs/spec/music-players.md, decision 59). As for the volume tools, the
+// play_media or search_media while there is a Music Assistant player:
+// music_play replaces them then (docs/spec/music-players.md, decisions 59
+// and 64). As for the volume tools, the
 // part after the last "__" counts.
 func hiddenPlayTool(players func() bool) func(string) bool {
 	return func(qualified string) bool {
@@ -109,7 +123,7 @@ func hiddenPlayTool(players func() bool) func(string) bool {
 		if i := strings.LastIndex(name, prompt.ServerSeparator); i >= 0 {
 			name = name[i+len(prompt.ServerSeparator):]
 		}
-		return server == haServer && name == music.HiddenPlayTool && players()
+		return server == haServer && slices.Contains(music.HiddenMediaTools, name) && players()
 	}
 }
 

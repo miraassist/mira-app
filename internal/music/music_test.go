@@ -136,16 +136,17 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 			}
 			return nil
 		},
-		Play: func(_ context.Context, player, id, mediaType string) error {
+		Play: func(_ context.Context, player string, it music.Item) error {
 			ha.event("play")
 			if ha.refuse != nil {
 				return ha.refuse
 			}
-			ha.plays = append(ha.plays, player+" <- "+id+" "+mediaType)
-			// Music Assistant: an album plays its first track (row P3), a
-			// station its own id (row P2), before the call's answer.
-			content := id
-			if strings.Contains(id, "://album/") {
+			ha.plays = append(ha.plays, strings.TrimSpace(player+" <- "+it.Media+" "+it.Type+" "+it.Artist+" "+it.Album))
+			// Music Assistant finds the item by its name and plays it, before
+			// the call's answer (rows N1, N3): a station its id, an album its
+			// first track.
+			content := "library://radio/1"
+			if it.Type != "radio" {
 				content = "library://track/1"
 			}
 			switch ha.start {
@@ -193,18 +194,18 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 			ha.unjoins = append(ha.unjoins, player)
 			return nil
 		},
-		Queue: func(_ context.Context, player, id, mediaType, enqueue string) error {
+		Queue: func(_ context.Context, player string, it music.Item, enqueue string) error {
 			if ha.refuse != nil {
 				return ha.refuse
 			}
-			ha.queued = append(ha.queued, player+" <- "+id+" "+mediaType+" "+enqueue)
+			ha.queued = append(ha.queued, player+" <- "+it.Media+" "+it.Type+" "+enqueue)
 			return nil
 		},
-		More: func(_ context.Context, player, seed string) error {
+		More: func(_ context.Context, player string, seed music.Item) error {
 			if ha.refuse != nil {
 				return ha.refuse
 			}
-			ha.more = append(ha.more, player+" <- "+seed)
+			ha.more = append(ha.more, player+" <- "+seed.Media)
 			return nil
 		},
 		Seek: func(_ context.Context, player string, position float64) error {
@@ -233,8 +234,8 @@ func call(t *testing.T, tl tools.InternalTool, area, to, from string) (string, e
 // MU-01 The exposed Music Assistant players are in the prefix, per area
 func TestMU01_TheExposedMusicAssistantPlayersAreInThePrefixPerArea(t *testing.T) {
 	section := music.Section(i18n.DE, house())
-	want := "## Musik (Music Assistant)\nMusik und Radiosender spielst du mit media_player__search_media und music_play nur auf diesen Playern, " +
-		"mit ihrem Namen; music_play spielt die Ergebnisse der Suche. Andere Lautsprecher können keine Musik aus Music Assistant spielen.\n" +
+	want := "## Musik (Music Assistant)\nMusik und Radiosender spielst du mit music_play nur auf diesen Playern, " +
+		"mit ihrem Namen; music_play findet das Stück selbst. Andere Lautsprecher können keine Musik aus Music Assistant spielen.\n" +
 		"- Bad unten: Dot 2\n- Küche: Show Five\n- Wohnzimmer: Onkyo, Sonos\n- ohne Bereich: CarPlay"
 	if section != want {
 		t.Fatalf("section:\n%s\nwant:\n%s", section, want)
@@ -451,7 +452,7 @@ func TestMU49_APlayerNamedLikeItsAreaStandsForTheAreaWhereThePlayingOneIsLookedF
 	}
 
 	ha = onkyoPlays()
-	if out, err := enqueue(t, music.QueueTool(options(ha, named, &logs)), "", map[string]string{"media_content_id": hit, "player": "Wohnzimmer"}); err != nil ||
+	if out, err := enqueue(t, music.QueueTool(options(ha, named, &logs)), "", map[string]string{"media": hit, "player": "Wohnzimmer"}); err != nil ||
 		len(ha.queued) != 1 || !strings.HasPrefix(ha.queued[0], "media_player.onkyo <- ") {
 		t.Errorf("music_queue: %q %v %v", out, err, ha.queued)
 	}

@@ -5,37 +5,35 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
-// ToolPlay is the tool that plays a search result on a Music Assistant player
-// (docs/spec/music-players.md, part 9). It replaces Home Assistant's
-// media_player__play_media while there is a Music Assistant player
-// (decision 59).
+// ToolPlay is the tool that plays an item by its name on a Music Assistant
+// player (docs/spec/music-players.md, parts 9 and 10). It replaces Home
+// Assistant's media_player__play_media and media_player__search_media while
+// there is a Music Assistant player (decisions 59 and 64).
 const ToolPlay = "music_play"
 
-// HiddenPlayTool is Home Assistant's tool that music_play replaces: the part
-// of its name after the last "__" (decision 59).
-const HiddenPlayTool = "play_media"
+// HiddenMediaTools are Home Assistant's media tools that music_play replaces
+// while there is a Music Assistant player: the part of their names after the
+// last "__" (decisions 59 and 64).
+var HiddenMediaTools = []string{"play_media", "search_media"}
 
 type playTexts struct {
-	desc, idDesc, typeDesc, playerDesc string
-	target                             targetTexts
-	badArgs, readFailed, watchFailed   string
-	playFailed, playing, notStarted    string
+	desc, playerDesc                string
+	target                          targetTexts
+	readFailed, watchFailed         string
+	playFailed, playing, notStarted string
 }
 
 var playCatalog = map[i18n.Lang]playTexts{
 	i18n.DE: {
-		desc: "Spielt ein Ergebnis von media_player__search_media (oder eine URL) auf einem Music-Assistant-Player: Musik, " +
-			"Alben, Playlists, Radiosender („Spiel SWR3“, „Spiel Queen II“). Ohne player spielt es auf dem Gerät, mit dem der " +
-			"Nutzer spricht. „Hier“ und der Raum, in dem der Nutzer gerade spricht, sind dieses Gerät: dafür lass player weg. " +
-			"Einen anderen Raum oder Player nennt der Nutzer mit seinem Namen („in der Küche“).",
-		idDesc:   "Die media_content_id des Suchergebnisses, oder eine URL.",
-		typeDesc: "Der media_content_type des Suchergebnisses; music für eine Audio-URL.",
+		desc: "Spielt Musik, ein Album, einen Künstler, eine Playlist oder einen Radiosender mit seinem Namen, in einem Aufruf " +
+			"(„Spiel SWR3“, „Spiel Queen II“, „Spiel Bohemian Rhapsody von Queen“); Music Assistant findet es selbst, vorher wird nichts gesucht. " +
+			"Ohne player spielt es auf dem Gerät, mit dem der Nutzer spricht. „Hier“ und der Raum, in dem der Nutzer gerade spricht, sind dieses Gerät: " +
+			"dafür lass player weg. Einen anderen Raum oder Player nennt der Nutzer mit seinem Namen („in der Küche“).",
 		playerDesc: "Wo, nur wenn der Nutzer einen anderen Raum oder Player nennt: ein Raum oder der Name eines Music-Assistant-Players. " +
 			"Weglassen für „hier“ und für den Raum, in dem der Nutzer gerade spricht.",
 		target: targetTexts{
@@ -47,20 +45,17 @@ var playCatalog = map[i18n.Lang]playTexts{
 			notThere:  "Ergebnis: nichts gestartet. %s ist gerade nicht erreichbar. Erreichbare Player hier: %s.",
 			noneThere: "Ergebnis: nichts gestartet. Im Raum %s ist gerade kein Music-Assistant-Player erreichbar. Erreichbare Player hier: %s.",
 		},
-		badArgs:     "Die Argumente von music_play brauchen media_content_id und media_content_type: %.200s",
 		readFailed:  "Ich kann gerade nicht lesen, welche Player erreichbar sind (%v).",
 		watchFailed: "Ich kann nicht verfolgen, ob es auf %s anläuft (%v); nichts gestartet.",
-		playFailed:  "Home Assistant hat das Abspielen abgelehnt: %v",
+		playFailed:  "Music Assistant hat es nicht gespielt: %v",
 		playing:     "Ergebnis: Es läuft jetzt auf %s. Sag es kurz auf deine Weise.",
 		notStarted:  "Ergebnis: Ich habe es auf %s gestartet, aber dort läuft nichts an. Sag das dem Nutzer kurz.",
 	},
 	i18n.EN: {
-		desc: "Plays a result of media_player__search_media (or a URL) on a Music Assistant player: music, albums, playlists, " +
-			"radio stations (\"Play SWR3\", \"Play Queen II\"). Without player it plays on the device the user speaks to. " +
-			"\"Here\" and the room the user speaks in are that device: leave player out for them. Another room or player the user " +
-			"says by its name (\"in the kitchen\").",
-		idDesc:   "The media_content_id of the search result, or a URL.",
-		typeDesc: "The media_content_type of the search result; music for an audio URL.",
+		desc: "Plays music, an album, an artist, a playlist or a radio station by its name, in one call " +
+			"(\"Play SWR3\", \"Play Queen II\", \"Play Bohemian Rhapsody by Queen\"); Music Assistant finds it itself, nothing is searched first. " +
+			"Without player it plays on the device the user speaks to. \"Here\" and the room the user speaks in are that device: " +
+			"leave player out for them. Another room or player the user says by its name (\"in the kitchen\").",
 		playerDesc: "Where, only when the user names another room or player: a room or the name of a Music Assistant player. " +
 			"Leave it out for \"here\" and for the room the user speaks in.",
 		target: targetTexts{
@@ -72,10 +67,9 @@ var playCatalog = map[i18n.Lang]playTexts{
 			notThere:  "Result: nothing started. %s cannot be reached now. Players here that can: %s.",
 			noneThere: "Result: nothing started. No Music Assistant player in the room %s can be reached now. Players here that can: %s.",
 		},
-		badArgs:     "The arguments of music_play need media_content_id and media_content_type: %.200s",
 		readFailed:  "I cannot read which players can be reached right now (%v).",
 		watchFailed: "I cannot follow whether it starts on %s (%v); nothing started.",
-		playFailed:  "Home Assistant refused to play it: %v",
+		playFailed:  "Music Assistant did not play it: %v",
 		playing:     "Result: It plays on %s now. Say it briefly in your words.",
 		notStarted:  "Result: I started it on %s, but nothing plays there. Tell the user briefly.",
 	},
@@ -84,15 +78,9 @@ var playCatalog = map[i18n.Lang]playTexts{
 // PlayTool is music_play, offered while there is a Music Assistant player.
 func PlayTool(o Options) tools.InternalTool {
 	t := i18n.Pick(playCatalog, o.Lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"media_content_id":   map[string]any{"type": "string", "description": t.idDesc},
-			"media_content_type": map[string]any{"type": "string", "description": t.typeDesc},
-			"player":             map[string]any{"type": "string", "description": t.playerDesc},
-		},
-		"required": []string{"media_content_id", "media_content_type"},
-	})
+	props := itemProperties(o.Lang)
+	props["player"] = map[string]any{"type": "string", "description": t.playerDesc}
+	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
@@ -101,20 +89,20 @@ func PlayTool(o Options) tools.InternalTool {
 		Name: ToolPlay, Description: t.desc, Schema: string(schema),
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			it, err := parseItem(ToolPlay, inv.Args, true)
+			if err != nil {
+				return "", err
+			}
 			var a struct {
-				ID     string `json:"media_content_id"`
-				Type   string `json:"media_content_type"`
 				Player string `json:"player"`
 			}
-			if err := json.Unmarshal(inv.Args, &a); err != nil || strings.TrimSpace(a.ID) == "" || strings.TrimSpace(a.Type) == "" {
-				return "", fmt.Errorf(t.badArgs, string(inv.Args))
-			}
-			return play(ctx, o, t, log, inv, a.ID, a.Type, a.Player)
+			_ = json.Unmarshal(inv.Args, &a) // parseItem read it as an object already
+			return play(ctx, o, t, log, inv, it, a.Player)
 		},
 	}
 }
 
-func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv tools.Invocation, id, mediaType, player string) (string, error) {
+func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv tools.Invocation, it Item, player string) (string, error) {
 	players := o.Players()
 	targets, areaName, how, answer := targetFor(o, log, t.target, players, inv, player)
 	if answer != "" {
@@ -130,17 +118,20 @@ func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv too
 	if answer != "" {
 		return answer, nil
 	}
-	// Decision 61: playing with the media asked for, or with another than the
-	// target had (an album plays its first track, row P3).
-	res, stage, err := waitPlays(ctx, o, target.Entity, func(first, st State) bool {
-		return st.State == "playing" && (st.Content == id || st.Content != first.Content)
-	}, func(ctx context.Context) error { return o.Play(ctx, target.Entity, id, mediaType) })
+	// Decision 66: with a name Mira does not know the item's id. A target that
+	// did not play: the first later playing; one that played already: the
+	// call's success.
+	res, stage, err := waitPlays(ctx, o, target.Entity,
+		func(_, st State) bool { return st.State == "playing" },
+		func(first State) bool { return first.State == "playing" },
+		func(ctx context.Context) error { return o.Play(ctx, target.Entity, it) })
 	switch stage {
 	case stageWatch:
 		log.Warn("music_play: could not watch the target; nothing is played", "target", target.Entity, "error", err)
 		return "", fmt.Errorf(t.watchFailed, where(target), err)
 	case stageCall:
-		log.Warn("music_play: Home Assistant refused the play", "target", target.Entity, "media", id, "error", err)
+		log.Warn("music_play: Music Assistant did not play it", "target", target.Entity, "media", it.Media, "media_type", it.Type,
+			"error", err)
 		return "", fmt.Errorf(t.playFailed, err)
 	case stageCut:
 		log.Info("music_play: the wait for the target to play was cut; the play stays asked for", "target", target.Entity,
@@ -148,11 +139,11 @@ func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv too
 		return "", err
 	}
 	if res.plays {
-		log.Info("music played", "target", target.Entity, "player_given", player, "found_by", how, "media", id,
-			"waited_ms", res.waited.Milliseconds())
+		log.Info("music played", "target", target.Entity, "player_given", player, "found_by", how, "media", it.Media,
+			"media_type", it.Type, "waited_ms", res.waited.Milliseconds())
 		return fmt.Sprintf(t.playing, where(target)), nil
 	}
 	log.Warn("music_play: the target did not start playing", "target", target.Entity, "player_given", player,
-		"found_by", how, "media", id, "state", res.state, "waited_ms", res.waited.Milliseconds())
+		"found_by", how, "media", it.Media, "media_type", it.Type, "state", res.state, "waited_ms", res.waited.Milliseconds())
 	return fmt.Sprintf(t.notStarted, where(target)), nil
 }

@@ -73,8 +73,8 @@ type texts struct {
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		header: "## Musik (Music Assistant)",
-		rule: "Musik und Radiosender spielst du mit media_player__search_media und music_play nur auf diesen Playern, mit ihrem " +
-			"Namen; music_play spielt die Ergebnisse der Suche. Andere Lautsprecher können keine Musik aus Music Assistant spielen.",
+		rule: "Musik und Radiosender spielst du mit music_play nur auf diesen Playern, mit ihrem " +
+			"Namen; music_play findet das Stück selbst. Andere Lautsprecher können keine Musik aus Music Assistant spielen.",
 		noArea:   "ohne Bereich",
 		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
 		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht. Der Raum, in dem der Nutzer gerade spricht, steht ebenfalls für dieses Gerät.",
@@ -98,8 +98,8 @@ var catalog = map[i18n.Lang]texts{
 	},
 	i18n.EN: {
 		header: "## Music (Music Assistant)",
-		rule: "Play music and radio stations with media_player__search_media and music_play only on these players, by their " +
-			"name; music_play plays the results of the search. Other speakers cannot play music from Music Assistant.",
+		rule: "Play music and radio stations with music_play only on these players, by their " +
+			"name; music_play finds the item itself. Other speakers cannot play music from Music Assistant.",
 		noArea:   "no area",
 		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
 		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to. The room the user speaks in stands for that device as well.",
@@ -179,9 +179,9 @@ type Options struct {
 	States func(ctx context.Context, entities []string) (map[string]State, error)
 	// Transfer is music_assistant.transfer_queue from source to target.
 	Transfer func(ctx context.Context, target, source string) error
-	// Play is media_player.play_media on the player with the item and its
-	// type (music_play, part 9).
-	Play func(ctx context.Context, player, mediaID, mediaType string) error
+	// Play is music_assistant.play_media on the player with the item, by
+	// its name (music_play, decision 63).
+	Play func(ctx context.Context, player string, item Item) error
 	// Watch subscribes to one player's state (subscribe_entities filtered to
 	// it): fn gets the state Home Assistant reports, first the one the player
 	// has, then each change; a player Home Assistant does not know has State
@@ -195,13 +195,13 @@ type Options struct {
 	// media_player.unjoin on a player (music_group).
 	Join   func(ctx context.Context, leader string, members []string) error
 	Unjoin func(ctx context.Context, player string) error
-	// Queue is music_assistant.play_media on the player with the item, its
-	// type ("" for none) and enqueue (EnqueueNext, EnqueueAdd) (music_queue).
-	Queue func(ctx context.Context, player, mediaID, mediaType, enqueue string) error
+	// Queue is music_assistant.play_media on the player with the item and
+	// enqueue (EnqueueNext, EnqueueAdd) (music_queue).
+	Queue func(ctx context.Context, player string, item Item, enqueue string) error
 	// More is music_assistant.play_media on the player with the seed,
 	// enqueue "add" and radio_mode on: similar music after the current
 	// item (music_more).
-	More func(ctx context.Context, player, seed string) error
+	More func(ctx context.Context, player string, seed Item) error
 	// Seek is media_player.media_seek on the player to the position in
 	// seconds (music_seek).
 	Seek func(ctx context.Context, player string, position float64) error
@@ -434,7 +434,7 @@ func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.I
 	content := states[source.Entity].Content
 	res, stage, err := waitPlays(ctx, o, target.Entity, func(_, st State) bool {
 		return st.State == "playing" && (content == "" || st.Content == content)
-	}, func(ctx context.Context) error { return o.Transfer(ctx, target.Entity, source.Entity) })
+	}, nil, func(ctx context.Context) error { return o.Transfer(ctx, target.Entity, source.Entity) })
 	switch stage {
 	case stageWatch:
 		log.Warn("music_move: could not watch the target; nothing moves", "target", target.Entity, "error", err)
@@ -532,10 +532,16 @@ type waitResult struct {
 // 61): the subscription to the target is opened before the call; its first
 // state (the one the target had) does not count, and the first later one
 // that counts accepts ends the wait, also when it comes before the call's
-// answer (rows T2, P2, P3). Without it within PlayBound, or when the target
-// turns unavailable, plays is false. The subscription is closed when it
-// returns.
-func waitPlays(ctx context.Context, o Options, target string, counts func(first, st State) bool, call func(context.Context) error) (waitResult, string, error) {
+// answer (rows T2, P2, P3). atOnce, when given, ends the wait as soon as the
+// call succeeded when it accepts the first state (decision 66: a target that
+// played already). Without it within PlayBound, or when the target turns
+// unavailable, plays is false. The subscription is closed when it returns.
+//
+// The first state is in before the call's answer: Home Assistant sends it on
+// the same connection right after the subscription's result, and the call is
+// sent after that.
+func waitPlays(ctx context.Context, o Options, target string, counts func(first, st State) bool, atOnce func(first State) bool,
+	call func(context.Context) error) (waitResult, string, error) {
 	var mu sync.Mutex
 	var first State
 	seen, last := false, ""
@@ -567,9 +573,19 @@ func waitPlays(ctx context.Context, o Options, target string, counts func(first,
 	if err := call(ctx); err != nil {
 		return waitResult{}, stageCall, err
 	}
+	res := waitResult{}
+	mu.Lock()
+	already := seen && atOnce != nil && atOnce(first)
+	mu.Unlock()
+	if already {
+		mu.Lock()
+		res.plays, res.state = true, last
+		mu.Unlock()
+		res.waited = clk.Since(began)
+		return res, stageDone, nil
+	}
 	timer := clk.NewTimer(PlayBound)
 	defer timer.Stop()
-	res := waitResult{}
 	select {
 	case <-plays:
 		res.plays = true

@@ -474,8 +474,8 @@ Feature: MU Music with Music Assistant
   Scenario: MU-67 "Plays" only when the target plays the new media
     When music_play runs for a station on the kitchen's player
     Then Mira subscribes to the player before media_player.play_media is called
-    And the answer says it plays only after a state with playing and the station's id comes, also before the call's answer
-    And for an album, a state with playing and another id than the player had at the first state counts
+    And the answer says it plays only after a later state with playing comes, also before the call's answer (since decision 66, see MU-77)
+    And for an album, its first track playing counts
     And the first state of the subscription does not count, and the subscription is closed when the tool answers
 
   @step16
@@ -489,8 +489,7 @@ Feature: MU Music with Music Assistant
   @step16
   Scenario: MU-69 The model is told
     Then music_play's description and its player's say that "hier" and the room the user speaks in leave player out
-    And the section of part 1 names music_play instead of media_player__play_media, and says it plays the results of media_player__search_media
-    And arguments without media_content_id or media_content_type are the tool's error naming them
+    And the section of part 1 names music_play and none of Home Assistant's media tools (since part 10, see MU-80)
 
   # MU-70 to MU-74 were drafted for a search tool of Mira's own (2026-12-12) and dropped before they were merged; not to be reused.
 

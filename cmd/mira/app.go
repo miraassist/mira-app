@@ -805,11 +805,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return a.ha.CallService(ctx, "music_assistant", "transfer_queue", map[string]any{"source_player": source},
 				&haws.Target{EntityID: []string{target}})
 		},
-		// music_play replaces Home Assistant's play_media tool and calls
-		// the action it called (docs/spec/music-players.md, part 9).
-		Play: func(ctx context.Context, player, mediaID, mediaType string) error {
-			return a.ha.CallService(ctx, "media_player", "play_media",
-				map[string]any{"media_content_id": mediaID, "media_content_type": mediaType},
+		// music_play plays by name in one call: Music Assistant finds the
+		// item (docs/spec/music-players.md, decision 63).
+		Play: func(ctx context.Context, player string, it music.Item) error {
+			return a.ha.CallService(ctx, "music_assistant", "play_media", musicItemData(it),
 				&haws.Target{EntityID: []string{player}})
 		},
 		// music_move waits for the target to play (docs/spec/music-players.md,
@@ -830,19 +829,17 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		},
 		// Home Assistant's play_media cannot enqueue; Music Assistant's can
 		// (docs/spec/music-players.md, part 5).
-		Queue: func(ctx context.Context, player, mediaID, mediaType, enqueue string) error {
-			data := map[string]any{"media_id": mediaID, "enqueue": enqueue}
-			if mediaType != "" {
-				data["media_type"] = mediaType
-			}
+		Queue: func(ctx context.Context, player string, it music.Item, enqueue string) error {
+			data := musicItemData(it)
+			data["enqueue"] = enqueue
 			return a.ha.CallService(ctx, "music_assistant", "play_media", data, &haws.Target{EntityID: []string{player}})
 		},
 		// Neither can it ask for similar music; Music Assistant's radio_mode
 		// can (docs/spec/music-players.md, part 6).
-		More: func(ctx context.Context, player, seed string) error {
-			return a.ha.CallService(ctx, "music_assistant", "play_media",
-				map[string]any{"media_id": seed, "enqueue": music.EnqueueAdd, "radio_mode": true},
-				&haws.Target{EntityID: []string{player}})
+		More: func(ctx context.Context, player string, seed music.Item) error {
+			data := musicItemData(seed)
+			data["enqueue"], data["radio_mode"] = music.EnqueueAdd, true
+			return a.ha.CallService(ctx, "music_assistant", "play_media", data, &haws.Target{EntityID: []string{player}})
 		},
 		// Home Assistant's Assist tools have no seek; its action has
 		// (docs/spec/music-players.md, part 8).

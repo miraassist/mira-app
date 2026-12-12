@@ -17,7 +17,7 @@ import (
 
 // docs/spec/music-players.md, part 9: music_play plays on the right player.
 
-const swr3 = "library://radio/1"
+const swr3 = "SWR3"
 
 // playTool is music_play in the house of live, from the devices of the turns.
 func playTool(ha *fakeHA, players []music.Player, logs *bytes.Buffer) tools.InternalTool {
@@ -29,10 +29,14 @@ func playTool(ha *fakeHA, players []music.Player, logs *bytes.Buffer) tools.Inte
 	return music.PlayTool(o)
 }
 
-// playFrom calls music_play from the device in the area; player "" leaves it out.
-func playFrom(t *testing.T, tl tools.InternalTool, device, area, id, player string) (string, error) {
+// playFrom calls music_play from the device in the area with the item by
+// name; player "" leaves it out.
+func playFrom(t *testing.T, tl tools.InternalTool, device, area, media, player string) (string, error) {
 	t.Helper()
-	args := map[string]string{"media_content_id": id, "media_content_type": "music"}
+	args := map[string]string{"media": media}
+	if media == swr3 {
+		args["media_type"] = "radio"
+	}
 	if player != "" {
 		args["player"] = player
 	}
@@ -71,7 +75,7 @@ func TestMU65_PlayHereOnTheDevicesOwnPlayer(t *testing.T) {
 		players, ha := liveHouse()
 		var logs bytes.Buffer
 		out, err := playFrom(t, playTool(ha, players, &logs), "sat-dot-2", "wohnzimmer", swr3, c.player)
-		if err != nil || len(ha.plays) != 1 || ha.plays[0] != c.want+" <- "+swr3+" music" {
+		if err != nil || len(ha.plays) != 1 || ha.plays[0] != c.want+" <- SWR3 radio" {
 			t.Errorf("player %q: %v %v %q", c.player, err, ha.plays, out)
 		}
 	}
@@ -80,7 +84,7 @@ func TestMU65_PlayHereOnTheDevicesOwnPlayer(t *testing.T) {
 	if _, err := playFrom(t, playTool(ha, players, &logs), "sat-dot-2", "wohnzimmer", swr3, "Wohnzimmer"); err != nil {
 		t.Fatal(err)
 	}
-	if l := logs.String(); !strings.Contains(l, `msg="music played" target=media_player.dot_2 player_given=Wohnzimmer found_by="the room the user speaks in" media=library://radio/1`) {
+	if l := logs.String(); !strings.Contains(l, `msg="music played" target=media_player.dot_2 player_given=Wohnzimmer found_by="the room the user speaks in" media=SWR3 media_type=radio`) {
 		t.Errorf("log %s", l)
 	}
 }
@@ -109,8 +113,8 @@ func TestMU66_APlayerNotThereIsNoTarget(t *testing.T) {
 	}
 }
 
-// MU-67 "Plays" only when the target plays the new media
-func TestMU67_PlaysOnlyWhenTheTargetPlaysTheNewMedia(t *testing.T) {
+// MU-67 "Plays" only when the target plays (decision 66 since part 10)
+func TestMU67_PlaysOnlyWhenTheTargetPlays(t *testing.T) {
 	players, ha := liveHouse()
 	var logs bytes.Buffer
 	out, err := playFrom(t, playTool(ha, players, &logs), "phone", "kueche", swr3, "Küche")
@@ -120,23 +124,11 @@ func TestMU67_PlaysOnlyWhenTheTargetPlaysTheNewMedia(t *testing.T) {
 	if want := []string{"watch media_player.show_five", "play", "stop media_player.show_five"}; !slices.Equal(ha.events, want) {
 		t.Errorf("events %v, want %v", ha.events, want)
 	}
-	// An album: its first track, another id than the player had, counts.
+	// An album by name: its first track playing counts.
 	players, ha = liveHouse()
-	if out, err := playFrom(t, playTool(ha, players, &logs), "phone", "kueche", "library://album/1751", "Küche"); err != nil ||
+	if out, err := playFrom(t, playTool(ha, players, &logs), "phone", "kueche", "Queen II", "Küche"); err != nil ||
 		!strings.Contains(out, "Es läuft jetzt") {
 		t.Errorf("album: %q %v", out, err)
-	}
-	// Playing the media it played already (the first state) does not count, nor playing it on.
-	players, ha = liveHouse()
-	ha.states["media_player.show_five"] = "playing"
-	ha.contents["media_player.show_five"] = "library://track/9"
-	ha.start = "other"
-	o := options(ha, players, &logs)
-	clk := iclock.NewFake(testNow)
-	o.Clock = clk
-	clk.Drive(func() { out, err = playFrom(t, music.PlayTool(o), "phone", "kueche", "library://album/1751", "Küche") })
-	if err != nil || !strings.Contains(out, "aber dort läuft nichts an") {
-		t.Errorf("the old media: %q %v", out, err)
 	}
 }
 
@@ -155,7 +147,7 @@ func TestMU68_TheTargetDoesNotStart(t *testing.T) {
 		t.Fatalf("%q %v", out, err)
 	}
 	if l := logs.String(); !strings.Contains(l, `msg="music_play: the target did not start playing" target=media_player.show_five`) ||
-		!strings.Contains(l, "media=library://radio/1 state=idle waited_ms=10000") {
+		!strings.Contains(l, "media=SWR3 media_type=radio state=idle waited_ms=10000") {
 		t.Errorf("log %s", l)
 	}
 	// It turns unavailable first: at once.
@@ -176,7 +168,7 @@ func TestMU68_TheTargetDoesNotStart(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		raw, _ := json.Marshal(map[string]string{"media_content_id": swr3, "media_content_type": "music", "player": "Küche"})
+		raw, _ := json.Marshal(map[string]string{"media": swr3, "player": "Küche"})
 		_, err := music.PlayTool(o).Run(ctx, tools.Invocation{Name: music.ToolPlay, Args: raw, Area: "kueche"})
 		done <- err
 	}()
@@ -198,15 +190,16 @@ func TestMU68_TheTargetDoesNotStart(t *testing.T) {
 	}
 	// Home Assistant refuses the play.
 	players, ha = liveHouse()
-	ha.refuse = errors.New("bad media id")
+	ha.refuse = errors.New("Could not resolve ['Xyzzy'] to playable media item")
 	logs.Reset()
-	if _, err := playFrom(t, playTool(ha, players, &logs), "phone", "kueche", swr3, "Küche"); err == nil ||
-		!strings.Contains(err.Error(), "bad media id") || !strings.Contains(logs.String(), "music_play: Home Assistant refused the play") {
+	if _, err := playFrom(t, playTool(ha, players, &logs), "phone", "kueche", "Xyzzy", "Küche"); err == nil ||
+		!strings.Contains(err.Error(), "Could not resolve ['Xyzzy']") ||
+		!strings.Contains(logs.String(), `"music_play: Music Assistant did not play it" target=media_player.show_five media=Xyzzy`) {
 		t.Errorf("refused: %v\n%s", err, logs.String())
 	}
 }
 
-// MU-69 The model is told
+// MU-69 The model is told (by name since part 10, MU-80)
 func TestMU69_TheModelIsTold(t *testing.T) {
 	var logs bytes.Buffer
 	for _, c := range []struct {
@@ -215,10 +208,10 @@ func TestMU69_TheModelIsTold(t *testing.T) {
 	}{
 		{i18n.DE, "„Hier“ und der Raum, in dem der Nutzer gerade spricht, sind dieses Gerät: dafür lass player weg",
 			"Weglassen für „hier“ und für den Raum, in dem der Nutzer gerade spricht",
-			"media_player__search_media und music_play nur auf diesen Playern"},
+			"Musik und Radiosender spielst du mit music_play nur auf diesen Playern"},
 		{i18n.EN, "\"Here\" and the room the user speaks in are that device: leave player out for them",
 			"Leave it out for \"here\" and for the room the user speaks in",
-			"media_player__search_media and music_play only on these players"},
+			"Play music and radio stations with music_play only on these players"},
 	} {
 		o := options(&fakeHA{}, livingRoom(), &logs)
 		o.Lang = c.lang
@@ -233,17 +226,12 @@ func TestMU69_TheModelIsTold(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !strings.Contains(tl.Description, c.desc) || !strings.Contains(schema.Properties["player"].Description, c.player) ||
-			!slices.Equal(schema.Required, []string{"media_content_id", "media_content_type"}) {
+			!slices.Equal(schema.Required, []string{"media"}) {
 			t.Errorf("%s: %q %q %v", c.lang, tl.Description, schema.Properties["player"].Description, schema.Required)
 		}
-		if s := music.Section(c.lang, livingRoom()); !strings.Contains(s, c.section) || strings.Contains(s, "play_media") {
+		if s := music.Section(c.lang, livingRoom()); !strings.Contains(s, c.section) || strings.Contains(s, "play_media") ||
+			strings.Contains(s, "search_media") {
 			t.Errorf("%s: section %q", c.lang, s)
-		}
-	}
-	for _, args := range []string{`{"media_content_type":"music"}`, `{"media_content_id":"x"}`, `[1]`} {
-		_, err := playTool(&fakeHA{}, livingRoom(), &logs).Run(context.Background(), tools.Invocation{Name: music.ToolPlay, Args: json.RawMessage(args)})
-		if err == nil || !strings.Contains(err.Error(), args) {
-			t.Errorf("%s: %v", args, err)
 		}
 	}
 }
