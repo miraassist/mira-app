@@ -44,3 +44,47 @@ func TestKN28_LearningRowsGoAfter24Hours(t *testing.T) {
 		t.Errorf("left %+v", rows)
 	}
 }
+
+// KN-14 The facts so far stay certain: a fact saved without a certainty is
+// certain and keeps its author; a presumption reads back as one, and saving
+// it again (an edit on the page) keeps it a presumption.
+func TestKN14_TheFactsSoFarStayCertain(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, store.Options{Path: storetest.Path(t), Clock: fakeclock.Real().Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	if _, err := st.SaveFact(ctx, store.Fact{ID: "a", Text: "Der Sicherungskasten ist im Keller.", Author: "anna"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.ReplaceFacts(ctx, []store.Fact{{ID: "b", Text: "Importiert.", Owner: store.OwnerHouse}}, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SaveFact(ctx, store.Fact{ID: "c", Text: "Anna mag Jazz.", Owner: "anna", Author: store.AuthorMira,
+		Certainty: store.CertaintyPresumed}); err != nil {
+		t.Fatal(err)
+	}
+	all, err := st.AllFacts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]store.Fact{}
+	for _, f := range all {
+		got[f.ID] = f
+	}
+	if got["a"].Certainty != store.CertaintyCertain || got["a"].Author != "anna" || got["b"].Certainty != store.CertaintyCertain {
+		t.Errorf("certain facts %+v %+v", got["a"], got["b"])
+	}
+	c := got["c"]
+	if !c.Presumed() || c.Author != store.AuthorMira {
+		t.Fatalf("presumption %+v", c)
+	}
+	c.Text = "Anna mag Jazz sehr."
+	if _, err := st.SaveFact(ctx, c); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := st.GetFact(ctx, "c"); !again.Presumed() {
+		t.Errorf("edited presumption %+v", again)
+	}
+}

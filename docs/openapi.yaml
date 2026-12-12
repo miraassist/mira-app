@@ -1029,6 +1029,8 @@ paths:
                         type: string
                       text:
                         type: string
+                      presumed:
+                        type: boolean
                     required:
                       - owner
                       - text
@@ -6752,6 +6754,8 @@ paths:
                                 type: string
                               told:
                                 type: string
+                              presumed:
+                                type: boolean
                             required:
                               - id
                               - text

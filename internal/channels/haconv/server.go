@@ -475,10 +475,12 @@ type EvalReset struct {
 	RoutineDossiers json.RawMessage `json:"routine_dossiers,omitempty"`
 }
 
-// EvalFact is one fact; without an owner it is the house's.
+// EvalFact is one fact; without an owner it is the house's. Presumed makes
+// it one of Mira's presumptions (docs/spec/getting-to-know.md, decision 16).
 type EvalFact struct {
-	Owner string `json:"owner"`
-	Text  string `json:"text"`
+	Owner    string `json:"owner"`
+	Text     string `json:"text"`
+	Presumed bool   `json:"presumed,omitempty"`
 }
 
 // Done is an answer that says what happened: "reset".
@@ -507,7 +509,11 @@ func (s *Server) evalReset(w http.ResponseWriter, r *http.Request) {
 		if owner == "" {
 			owner = store.OwnerHouse
 		}
-		if _, err := s.opts.Store.SaveFact(ctx, store.Fact{ID: fmt.Sprintf("eval-%d", i), Text: f.Text, Owner: owner, Author: "eval"}); err != nil {
+		fact := store.Fact{ID: fmt.Sprintf("eval-%d", i), Text: f.Text, Owner: owner, Author: "eval"}
+		if f.Presumed {
+			fact.Author, fact.Certainty = store.AuthorMira, store.CertaintyPresumed
+		}
+		if _, err := s.opts.Store.SaveFact(ctx, fact); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}

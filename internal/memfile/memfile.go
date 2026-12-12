@@ -26,6 +26,29 @@ type Owner struct {
 // languages; the first is the one written.
 var HouseHeadings = []string{"Haus", "House"}
 
+// TagPresumed marks one of Mira's presumptions in the file
+// (docs/spec/getting-to-know.md, decision 20): written with it, and a line
+// with it imported is presumed and Mira's. It is the mark, not a tag of the
+// fact.
+const TagPresumed = "vermutung"
+
+// presumedTag says whether a line's tag is the mark of a presumption.
+func presumedTag(t string) bool { return strings.EqualFold(t, TagPresumed) }
+
+// splitPresumed takes the mark of a presumption out of a line's tags.
+func splitPresumed(tags []string) ([]string, bool) {
+	var out []string
+	presumed := false
+	for _, t := range tags {
+		if presumedTag(t) {
+			presumed = true
+			continue
+		}
+		out = append(out, t)
+	}
+	return out, presumed
+}
+
 // Line is one fact of the file.
 type Line struct {
 	Text string
@@ -54,9 +77,12 @@ func Write(ctx context.Context, st *store.Store, owners []Owner) (string, error)
 		for _, f := range facts {
 			b.WriteString("- " + oneLine(f.Text))
 			for _, t := range f.Tags {
-				if t = tagWord(t); t != "" {
+				if t = tagWord(t); t != "" && !presumedTag(t) {
 					b.WriteString(" #" + t)
 				}
+			}
+			if f.Presumed() {
+				b.WriteString(" #" + TagPresumed)
 			}
 			b.WriteString("\n")
 		}
@@ -206,7 +232,7 @@ func Plan(ctx context.Context, st *store.Store, sections []Section, known, allow
 			k := Key(f.Text)
 			if l, ok := inFile[k]; ok && !have[k] {
 				have[k] = true
-				f.Tags = l.Tags
+				f.Tags, _ = splitPresumed(l.Tags)
 				c.Keep = append(c.Keep, f)
 				continue
 			}
@@ -242,14 +268,19 @@ func find(owners []Owner, h string) (Owner, bool) {
 }
 
 // Apply writes the changes in one go. New facts get author (a person key,
-// or empty) and the source "import".
+// or empty) and the source "import"; a line marked #vermutung is one of
+// Mira's presumptions. A kept fact keeps its author and certainty.
 func Apply(ctx context.Context, st *store.Store, changes []Change, author string) error {
 	var add, keep []store.Fact
 	var remove []string
 	for _, c := range changes {
 		for _, l := range c.Add {
-			add = append(add, store.Fact{ID: ulid.Make().String(), Text: l.Text, Tags: l.Tags, Owner: c.Owner.Key,
-				Author: author, Source: Source})
+			f := store.Fact{ID: ulid.Make().String(), Text: l.Text, Owner: c.Owner.Key, Author: author, Source: Source}
+			var presumed bool
+			if f.Tags, presumed = splitPresumed(l.Tags); presumed {
+				f.Author, f.Certainty = store.AuthorMira, store.CertaintyPresumed
+			}
+			add = append(add, f)
 		}
 		keep = append(keep, c.Keep...)
 		for _, f := range c.Remove {

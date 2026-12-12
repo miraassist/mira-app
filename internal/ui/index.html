@@ -659,6 +659,7 @@ const I18N = {
   "facts": "Gespeicherte Fakten",
   "no_profile": "Noch kein Profil.",
   "last_compacted": "Zuletzt verdichtet: ",
+  "presumed": "Vermutung",
   "gtk_title": "Kennenlernen",
   "gtk_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und sie merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Was sie selbst vermutet, steht hier als „Vermutung“. Ausschalten löscht die aufgehobenen Gespräche; Vermutungen bleiben, bis du sie löschst.",
   "gtk_on": "Kennenlernen eingeschaltet",
@@ -1267,6 +1268,7 @@ const I18N = {
   "facts": "Saved facts",
   "no_profile": "No profile yet.",
   "last_compacted": "Last compacted: ",
+  "presumed": "Presumption",
   "gtk_title": "Getting to know",
   "gtk_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and she remembers what she notices. For that she keeps your conversations until an AI model has learned from them: every full hour, for one day at most. What she presumes herself shows here as \"presumption\". Switching it off deletes the kept conversations; presumptions stay until you delete them.",
   "gtk_on": "Getting to know switched on",
@@ -2926,7 +2928,7 @@ function memoryCard(m, r) {
   const facts = m.facts.length === 0 ? `<section class="card"><p class="empty">${house ? T.empty_house : yours ? T.empty_yours : T.empty_person.replaceAll("{name}", name)}</p>
     <p class="hint">${house ? T.empty_house_how : yours ? T.empty_yours_how : T.empty_person_how.replaceAll("{name}", name)}</p></section>`
     : m.facts.map(f => cardItem({ kind: "fact", name: esc(f.told || f.updated), short: esc(f.text),
-      tags: f.author ? badge(esc(f.author)) : "", attrs: ` data-fact="${esc(f.id)}"` }, `
+      tags: (f.presumed ? badge(T.presumed, true) : "") + (f.author ? badge(esc(f.author)) : ""), attrs: ` data-fact="${esc(f.id)}"` }, `
       <form class="inline-editor" onsubmit="event.preventDefault(); saveFact('${esc(f.id)}', this)">
         <textarea rows="3" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); saveFact('${esc(f.id)}', this.form); }
           if (event.key === 'Escape') this.value = this.defaultValue;">${esc(f.text)}</textarea>

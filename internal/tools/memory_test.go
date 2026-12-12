@@ -60,3 +60,24 @@ func TestMemoryHasOwners(t *testing.T) {
 		t.Errorf("Anna cannot forget her own fact: %v", err)
 	}
 }
+
+// A presumption comes back from memory_search marked as one
+// (docs/spec/getting-to-know.md, decision 19).
+func TestMemorySearchMarksAPresumption(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, store.Options{Path: storetest.Path(t), Clock: clock.Real().Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	st.SaveFact(ctx, store.Fact{ID: "p1", Owner: "anna", Author: store.AuthorMira, Certainty: store.CertaintyPresumed,
+		Text: "Anna hört abends Jazz."})
+	tl := map[string]InternalTool{}
+	for _, it := range Internal(i18n.DE, st) {
+		tl[it.Name] = it
+	}
+	out, _ := run(t, tl[ToolMemorySearch], Invocation{Channel: config.ChannelVoice, Person: "anna"}, `{"query":"Jazz"}`)
+	if !strings.Contains(out, "[p1] (Vermutung) Anna hört abends Jazz. (persönlich)") {
+		t.Errorf("search: %s", out)
+	}
+}

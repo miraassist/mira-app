@@ -171,6 +171,10 @@ func (e *Engine) memories(ctx context.Context, text, person string) []string {
 	}
 	out := make([]string, 0, len(facts))
 	for _, f := range facts {
+		if f.Presumed() {
+			out = append(out, e.texts(ctx).presumed+f.Text)
+			continue
+		}
 		out = append(out, f.Text)
 	}
 	return out

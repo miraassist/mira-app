@@ -49,3 +49,40 @@ func TestKN32_TheLearningLogIsVisibleOnTheTabAgenten(t *testing.T) {
 		t.Errorf("non-admin got %d", code)
 	}
 }
+
+// KN-20 The memory's tab shows a presumption as one
+func TestKN20_TheMemoryTabShowsAPresumptionAsOne(t *testing.T) {
+	srv, _, st := setup(t)
+	ctx := context.Background()
+	// Given Anna's memory with a fact she said and a presumed fact of Mira's
+	st.SaveFact(ctx, store.Fact{ID: "a1", Owner: "anna", Author: "anna", Text: "Anna ist im Gartenverein."})
+	st.SaveFact(ctx, store.Fact{ID: "a2", Owner: "anna", Author: store.AuthorMira, Certainty: store.CertaintyPresumed,
+		Text: "Anna hört abends Jazz."})
+	// When the tab Gedächtnis lists Anna's facts
+	code, body := call(t, srv, "GET", "/v1/ui/memory", "secret", "")
+	var out Memories
+	if err := json.Unmarshal([]byte(body), &out); err != nil || code != 200 {
+		t.Fatalf("%d %s", code, body)
+	}
+	// Then the presumed fact carries the author "Mira" and the mark, the other neither
+	seen := 0
+	for _, m := range out.Memories {
+		for _, f := range m.Facts {
+			switch f.ID {
+			case "a2":
+				seen++
+				if !f.Presumed || f.Author != "Mira" {
+					t.Errorf("presumption %+v", f)
+				}
+			case "a1":
+				seen++
+				if f.Presumed || f.Author == "Mira" {
+					t.Errorf("fact %+v", f)
+				}
+			}
+		}
+	}
+	if seen != 2 {
+		t.Errorf("facts not listed: %s", body)
+	}
+}

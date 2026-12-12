@@ -134,3 +134,65 @@ func TestHeadingsMustBeKnownAndAllowed(t *testing.T) {
 		t.Errorf("not allowed: %v", err)
 	}
 }
+
+// KN-15 A presumption goes through the memory file
+func TestKN15_APresumptionGoesThroughTheMemoryFile(t *testing.T) {
+	ctx := context.Background()
+	st := open(t)
+	// Given a presumed fact of Mira's in Anna's memory, beside one Anna said
+	save(t, st, "a1", "anna", "Anna ist im Gartenverein.", "garten")
+	if _, err := st.SaveFact(ctx, store.Fact{ID: "a2", Owner: "anna", Text: "Anna hört abends Jazz.", Tags: []string{"musik"},
+		Author: store.AuthorMira, Certainty: store.CertaintyPresumed}); err != nil {
+		t.Fatal(err)
+	}
+	// When the memory is exported
+	text, err := Write(ctx, st, []Owner{anna})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Then the line carries "#vermutung"
+	if !strings.Contains(text, "- Anna hört abends Jazz. #musik #vermutung\n") || strings.Contains(text, "Gartenverein. #garten #vermutung") {
+		t.Fatalf("file:\n%s", text)
+	}
+	// When the file is imported again into an empty memory
+	other := open(t)
+	sections, err := Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := Plan(ctx, other, sections, all, all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Apply(ctx, other, changes, "ben"); err != nil {
+		t.Fatal(err)
+	}
+	// Then the fact is presumed and Mira's, without the mark as a tag; the other is certain and the importer's
+	facts, _ := other.AllFacts(ctx, "anna")
+	if len(facts) != 2 {
+		t.Fatalf("facts %+v", facts)
+	}
+	for _, f := range facts {
+		switch f.Text {
+		case "Anna hört abends Jazz.":
+			if !f.Presumed() || f.Author != store.AuthorMira || len(f.Tags) != 1 || f.Tags[0] != "musik" {
+				t.Errorf("presumption %+v", f)
+			}
+		default:
+			if f.Presumed() || f.Author != "ben" {
+				t.Errorf("certain fact %+v", f)
+			}
+		}
+	}
+	// And importing the same file once more keeps the presumption as it is
+	changes, _ = Plan(ctx, other, sections, all, all)
+	if err := Apply(ctx, other, changes, "ben"); err != nil {
+		t.Fatal(err)
+	}
+	facts, _ = other.AllFacts(ctx, "anna")
+	for _, f := range facts {
+		if f.Text == "Anna hört abends Jazz." && (!f.Presumed() || len(f.Tags) != 1) {
+			t.Errorf("kept presumption %+v", f)
+		}
+	}
+}

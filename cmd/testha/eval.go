@@ -80,8 +80,11 @@ type SetupTodo struct {
 }
 
 type SetupFact struct {
-	Owner string `yaml:"owner"`
-	Text  string `yaml:"text"`
+	Owner string `yaml:"owner" json:"owner"`
+	Text  string `yaml:"text" json:"text"`
+	// Presumed makes it one of Mira's presumptions
+	// (docs/spec/getting-to-know.md, decision 16).
+	Presumed bool `yaml:"presumed,omitempty" json:"presumed,omitempty"`
 }
 
 // Step is one thing said. At is the area of the satellite it is said at,

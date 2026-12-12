@@ -699,6 +699,9 @@ type MemoryFact struct {
 	// fact was edited after it was told.
 	Author string `json:"author,omitempty"`
 	Told   string `json:"told,omitempty"`
+	// Presumed marks one of Mira's presumptions
+	// (docs/spec/getting-to-know.md, decision 20).
+	Presumed bool `json:"presumed,omitempty"`
 }
 
 // MemoryOf is one owner's memory: the house's or a person's.
@@ -759,7 +762,8 @@ func (h *Handler) memory(w http.ResponseWriter, r *http.Request) {
 		}
 		for i := len(facts) - 1; i >= 0; i-- { // newest first
 			f := facts[i]
-			item := MemoryFact{ID: f.ID, Text: f.Text, Updated: f.UpdatedAt.In(h.opts.Location).Format(stamp), Author: h.author(f.Author)}
+			item := MemoryFact{ID: f.ID, Text: f.Text, Updated: f.UpdatedAt.In(h.opts.Location).Format(stamp), Author: h.author(f.Author),
+				Presumed: f.Presumed()}
 			if f.UpdatedAt.Sub(f.CreatedAt) > time.Minute {
 				item.Told = f.CreatedAt.In(h.opts.Location).Format(stamp)
 			}
@@ -943,6 +947,9 @@ func (h *Handler) author(a string) string {
 	}
 	if a == "" {
 		return ""
+	}
+	if a == store.AuthorMira {
+		return "Mira"
 	}
 	return h.personName(a)
 }

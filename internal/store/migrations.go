@@ -655,6 +655,11 @@ CREATE TABLE learning_log (
     answer  TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX idx_learning_log_person ON learning_log(person, id);`,
+	}, {
+		// A fact's certainty (docs/spec/getting-to-know.md, decision 16):
+		// every fact so far is certain; Mira's presumptions are presumed.
+		name: "0043_fact_certainty",
+		stmt: `ALTER TABLE memory_facts ADD COLUMN certainty TEXT NOT NULL DEFAULT 'certain';`,
 	},
 }
 

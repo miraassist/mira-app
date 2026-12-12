@@ -88,7 +88,11 @@ func Internal(l i18n.Lang, st *store.Store) []InternalTool {
 					if f.Owner != store.OwnerHouse {
 						mark = t.personalMark
 					}
-					fmt.Fprintf(&b, "- [%s] %s%s\n", f.ID, f.Text, mark)
+					presumed := ""
+					if f.Presumed() {
+						presumed = t.presumedMark
+					}
+					fmt.Fprintf(&b, "- [%s] %s%s%s\n", f.ID, presumed, f.Text, mark)
 				}
 				return strings.TrimRight(b.String(), "\n"), nil
 			},

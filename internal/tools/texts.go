@@ -7,6 +7,7 @@ import "github.com/miraassist/mira-app/internal/i18n"
 type texts struct {
 	memorySaveDesc, memorySaveText, memorySaveTags, memorySaved                                   string // memorySaved: %s = id
 	memorySaveHouse, memorySavedPerson, personalMark                                              string // memorySavedPerson: %s = person, %s = id
+	presumedMark                                                                                  string // before one of Mira's presumptions
 	memorySearchDesc, memorySearchQuery, memoryNothing                                            string
 	memoryForgetDesc, memoryForgotten, noSuchFact                                                 string
 	messagesListDesc, noMessages, messageLine, messageDetails                                     string // messageLine: id, importance, state, text
@@ -31,6 +32,7 @@ var catalog = map[i18n.Lang]texts{
 		memorySaveHouse:   "true nur, wenn der Nutzer ausdrücklich sagt, dass es für alle im Haus gilt (\"fürs Haus\", \"für alle\"). Eine Anrede in der Mehrzahl (\"Merkt ihr\", \"Merkt euch\") sagt das nicht. Sonst weglassen.",
 		memorySavedPerson: "Gemerkt für %s, persönlich (id %s).",
 		personalMark:      " (persönlich)",
+		presumedMark:      "(Vermutung) ",
 		memorySaveText:    "Die Tatsache als vollständiger Satz.",
 		memorySaveTags:    "Optionale Stichwörter.",
 		memorySaved:       "Gemerkt fürs Haus (id %s).",
@@ -97,6 +99,7 @@ var catalog = map[i18n.Lang]texts{
 		memorySaveHouse:    "true only when the user says explicitly that it is for everyone in the house (\"for the house\", \"for everyone\"). Addressing Mira in the plural (\"you all\", \"guys\") does not say so. Otherwise leave it out.",
 		memorySavedPerson:  "Saved in the personal memory of %s (id %s).",
 		personalMark:       " (personal)",
+		presumedMark:       "(presumption) ",
 		memorySaveText:     "The fact as a complete sentence.",
 		memorySaveTags:     "Optional keywords.",
 		memorySaved:        "Saved in the house's memory (id %s).",

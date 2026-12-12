@@ -1,6 +1,6 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; step 1 built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 and 2 built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -226,7 +226,8 @@ guides an offer, is named as one when asked, never said as a fact; confirmed, it
    2026-12-12; the switch on the tab Gedächtnis writes `mira.yaml` and holds after a restart.
 2. **A fact's certainty and Mira as author** (decisions 15, 16, 17, 19 to 21): the field in the store and its
    migration (every fact so far `certain`), the mark in the turn and in `memory_search`, the prompt's rule, the
-   profile's instruction, the page, the memory file. KN-13 to KN-15, KN-20.
+   profile's instruction, the page, the memory file. KN-13 to KN-15, KN-20. Built 2026-12-12; the mark also where a
+   task's assessment reads facts, and an eval scenario's facts may be presumed (`presumed: true`).
 3. **Learning** (decisions 7, 12 to 14, 17, 18, 22, 27): `memory.learn` with its prompt text, the hourly job, the
    checks; the table `talking_points` with the talking points it keeps (told and curiosity) and their nightly
    cleanup; the first runs on switching on; the run record on the tab Agenten; the eval scenarios
