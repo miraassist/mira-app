@@ -176,7 +176,7 @@ func SystemOneBody(model string, req Request) ([]byte, error) {
 		}
 		questions[name] = item
 	}
-	var state any = req.State
+	state := req.State
 	if len(req.Pictures) > 0 {
 		parts := []any{}
 		if text := stateText(req.State); text != "" {
