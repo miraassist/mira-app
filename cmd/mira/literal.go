@@ -6,7 +6,9 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"gopkg.in/yaml.v3"
 )
 
 // literalTexts is the page's answer to a value with "${" (docs/spec/editing.md,
@@ -22,15 +24,18 @@ var literalTexts = map[i18n.Lang]string{
 // onto the page or to an address of the writer's choice (decision 11). The
 // references the page makes itself to its secrets file are not written
 // through here; YAML text an admin writes (agents, thread, MCP) is not
-// checked. fields maps a field's name to its value.
-func literal(lang i18n.Lang, fields map[string]string) error {
+// checked. fields maps a field's name to its value; was holds the values the
+// file has now (nil for none): a value that stands there as it is passes, so a
+// reference written by hand, which the page shows and sends back, can stay
+// (decision 12).
+func literal(lang i18n.Lang, fields, was map[string]string) error {
 	names := make([]string, 0, len(fields))
 	for name := range fields {
 		names = append(names, name)
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		if strings.Contains(fields[name], "${") {
+		if v := fields[name]; strings.Contains(v, "${") && v != was[name] {
 			return fmt.Errorf(i18n.Pick(literalTexts, lang), name)
 		}
 	}
@@ -48,6 +53,29 @@ func literalJSON(lang i18n.Lang, section string, raw json.RawMessage) error {
 		return fmt.Errorf(i18n.Pick(literalTexts, lang), path)
 	}
 	return nil
+}
+
+// raw is what the file has now under path (models, main): its scalar values
+// as they are written, references unreplaced; nil when the file or the entry
+// cannot be read, so nothing passes that would not pass without it.
+func (e *editor) raw(path ...string) map[string]string {
+	doc, err := e.file.Read()
+	if err != nil {
+		return nil
+	}
+	n := doc.Content[0]
+	for _, k := range path {
+		if n = config.MapGet(n, k); n == nil || n.Kind != yaml.MappingNode {
+			return nil
+		}
+	}
+	out := map[string]string{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if v := n.Content[i+1]; v.Kind == yaml.ScalarNode {
+			out[n.Content[i].Value] = v.Value
+		}
+	}
+	return out
 }
 
 func findRef(v any, path string) (string, bool) {

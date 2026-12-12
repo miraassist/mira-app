@@ -48,7 +48,7 @@ func (c connections) SaveClient(ctx context.Context, skill, id, secret string) e
 	if e == nil {
 		return errors.New("Die mira.yaml lässt sich hier nicht ändern.")
 	}
-	if err := literal(c.a.lang, map[string]string{skills.SettingClientID: id}); err != nil {
+	if err := literal(c.a.lang, map[string]string{skills.SettingClientID: id}, e.raw("skills", skill)); err != nil {
 		return err
 	}
 	ref := config.SecretName("SKILL", skill, skills.SettingClientSecret)
@@ -111,7 +111,7 @@ func (c connections) SaveRemoteAddress(ctx context.Context, address string) erro
 		return errors.New(i18n.Pick(remoteAddressTexts, c.a.lang).noFile)
 	}
 	address = strings.TrimRight(address, "/")
-	if err := literal(c.a.lang, map[string]string{"url": address}); err != nil {
+	if err := literal(c.a.lang, map[string]string{"url": address}, nil); err != nil {
 		return err
 	}
 	if address != "" {

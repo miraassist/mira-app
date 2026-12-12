@@ -230,7 +230,7 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 		return fmt.Errorf("Der Name „%s“ geht nicht: kleine Buchstaben und Ziffern, verbunden mit - oder _.", newName)
 	}
 	if err := literal(e.a.lang, map[string]string{"endpoint": m.Endpoint, "model": m.Model, "privacy": m.Privacy,
-		"fallback": m.Fallback, "reasoning_effort": m.ReasoningEffort, "timeout": m.Timeout}); err != nil {
+		"fallback": m.Fallback, "reasoning_effort": m.ReasoningEffort, "timeout": m.Timeout}, e.raw("models", name)); err != nil {
 		return err
 	}
 	// A new server, model or key is tried first: what does not answer is
@@ -394,7 +394,7 @@ func (e *editor) SaveAgent(ctx context.Context, name string, a ui.AgentEdit) err
 		return errors.New("max_depth ist kein Agent.")
 	}
 	if err := literal(e.a.lang, map[string]string{"model": a.Model, "privacy": a.Privacy,
-		"description": a.Description, "context": a.Context}); err != nil {
+		"description": a.Description, "context": a.Context}, e.raw("agents", name)); err != nil {
 		return err
 	}
 	return e.change(nil, func(top *yaml.Node) error {
@@ -554,7 +554,7 @@ func (e *editor) SaveSkill(ctx context.Context, name string, s ui.SkillEdit) err
 			plain[d.Name] = v
 		}
 	}
-	if err := literal(e.a.lang, plain); err != nil {
+	if err := literal(e.a.lang, plain, e.raw("skills", name)); err != nil {
 		return err
 	}
 	// The SKILL.md's new parts, checked before anything is written.

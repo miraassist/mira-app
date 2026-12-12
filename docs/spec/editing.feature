@@ -174,6 +174,13 @@ Feature: BE Editing models, agents and skills on Mira's page
     And mira.yaml is not written
     And a secret setting with "${" in it goes into the secrets file as it is
 
+  @step4
+  Scenario: BE-28 A reference written by hand stays
+    Given a skill's setting written by hand in mira.yaml as "${WLAN_SSID}"
+    When the page saves the skill's form with it unchanged and another setting new
+    Then the form is saved and the reference stays as it is written
+    And a changed reference in the same field is still refused
+
   @step2
   Scenario: BE-27 Restarts at once leave one notifier
     Given the notifier runs

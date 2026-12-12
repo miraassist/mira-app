@@ -47,7 +47,10 @@ now change what is there and add new ones, without opening a file on the server.
   page, or send it to an address of the writer's choice. Not checked: a secret setting (its value goes into the
   secrets file, never read for references), the references the page makes itself, and the YAML text an admin writes
   (agents, thread, MCP), where a reference written by hand is meant, as in the file. **Fails:** the page shows the
-  sentence under the form; nothing is written, no log line (the caller sees the error).
+  sentence under the form; nothing is written, no log line (the caller sees the error). A value that stands in the
+  file exactly as it is sent passes (decision 12): the page shows a reference written by hand (`${WLAN_SSID}`) and
+  sends it back unchanged with the rest of the form; only a new or changed `${` is refused. Read for a model, an agent,
+  a skill's settings and its client id; a job's value and Mira's address have no reference written by hand.
 
 ## Models
 
@@ -197,6 +200,10 @@ nothing of this.
     into mira.yaml as it is typed is refused when it holds `${`, so it cannot become a reference to a secret or an
     environment variable. Replacing `${NAME}` in the file stays: the secrets file and hand-written references (the
     guide's `${PAPERLESS_TOKEN}`) rest on it. Escaping (`$${`) was rejected: no setting needs a literal `${`.
+12. **A reference written by hand stays** (2026-12-12, by the maintainer, after a live save failed): decision 11
+    refused every `${`, also `${WLAN_SSID}` written by hand in a skill's setting, which the page shows and sends back
+    with the form; adding the MQTT broker to the skill then failed. A value that stands in the file as it is sent
+    passes; only a new or changed one is refused, so no reference can be made on the page.
 
 ## Steps
 
@@ -205,7 +212,8 @@ nothing of this.
    2026-10-30).
 3. `mira_started` (decision 10): Mira fires it, the integration sends at once. BE-22 to BE-25 (built 2026-11-11; BE-24
    and BE-25 in pytest).
-4. No `${` in a value typed on the page (decision 11). BE-26 (built 2026-11-21).
+4. No `${` in a value typed on the page (decision 11). BE-26 (built 2026-11-21); a reference written by hand stays
+   (decision 12), BE-28 (built 2026-12-12).
 
 ## Open
 

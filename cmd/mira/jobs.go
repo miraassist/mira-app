@@ -73,7 +73,7 @@ func (j jobs) SaveJob(ctx context.Context, skill, name string, e ui.JobEdit) err
 			params[k] = v
 		}
 	}
-	if err := literal(a.lang, params); err != nil {
+	if err := literal(a.lang, params, nil); err != nil {
 		return err
 	}
 	for _, k := range tpl.ParamNames() {

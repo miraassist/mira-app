@@ -77,3 +77,43 @@ func TestBE26_ASectionWithAReferenceIsRefused(t *testing.T) {
 		t.Fatalf("the file was written:\n%s", after)
 	}
 }
+
+// BE-28: a reference written by hand that the page shows and sends back as it
+// is stays; a new or changed one is still refused.
+func TestBE28_AReferenceWrittenByHandStays(t *testing.T) {
+	a, e, path := editApp(t)
+	ctx := context.Background()
+	t.Setenv("WLAN_SSID", "Heimnetz")
+	dir := t.TempDir()
+	writeSkill(t, dir, "geraet", `---
+name: geraet
+description: Geräte.
+metadata:
+  mira:
+    settings:
+      wlan_ssid: { description: Das WLAN }
+      mqtt_host: { description: Der Broker }
+---
+Bind Geräte ein.
+`)
+	a.cfg.Skills.Dirs = []string{dir}
+	if err := os.WriteFile(path, []byte(read(t, path)+"skills:\n  geraet:\n    wlan_ssid: ${WLAN_SSID}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.SaveSkill(ctx, "geraet", ui.SkillEdit{Enabled: true,
+		Settings: map[string]string{"wlan_ssid": "${WLAN_SSID}", "mqtt_host": "192.0.2.10"}}); err != nil {
+		t.Fatalf("the unchanged reference with a new broker: %v", err)
+	}
+	if out := read(t, path); !strings.Contains(out, "wlan_ssid: ${WLAN_SSID}") || !strings.Contains(out, "mqtt_host: 192.0.2.10") {
+		t.Errorf("file:\n%s", out)
+	}
+	before := read(t, path)
+	err := e.SaveSkill(ctx, "geraet", ui.SkillEdit{Enabled: true,
+		Settings: map[string]string{"wlan_ssid": "${MIRA_SECRET_KEY}", "mqtt_host": "192.0.2.10"}})
+	if err == nil || !strings.Contains(err.Error(), "wlan_ssid") {
+		t.Fatalf("a changed reference: %v", err)
+	}
+	if read(t, path) != before {
+		t.Error("the file was written")
+	}
+}
