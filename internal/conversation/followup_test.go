@@ -36,3 +36,47 @@ func TestExpectsReply(t *testing.T) {
 		}
 	}
 }
+
+func TestKL07_AQuestionMarkOfAnotherScriptKeepsItListening(t *testing.T) {
+	yes := []string{
+		"Ποιο είναι το αγαπημένο σου φαγητό\u037e",                       // Greek question mark
+		"Δεν έχω σημειώσει τι αγοράζετε συνήθως. Ποια πράγματα να βάλω;", // the plain semicolon models write for it
+		"Τι σημαίνει RAM; Περιμένω την απάντησή σου.",                    // a filler after the question
+		"هل تريد أن أشغل الضوء؟",
+		"你想开哪盏灯？",
+		"你想开哪盏灯？我等你的回答。",
+		"ስምህ ማን ነው፧",
+	}
+	no := []string{
+		"Το φως άναψε.",
+		"Δεν κατάλαβα τι είπες.",
+		// A request without a question mark: the prompt's rule and keep_listening, not a list of phrases.
+		"Δεν κατάλαβα τι είπες — μίλησέ μου ξανά.",
+		"灯已经开了。",
+		"تم تشغيل الضوء.",
+	}
+	for _, s := range yes {
+		if !expectsReply(s) {
+			t.Errorf("expectsReply(%q) = false", s)
+		}
+	}
+	for _, s := range no {
+		if expectsReply(s) {
+			t.Errorf("expectsReply(%q) = true", s)
+		}
+	}
+}
+
+func TestKL08_APlainSemicolonIsAQuestionMarkOnlyInGreek(t *testing.T) {
+	for s, want := range map[string]bool{
+		"Θέλεις να ανάψω το φως;":     true,
+		"All set; the light is on.":   false,
+		"All set;":                    false,
+		"Το φως άναψε. All set;":      false, // the Greek clause ended before
+		"Das Licht ist an; erledigt;": false,
+	} {
+		if got := expectsReply(s); got != want {
+			t.Errorf("expectsReply(%q) = %v, want %v", s, got, want)
+		}
+	}
+}

@@ -13,8 +13,11 @@ import (
 // The sentence before the last counts too: a model may add a filler after
 // its question ("Wie viele Beine hat eine Spinne? Ich warte auf deine
 // Antwort.").
+//
+// A question mark of another script counts as well (docs/spec/keep-listening.md,
+// decision 7): plainMarks turns it into "?" before anything is looked at.
 func expectsReply(text string) bool {
-	text = strings.TrimSpace(text)
+	text = strings.TrimSpace(plainMarks(text))
 	if strings.HasSuffix(text, "?") || strings.HasSuffix(beforeLastSentence(text), "?") {
 		return true
 	}
@@ -32,6 +35,39 @@ func expectsReply(text string) bool {
 		}
 	}
 	return false
+}
+
+// plainMarks writes the question marks of other scripts as "?" and the
+// ideographic full stop as ".", for the decision only: Greek U+037E, Arabic
+// U+061F, full width U+FF1F, Ethiopic U+1367, and the plain ";" in a clause with
+// Greek letters (models write it for the Greek question mark; elsewhere it joins
+// two statements). Decided by the character, not by the turn's language: the
+// model answers in the language it is spoken to.
+func plainMarks(text string) string {
+	greek := false // the clause so far has a Greek letter
+	return strings.Map(func(r rune) rune {
+		switch r {
+		case ';':
+			was := greek
+			greek = false
+			if was {
+				return '?'
+			}
+		case '\u037e', '\u061f', '\uff1f', '\u1367':
+			greek = false
+			return '?'
+		case '\u3002':
+			greek = false
+			return '.'
+		case '.', '!', '?', '\n':
+			greek = false
+		default:
+			if unicode.Is(unicode.Greek, r) {
+				greek = true
+			}
+		}
+		return r
+	}, text)
 }
 
 // replyOpeners start a sentence that asks the user for something.

@@ -36,3 +36,15 @@ Feature: KL When the satellite keeps listening (docs/spec/keep-listening.md)
     Given the tool that says the device may be plugged in now
     When it answers
     Then the turn does not wait for the user
+
+  @step3
+  Scenario: KL-07 A question mark of another script keeps it listening
+    Given a voice turn whose answer is a question in Greek, Arabic or Chinese
+    When it ends with that script's question mark, or the sentence before a filler does
+    Then the satellite keeps listening
+
+  @step3
+  Scenario: KL-08 A plain semicolon is a question mark only in Greek
+    Given an answer that ends with a plain semicolon
+    When the clause before it is Greek
+    Then the satellite keeps listening, and otherwise it does not

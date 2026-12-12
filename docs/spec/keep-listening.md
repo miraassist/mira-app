@@ -1,6 +1,6 @@
 # When the satellite keeps listening – Spec
 
-Status 2026-11-11: built (steps 1 and 2), released: the mark in the turn's state, the fourth source in the engine, and the answers of Matter, Zigbee and the room that carry it. Scenarios: [keep-listening.feature](keep-listening.feature).
+Status 2026-12-12: built (steps 1 to 3); steps 1 and 2 released: the mark in the turn's state, the fourth source in the engine, and the answers of Matter, Zigbee and the room that carry it; step 3: the question mark of every script. Scenarios: [keep-listening.feature](keep-listening.feature).
 
 ## Goal
 
@@ -35,6 +35,7 @@ nicht weiter" makes no difference to the intent: she waits for the user's word.
 | 3 | The model's own way | `keep_listening` stays as it is. No new prompt rule: the model is not asked to call it when it wants an answer — that is what decision 1 is for |
 | 4 | What beats the mark | **A finish or a cancel in the same turn:** a tool that ends the dialog says so too (`tools.TurnOf(ctx).DialogEnded()`: `thread_cancel`, a finisher such as `device_finish`), and that clears the mark |
 | 5 | Which answers carry the mark | Those that ask the user for something the flow cannot go on without: `matter_pairing_start` when it asks for the digits or for the scan again, `matter_code` when the code does not fit, `zigbee_pairing_start` when it asks which network, `device_assign` when the room is unknown. Ending the dialog: `device_finish`, `thread_cancel` |
+| 7 | The question mark in other scripts (2026-12-12, [issue #12](https://github.com/miraassist/mira-app/issues/12)) | **Every script's question mark counts, decided by the character, not by the language.** A Greek question ends in `;` (U+037E, or the plain semicolon models write for it); with only `?` known, a Greek question closed the microphone. Counted: `?`, U+037E `;`, `؟` (Arabic), `？` (full width, Chinese and Japanese), `፧` (Ethiopic); the plain `;` only in a clause with Greek letters, since elsewhere it joins two statements. Sentences end at these marks too, and at `。`, so a filler after the question still works. Not the turn's language: Home Assistant names the pipeline's language, but the model answers in the language it is spoken to. Not chosen: lists of request phrases per language (the reporter's patch had Greek ones): a model that asks without a question mark has `keep_listening` and the prompt's rule, in every language |
 | 6 | What it does not change | The rules that end listening stay: no listening when something plays after the answer or still plays, and nothing outside a voice turn |
 
 ## What it does
@@ -45,6 +46,8 @@ nicht weiter" makes no difference to the intent: she waits for the user's word.
 2. **The turn.** `ContinueConversation` takes the mark as a fourth source, in the same `||`.
 3. **The end beats it** (decision 4): a turn whose thread ended, or whose call was refused, clears the mark again.
 4. **Nothing else changes:** the question mark, `keep_listening`, the playing rules and the channels stay.
+5. **Every script's question mark** (decision 7): `expectsReply` (`internal/conversation/followup.go`) knows the
+   marks of decision 7 and splits sentences at them and at `。`.
 
 ### Fails
 
@@ -53,6 +56,7 @@ nicht weiter" makes no difference to the intent: she waits for the user's word.
 | A tool marks the turn, but something plays after the answer (a clip, the radio) | No listening, as today: the microphone would hear it. The flow goes on by the wake word; no line of its own |
 | A tool marks the turn and the thread ends in the same turn | No listening (decision 4) |
 | A tool marks a turn that is no voice turn (Telegram, an agent) | Nothing happens: the mark only reaches a satellite |
+| A question in a script whose mark is not in the list | No listening, as before decision 7; the user says the wake word. The list grows by a report |
 
 ### Cost
 
@@ -60,9 +64,10 @@ Nothing: a flag on a tool, a bool in the turn's state, no call, no model round.
 
 ## Scenarios
 
-`KL-01` to `KL-06` in [keep-listening.feature](keep-listening.feature).
+`KL-01` to `KL-08` in [keep-listening.feature](keep-listening.feature).
 
 ## Steps
 
 1. **The mark and the turn:** the field, the turn state, the fourth source, decision 4. KL-01 to KL-04.
 2. **The tools of decision 5** carry it, and their specs say so. KL-05, KL-06.
+3. **Every script's question mark** (decision 7). KL-07, KL-08.
