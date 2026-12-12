@@ -73,8 +73,8 @@ type texts struct {
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		header: "## Musik (Music Assistant)",
-		rule: "Musik und Radiosender spielst du mit media_player__search_media und media_player__play_media nur auf diesen Playern, mit ihrem " +
-			"Namen; andere Lautsprecher können keine Musik aus Music Assistant spielen.",
+		rule: "Musik und Radiosender spielst du mit media_player__search_media und music_play nur auf diesen Playern, mit ihrem " +
+			"Namen; music_play spielt die Ergebnisse der Suche. Andere Lautsprecher können keine Musik aus Music Assistant spielen.",
 		noArea:   "ohne Bereich",
 		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
 		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht. Der Raum, in dem der Nutzer gerade spricht, steht ebenfalls für dieses Gerät.",
@@ -98,8 +98,8 @@ var catalog = map[i18n.Lang]texts{
 	},
 	i18n.EN: {
 		header: "## Music (Music Assistant)",
-		rule: "Play music and radio stations with media_player__search_media and media_player__play_media only on these players, by their " +
-			"name; other speakers cannot play music from Music Assistant.",
+		rule: "Play music and radio stations with media_player__search_media and music_play only on these players, by their " +
+			"name; music_play plays the results of the search. Other speakers cannot play music from Music Assistant.",
 		noArea:   "no area",
 		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
 		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to. The room the user speaks in stands for that device as well.",
@@ -179,6 +179,9 @@ type Options struct {
 	States func(ctx context.Context, entities []string) (map[string]State, error)
 	// Transfer is music_assistant.transfer_queue from source to target.
 	Transfer func(ctx context.Context, target, source string) error
+	// Play is media_player.play_media on the player with the item and its
+	// type (music_play, part 9).
+	Play func(ctx context.Context, player, mediaID, mediaType string) error
 	// Watch subscribes to one player's state (subscribe_entities filtered to
 	// it): fn gets the state Home Assistant reports, first the one the player
 	// has, then each change; a player Home Assistant does not know has State
@@ -395,29 +398,10 @@ const (
 )
 
 func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.Invocation, to, from string) (string, error) {
-	turnArea := inv.Area
 	players := o.Players()
-	var targets []Player
-	var areaName, how string
-	if strings.TrimSpace(to) == "" {
-		p, ok := own(o, log, players, inv.DeviceID)
-		if !ok {
-			return fmt.Sprintf(t.noOwnPlayer, list(inAreaID(players, turnArea))), nil
-		}
-		targets, how = []Player{p}, byDevice
-	} else if p, ok := roomOfTurn(o, log, players, inv, to); ok {
-		// Decision 56: the room the user speaks in, or a player named like
-		// it, is the device's own player.
-		targets, how = []Player{p}, byRoom
-	} else {
-		targets, areaName, ok = find(o, players, to)
-		if !ok {
-			return fmt.Sprintf(t.unknown, to, list(players)), nil
-		}
-		how = byName
-		if areaName != "" {
-			how = byArea
-		}
+	targets, areaName, how, answer := targetFor(o, log, t.target(), players, inv, to)
+	if answer != "" {
+		return answer, nil
 	}
 	var sources []Player
 	if strings.TrimSpace(from) != "" {
@@ -428,91 +412,177 @@ func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.I
 	} else {
 		sources = players
 	}
-	near := inAreaID(players, turnArea)
+	near := inAreaID(players, inv.Area)
 	states, err := o.States(ctx, entities(sources, targets, near))
 	if err != nil {
 		log.Warn("music_move: could not read the players' states", "error", err)
 		return "", fmt.Errorf(t.readFailed, err)
 	}
-	// Decision 57: a player that is not there is no target.
-	there := reachable(states, targets)
-	switch {
-	case len(there) == 0 && how == byArea:
-		log.Info("music_move: no player of the area can be reached; nothing moves", "area", areaName, "players", list(targets))
-		return fmt.Sprintf(t.noneThere, areaName, list(reachable(states, near))), nil
-	case len(there) == 0:
-		log.Info("music_move: the target cannot be reached; nothing moves", "target", targets[0].Entity,
-			"state", states[targets[0].Entity].State)
-		return fmt.Sprintf(t.notThere, where(targets[0]), list(reachable(states, near))), nil
-	case len(there) > 1:
-		return fmt.Sprintf(t.severalTo, areaName, list(there)), nil
+	target, answer := thereTarget(log, ToolMove, t.target(), states, targets, near, areaName, how)
+	if answer != "" {
+		return answer, nil
 	}
-	target := there[0]
-	source, answer := pickSource(t, states, sources, turnArea)
+	source, answer := pickSource(t, states, sources, inv.Area)
 	if answer != "" {
 		return answer, nil
 	}
 	if source.Entity == target.Entity {
 		return fmt.Sprintf(t.alreadyThere, where(target)), nil
 	}
-	return transfer(ctx, o, t, log, source, target, states[source.Entity].Content, to, how)
+	// Decision 58: the first later state with playing and the source's
+	// media_content_id; a source without one: playing alone.
+	content := states[source.Entity].Content
+	res, stage, err := waitPlays(ctx, o, target.Entity, func(_, st State) bool {
+		return st.State == "playing" && (content == "" || st.Content == content)
+	}, func(ctx context.Context) error { return o.Transfer(ctx, target.Entity, source.Entity) })
+	switch stage {
+	case stageWatch:
+		log.Warn("music_move: could not watch the target; nothing moves", "target", target.Entity, "error", err)
+		return "", fmt.Errorf(t.watchFailed, where(target), err)
+	case stageCall:
+		log.Warn("music_move: Home Assistant refused the move", "from", source.Entity, "to", target.Entity, "error", err)
+		return "", fmt.Errorf(t.moveFailed, err)
+	case stageCut:
+		log.Info("music_move: the wait for the target to play was cut; the move stays asked for", "target", target.Entity,
+			"error", err)
+		return "", err
+	}
+	if res.plays {
+		log.Info("music moved", "from", source.Entity, "to", target.Entity, "to_given", to, "found_by", how,
+			"waited_ms", res.waited.Milliseconds())
+		return fmt.Sprintf(t.moved, where(target), where(source)), nil
+	}
+	log.Warn("music_move: the target did not start playing", "from", source.Entity, "to", target.Entity, "to_given", to,
+		"found_by", how, "state", res.state, "waited_ms", res.waited.Milliseconds())
+	return fmt.Sprintf(t.notStarted, where(target), where(source)), nil
 }
 
-// transfer moves the music and waits for the target to play (decision 58):
-// the subscription to the target is opened before the call, its first state
-// (the one the target had) does not count, and the first later one with
-// playing and the source's media_content_id ends the wait, also when it comes
-// before the call's answer (row T2). Without it within PlayBound, or when the
-// target turns unavailable, the tool says the music does not start there.
-func transfer(ctx context.Context, o Options, t texts, log *slog.Logger, source, target Player, content, to, how string) (string, error) {
+// targetTexts are the answers about a target, of music_move and music_play.
+type targetTexts struct {
+	noOwnPlayer, unknown, severalTo, notThere, noneThere string
+}
+
+func (t texts) target() targetTexts {
+	return targetTexts{noOwnPlayer: t.noOwnPlayer, unknown: t.unknown, severalTo: t.severalTo, notThere: t.notThere, noneThere: t.noneThere}
+}
+
+// targetFor is the candidates for where music goes (music_move's to,
+// music_play's player), before their states are read: without to the
+// device's own player (decision 50); the room the user speaks in, or a
+// player named like it, the device's own player when it has one (decision
+// 56); else the player of that name or the players of that area. how says
+// which; answer is the sentence for the model when there is none.
+func targetFor(o Options, log *slog.Logger, tt targetTexts, players []Player, inv tools.Invocation, to string) (targets []Player, areaName, how, answer string) {
+	if strings.TrimSpace(to) == "" {
+		p, ok := own(o, log, players, inv.DeviceID)
+		if !ok {
+			return nil, "", "", fmt.Sprintf(tt.noOwnPlayer, list(inAreaID(players, inv.Area)))
+		}
+		return []Player{p}, "", byDevice, ""
+	}
+	if p, ok := roomOfTurn(o, log, players, inv, to); ok {
+		return []Player{p}, "", byRoom, ""
+	}
+	targets, areaName, ok := find(o, players, to)
+	if !ok {
+		return nil, "", "", fmt.Sprintf(tt.unknown, to, list(players))
+	}
+	if areaName != "" {
+		return targets, areaName, byArea, ""
+	}
+	return targets, "", byName, ""
+}
+
+// thereTarget is the one target among the candidates that is there
+// (decision 57): a player not there is left out; none, or several in an
+// area, is the sentence for the model, near the players of the turn's area.
+func thereTarget(log *slog.Logger, tool string, tt targetTexts, states map[string]State, targets, near []Player, areaName, how string) (Player, string) {
+	there := reachable(states, targets)
+	switch {
+	case len(there) == 0 && how == byArea:
+		log.Info(tool+": no player of the area can be reached; nothing is called", "area", areaName, "players", list(targets))
+		return Player{}, fmt.Sprintf(tt.noneThere, areaName, list(reachable(states, near)))
+	case len(there) == 0:
+		log.Info(tool+": the target cannot be reached; nothing is called", "target", targets[0].Entity,
+			"state", states[targets[0].Entity].State)
+		return Player{}, fmt.Sprintf(tt.notThere, where(targets[0]), list(reachable(states, near)))
+	case len(there) > 1:
+		return Player{}, fmt.Sprintf(tt.severalTo, areaName, list(there))
+	}
+	return there[0], ""
+}
+
+// Where waitPlays ended other than with its result.
+const (
+	stageDone  = ""
+	stageWatch = "watch" // the subscription could not be opened; nothing was called
+	stageCall  = "call"  // Home Assistant refused the call
+	stageCut   = "cut"   // the turn ended while it waited
+)
+
+// waitResult is how waitPlays ended: whether the target plays, its last
+// state and the time waited from the call.
+type waitResult struct {
+	plays  bool
+	state  string
+	waited time.Duration
+}
+
+// waitPlays calls call and waits for the target to play (decisions 58 and
+// 61): the subscription to the target is opened before the call; its first
+// state (the one the target had) does not count, and the first later one
+// that counts accepts ends the wait, also when it comes before the call's
+// answer (rows T2, P2, P3). Without it within PlayBound, or when the target
+// turns unavailable, plays is false. The subscription is closed when it
+// returns.
+func waitPlays(ctx context.Context, o Options, target string, counts func(first, st State) bool, call func(context.Context) error) (waitResult, string, error) {
 	var mu sync.Mutex
-	first, last := true, ""
+	var first State
+	seen, last := false, ""
 	plays, gone := make(chan struct{}), make(chan struct{})
 	var playsOnce, goneOnce sync.Once
-	stop, err := o.Watch(ctx, target.Entity, func(st State) {
+	stop, err := o.Watch(ctx, target, func(st State) {
 		mu.Lock()
-		initial := first
-		first, last = false, st.State
+		initial := !seen
+		if initial {
+			first = st
+		}
+		seen, last = true, st.State
+		before := first
 		mu.Unlock()
 		switch {
 		case initial:
-		case st.State == "playing" && (content == "" || st.Content == content):
+		case counts(before, st):
 			playsOnce.Do(func() { close(plays) })
 		case st.State == "unavailable" || st.State == "":
 			goneOnce.Do(func() { close(gone) })
 		}
 	})
 	if err != nil {
-		log.Warn("music_move: could not watch the target; nothing moves", "target", target.Entity, "error", err)
-		return "", fmt.Errorf(t.watchFailed, where(target), err)
+		return waitResult{}, stageWatch, err
 	}
 	defer stop()
 	clk := iclock.Or(o.Clock)
 	began := clk.Now()
-	if err := o.Transfer(ctx, target.Entity, source.Entity); err != nil {
-		log.Warn("music_move: Home Assistant refused the move", "from", source.Entity, "to", target.Entity, "error", err)
-		return "", fmt.Errorf(t.moveFailed, err)
+	if err := call(ctx); err != nil {
+		return waitResult{}, stageCall, err
 	}
 	timer := clk.NewTimer(PlayBound)
 	defer timer.Stop()
+	res := waitResult{}
 	select {
 	case <-plays:
-		log.Info("music moved", "from", source.Entity, "to", target.Entity, "to_given", to, "found_by", how,
-			"waited_ms", clk.Since(began).Milliseconds())
-		return fmt.Sprintf(t.moved, where(target), where(source)), nil
+		res.plays = true
 	case <-gone:
 	case <-timer.C():
 	case <-ctx.Done():
-		log.Info("music_move: the wait for the target to play was cut; the move stays asked for", "target", target.Entity,
-			"error", ctx.Err())
-		return "", ctx.Err()
+		return waitResult{}, stageCut, ctx.Err()
 	}
 	mu.Lock()
-	state := last
+	res.state = last
 	mu.Unlock()
-	log.Warn("music_move: the target did not start playing", "from", source.Entity, "to", target.Entity, "to_given", to,
-		"found_by", how, "state", state, "waited_ms", clk.Since(began).Milliseconds())
-	return fmt.Sprintf(t.notStarted, where(target), where(source)), nil
+	res.waited = clk.Since(began)
+	return res, stageDone, nil
 }
 
 // roomOfTurn is the device's own player when to is the area of the turn, or

@@ -805,6 +805,13 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return a.ha.CallService(ctx, "music_assistant", "transfer_queue", map[string]any{"source_player": source},
 				&haws.Target{EntityID: []string{target}})
 		},
+		// music_play replaces Home Assistant's play_media tool and calls
+		// the action it called (docs/spec/music-players.md, part 9).
+		Play: func(ctx context.Context, player, mediaID, mediaType string) error {
+			return a.ha.CallService(ctx, "media_player", "play_media",
+				map[string]any{"media_content_id": mediaID, "media_content_type": mediaType},
+				&haws.Target{EntityID: []string{player}})
+		},
 		// music_move waits for the target to play (docs/spec/music-players.md,
 		// decision 58): one subscription filtered to it.
 		Watch: func(ctx context.Context, entity string, fn func(music.State)) (func(), error) {
@@ -845,7 +852,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		},
 	}
 	internal = append(internal, music.Tool(musicOptions), music.GroupTool(musicOptions), music.QueueTool(musicOptions),
-		music.MoreTool(musicOptions), music.SeekTool(musicOptions))
+		music.MoreTool(musicOptions), music.SeekTool(musicOptions), music.PlayTool(musicOptions))
 	// Lowering the music in a satellite's area while it listens
 	// (docs/spec/music-players.md, part 7).
 	var ducker *music.Ducker
@@ -1058,6 +1065,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		// (docs/spec/music-players.md, decision 55).
 		registry.Hide(hiddenVolumeTool)
 	}
+	// music_play replaces Home Assistant's play_media while there is a Music
+	// Assistant player (docs/spec/music-players.md, decision 59).
+	registry.Hide(hiddenPlayTool(func() bool { return len(musicPlayers(snapshot())) > 0 }))
 	// calendar_events, with the weekday written by the code, replaces Home
 	// Assistant's raw calendar__get_events (docs/spec/calendar.md, decision 6).
 	registry.Hide(hiddenCalendarTool)

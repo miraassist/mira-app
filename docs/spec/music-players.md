@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12) decided, not built; row P3 open. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12; not on live. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -42,8 +42,9 @@ its own decision.
 
   ```
   ## Musik (Music Assistant)
-  Musik spielst du mit media_player__search_media und media_player__play_media nur auf diesen Playern, mit ihrem
-  Namen; andere Lautsprecher können keine Musik aus Music Assistant spielen.
+  Musik und Radiosender spielst du mit media_player__search_media und music_play nur auf diesen Playern, mit ihrem
+  Namen; music_play spielt die Ergebnisse der Suche. Andere Lautsprecher können keine Musik aus Music Assistant
+  spielen.
   - Wohnzimmer: Onkyo, Wohnzimmer
   - Küche: Küche
   - ohne Bereich: CarPlay
@@ -652,7 +653,7 @@ Assistant's tool calls it:
 |---|---|---|---|---|
 | P1 | play called on an available player | the action's success | the call's answer | as Home Assistant's tool, on live every day |
 | P2 | the target plays a station | the target's state `playing` and `media_content_id` the station's id (`library://radio/1`) | the subscription of step 4 | the same signal as row T2 of part 2, on the test HA 2026-12-10 |
-| P3 | the target plays an album or a playlist | `playing`, `media_content_id` the first track's id, not the album's | the subscription of step 4 | **open: to be tried on the test HA** |
+| P3 | the target plays an album or a playlist | `playing`, `media_content_id` the first track's id, not the album's | the subscription of step 4 | on the test HA 2026-12-12 08:52 Echo Sauna, `library://album/1751` (Queen II): call sent at .932, `media_content_id` `library://track/29193` at 28.806 (still `idle`), `playing` at .816, the call's answer at .820: before the answer, as row T2 (state history) |
 | P4 | play called on an unavailable player | the action's success, no state change, Home Assistant logs "missing or not currently available" | none: decision 60 keeps such a target out before the call | on live 2026-12-12 09:42 (log, state history) |
 
 Interrupting and cancelling: as part 2 (the turn ending or cancelled ends the wait and the subscription; the play is
@@ -762,6 +763,6 @@ prefix.
     (`haws.Client.WatchEntity`); the run on live is left for the maintainer.
 15. **Row P3 on the test HA** (part 9): `media_player.play_media` of an album on a Music Assistant player with a
     subscription to it, and the state that comes; it plays music in the house (with the maintainer's go). Its result
-    goes into row P3, and step 4 of part 9 follows it.
-16. **`music_play`** (part 9, decisions 59 to 62; `internal/music`, `cmd/mira`). Scenarios MU-64 to MU-69. Built only
-    when row P3 is checked.
+    goes into row P3, and step 4 of part 9 follows it. Done 2026-12-12 with the maintainer's go.
+16. **`music_play`** (part 9, decisions 59 to 62; `internal/music`, `cmd/mira`). Scenarios MU-64 to MU-69. Built
+    2026-12-12; the run on live ("Spiel SWR3" at the Dot 2) is left for the maintainer.

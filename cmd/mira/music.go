@@ -99,6 +99,20 @@ func hiddenVolumeTool(qualified string) bool {
 	return server == haServer && slices.Contains(music.HiddenHATools, name)
 }
 
+// hiddenPlayTool says whether a qualified tool name is Home Assistant's
+// play_media while there is a Music Assistant player: music_play replaces it
+// then (docs/spec/music-players.md, decision 59). As for the volume tools, the
+// part after the last "__" counts.
+func hiddenPlayTool(players func() bool) func(string) bool {
+	return func(qualified string) bool {
+		server, name := prompt.SplitQualifiedName(qualified)
+		if i := strings.LastIndex(name, prompt.ServerSeparator); i >= 0 {
+			name = name[i+len(prompt.ServerSeparator):]
+		}
+		return server == haServer && name == music.HiddenPlayTool && players()
+	}
+}
+
 // duckOptions connect ducking (docs/spec/music-players.md, part 7) to Home
 // Assistant: the satellites' states from subscribe_entities filtered to the
 // domain assist_satellite, the players' volumes from a read filtered to them.

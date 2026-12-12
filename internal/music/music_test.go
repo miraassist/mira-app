@@ -61,6 +61,7 @@ type fakeHA struct {
 	// ("unavailable").
 	start    string
 	watchErr error
+	plays    []string // "player <- id type"
 	mu       sync.Mutex
 	watches  map[string]func(music.State)
 	events   []string // "watch X", "transfer", "stop X" in their order
@@ -132,6 +133,30 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 				ha.emit(target, music.State{State: "playing", Content: "library://other"})
 			default:
 				ha.emit(target, music.State{State: ha.start})
+			}
+			return nil
+		},
+		Play: func(_ context.Context, player, id, mediaType string) error {
+			ha.event("play")
+			if ha.refuse != nil {
+				return ha.refuse
+			}
+			ha.plays = append(ha.plays, player+" <- "+id+" "+mediaType)
+			// Music Assistant: an album plays its first track (row P3), a
+			// station its own id (row P2), before the call's answer.
+			content := id
+			if strings.Contains(id, "://album/") {
+				content = "library://track/1"
+			}
+			switch ha.start {
+			case "":
+				ha.emit(player, music.State{State: "idle", Content: content})
+				ha.emit(player, music.State{State: "playing", Content: content})
+			case "never":
+			case "other":
+				ha.emit(player, music.State{State: "playing", Content: ha.contents[player]})
+			default:
+				ha.emit(player, music.State{State: ha.start})
 			}
 			return nil
 		},
@@ -208,8 +233,8 @@ func call(t *testing.T, tl tools.InternalTool, area, to, from string) (string, e
 // MU-01 The exposed Music Assistant players are in the prefix, per area
 func TestMU01_TheExposedMusicAssistantPlayersAreInThePrefixPerArea(t *testing.T) {
 	section := music.Section(i18n.DE, house())
-	want := "## Musik (Music Assistant)\nMusik und Radiosender spielst du mit media_player__search_media und media_player__play_media nur auf diesen Playern, " +
-		"mit ihrem Namen; andere Lautsprecher können keine Musik aus Music Assistant spielen.\n" +
+	want := "## Musik (Music Assistant)\nMusik und Radiosender spielst du mit media_player__search_media und music_play nur auf diesen Playern, " +
+		"mit ihrem Namen; music_play spielt die Ergebnisse der Suche. Andere Lautsprecher können keine Musik aus Music Assistant spielen.\n" +
 		"- Bad unten: Dot 2\n- Küche: Show Five\n- Wohnzimmer: Onkyo, Sonos\n- ohne Bereich: CarPlay"
 	if section != want {
 		t.Fatalf("section:\n%s\nwant:\n%s", section, want)
