@@ -697,12 +697,13 @@ CREATE TABLE getting_to_know (
 		// A token's kind becomes its roles (docs/spec/permissions.md,
 		// decision 16): partner and companion become the roles of the same
 		// name; an unknown kind becomes no role. The companion a token
-		// belongs to stays where it is (companions.token_id).
+		// belongs to stays where it is (companions.token_id). kind stays,
+		// written and no longer read, so an older build on this database
+		// keeps working; it goes after the release that no longer reads it.
 		name: "0046_access_token_roles",
 		stmt: `
 ALTER TABLE access_tokens ADD COLUMN roles TEXT NOT NULL DEFAULT '';
-UPDATE access_tokens SET roles = kind WHERE kind IN ('partner', 'companion');
-ALTER TABLE access_tokens DROP COLUMN kind;`,
+UPDATE access_tokens SET roles = kind WHERE kind IN ('partner', 'companion');`,
 	},
 }
 

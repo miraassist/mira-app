@@ -24,7 +24,8 @@ Feature: PM Rights and roles
   Scenario: PM-04 A token's kind becomes its roles and its companion
     Given a partner token and the companion token of the companion pro, made before this step
     When the table of tokens is migrated
-    Then the first has the role partner, the second the role companion and the link to pro, and no row has a kind
+    Then the first has the role partner, the second the role companion and the link to pro
+    And the column kind stays, filled, and a token made now writes it too, for an older build on the same database
 
   @step1
   Scenario: PM-06 Odd rows of the migration

@@ -29,6 +29,21 @@ const tokenColumns = `a.id, a.name, a.roles, a.hash, a.prefix, a.created_at, COA
 
 const tokenFrom = `FROM access_tokens a LEFT JOIN companions c ON c.token_id = a.id`
 
+// kindOf is what is written into the old column kind for an older build on
+// the same database (docs/spec/permissions.md, decision 16): the first role
+// it knows, else the first role.
+func kindOf(roles []string) string {
+	for _, r := range roles {
+		if r == "partner" || r == "companion" || r == "inbox" {
+			return r
+		}
+	}
+	if len(roles) > 0 {
+		return roles[0]
+	}
+	return ""
+}
+
 // joinRoles keeps roles as one column.
 func joinRoles(roles []string) string { return strings.Join(roles, ",") }
 
@@ -69,8 +84,8 @@ func (s *Store) AddAccessToken(ctx context.Context, name string, roles []string,
 		}
 	}
 	_, err = s.db.ExecContext(ctx, `
-INSERT INTO access_tokens(id, name, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		t.ID, t.Name, joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created))
+INSERT INTO access_tokens(id, name, kind, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		t.ID, t.Name, kindOf(t.Roles), joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created))
 	return t, err
 }
 

@@ -66,7 +66,7 @@ Instead:
 | 13 | Knowing who is admin (2026-12-12, tried) | Home Assistant reports a change of a user: `user_updated` with the `user_id` when a user is made admin (seen on the test HA 2026-12-12, compat check HC-12; also fired for any other change of the user, `auth/__init__.py`), `user_added`, `user_removed`. The service keeps the list and reads it again on these events: no polling, no asking per call |
 | 14 | What `user` and `automation` may (2026-12-12, maintainer) | What an action or an `ai_task` entity offers them today: nothing is taken away. Home Assistant itself lets a user who is no admin call any action; being stricter than it gains little in a household. Urgent messages (a call) are the one case with real harm; narrowed later, by a decision of its own, if needed |
 | 15 | Refused calls of the integration (2026-12-12, maintainer) | A log line each, and the repair after the second refusal in a row; not shown in the page's section "Zugangs-Tokens" (which shows a partner token's activity) |
-| 16 | A token's kind (2026-12-12, maintainer) | Goes. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
+| 16 | A token's kind (2026-12-12, maintainer; the column changed the same day) | Is no longer read; the column `kind` stays in this transition, written for every new token (its first role of partner, companion, inbox), so an older build on the same database keeps working (it refuses an inbox token's calls, which is fine), and goes in a later step. A named token has a name, its roles, its prefix and, for a companion's token, the companion it belongs to. What the kind did is done by: the roles (what it may; what the page shows), the role `partner` (`X-Partner-User` is believed only from a caller with it), the link to its companion (`companion.register` for that companion only; deleting the token ends its registration), one prefix for every named token |
 | 17 | Companions sign too (2026-12-12, maintainer) | A companion (such as mira-pro) is a client like the integration and signs its calls the same way: its own Ed25519 key, the public key handed over with its pairing request and pinned when the owner allows it; `for` is the companion itself. No stages: no companion is sold yet, so the service and the companion change in the same step ([Companions](companions.md); a companion's side may break with the service's) |
 | 18 | Who stays a bearer token | The inbox token (2026-12-12, maintainer): Paperless sends a fixed header and cannot sign. A partner token (only `status.read`): proposed |
 | 19 | How the JWT travels (2026-12-12, maintainer) | Beside the token, not instead of it: `Authorization: Bearer <the token>` as today, the JWT in `X-Mira-Call`, as DPoP (RFC 9449) carries its proof beside the access token. An older service ignores the unknown header (stage 1), and the pairing, which proves with the token (`/v1/prove`, the rejoin key), stays as it is. Whether the token goes later, the JWT alone in `Authorization` and the pairing proving with the key, is a tidy-up of its own, decided then |
@@ -201,8 +201,10 @@ so a leak of the service's database gives no token. A token has (decision 16):
 | `companion` | the companion it belongs to, for a token made at a companion's pairing; empty for one made on the page. `companion.register`, `models.complete` and `skills.reload` act for that companion only and need it; deleting the token ends its registration, as today. Kept where it is today: the registration's `token_id` (one truth, no second column) |
 | `prefix` | its first characters, for recognising it; a new token starts with `mira_t_`, the old `mira_p_` and `mira_c_` stay recognised |
 
-- **The column `kind` goes**; a row of today gets its roles from it at the migration: `partner` → the role
-  `partner`; `companion` → the role `companion` and the link to the companion of its name.
+- **The column `kind` stays for now, no longer read**: a row of today gets its roles from it at the migration
+  (`partner` → the role `partner`; `companion` → the role `companion` and the link to the companion of its name),
+  and every new token still writes it (`partner`, `companion` or `inbox`), so an older build on the same database
+  keeps working. It goes after the release that no longer reads it (step 8).
 - **When the migration meets something odd**:
   - a companion token whose companion has no registration any more: it keeps the role `companion` without a link, so
     it may call nothing that is a companion's own (`companion.register`, `models.complete`, `skills.reload`); a log
@@ -305,3 +307,6 @@ works with. The change rolls out in three stages; each is a release.
    dropping them needs `MIN_SERVICE` at this service, decided with the releases.
 7. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes; in
    both languages.
+
+8. **The column `kind` goes**, after the release that no longer reads it: a migration drops
+   `access_tokens.kind`; the store stops writing it.

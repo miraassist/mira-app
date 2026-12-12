@@ -70,8 +70,8 @@ func (s *Store) PairCompanion(ctx context.Context, t AccessToken, c Companion) (
 			}
 		}
 		if _, err := tx.ExecContext(ctx, `
-INSERT INTO access_tokens(id, name, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-			t.ID, t.Name, joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created)); err != nil {
+INSERT INTO access_tokens(id, name, kind, roles, hash, prefix, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			t.ID, t.Name, kindOf(t.Roles), joinRoles(t.Roles), t.Hash, t.Prefix, formatTime(t.Created)); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, `

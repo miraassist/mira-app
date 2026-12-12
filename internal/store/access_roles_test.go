@@ -45,7 +45,7 @@ func TestPM04_ATokensKindBecomesItsRolesAndItsCompanion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Then the first has the role partner, the second the role companion and the link to pro, and no row has a kind
+	// Then the first has the role partner, the second the role companion and the link to pro; kind stays, filled
 	got := map[string]store.AccessToken{}
 	for _, tk := range tokens {
 		got[tk.ID] = tk
@@ -64,7 +64,21 @@ func TestPM04_ATokensKindBecomesItsRolesAndItsCompanion(t *testing.T) {
 		t.Errorf("unknown kind %+v", r)
 	}
 	var kinds int
-	if err := st.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('access_tokens') WHERE name = 'kind'`).Scan(&kinds); err != nil || kinds != 0 {
-		t.Errorf("the column kind is still there (%d, %v)", kinds, err)
+	// kind stays, filled, for an older build on this database: its query still works
+	if err := st.DB().QueryRowContext(ctx, `SELECT COUNT(*) FROM pragma_table_info('access_tokens') WHERE name = 'kind'`).Scan(&kinds); err != nil || kinds != 1 {
+		t.Errorf("the column kind is gone (%d, %v)", kinds, err)
+	}
+	var kind string
+	if err := st.DB().QueryRowContext(ctx, `SELECT id, name, kind, hash, prefix, created_at FROM access_tokens WHERE id = 'c1'`).
+		Scan(new(string), new(string), &kind, new(string), new(string), new(string)); err != nil || kind != "companion" {
+		t.Errorf("an older build's query: %q, %v", kind, err)
+	}
+	// A token made now writes kind too.
+	made, err := st.AddAccessToken(ctx, "Paperless", []string{"inbox"}, "h9", "mira_t_xyz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.DB().QueryRowContext(ctx, `SELECT kind FROM access_tokens WHERE id = ?`, made.ID).Scan(&kind); err != nil || kind != "inbox" {
+		t.Errorf("a new token's kind %q, %v", kind, err)
 	}
 }
