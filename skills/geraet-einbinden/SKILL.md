@@ -1,6 +1,6 @@
 ---
 name: geraet-einbinden
-description: "Neue Geräte einbinden: ein Zigbee-Gerät koppeln („Ich hab ein neues Zigbee-Gerät“), ein Matter-Gerät über seinen Setup-Code („Ich hab ein neues Matter-Gerät“), Geräte, die Home Assistant gefunden hat („Gibt's neue Geräte?“, die Antwort auf Miras Nachricht über ein neues Gerät), einem Raum zuordnen, benennen und für Sprache freigeben."
+description: "Neue Geräte einbinden: ein Zigbee-Gerät koppeln („Ich hab ein neues Zigbee-Gerät“), ein Matter-Gerät über seinen Setup-Code („Ich hab ein neues Matter-Gerät“), ein WLAN-Gerät im Einrichtungsmodus ins WLAN holen (Shelly, Tasmota, auch von IoTorero, WLED, ESPHome; „Ich hab ein neues IoTorero-Gerät“), Geräte, die Home Assistant gefunden hat („Gibt's neue Geräte?“, die Antwort auf Miras Nachricht über ein neues Gerät), einem Raum zuordnen, benennen und für Sprache freigeben."
 license: MIT
 metadata:
   mira:
@@ -90,7 +90,8 @@ Den Setup-Code liest du nie vor und wiederholst ihn nicht.
 
 ## WLAN-Gerät ins WLAN holen
 
-- „Ich hab einen neuen Shelly“ (oder Tasmota, WLED, ein ESPHome-Gerät):
+- „Ich hab einen neuen Shelly“ (oder Tasmota, WLED, ein ESPHome-Gerät; ein IoTorero-Gerät ist ein
+  Tasmota):
   `wifi_devices`. Nenn, was im Einrichtungsmodus zu sehen ist, und frag, ob du es
   ins WLAN holen sollst. Ist nichts zu sehen, sag, wie man es in den
   Einrichtungsmodus bringt (steht im Ergebnis).
