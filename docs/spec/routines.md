@@ -1,6 +1,6 @@
 # Routines – Spec
 
-Status 2026-12-12: step 1 built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+Status 2026-12-12: steps 1 and 2 built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
 revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
 model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
@@ -49,7 +49,7 @@ asking comes into the house without a second yes.
 | 13 | The message's offer | An entry of kind `simple` to whose routine it is, importance 1, `dedupe_key` `routine:<routine key>`, expiry 7 days, spoken "Mir ist aufgefallen: Wenn du abends heimkommst und es dunkel ist, machst du gleich das Flurlicht an. Soll ich dich künftig fragen, ob ich es einschalte, wenn du heimkommst?" |
 | 14 | The model is told (rule "What the code models, the model is told") | The skill `routine-anbieten` explains a routine offer, the asking task, and "Mach das ab jetzt einfach"; the tool descriptions of `routine_dossiers`, `routine_found`, `routine_offer`, `routine_accept`, `routine_decline` say what each does; the asking task's question is worded when the task is drafted, not at its run |
 | 15 | What Mira keeps herself (2026-12-12, maintainer: "only what is not in Home Assistant") | **Only Mira's own switchings**: Home Assistant sees the owner's user switch (state table, row 4), not the person who spoke. Table `user_actions`: time, entity, action, person, area and channel; every successful call of Home Assistant's switching tools, on every channel. One by voice or Telegram is a voice action (a user action with its person); one in the background (a job, an agent on its own) is Mira on her own: it only marks the logbook's entry as hers (decision 22). Kept 6 weeks, deleted by the nightly cleanup. Everything else (switchings by hand, doors, presence, brightness, weather) Mira reads from the recorder at night, filtered at the source |
-| 16 | The preparation in code (2026-12-12, maintainer) | **Scenes and dossiers.** A **scene** is one user action with what surrounded it: time, weekday, workday or not (`binary_sensor.workday*` when there is one), offset from sunset and sunrise, who was home, brightness (an illuminance sensor of the area, else the sun's elevation), the weather condition, and what changed in the 15 minutes before: doors and windows, presence, media players, motion in the same area (as one line per area), other user actions. A **dossier** is a candidate's scenes (at most 30, the newest) with what the code counted: what holds in every scene, what came before in most of them and how much more often than at other times, the spread of the time and of the sun's offset. The model gets dossiers, never the recorder's rows |
+| 16 | The preparation in code (2026-12-12, maintainer) | **Scenes and dossiers.** A **scene** is one user action with what surrounded it: time, weekday, workday or not (`binary_sensor.workday*` when there is one), offset from sunset and sunrise, who was home, brightness (an illuminance sensor of the area, else the sun's elevation), the weather condition, and what changed in the 15 minutes before: doors and windows, presence, media players, motion in the same area (as one line per area), other user actions. A **dossier** is a candidate's scenes (at most 30, the newest) with what the code counted: what holds in every scene, what came before in at least half of them and in how many **control windows** (the same 15 minutes the day before, when the action did not come within an hour of it; "how much more often than at other times"), the spread of the time and of the sun's offset (their median and the median distance to it; the time of day on the clock, so 23:50 and 00:10 lie 20 minutes apart). The model gets dossiers, never the recorder's rows |
 | 17 | How far back (2026-12-12, maintainer, 1C) | **As far as the recorder keeps**, at most 6 weeks. When it keeps less than 3 weeks (Home Assistant's default is 10 days), a repair says so and how to raise it (`recorder: purge_keep_days`); routines are still found, on fewer days |
 | 18 | The model's judgement (2026-12-12, maintainer) | A scheduled job of `routine-anbieten` at night, on the model the job names (a strong one with thinking; its time does not matter): the model calls `routine_dossiers` (code: the night's dossiers), judges each (a routine a person would want taken over, or a visit, a holiday, chance such as "the fridge runs, then the hall light"), and for each routine calls `routine_found` with what it hangs on (a time, the sun with an offset, an event, conditions), its days, its wording and the asking task's question. The code checks the draft against the dossier (the event and the conditions must be in it) before it keeps it |
 | 19 | Too many candidates | At most 20 dossiers a night, those with the most days first; the rest wait for the next night |
@@ -102,7 +102,7 @@ For a lock or the garage door (decision 4): „Das frage ich lieber weiter jedes
 
 | # | Transition | Trigger | Signal | How Mira learns of it | Checked on the test HA |
 |---|---|---|---|---|---|
-| 1 | A light switched by a person (the dashboard, the app, the API) | the user's call | the logbook entry has `context_user_id`, `context_event_type: call_service`, `context_domain` the light's domain (`light`) | the logbook (`/api/logbook/<start>?entity=…`, or `logbook/get_events` with `entity_ids`), filtered at the source | 2026-12-12: `light.turn_on` with the owner's token: `context_user_id` the owner, `call_service`, `light`/`turn_on` |
+| 1 | A light switched by a person (the dashboard, the app, the API) | the user's call | the logbook entry has `context_user_id`, `context_event_type: call_service`, `context_domain` the light's domain (`light`) | the logbook over the websocket, `logbook/get_events` with `entity_ids` (`when` in seconds), filtered at the source | 2026-12-12: `light.turn_on` with the owner's token: `context_user_id` the owner, `call_service`, `light`/`turn_on`; the websocket gives the same fields as `/api/logbook` |
 | 2 | A light switched at the device | the device | the entry has no `context_*` fields | as row 1 | 2026-12-12: `watch_fake.set` (the fake writes its state without a context): the entry has only `state`, `entity_id`, `name`, `when` |
 | 3 | A light switched by an automation | the automation | `context_event_type: automation_triggered`, `context_entity_id` the automation; **`context_user_id` may be set too** (the user who fired its trigger) | as row 1; left out by `context_event_type` (also `script_started`), not by a missing user | 2026-12-12: an automation on an event fired with the owner's token: `automation_triggered`, `automation.routinen_probe`, and the owner's `context_user_id` |
 | 4 | A light switched by Mira | a tool call of Mira (Home Assistant's MCP `intent__HassTurnOff`) | `context_user_id` **the owner's** (Mira works with the owner's token, [HACS default](hacs-default.md)), `call_service`, `context_domain: homeassistant` | **not from the entry**: the user is the same as a person's click, and `homeassistant` is no sure mark (assumption: a card may call `homeassistant.turn_on` too). Mira knows her own: an entry that matches one of her voice actions (decision 15: entity, state, within 5 seconds of her successful call) is hers (decision 22) | 2026-12-12: `intent__HassTurnOff`/`On` on "Küchenlicht": the owner's `context_user_id`, `call_service`, `homeassistant`/`turn_off` |
@@ -150,9 +150,11 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
 ### Cost
 
 - Noting: one row per voice action.
-- The night: one logbook call for the window over the entities of decision 5; **one history call per scene**
-  (grows with the user actions: a house with 40 user actions a day and 3 weeks makes about 840 calls, each over a
-  few entities and 15 minutes); counting in code. No list is fetched whole to be filtered here.
+- The night: one history call of the sun over the window (it also gives the recorder's reach and the sunsets), one
+  logbook call over the entities of decision 5, one read of the states of the sensor domains (the device classes);
+  then **two history calls per scene** (its 15 minutes and its control window), only for the candidates' scenes: at
+  most 20 dossiers × 30 scenes × 2 = 1,200 calls a night, each over a few entities and 15 minutes; counting in code.
+  No list is fetched whole to be filtered here.
 - The model: one job run a night, only with dossiers; its rounds and time as the chosen model needs (thinking
   welcome). The dossiers (at most 20 × 30 scenes) are a few thousand tokens.
 - Offering: a voice offer adds one line to a turn's context only when the turn's switching matches a routine; no
@@ -175,8 +177,11 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
    `intent__HassTurnOn`, `intent__HassTurnOff`, `intent__HassSetPosition` (the position in steps of 10) and a
    script's tool; the switched entities from Home Assistant's answer, `data.success`; a media player left out; an
    answer that does not parse leaves a warning with its start and notes nothing).
-2. **Scenes and dossiers** (decisions 5, 6, 11, 16, 17, 19): `routine_dossiers`, the repair. Needs the state table
-   checked. RO-02, RO-04 to RO-06, RO-13, RO-14.
+2. **Scenes and dossiers** (decisions 5, 6, 11, 16, 17, 19): the search (`internal/routines`), its source over the
+   websocket (`logbook/get_events`, `history/history_during_period` with several entities), the house from the
+   registries and the states, the repair. RO-02, RO-04 to RO-06, RO-13, RO-14 (built 2026-12-12; offered as the tool
+   `routine_dossiers` with the skill in step 3; declined and offered routines are left out once steps 4 and 5 keep
+   them).
 3. **The nightly job** (decision 18): the skill `routine-anbieten` with its job template, `routine_found` and its
    check; needs a job's own model. RO-15; eval scenarios for the model's judgement (a dossier of a real routine, one
    of chance).

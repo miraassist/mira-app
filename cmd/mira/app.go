@@ -215,9 +215,12 @@ type app struct {
 	haUserID string
 	// notifier is the running notifier, replaced when the UI restarts it;
 	// guarded by proactiveMu.
-	notifier  *notifier.Notifier
-	ha        *haws.Client
-	structure *structure.Cache
+	notifier *notifier.Notifier
+	ha       *haws.Client
+	// routineProblem is the repair of a recorder that keeps too little
+	// (docs/spec/routines.md, decision 17).
+	routineProblem routineProblem
+	structure      *structure.Cache
 	// pictures draws and shows pictures (docs/spec/pictures.md).
 	pictures *picture.Drawer
 	// serviceCache keeps Home Assistant's actions (lookup.go).
@@ -2395,6 +2398,10 @@ func (a *app) allProblems() []haconv.Problem {
 	out = append(out, a.urgentProblems()...)
 	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
 	// goes away when a picture is drawn.
+	// The recorder keeps too little for the routines (docs/spec/routines.md, decision 17).
+	if p, ok := a.routineProblem.problem(); ok {
+		out = append(out, p)
+	}
 	if a.pictures != nil {
 		if text := a.pictures.Problem(); text != "" {
 			out = append(out, haconv.Problem{Source: "picture", Name: picture.Tool, Text: text})
