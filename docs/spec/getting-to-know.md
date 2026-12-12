@@ -1,7 +1,7 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; steps 7
-and 8 (what the house adds) specified, not built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; step 7 built; step 8 (how a
+thread ended) specified, not built.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -262,7 +262,8 @@ something).
    their own heading below the person's memory, with their line, until when and whether told or a curiosity
    question; deleting asks first; inside Home Assistant a person sees and deletes only their own.
 7. **What Mira did, into the log** (decisions 29, 30): the turn's line of successful calls that are not read-only,
-   cut at 500 characters, in the row and in the learning run's instruction. KN-34.
+   cut at 500 characters, in the row and in the learning run's instruction. KN-34. Built 2026-12-12 (column
+   `learning_log.did`; the instruction's rule for both sources came with it).
 8. **How a thread ended, into the log; the learning told** (decisions 31, 32): a row per participant person when a
    thread ends, source `thread`; the learning run's instruction for both sources (interests and likes, never said as
    an observation, no switching times); eval setups may put rows into the log (`learning_log`); the eval scenario

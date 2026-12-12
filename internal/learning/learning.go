@@ -34,7 +34,7 @@ func (l *Log) Note(ctx context.Context, t conversation.LearnTurn) {
 		return
 	}
 	err = l.Store.AddLearningRow(ctx, store.LearningRow{At: t.At, Person: t.Person, Source: store.LearningSourceTurn,
-		Channel: string(t.Channel), Area: t.Area, Said: t.Said, Answer: t.Answer})
+		Channel: string(t.Channel), Area: t.Area, Said: t.Said, Answer: t.Answer, Did: t.Did})
 	if err != nil {
 		l.Log.Warn("learning log: turn not kept; it is not learned", "person", t.Person, "error", err)
 	}
