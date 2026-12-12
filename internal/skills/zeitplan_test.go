@@ -167,7 +167,7 @@ type answerTasker struct {
 	err    error
 }
 
-func (f *answerTasker) RunTask(context.Context, string, []string, string) (string, error) {
+func (f *answerTasker) RunTask(context.Context, string, string, []string, string) (string, error) {
 	return f.answer, f.err
 }
 
@@ -234,7 +234,7 @@ func TestZP11_a_per_person_schedule_keeps_one_last_run_per_person(t *testing.T) 
 
 type taskerFunc func(instruction string) string
 
-func (f taskerFunc) RunTask(_ context.Context, _ string, _ []string, instruction string) (string, error) {
+func (f taskerFunc) RunTask(_ context.Context, _, _ string, _ []string, instruction string) (string, error) {
 	return f(instruction), nil
 }
 

@@ -208,8 +208,13 @@ func (a *app) turnSpeaker(ctx context.Context, key string) startools.Speaker {
 	for _, l := range lists {
 		listByName[norm(l.Name)] = l.Name
 	}
-	own := ownOf(key, p, a.logins(ctx), byName, listByName)
-	return startools.Speaker{Person: own.Name, Login: own.Login, Calendar: own.Calendar, List: own.List}
+	logins := a.logins(ctx)
+	own := ownOf(key, p, logins, byName, listByName)
+	parcels := byName[norm("Pakete "+logins[p.Entity])]
+	if parcels == "" {
+		parcels = byName[norm("Pakete "+own.Name)]
+	}
+	return startools.Speaker{Person: own.Name, Login: own.Login, Calendar: own.Calendar, Parcels: parcels, List: own.List}
 }
 
 // briefingPeople are the persons a per_person skill schedule runs for: those

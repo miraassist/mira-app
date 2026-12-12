@@ -268,7 +268,7 @@ func (r *speakerReader) Speaker(_ context.Context, person string) startools.Spea
 	if person != "anna" {
 		return startools.Speaker{}
 	}
-	return startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna", List: "Anna"}
+	return startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna", Parcels: "Pakete anna", List: "Anna"}
 }
 
 // DO-01 A Starlark tool learns who speaks (docs/spec/day-overview.md)
@@ -277,7 +277,7 @@ func TestDO01_AStarlarkToolLearnsWhoSpeaks(t *testing.T) {
 def wer():
     """Wer spricht."""
     s = mira.turn()
-    return {"person": s.person, "login": s.login, "calendar": s.calendar, "list": s.list}
+    return {"person": s.person, "login": s.login, "calendar": s.calendar, "parcels": s.parcels, "list": s.list}
 `)
 	if len(ps) > 0 {
 		t.Fatal(problemText(ps))
@@ -285,11 +285,11 @@ def wer():
 	var r speakerReader
 	wer := byName(skills.StarlarkTools(loaded, connector{on: true}, &r, nil))["dienst__wer"]
 	out, err := wer.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{}`), Person: "anna"})
-	if err != nil || out != `{"calendar":"Anna","list":"Anna","login":"anna","person":"Anna"}` {
+	if err != nil || out != `{"calendar":"Anna","list":"Anna","login":"anna","parcels":"Pakete anna","person":"Anna"}` {
 		t.Errorf("anna: %s %v", out, err)
 	}
 	out, err = wer.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{}`)})
-	if err != nil || out != `{"calendar":"","list":"","login":"","person":""}` {
+	if err != nil || out != `{"calendar":"","list":"","login":"","parcels":"","person":""}` {
 		t.Errorf("nobody: %s %v", out, err)
 	}
 	if len(r.asked) != 1 || r.asked[0] != "anna" {

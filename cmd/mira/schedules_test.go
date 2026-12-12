@@ -40,7 +40,7 @@ Anleitung.
 
 type stepTasker struct{ answer string }
 
-func (s stepTasker) RunTask(context.Context, string, []string, string) (string, error) {
+func (s stepTasker) RunTask(context.Context, string, string, []string, string) (string, error) {
 	return s.answer, nil
 }
 

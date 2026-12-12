@@ -74,10 +74,11 @@ type Turn struct {
 }
 
 // Speaker is the speaker as mira.turn() gives it: the name Mira knows, the
-// Home Assistant user's login, and the person's own calendar and to-do list
-// (found as the jobs find them); "" for what there is not.
+// Home Assistant user's login, and the person's own calendar, parcels'
+// calendar ("Pakete <login or name>") and to-do list (found as the jobs find
+// them); "" for what there is not.
 type Speaker struct {
-	Person, Login, Calendar, List string
+	Person, Login, Calendar, Parcels, List string
 }
 
 var (
@@ -413,6 +414,7 @@ func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		"person":   starlark.String(sp.Person),
 		"login":    starlark.String(sp.Login),
 		"calendar": starlark.String(sp.Calendar),
+		"parcels":  starlark.String(sp.Parcels),
 		"list":     starlark.String(sp.List),
 	}), nil
 }

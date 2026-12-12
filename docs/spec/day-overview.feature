@@ -30,10 +30,11 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
 
   @step3
   Scenario: DO-06 briefing__tag reads the day in one call
-    Given Anna is known and the setting kalender is "Familie"
-    When the model calls briefing__tag
-    Then calendar_events, weather_forecast and todo_due (list "Anna") are called once each, for today
-    And the answer has the weather, the events of "Familie", "Anna", "Abfuhrtermine" only when named in the setting, "Pakete" and "Pakete anna", and Anna's due todos, grouped per source
+    Given Anna is known and the setting kalender is "Familie, Abfuhrtermine"
+    When the model calls briefing__tag for a day
+    Then weather_forecast is called once, calendar_events once each for "Familie", "Abfuhrtermine", "Anna" and "Pakete anna" by name, and todo_due once for the list "Anna", all for that day and with Anna's turn
+    And the answer has a part per read, with the tool's answer as it is
+    And her own calendar named in the setting is read once
 
   @step3
   Scenario: DO-07 The day
@@ -42,12 +43,12 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
   @step3
   Scenario: DO-08 Nobody known
     When briefing__tag runs without a known speaker
-    Then todo_due is not called and only the setting's calendars (all shared ones when empty) and the weather come
+    Then todo_due is not called, the speaker is not looked for, and with the setting empty calendar_events reads once without a calendar
+    And with the setting "Familie" only "Familie" is read
 
   @step3
   Scenario: DO-09 Empty and failed sources
-    Then a source without entries is left out of the answer
-    And a source whose read fails is named as not readable with the tool's message, the others come
+    Then a source whose read fails is named as not readable with the tool's message, the others come
     And when every read fails, it is the tool's error with the first message
 
   @step3

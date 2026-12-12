@@ -149,7 +149,7 @@ type countingTasker struct {
 	uses   [][]string
 }
 
-func (f *countingTasker) RunTask(_ context.Context, _ string, uses []string, instruction string) (string, error) {
+func (f *countingTasker) RunTask(_ context.Context, _, _ string, uses []string, instruction string) (string, error) {
 	f.seen = append(f.seen, instruction)
 	f.uses = append(f.uses, uses)
 	return f.answer, nil

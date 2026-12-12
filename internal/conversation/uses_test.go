@@ -16,7 +16,7 @@ func TestKU11_AJobsRunGetsTheToolsOfTheSkillsItUses(t *testing.T) {
 	p := newPaperless(t,
 		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("q", "paperless__query_documents", `{"query":"x"}`)}},
 		fakellm.Step{Content: `{"importance":0,"spoken":""}`})
-	if _, err := p.engine.RunTask(context.Background(), "abfall", []string{"paperless"}, "Prüf den Kalender."); err != nil {
+	if _, err := p.engine.RunTask(context.Background(), "abfall", "", []string{"paperless"}, "Prüf den Kalender."); err != nil {
 		t.Fatal(err)
 	}
 	// Then its run is offered that skill's tools
