@@ -11,6 +11,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/setup"
 	"github.com/miraassist/mira-app/internal/skills"
@@ -125,7 +126,7 @@ func (a *app) modelInfos(ctx context.Context, agents []ui.AgentInfo) []ui.ModelI
 	out := []ui.ModelInfo{}
 	for _, name := range names {
 		m, _ := a.cfg.Model(name)
-		info := ui.ModelInfo{Name: name, Endpoint: m.BaseURL, Model: m.Model, TokenSet: m.APIKey != "", Privacy: m.Privacy,
+		info := ui.ModelInfo{Name: name, Kind: m.Kind, Endpoint: m.BaseURL, Model: m.Model, TokenSet: m.APIKey != "", Privacy: m.Privacy,
 			Parallel: m.Parallel, Fallback: m.Fallback, FromHA: fromHA && name == config.MainModel,
 			ContextTokens: m.ContextTokens, ReasoningEffort: m.ReasoningEffort, Temperature: m.Temperature,
 			MaxToolRounds: m.MaxToolRounds, CachePrompt: m.CachePrompt, Warmup: m.WarmupOnStart || m.WarmupOnPrefixChange, WarmSlots: m.WarmSlots,
@@ -162,6 +163,19 @@ func (a *app) checkModel(ctx context.Context, name string) ui.CheckResult {
 		return ui.CheckResult{Error: fmt.Sprintf("no model %q", name)}
 	}
 	began := a.store.Now()
+	if m.IsDecision() {
+		// One small question (docs/spec/decision-models.md, The page).
+		req := decide.Request{State: "Test", Questions: map[string]decide.Question{
+			"check": {Kind: decide.YesNo, Instructions: "Is this a test?"}}}
+		out, err := a.agents.DecideOn(ctx, name, req, agent.CallContext{Origin: agent.FromPage})
+		res := ui.CheckResult{MS: a.store.Now().Sub(began).Milliseconds()}
+		if err != nil {
+			res.Error = err.Error()
+		} else {
+			res.OK, res.Answer = true, fmt.Sprintf("noul %.2f", out.Answers["check"].Yes)
+		}
+		return res
+	}
 	resp, err := c.Chat(ctx, llm.ChatRequest{MaxTokens: 64, ReasoningEffort: m.ReasoningEffort,
 		Messages: []llm.Message{{Role: "user", Content: "Antworte nur mit OK."}}})
 	res := ui.CheckResult{MS: a.store.Now().Sub(began).Milliseconds()}

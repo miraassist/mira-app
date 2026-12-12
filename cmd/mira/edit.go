@@ -17,6 +17,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/phone"
@@ -94,7 +95,7 @@ func (e *editor) modelsState(ctx context.Context, top *yaml.Node, st *ui.EditSta
 		if n := config.MapGet(models, name); n != nil {
 			var raw map[string]any
 			_ = n.Decode(&raw)
-			m = ui.ModelEdit{Endpoint: str(raw["endpoint"]), Model: str(raw["model"]), Privacy: str(raw["privacy"]),
+			m = ui.ModelEdit{Kind: str(raw["kind"]), Endpoint: str(raw["endpoint"]), Model: str(raw["model"]), Privacy: str(raw["privacy"]),
 				Parallel: num(raw["parallel"]), Fallback: str(raw["fallback"]), ContextTokens: num(raw["context_tokens"]),
 				ReasoningEffort: str(raw["reasoning_effort"]), MaxToolRounds: num(raw["max_tool_rounds"]),
 				Timeout: str(raw["timeout"]), TokenSet: str(raw["token"]) != "", InFile: true}
@@ -229,6 +230,16 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 	case !modelNamePattern.MatchString(newName):
 		return fmt.Errorf("Der Name „%s“ geht nicht: kleine Buchstaben und Ziffern, verbunden mit - oder _.", newName)
 	}
+	switch m.Kind {
+	case "", config.KindGeneration:
+		m.Kind = ""
+	case config.KindDecision:
+		if newName == config.MainModel {
+			return errors.New("main schreibt Texte und kann kein Entscheidungsmodell sein.")
+		}
+	default:
+		return fmt.Errorf("Die Art „%s“ gibt es nicht.", m.Kind)
+	}
 	if err := literal(e.a.lang, map[string]string{"endpoint": m.Endpoint, "model": m.Model, "privacy": m.Privacy,
 		"fallback": m.Fallback, "reasoning_effort": m.ReasoningEffort, "timeout": m.Timeout}, e.raw("models", name)); err != nil {
 		return err
@@ -236,7 +247,7 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 	// A new server, model or key is tried first: what does not answer is
 	// not saved (docs/spec/editing.md).
 	if old, ok := e.State(ctx).Models[name]; !ok || old.Endpoint != m.Endpoint || old.Model != m.Model || m.Token != "" {
-		if res := e.check(ctx, ui.ModelRequest{Name: name, Endpoint: m.Endpoint, Model: m.Model, Token: m.Token, Privacy: m.Privacy}, false); !res.OK {
+		if res := e.check(ctx, ui.ModelRequest{Name: name, Kind: m.Kind, Endpoint: m.Endpoint, Model: m.Model, Token: m.Token, Privacy: m.Privacy}, false); !res.OK {
 			return fmt.Errorf("%s (%s)", probeProblems[res.Reason], res.Error)
 		}
 	}
@@ -264,6 +275,16 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 		if n == nil || n.Kind != yaml.MappingNode {
 			n = &yaml.Node{Kind: yaml.MappingNode}
 			config.MapSet(models, newName, n)
+		}
+		setStr(n, "kind", m.Kind)
+		if m.Kind == config.KindDecision {
+			// A decision model takes none of the generation settings
+			// (docs/spec/decision-models.md, The kind in mira.yaml).
+			for _, key := range []string{"reasoning_effort", "max_tool_rounds", "temperature", "max_tokens",
+				"compact_at_fraction", "cache_prompt", "pin_slots", "warm_slots", "warmup_on_start", "warmup_on_prefix_change"} {
+				config.MapDelete(n, key)
+			}
+			m.ReasoningEffort, m.MaxToolRounds, m.Temperature, m.WarmSlots, m.Warmup = "", 0, nil, false, false
 		}
 		setStr(n, "endpoint", m.Endpoint)
 		setStr(n, "model", m.Model)
@@ -751,6 +772,9 @@ func (e *editor) ModelCheck(ctx context.Context, c ui.ModelRequest) ui.ModelChec
 
 func (e *editor) check(ctx context.Context, c ui.ModelRequest, withContext bool) ui.ModelCheckResult {
 	key := e.modelKey(c.Name, c.Token)
+	if c.Kind == config.KindDecision {
+		return e.checkDecision(ctx, c, key, withContext)
+	}
 	kind := setup.KindCustom
 	if c.Privacy == "cloud" {
 		kind = setup.KindCloud
@@ -790,6 +814,18 @@ func (e *editor) modelKey(name, token string) string {
 // form's token or the one the model has.
 func (e *editor) ModelList(ctx context.Context, c ui.ModelRequest) ui.ModelListResult {
 	key := e.modelKey(c.Name, c.Token)
+	if c.Kind == config.KindDecision {
+		offers, err := llm.ListDecisionModels(ctx, nil, c.Endpoint, key)
+		if err != nil {
+			e.a.log.Warn("the decision models could not be listed; the page offers the text field", "endpoint", c.Endpoint, "error", err)
+			return ui.ModelListResult{Error: err.Error()}
+		}
+		out := ui.ModelListResult{}
+		for _, o := range offers {
+			out.Models = append(out.Models, o.ID)
+		}
+		return out
+	}
 	models, err := llm.ListModels(ctx, nil, c.Endpoint, key)
 	if err != nil {
 		return ui.ModelListResult{Error: err.Error()}
@@ -1040,4 +1076,48 @@ func secretValue(v string, secrets map[string]string) string {
 	}
 	s, _ := config.OSLookup(m[1])
 	return s
+}
+
+// checkDecision tries a decision model with one small question
+// (docs/spec/decision-models.md, The page, step 5); context and price come
+// from the server's list entry (decision 9).
+func (e *editor) checkDecision(ctx context.Context, c ui.ModelRequest, key string, withContext bool) ui.ModelCheckResult {
+	// real time: a bound of the check's call; no test waits for it
+	client := llm.New(llm.Options{BaseURL: c.Endpoint, APIKey: key, Model: c.Model, Timeout: 30 * time.Second, Log: e.a.log})
+	req := decide.Request{State: "Test", Questions: map[string]decide.Question{
+		"check": {Kind: decide.YesNo, Instructions: "Is this a test?"}}}
+	body, err := decide.SystemOneBody(c.Model, req)
+	if err == nil {
+		var raw []byte
+		if raw, err = client.SystemOne(ctx, body); err == nil {
+			_, err = decide.ReadSystemOne(raw, req)
+		}
+	}
+	if err != nil {
+		reason := "server_error"
+		switch llm.Cause(err) {
+		case llm.CauseKey:
+			reason = "bad_key"
+		case llm.CauseUnreachable:
+			reason = "unreachable"
+		}
+		return ui.ModelCheckResult{Reason: reason, Error: err.Error()}
+	}
+	res := ui.ModelCheckResult{OK: true}
+	if !withContext {
+		return res
+	}
+	if offers, err := llm.ListDecisionModels(ctx, nil, c.Endpoint, key); err == nil {
+		for _, o := range offers {
+			if o.ID == c.Model {
+				res.ContextTokens, res.PricePerMillion = o.ContextTokens, o.PricePerMillion
+			}
+		}
+	} else {
+		e.a.log.Warn("the decision models could not be listed; no context or price shown", "endpoint", c.Endpoint, "error", err)
+	}
+	if res.ContextTokens == 0 {
+		res.ContextTokens, _ = llm.ContextSize(ctx, nil, c.Endpoint, key, c.Model)
+	}
+	return res
 }

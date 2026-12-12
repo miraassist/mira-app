@@ -37,6 +37,7 @@ type HookInfo struct {
 // its calls went. The token is never shown, only whether there is one.
 type ModelInfo struct {
 	Name     string `json:"name"`
+	Kind     string `json:"kind,omitempty"`
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model"`
 	TokenSet bool   `json:"token_set"`

@@ -949,11 +949,12 @@ class MiraModels extends EditPage {
     const edit = this.canEdit, open = this.isOpen(m.name);
     const check = html`<button class="secondary" type="button" @click=${() => this.check(m.name)}>${buttonIcon("play")} ${T.mod_check}</button>`;
     return cardItem({ icon: itemIcon("model"), name: m.name, short: m.model, onToggle: this.opener(m.name),
-      tags: html`${badge(T["privacy_" + m.privacy] || m.privacy)}${this.state(m)}` }, !open ? nothing : html`
+      tags: html`${badge(T["kind_" + (m.kind || "generation")])}${badge(T["privacy_" + m.privacy] || m.privacy)}${this.state(m)}` }, !open ? nothing : html`
       ${edit ? this.editor("model", m.name, check) : nothing}
       <table class="facts">${edit ? nothing : html`
         ${row(T.mod_endpoint, html`<code>${m.endpoint}</code>${m.from_ha ? html` <span class="hint">(${T.mod_from_ha})</span>` : nothing}`)}
         ${row(T.mod_model, html`<code>${m.model}</code>`)}
+        ${row(T.mod_kind, T["kind_" + (m.kind || "generation")])}
         ${row(T.mod_token, m.token_set ? T.mod_token_set : T.mod_token_unset)}
         ${row(T.mod_privacy, T["privacy_" + m.privacy] || m.privacy)}
         ${row(T.mod_parallel, String(m.parallel || ""))}
@@ -1049,7 +1050,7 @@ class MiraEditor extends Light {
     if (kind === "model") {
       const target = name || form.name.trim();
       path = "/v1/ui/edit/models/" + encodeURIComponent(target);
-      body = { name: form.name.trim(), endpoint: form.endpoint || "", model: form.model || "", privacy: form.privacy || "",
+      body = { name: form.name.trim(), kind: form.kind || "", endpoint: form.endpoint || "", model: form.model || "", privacy: form.privacy || "",
         parallel: +form.parallel || 0, fallback: form.fallback || "", context_tokens: +form.context_tokens || 0,
         reasoning_effort: form.reasoning_effort || "", max_tool_rounds: +form.max_tool_rounds || 0, timeout: form.timeout || "",
         token: form.token || "", token_clear: !!form.token_clear, warm_slots: !!form.warm_slots, warmup: !!form.warmup };
@@ -1102,6 +1103,13 @@ class MiraEditor extends Light {
     this.e = { ...this.e, models: null, check: null, form: { ...f, provider: key, endpoint, privacy: p ? "cloud" : "local" } };
     this.loadModels();
   }
+  // setKind chooses between a model that writes texts and a decision
+  // model (docs/spec/decision-models.md, decision 12): the list of models
+  // is asked anew for that kind.
+  setKind(kind) {
+    this.e = { ...this.e, models: null, check: null, form: { ...this.e.form, kind, model: "" } };
+    this.loadModels();
+  }
   // loadModels asks the model's server which models it offers; without an
   // answer the model stays a text field.
   async loadModels() {
@@ -1109,7 +1117,7 @@ class MiraEditor extends Light {
     if (!f.endpoint) { this.e = { ...this.e, models: null }; return; }
     this.e = { ...this.e, models: { wait: true } };
     try {
-      const r = await api("POST", "/v1/ui/edit/model-list", { name: this.e.name || "", endpoint: f.endpoint, token: f.token || "" });
+      const r = await api("POST", "/v1/ui/edit/model-list", { name: this.e.name || "", kind: f.kind || "", endpoint: f.endpoint, token: f.token || "" });
       this.e = { ...this.e, models: r };
     } catch (err) { this.e = { ...this.e, models: { error: err.message } }; }
   }
@@ -1124,8 +1132,8 @@ class MiraEditor extends Light {
     if (!f.endpoint || !f.model) { this.e = { ...this.e, check: null }; return; }
     this.e = { ...this.e, check: { wait: true } };
     try {
-      const r = await api("POST", "/v1/ui/edit/model-check", { name: this.e.name || "", endpoint: f.endpoint, model: f.model, token: f.token || "", privacy: f.privacy || "" });
-      this.e = { ...this.e, check: r, form: r.ok ? { ...this.e.form, context_tokens: r.context_tokens } : this.e.form };
+      const r = await api("POST", "/v1/ui/edit/model-check", { name: this.e.name || "", kind: f.kind || "", endpoint: f.endpoint, model: f.model, token: f.token || "", privacy: f.privacy || "" });
+      this.e = { ...this.e, check: r, form: r.ok && r.context_tokens ? { ...this.e.form, context_tokens: r.context_tokens } : this.e.form };
     } catch (err) { this.e = { ...this.e, check: { ok: false, error: err.message } }; }
   }
   async checkMCP() {
@@ -1148,7 +1156,10 @@ class MiraEditor extends Light {
   modelForm() {
     const { form: f, state: s, name } = this.e;
     const locked = f.from_ha;
-    const others = Object.keys(s.models).filter(n => n !== (name || f.name));
+    const decision = f.kind === "decision";
+    // A model that writes texts falls back only to one that does too.
+    const others = Object.keys(s.models).filter(n => n !== (name || f.name) && (decision || s.models[n].kind !== "decision"));
+    const price = this.e.check && this.e.check.ok && this.e.check.price_per_million != null ? this.e.check.price_per_million : null;
     return html`
       ${locked ? html`<p class="msg err">${T.ed_main_ha}${f.move_error ? html`<br><code>${f.move_error}</code>` : nothing}</p>` : nothing}
       <div class="grid">
@@ -1163,6 +1174,8 @@ class MiraEditor extends Light {
           @change=${() => { this.loadModels(); this.checkModel(); }}>
         ${f.token_set && !locked ? html`<span></span><label class="checkline"><input type="checkbox" .checked=${!!f.token_clear}
           @change=${ev => this.set("token_clear", ev.target.checked)}> ${T.ed_token_clear}</label>` : nothing}
+        ${name === "main" ? nothing : html`<label>${T.mod_kind}</label><select ?disabled=${locked} @change=${ev => this.setKind(ev.target.value)}>
+          ${opts([["", T.kind_generation], ["decision", T.kind_decision]], f.kind || "")}</select>`}
         <label>${T.mod_model}</label>${this.modelPicker(locked)}
         <label>${T.mod_privacy}</label><select ?disabled=${locked} @change=${ev => this.set("privacy", ev.target.value)}>
           ${opts([["local", T.privacy_local], ["cloud", T.privacy_cloud]], f.privacy)}</select>
@@ -1170,6 +1183,8 @@ class MiraEditor extends Light {
         <label>${T.mod_fallback}</label><select ?disabled=${locked} @change=${ev => this.set("fallback", ev.target.value)}>
           ${opts([["", "–"], ...others.map(n => [n, n])], f.fallback)}</select>
         ${this.field(T.ed_context_tokens, "context_tokens", { type: "number", disabled: locked })}
+        ${price == null ? nothing : html`<span></span><span class="hint">${price === 0 ? T.mod_price_free : T.mod_price(price)}</span>`}
+        ${decision ? this.field(T.mod_timeout, "timeout", { disabled: locked, placeholder: "60s" }) : html`
         <label>${T.mod_reasoning}</label><select ?disabled=${locked} @change=${ev => this.set("reasoning_effort", ev.target.value)}>
           ${opts([["", "–"], ["none", "none"], ["low", "low"], ["medium", "medium"], ["high", "high"]], f.reasoning_effort)}</select>
         ${this.field(T.mod_temperature, "temperature", { disabled: locked, placeholder: "0.7" })}
@@ -1178,7 +1193,7 @@ class MiraEditor extends Light {
         ${f.privacy === "local" ? html`<span></span><label class="checkline"><input type="checkbox" ?disabled=${locked}
           .checked=${!!f.warm_slots} @change=${ev => this.set("warm_slots", ev.target.checked)}> ${T.ed_warm_slots}</label>` : nothing}
         ${f.privacy === "local" && !f.warm_slots ? html`<span></span><label class="checkline"><input type="checkbox" ?disabled=${locked}
-          .checked=${!!f.warmup} @change=${ev => this.set("warmup", ev.target.checked)}> ${T.ed_warmup}</label>` : nothing}
+          .checked=${!!f.warmup} @change=${ev => this.set("warmup", ev.target.checked)}> ${T.ed_warmup}</label>` : nothing}`}
       </div>
       <p class="hint">${s.encrypted ? T.ed_secrets_encrypted : T.ed_secrets_plain}</p>`;
   }
@@ -1206,7 +1221,7 @@ class MiraEditor extends Light {
   }
   agentForm() {
     const { form: f, state: s, isNew } = this.e;
-    const models = [["", T.ed_model_default], ...Object.keys(s.models).map(n => [n, n])];
+    const models = [["", T.ed_model_default], ...Object.keys(s.models).filter(n => s.models[n].kind !== "decision").map(n => [n, n])];
     const common = html`
       <label>${T.cat_model}</label><select @change=${ev => this.set("model", ev.target.value)}>${opts(models, f.model)}</select>
       <label>${T.ed_privacy}</label><select @change=${ev => this.set("privacy", ev.target.value)}>

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -158,4 +159,63 @@ func number(v any) int {
 		return int(f)
 	}
 	return 0
+}
+
+// DecisionOffer is a decision model a server offers, with its context and
+// its price when the server names them (docs/spec/decision-models.md,
+// decision 9).
+type DecisionOffer struct {
+	ID            string
+	ContextTokens int
+	// PricePerMillion is USD per million input tokens; nil when unnamed.
+	PricePerMillion *float64
+}
+
+// ListDecisionModels asks a model server for its decision models: GET
+// /models?output_modalities=decisions (OpenRouter's filter, tried
+// 2026-12-12). Entries that name their output modalities are kept only
+// when one is "decisions"; a server that names none (an own server) gives
+// its whole list (decision-models.md, Open 1).
+func ListDecisionModels(ctx context.Context, client *http.Client, baseURL, apiKey string) ([]DecisionOffer, error) {
+	if client == nil {
+		client = &http.Client{Timeout: contextTimeout}
+	}
+	list, err := getJSON(ctx, client, strings.TrimRight(baseURL, "/")+"/models?output_modalities=decisions",
+		func(r *http.Request) { SetAuth(r, apiKey) })
+	if err != nil {
+		return nil, err
+	}
+	var out []DecisionOffer
+	for _, m := range entries(list) {
+		id, _ := m["id"].(string)
+		if id == "" {
+			continue
+		}
+		if arch, ok := m["architecture"].(map[string]any); ok {
+			if mods, ok := arch["output_modalities"].([]any); ok && !slices.Contains(mods, any("decisions")) {
+				continue
+			}
+		}
+		o := DecisionOffer{ID: strings.TrimPrefix(id, "models/")}
+		for _, f := range contextFields {
+			if n := number(m[f]); n > 0 {
+				o.ContextTokens = n
+				break
+			}
+		}
+		if pricing, ok := m["pricing"].(map[string]any); ok {
+			if s, ok := pricing["prompt"].(string); ok {
+				if p, err := strconv.ParseFloat(s, 64); err == nil && p >= 0 {
+					per := p * 1e6
+					o.PricePerMillion = &per
+				}
+			}
+		}
+		out = append(out, o)
+	}
+	if len(out) == 0 {
+		return nil, errors.New("the server names no decision models")
+	}
+	slices.SortFunc(out, func(a, b DecisionOffer) int { return strings.Compare(a.ID, b.ID) })
+	return out, nil
 }

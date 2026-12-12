@@ -1,6 +1,6 @@
 # Decision models – Spec
 
-Status 2026-12-12: step 1 tried at OpenRouter, step 2 built (the kind and the building block); steps 3 and 4 to build, the local trial and the
+Status 2026-12-12: step 1 tried at OpenRouter, steps 2 and 3 built (the kind, the building block, the page); step 4 to build, the local trial and the
 first use later. Scenarios: [decision-models.feature](decision-models.feature).
 
 ## Goal
@@ -18,7 +18,7 @@ one directly, in the cloud or in the house.
 - **The models in `mira.yaml`** ([Models](models.md)): a named entry with endpoint, model, token, privacy, parallel,
   fallback; Mira's own agents name their model under `agents`. **Departure: a model's kind** (decision 3).
 - **Context size** ([Models](models.md), Context size) and **the page's list of a server's models**
-  (`llm.ListModels`, `POST /v1/setup/models`): the page asks the server once when the model is chosen. **Departure:**
+  (`llm.ListModels`, `POST /v1/ui/edit/model-list`): the page asks the server once when the model is chosen. **Departure:**
   for decision models at OpenRouter the list is asked with `?output_modalities=decisions`, and its entries carry the
   context and the price (decision 9).
 - **Home Assistant's decision tasks** (`ai_task`, the feature `EVALUATE` and the action `ai_task.evaluate`, Home
@@ -206,7 +206,7 @@ Adding a model goes in the order of decision 12: new model → provider → kind
 
 1. **Provider**, as today (a known cloud provider, or an own server with its address), and the token.
 2. **Kind** ("Art"): "Gespräch" (generation, the default) or "Entscheidung" (decision).
-3. **Model**, picked from the server's list (`POST /v1/setup/models`, now with the kind): for a decision model at
+3. **Model**, picked from the server's list (the page's `POST /v1/ui/edit/model-list`, now with the kind): for a decision model at
    OpenRouter the list asked with `?output_modalities=decisions`; for a generation model the list as today. An own
    server gives its list unfiltered (Open 1). The text field stays when there is no list, as today.
 4. **Its properties**: for a decision model only its fields (privacy, parallel, fallback, context, timeout). The
@@ -215,7 +215,9 @@ Adding a model goes in the order of decision 12: new model → provider → kind
    setting). When the entry names neither, nothing is shown.
 5. **The check**: for a decision model, one small question (`state` "Test", one yes/no question) instead of the chat
    request; the same messages for a refused key and for no answer as for any model. A 400 shows the server's message.
-6. **The list of models** shows the kind beside each model.
+6. **The list of models** shows the kind beside each model; a decision model's check button asks it one small
+   question. The agents' model choice and a model's fallback choice offer no decision model to a model or agent that
+   writes texts.
 
 **When it fails**: the list cannot be fetched → the text field, as today, and the log names the URL and the error;
 the check fails → its message under the model, as today; nothing is saved without the user's click.

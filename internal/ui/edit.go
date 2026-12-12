@@ -54,7 +54,10 @@ type EditState struct {
 // ModelEdit is a model's form. Token is write only: empty keeps it,
 // TokenClear removes it; TokenSet says whether there is one.
 type ModelEdit struct {
-	Name            string   `json:"name,omitempty"`
+	Name string `json:"name,omitempty"`
+	// Kind is "decision" for a decision model, "" for a generation model
+	// (docs/spec/decision-models.md).
+	Kind            string   `json:"kind,omitempty"`
 	Endpoint        string   `json:"endpoint"`
 	Model           string   `json:"model"`
 	Privacy         string   `json:"privacy"`
@@ -146,6 +149,7 @@ type MCPCheckRequest struct {
 // the model named Name has.
 type ModelRequest struct {
 	Name     string `json:"name,omitempty"`
+	Kind     string `json:"kind,omitempty"`
 	Endpoint string `json:"endpoint"`
 	Model    string `json:"model,omitempty"`
 	Token    string `json:"token,omitempty"`
@@ -161,6 +165,10 @@ type ModelCheckResult struct {
 	Reason        string `json:"reason,omitempty"`
 	Error         string `json:"error,omitempty"`
 	ContextTokens int    `json:"context_tokens,omitempty"`
+	// PricePerMillion is a decision model's price per million input
+	// tokens, when its server names it (docs/spec/decision-models.md,
+	// decision 9).
+	PricePerMillion *float64 `json:"price_per_million,omitempty"`
 }
 
 // ModelListResult is what the server offers, or why it did not say.
