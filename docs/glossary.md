@@ -216,6 +216,15 @@ is used in a spec; a term that is not here is not a term yet.
 | speculative run | spekulativer Lauf | Mira's model rounds on a reading, before Home Assistant calls her: they only read, their answer is kept, not spoken. A turn whose own model request is the same takes it over | `conversation.speculation` (new) | pre-turn, shadow turn |
 | taking over | Übernehmen | A turn using a speculative run's round instead of calling the model: only when the turn's request is the same as the run's, byte for byte | `conversation.adopt` (new) | reuse, merging |
 
+## Routines (new, draft, [Routines](spec/routines.md))
+
+| English | German | Meaning | Code / database | Not |
+|---|---|---|---|---|
+| user action | Handgriff | A switching a person did, by voice through Mira or by hand (a switch, the app, a dashboard), not an automation or Mira on her own; what Mira notes to find routines | new table `user_actions` | event, manual action |
+| routine | Routine | A user action that comes again in a pattern: at about the same time on the same days, or after another user action; found by Mira, not yet a task | computed by code from `user_actions`, not stored | habit, daily routine (that is a device profile's kind: Tagesablauf), Gewohnheit |
+| routine offer | Angebot einer Routine | Mira's offer to take a routine over: said at the end of the turn that repeats it, or an entry of a message; its yes drafts a task that asks first | a thread of the target `routine-anbieten` (new), table `routines_declined` (new) | suggestion, proposal |
+| asking task | fragende Aufgabe | A task that asks the person at the satellite before it acts and acts only on a yes; "Mach das ab jetzt einfach" makes it a task that acts | an automation labelled "Mira" (new form, step 5 of [Routines](spec/routines.md)) | confirmation task |
+
 ## Decided (2026-11-13)
 
 1. A device's usual behaviour is its **device profile** (Geräteprofil); the memory's is the **memory profile** (Gedächtnisprofil); "profile" alone is not used (changed the same day: first "habit").
