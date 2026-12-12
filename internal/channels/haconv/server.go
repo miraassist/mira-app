@@ -481,6 +481,19 @@ type EvalReset struct {
 	// TalkingPoints are open talking points a scenario starts with, due now
 	// for three days (docs/spec/getting-to-know.md).
 	TalkingPoints []EvalTalkingPoint `json:"talking_points,omitempty"`
+	// LearningLog are rows of the learning log a scenario starts with, at
+	// the reset's time (docs/spec/getting-to-know.md, step 8).
+	LearningLog []EvalLearningRow `json:"learning_log,omitempty"`
+}
+
+// EvalLearningRow is one row of the learning log; Source is "turn"
+// (default) or "thread", whose Said is the thread's summary.
+type EvalLearningRow struct {
+	Owner  string `json:"owner"`
+	Source string `json:"source,omitempty"`
+	Said   string `json:"said"`
+	Answer string `json:"answer,omitempty"`
+	Did    string `json:"did,omitempty"`
 }
 
 // EvalTalkingPoint is one talking point of a person; Source is "told" or
@@ -542,6 +555,17 @@ func (s *Server) evalReset(w http.ResponseWriter, r *http.Request) {
 		now := s.opts.Store.Now()
 		if err := s.opts.Store.ApplyLearned(ctx, store.Learned{Person: tp.Owner, TalkingPoints: []store.TalkingPoint{{
 			ID: fmt.Sprintf("eval-tp-%d", i), Line: tp.Line, Source: src, From: now.Add(-time.Minute), Until: now.Add(72 * time.Hour)}}}); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+	}
+	for _, row := range req.LearningLog {
+		src := row.Source
+		if src == "" {
+			src = store.LearningSourceTurn
+		}
+		if err := s.opts.Store.AddLearningRow(ctx, store.LearningRow{At: s.opts.Store.Now(), Person: row.Owner, Source: src,
+			Channel: "voice", Said: row.Said, Answer: row.Answer, Did: row.Did}); err != nil {
 			writeError(w, http.StatusInternalServerError, err.Error())
 			return
 		}

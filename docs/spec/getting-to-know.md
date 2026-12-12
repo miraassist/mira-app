@@ -1,7 +1,7 @@
 # Getting to know – Spec
 
-Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; step 7 built; step 8 (how a
-thread ended) specified, not built.
+Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; steps 7 and 8 built
+(2026-12-12).
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -267,4 +267,5 @@ something).
 8. **How a thread ended, into the log; the learning told** (decisions 31, 32): a row per participant person when a
    thread ends, source `thread`; the learning run's instruction for both sources (interests and likes, never said as
    an observation, no switching times); eval setups may put rows into the log (`learning_log`); the eval scenario
-   `lernen-haus`. KN-35, KN-36.
+   `lernen-haus`. KN-35, KN-36. Built 2026-12-12: the summary without its header for the histories; a thread in a
+   private area stays out; `lernen-haus` passed on gemini-flash-lite-voice (1 run).

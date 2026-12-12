@@ -6879,6 +6879,41 @@
           ]
         }
       ]
+    },
+    {
+      "name": "lernen-haus",
+      "description": "Kennenlernen: was Mira für Anna abgespielt und geschaltet hat und wie ihr Kochen endete, als feste Einträge im Lernprotokoll (nichts wird geschaltet); das Lernen behält ein Interesse als Vermutung, keine Schaltzeit, und eine Neugierfrage sagt nie, dass Mira etwas gesehen hat",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Aufgabe: mira/learning",
+          "median_seconds": 2.605323909,
+          "max_seconds": 2.605323909,
+          "model_ms_median": 0,
+          "rating": "good"
+        }
+      ],
+      "tokens": 0,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Aufgabe: mira/learning",
+              "text": "",
+              "seconds": 2.605323909,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -6931,6 +6966,7 @@
     "lernen-vermutung (2026-12-12 21:01, Mira 0.50.0, 1 runs)",
     "lernen-stunde (2026-12-12 21:04, Mira 0.50.0, 1 runs)",
     "gespraechspunkt-ansprechen (2026-12-12 21:08, Mira 0.50.0, 1 runs)",
-    "kennenlernen-schalter (2026-12-12 21:11, Mira 0.50.0, 1 runs)"
+    "kennenlernen-schalter (2026-12-12 21:11, Mira 0.50.0, 1 runs)",
+    "lernen-haus (2026-12-12 21:57, Mira 0.50.0, 1 runs)"
   ]
 }

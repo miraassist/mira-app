@@ -172,6 +172,9 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 	if len(sc.Setup.TalkingPoints) > 0 {
 		body["talking_points"] = sc.Setup.TalkingPoints
 	}
+	if len(sc.Setup.LearningLog) > 0 {
+		body["learning_log"] = sc.Setup.LearningLog
+	}
 	if sc.Setup.RoutineDossiers != "" {
 		// The dossiers routine_dossiers gives in this scenario (docs/spec/evals.md,
 		// Routines), a JSON file beside the scenarios.

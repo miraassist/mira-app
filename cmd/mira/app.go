@@ -1037,6 +1037,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		// Bound late: the engine is built after the threads
 		// (docs/spec/thread-history.md, the summary).
 		Record: a.record,
+		// How a thread ended goes into getting to know's learning log
+		// (docs/spec/getting-to-know.md, decision 31), while it is on.
+		Summarized: a.threadLearned,
 		// The answering machine's recordings stop with their thread.
 		Ended: func(ctx context.Context, th store.Thread) {
 			if a.voicemail != nil && th.Target == voicemail.Skill {
@@ -2228,6 +2231,20 @@ func quietAt(q config.QuietHours) func(time.Time) bool {
 // learnJob is the name of Mira's own schedule that learns every hour
 // (docs/spec/getting-to-know.md, decision 12).
 const learnJob = "learning"
+
+// threadLearned keeps how a thread ended in the learning log while getting
+// to know is on; not a thread in a private area (decision 31).
+func (a *app) threadLearned(ctx context.Context, th store.Thread, persons []string, summary string) {
+	if !a.cfg.Memory.GettingToKnow || a.learning == nil {
+		return
+	}
+	area := th.Area
+	if id, ok := strings.CutPrefix(th.Place, "area:"); ok {
+		area = id
+	}
+	private := area != "" && a.structure.Snapshot().Private[area]
+	a.learning.NoteThread(ctx, clock.Or(a.clock).Now(), th.ID, private, persons, summary)
+}
 
 // learner is the learning run (docs/spec/getting-to-know.md).
 func (a *app) learner() *learning.Learner {

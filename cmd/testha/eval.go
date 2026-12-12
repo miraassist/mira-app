@@ -67,6 +67,8 @@ type ScenarioSetup struct {
 	GettingToKnow bool `yaml:"getting_to_know"`
 	// TalkingPoints are open talking points the scenario starts with.
 	TalkingPoints []SetupTalkingPoint `yaml:"talking_points"`
+	// LearningLog are rows of the learning log the scenario starts with.
+	LearningLog []SetupLearningRow `yaml:"learning_log"`
 }
 
 type SetupEvent struct {
@@ -83,6 +85,15 @@ type SetupTodo struct {
 	List string `yaml:"list"`
 	Item string `yaml:"item"`
 	Due  string `yaml:"due"`
+}
+
+// SetupLearningRow is one row of the learning log.
+type SetupLearningRow struct {
+	Owner  string `yaml:"owner" json:"owner"`
+	Source string `yaml:"source,omitempty" json:"source,omitempty"`
+	Said   string `yaml:"said" json:"said"`
+	Answer string `yaml:"answer,omitempty" json:"answer,omitempty"`
+	Did    string `yaml:"did,omitempty" json:"did,omitempty"`
 }
 
 // SetupTalkingPoint is one open talking point, due now.
