@@ -1,0 +1,227 @@
+# Rights and roles – Spec
+
+Status 2026-12-12: spec, a draft to discuss; nothing built. Decisions 1 to 4 by the maintainer, the rest proposed.
+Scenarios: [permissions.feature](permissions.feature).
+
+## Goal
+
+Who may call what on the Mira service's interface is decided in three unconnected places today:
+
+- `access.allowed` lets a partner and a companion token call a fixed list of routes;
+- the integration's page proxy lets a Home Assistant user who is no admin call a few page routes (`panel._allowed`);
+- everything else that comes with the integration's token may do everything: an automation, a user who is no
+  admin calling an action or an `ai_task` entity, a turn typed in Home Assistant's chat.
+
+The integration's token is the most powerful key Mira has, it is the same on both sides, and it is valid forever.
+Instead:
+
+1. **Named rights** (`conversation`, `models.generate`, `memory.own`, …) cover every route of the interface.
+2. **Roles**, fixed in the code, each stand for a set of rights; a caller has one or more roles.
+3. **Who a call of the integration is for** (a Home Assistant admin, a user, an automation, a voice turn, the
+   integration itself) decides its roles, and that is **signed**, not a header the service has to believe.
+4. The integration's static token is no longer enough on its own: a call carries a short-lived signed proof, made
+   with a key only the integration has.
+
+## The building blocks it hangs on
+
+- **Access tokens** ([Access tokens](access-tokens.md)): named tokens, kept as a hash, their kind, the check before
+  the handlers, the partner activity, the page section "Zugangs-Tokens". **Departure:** a token's kind becomes its
+  roles (decision 3); a token may have more than one.
+- **Companions** ([Companions](companions.md)): the companion token made at a pairing and its routes; they become the
+  role `companion`.
+- **The setup and the pairing** ([Setup](setup.md)): `/v1/pair` with a code or a rejoin key, `/v1/prove`. **New:**
+  the integration's public key is handed over and pinned there (decision 7).
+- **Versions** ([Versions](versions.md)): `MinIntegration`, `MIN_SERVICE`, the repairs when a partner is too old;
+  how the change is rolled out (Backwards compatibility).
+- **The page's rights** ([Editing](editing.md), "only admins edit"; the integration's `panel._allowed`): what a
+  user who is no admin may do on the page today becomes the role `user`'s page rights.
+- **The inbox** ([Inbox](inbox.md), decision 16): its own `inbox_token`. **Departure:** it becomes a named token
+  with the role `inbox` (decision 12).
+- **Home Assistant's users**: the user of a call is in Home Assistant's `Context.user_id` for an action
+  (`ServiceCall.context`), a turn (`ConversationInput.context`, beside `satellite_id` and `device_id`) and an AI task
+  (the `context` given to the entity); whether a user is an admin is `User.is_admin` (read 2026-12-12 in Home
+  Assistant 2026.12's `core.py`, `conversation/models.py`, `ai_task/entity.py`).
+- **Not chosen: trusting headers** (`X-Mira-HA-User`, `X-Mira-HA-Admin` as today): whoever has the token can claim
+  anything in them, and the token is the same on both sides and valid forever.
+- **Not chosen: a shared secret for the signature (HMAC)**: the service would hold the same key, so a leak on the
+  service's side would still let anyone act as the integration.
+
+## Decisions
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Rights (2026-12-12, maintainer) | Named rights, not routes: a route belongs to exactly one right; the list is below |
+| 2 | Roles (2026-12-12, maintainer) | Fixed in the code, each a set of rights; no role is made or changed in a setting |
+| 3 | Roles of a caller (2026-12-12, maintainer) | A caller may have more than one role; it may do what any of them allows |
+| 4 | Who a call is for (2026-12-12, maintainer) | The integration's calls say who they are for, so its token is no longer "everything"; signed, as a JWT the integration makes per call (below) |
+| 5 | The key (proposed) | Ed25519 (`EdDSA` in the JWT). The integration makes the key pair at the pairing; the private key stays in its config entry, the service keeps only the public key |
+| 6 | What a JWT binds (proposed) | One call: method, path, a hash of the body, a short life (60 s), an id seen once. Like DPoP (RFC 9449) |
+| 7 | How the service knows the public key (proposed) | Handed over at the pairing (`/v1/pair`) and pinned; a new key means pairing again. An integration paired before gets its key pinned once, on its first call with a key (Backwards compatibility) |
+| 8 | Admin or not (proposed) | Not claimed: the JWT names the Home Assistant user; whether that user is an admin the service asks Home Assistant itself, with its own connection |
+| 9 | A call without a user (proposed) | An automation or a script it started: role `automation`. A turn at a satellite: role `voice`; who speaks Mira decides by the voice, as today |
+| 10 | The integration's own calls (proposed) | The status, the setup, the backup, the cleanup, a mail from IMAP: role `integration`, with only these rights |
+| 11 | Named tokens (proposed) | Stay bearer tokens as today (partner, companion, inbox): made by Mira, kept as a hash; their roles are stored with them |
+| 12 | The inbox (proposed) | A named token with the role `inbox`, made in the section "Zugangs-Tokens" and entered in Paperless; the skill setting `inbox_token` goes (Open 2) |
+
+## The rights
+
+Every route of the interface belongs to exactly one right. `.own` covers what is the caller's own (their memory,
+voice, plans, messages), `.all` everyone's.
+
+### The interface
+
+| Right | Routes |
+|---|---|
+| `status.read` | `GET /v1/status`, `GET /v1/health`, `GET /v1/whoami` |
+| `conversation` | `POST /v1/conversation`, `POST /v1/conversation/reset` |
+| `messages.send` | `POST /v1/messages` |
+| `quiet_mode.set` | `PUT /v1/quiet_mode` |
+| `tasks.judge` | `POST /v1/assess`, `POST /v1/decide`, `POST /v1/check` |
+| `agents.run` | `POST /v1/agent`, `/v1/agent/result`, `/v1/agent/cancel`, `/v1/agent/skill` |
+| `models.evaluate` | `POST /v1/evaluate` |
+| `models.generate` | `POST /v1/generate` |
+| `models.complete` | `POST /v1/complete` |
+| `mail.deliver` | `POST /v1/mail` |
+| `inbox.deliver` | `POST /v1/inbox/paperless` |
+| `ha.read` | `GET /v1/ha/states/{entity_id}` |
+| `ha.act` | `POST /v1/ha/services/{domain}/{service}` |
+| `skills.connect` | `GET /v1/oauth/{skill}`, `PUT /v1/oauth/{skill}/token` |
+| `skills.reload` | `POST /v1/skills/reload` |
+| `companion.register` | `PUT`, `DELETE /v1/companions/{name}`, the caller's own name only |
+| `service.setup` | `POST /v1/setup`, `/v1/setup/probe`, `/v1/setup/models`, `GET /v1/setup/providers`, `POST /v1/unpair`, `POST /v1/cleanup` |
+| `service.backup` | `GET /v1/backup`, `POST /v1/restore` |
+| `diagnostics.read` | `GET /v1/diagnostics` |
+| `eval.reset` | `POST /v1/eval/reset` (eval mode only) |
+
+### The page (`/v1/ui/…`)
+
+| Right | What |
+|---|---|
+| `page.view` | the catalog, agents, settings read, entities, schedules, tasks and their log, urgent calls, connections, companions |
+| `me.read` | `GET /v1/ui/me` |
+| `memory.own` | the caller's own facts: read, change, delete, export, import |
+| `memory.all` | all memory, talking points, the learning log, compacting |
+| `plans.own` | the caller's own plans: read, delete |
+| `messages.own` | the caller's own messages: read, acknowledge |
+| `voice.own` | the caller's own voice: read, enroll, assign, delete |
+| `voice.all` | every person's voice |
+| `tasks.manage` | tasks: activate, pause, delete, try |
+| `skills.try` | try a tool, a skill's setup tool, run a schedule now, check an MCP server, check and list models |
+| `config.edit` | models, agents, skills, settings, jobs and schedules, the remote address, Home Assistant's connection, restart |
+| `access.manage` | access tokens: list, make, delete, activity; companions' requests: allow, decline; the companions' pages |
+
+### Not rights
+
+The pairing (`/v1/pair`, `/v1/prove`, a companion's request), a remote agent's push (its call's own token) and the
+interface's description (`/v1/openapi.*`) secure one process each, not a caller; they stay as they are.
+
+## The roles
+
+| Role | Who has it | Rights |
+|---|---|---|
+| `admin` | a Home Assistant admin, through the integration | every right |
+| `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set` |
+| `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `quiet_mode.set`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate` |
+| `voice` | a turn at a satellite | `conversation` |
+| `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect` |
+| `partner` | a partner token | `status.read` |
+| `companion` | a companion token | `status.read`, `companion.register`, `skills.reload`, `models.complete` |
+| `inbox` | an inbox token | `inbox.deliver` |
+
+- The page rights of `user` are what `panel._allowed` lets a user who is no admin do today; nothing more.
+- `user` and `automation` keep what an action or an `ai_task` entity offers in Home Assistant today
+  (`tasks.judge`, `agents.run`, `models.*`); narrowing it is a decision of its own (Open 1).
+- Inside a conversation the person's rights stay as today: the agents' rights, the hooks, privacy.
+
+## The signed call
+
+### What the integration sends
+
+Every call of the integration carries, beside the token (Backwards compatibility), a JWT in the header
+`X-Mira-Call`:
+
+```
+header  {"alg": "EdDSA", "typ": "mira-call+jwt", "kid": "<the key's id>"}
+payload {"iss": "<the config entry's id>", "iat": 1797108000, "exp": 1797108060, "jti": "<random>",
+         "htm": "POST", "htu": "/v1/generate", "bh": "<base64url SHA-256 of the body>",
+         "for": {"user": "<Home Assistant user id>"}                // or
+         "for": {"satellite": "assist_satellite.x", "device": "<device id>"}   // or
+         "for": {"automation": true}                                // or
+         "for": {"integration": true}}
+```
+
+- `for` comes from the Home Assistant `Context` of what the integration is doing: an action's, a turn's, an AI
+  task's. `user` when the context has a user; `satellite` (and `device`) for a turn at a satellite without a user;
+  `automation` when there is neither; `integration` for the integration's own calls.
+- The private key is in the config entry's data (Home Assistant's storage, as every integration's secrets). It is
+  never sent and never logged.
+
+### What the service checks
+
+1. The signature against the pinned public key (`kid`); the `iss` is the paired integration.
+2. `htm`, `htu`, `bh` against the request: a JWT is good for this one call.
+3. `iat` and `exp`: at most 60 s apart, `exp` not passed, `iat` not more than 30 s ahead (two clocks on one network).
+4. `jti` not seen before; seen ids are kept until their `exp` has passed, in memory: after a restart a JWT seen
+   before it could be used again within its 60 s (named here, accepted: a restart is rare, the window short).
+5. The roles from `for`: a `user` is looked up in Home Assistant's users (`config/auth/list` over the service's
+   connection): admin → `admin`, else `user`; an unknown user → refused. The list is kept and read again when a user
+   is not in it (Open 3).
+6. The call's right against the roles; then the handler.
+
+**When it fails**: a missing or bad signature, a JWT for another call, a passed `exp`, a `jti` seen before → 401 with
+what failed (never the token or the JWT); a right the roles do not have → 403 naming the right. Each writes a log
+line with the route, the `for` and what failed; a refused signature also counts on the page's token activity of the
+integration (Open 4). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
+the second refusal in a row (a single one may be a clock).
+
+**What it costs**: per call one Ed25519 signature (integration) and one check (service), each well under a
+millisecond; a SHA-256 of the body; a lookup in a map of seen ids. Home Assistant's user list is read once at the
+start and when an unknown user comes, one call over the existing connection.
+
+### Named tokens
+
+The partner, companion and inbox tokens stay bearer tokens (decision 11): they are made by Mira and kept as a hash,
+so a leak of the service's database gives no token. Each row gets its roles (a column `roles`); the existing kinds
+become `partner` and `companion`.
+
+## Backwards compatibility
+
+The rule ([Versions](versions.md)): a new field is optional both ways, and each side names the oldest partner it
+works with. The change rolls out in three stages; each is a release.
+
+| Stage | Service | Integration | An older partner |
+|---|---|---|---|
+| **1. Both ways** | Takes a call with a JWT (checked, roles from `for`) and, as today, a call with only the token (role `admin`, as everything today), with a log line once per start "the integration does not sign its calls yet". Pins a public key at the pairing, or on the first call that carries one with the integration's token (trust on first use, while no key is pinned) | Makes its key, hands it over (pairing, or on its next call), signs every call, the page proxy's too (and still sends the headers) | An old integration keeps working as today; a new integration with an old service: the service ignores `X-Mira-Call` (an unknown header) and the token works as today |
+| **2. Signed once pinned** | Once a key is pinned, a call with only the token is refused (401 "this service expects signed calls"): a token that turns up somewhere is no longer enough | As stage 1 | An integration older than stage 1 after a key was pinned (it was downgraded): its calls are refused; the service raises `MinIntegration` to stage 1's version, so the integration's repair "update the integration" names it |
+| **3. Headers go** | `X-Mira-HA-User` and `X-Mira-HA-Admin` are no longer read; the page's user comes from the JWT's `for` | The page proxy stops sending the headers | Only versions from stage 1 on are supported (`MinIntegration`) |
+
+- **Stage 1 can be released alone**: it changes nothing for a household until the integration is updated, and then
+  only that calls are signed.
+- **Trust on first use** (stage 1, an integration paired before): the first call with a key and the integration's
+  token pins the key. Whoever has the token at that moment could pin their own key, but could do everything anyway;
+  afterwards the token alone is worth nothing (stage 2). A key once pinned changes only by pairing again.
+- **Named tokens** are not affected: their roles come from their kind; nothing changes for a partner or a companion.
+- **The inbox** (decision 12): Open 2.
+
+## Open
+
+1. Whether `user` and `automation` keep `tasks.judge`, `agents.run` and `models.*` (as today) or lose some, e.g. the
+   cloud models for a user who is no admin.
+2. The inbox's `inbox_token`: removed at once with a repair "make a token for Paperless", or taken one version
+   longer beside the new token.
+3. Whether Home Assistant reports a change of its users (a user made admin) as an event the service can subscribe to;
+   to try before building (rule "Try before building"). Without one, the list is read again at the start and for an
+   unknown user, and the spec says so.
+4. Whether the integration's refused calls show on the page like a partner token's activity.
+
+## Steps
+
+1. **Rights and roles in the service**: the list of rights, the roles, every route mapped to one right (a test that
+   no route is without one), the named tokens' roles (column `roles`); the check in front of the handlers. No
+   behaviour changes: the integration's token is `admin`.
+2. **The signed call, stage 1**: the key at the pairing and on first use, `X-Mira-Call` made in the integration and
+   checked in the service, roles from `for`, Home Assistant's users looked up; calls with only the token still work.
+3. **The inbox as a named token** (decision 12, Open 2).
+4. **Stage 2**: a pinned key requires signed calls; `MinIntegration` raised.
+5. **Stage 3**: the headers go; the page's user comes from the JWT.
+6. **The guide**: the section "Zugangs-Tokens" with the inbox token; what an update of the integration changes.
