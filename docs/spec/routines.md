@@ -1,6 +1,6 @@
 # Routines – Spec
 
-Status 2026-12-12: specified, nothing built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
+Status 2026-12-12: step 1 built. Decisions 1 to 21 by the maintainer (5 to 14 as proposed; 6, 7 and 10
 revised by 15 to 19); the state table checked on the test HA the same day, decision 22 follows from it. A job's own
 model, which the nightly search needs ([Scheduled jobs](scheduled-jobs.md), decision 15), is built.
 
@@ -48,7 +48,7 @@ asking comes into the house without a second yes.
 | 12 | The voice offer's moment | The conversation engine knows a routine found the night before; when a turn's switching matches it (same entity, action, within the routine's moment), the turn's context gets one line for the model: the routine, worded by the night's run, and that it may offer it at the end of the answer. The model offers by calling `routine_offer` (it starts the offer's thread) and saying the sentence; it may leave it out (a hurried turn, a question in the turn) |
 | 13 | The message's offer | An entry of kind `simple` to whose routine it is, importance 1, `dedupe_key` `routine:<routine key>`, expiry 7 days, spoken "Mir ist aufgefallen: Wenn du abends heimkommst und es dunkel ist, machst du gleich das Flurlicht an. Soll ich dich künftig fragen, ob ich es einschalte, wenn du heimkommst?" |
 | 14 | The model is told (rule "What the code models, the model is told") | The skill `routine-anbieten` explains a routine offer, the asking task, and "Mach das ab jetzt einfach"; the tool descriptions of `routine_dossiers`, `routine_found`, `routine_offer`, `routine_accept`, `routine_decline` say what each does; the asking task's question is worded when the task is drafted, not at its run |
-| 15 | What Mira keeps herself (2026-12-12, maintainer: "only what is not in Home Assistant") | **Only the voice actions**: Home Assistant sees Mira's user switch, not the person who spoke. Table `user_actions`: time, entity, action, person or area; kept 6 weeks, deleted by the nightly cleanup. Everything else (switchings by hand, doors, presence, brightness, weather) Mira reads from the recorder at night, filtered at the source |
+| 15 | What Mira keeps herself (2026-12-12, maintainer: "only what is not in Home Assistant") | **Only Mira's own switchings**: Home Assistant sees the owner's user switch (state table, row 4), not the person who spoke. Table `user_actions`: time, entity, action, person, area and channel; every successful call of Home Assistant's switching tools, on every channel. One by voice or Telegram is a voice action (a user action with its person); one in the background (a job, an agent on its own) is Mira on her own: it only marks the logbook's entry as hers (decision 22). Kept 6 weeks, deleted by the nightly cleanup. Everything else (switchings by hand, doors, presence, brightness, weather) Mira reads from the recorder at night, filtered at the source |
 | 16 | The preparation in code (2026-12-12, maintainer) | **Scenes and dossiers.** A **scene** is one user action with what surrounded it: time, weekday, workday or not (`binary_sensor.workday*` when there is one), offset from sunset and sunrise, who was home, brightness (an illuminance sensor of the area, else the sun's elevation), the weather condition, and what changed in the 15 minutes before: doors and windows, presence, media players, motion in the same area (as one line per area), other user actions. A **dossier** is a candidate's scenes (at most 30, the newest) with what the code counted: what holds in every scene, what came before in most of them and how much more often than at other times, the spread of the time and of the sun's offset. The model gets dossiers, never the recorder's rows |
 | 17 | How far back (2026-12-12, maintainer, 1C) | **As far as the recorder keeps**, at most 6 weeks. When it keeps less than 3 weeks (Home Assistant's default is 10 days), a repair says so and how to raise it (`recorder: purge_keep_days`); routines are still found, on fewer days |
 | 18 | The model's judgement (2026-12-12, maintainer) | A scheduled job of `routine-anbieten` at night, on the model the job names (a strong one with thinking; its time does not matter): the model calls `routine_dossiers` (code: the night's dossiers), judges each (a routine a person would want taken over, or a visit, a holiday, chance such as "the fridge runs, then the hall light"), and for each routine calls `routine_found` with what it hangs on (a time, the sun with an offset, an event, conditions), its days, its wording and the asking task's question. The code checks the draft against the dossier (the event and the conditions must be in it) before it keeps it |
@@ -171,7 +171,10 @@ Interrupting and cancelling: nothing waits on these signals; the nightly job rea
 
 ## Steps
 
-1. **Noting voice actions** (decisions 8, 15): the table, the engine, the cleanup. RO-01, RO-03.
+1. **Noting voice actions** (decisions 8, 15): the table, the engine, the cleanup. RO-01, RO-03 (built 2026-12-12:
+   `intent__HassTurnOn`, `intent__HassTurnOff`, `intent__HassSetPosition` (the position in steps of 10) and a
+   script's tool; the switched entities from Home Assistant's answer, `data.success`; a media player left out; an
+   answer that does not parse leaves a warning with its start and notes nothing).
 2. **Scenes and dossiers** (decisions 5, 6, 11, 16, 17, 19): `routine_dossiers`, the repair. Needs the state table
    checked. RO-02, RO-04 to RO-06, RO-13, RO-14.
 3. **The nightly job** (decision 18): the skill `routine-anbieten` with its job template, `routine_found` and its

@@ -15,14 +15,17 @@ const (
 	keepThreads       = 30 * 24 * time.Hour
 	// A partner token's calls (docs/spec/access-tokens.md, decision 12).
 	keepAccessCalls = 90 * 24 * time.Hour
+	// Mira's switchings for the routines (docs/spec/routines.md, decision 15).
+	keepUserActions = 42 * 24 * time.Hour
 )
 
 // Pruned is how many rows of each kind were removed.
-type Pruned struct{ Messages, Assessments, Announcements, Threads, AccessCalls int64 }
+type Pruned struct{ Messages, Assessments, Announcements, Threads, AccessCalls, UserActions int64 }
 
 // PruneFinished removes what has long been finished: messages no longer
 // pending or scheduled, judgements, announcements and ended threads, each
-// older than it is kept, and a partner token's calls after 90 days. Nothing
+// older than it is kept, a partner token's calls after 90 days, and Mira's
+// switchings after 6 weeks. Nothing
 // open is ever removed.
 func (s *Store) PruneFinished(ctx context.Context) (Pruned, error) {
 	now := s.now()
@@ -41,6 +44,7 @@ func (s *Store) PruneFinished(ctx context.Context) (Pruned, error) {
 		{&p.Threads, `DELETE FROM threads WHERE state IN (?, ?, ?) AND updated_at < ?`,
 			[]any{ThreadDone, ThreadCancelled, ThreadExpired, formatTime(now.Add(-keepThreads))}},
 		{&p.AccessCalls, `DELETE FROM access_log WHERE at < ?`, []any{formatTime(now.Add(-keepAccessCalls))}},
+		{&p.UserActions, `DELETE FROM user_actions WHERE at < ?`, []any{formatTime(now.Add(-keepUserActions))}},
 	}
 	for _, st := range steps {
 		res, err := s.db.ExecContext(ctx, st.stmt, st.args...)

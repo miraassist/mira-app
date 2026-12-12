@@ -175,6 +175,7 @@ erDiagram
 | `found_said` | The found devices and discoveries already said, each once ([Found devices](spec/found-devices.md)) | the found-devices noticing | the noticing |
 | `inbox_read` | The mails the inbox read, the last 100 per IMAP entry ([Inbox](spec/inbox.md)) | the inbox | the inbox |
 | `inbox_owners` | Paperless owner numbers learned from the webhooks, with their user names ([Inbox](spec/inbox.md)) | the inbox | the inbox |
+| `user_actions` | Mira's own switchings with who asked and on which channel, for the routines ([Routines](spec/routines.md), decision 15) | the conversation engine, after a successful switching tool | the routines' nightly search (planned) |
 | `watch_declined` | The device watches the user declined, per sensor and blueprint: not offered again ([Device watch](spec/device-watch.md), decision 21) | `watch_decline`, the user's no to a watch offer; a watch saved by voice deletes its rows | the candidates on request (`watch_candidates`) |
 | `kv` | Single values and described families of keys (section "The key-value table") | several | several |
 | `schema_migrations` | The migrations applied | the store at start | the store at start |
@@ -199,6 +200,7 @@ Mira removes what has long been finished. Nothing open is ever removed.
 | `found_said` | a device or discovery Home Assistant no longer has, when the noticing starts | at once |
 | `inbox_read` | the oldest of an IMAP entry beyond its last 100 | at once |
 | `inbox_owners` | never; one row per Paperless owner | – |
+| `user_actions` | all | 6 weeks |
 | `watch_declined` | a row, when the watch is made by voice all the same (step 8 of [Device watch](spec/device-watch.md)) | at once |
 | `kv` | never; each key is overwritten; the keys and what they grow with: section "The key-value table" | – |
 

@@ -604,6 +604,22 @@ ALTER TABLE companions ADD COLUMN speaker_token TEXT NOT NULL DEFAULT '';`,
 		// for a thread that does not rest.
 		name: "0039_thread_rests_until",
 		stmt: `ALTER TABLE threads ADD COLUMN rests_until TEXT NOT NULL DEFAULT '';`,
+	}, {
+		// Mira's own switchings (docs/spec/routines.md, decision 15): what
+		// Home Assistant does not know, who asked Mira to switch.
+		name: "0040_user_actions",
+		stmt: `
+CREATE TABLE user_actions (
+    id        INTEGER PRIMARY KEY,
+    at        TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    action    TEXT NOT NULL,
+    person    TEXT NOT NULL DEFAULT '',
+    area      TEXT NOT NULL DEFAULT '',
+    channel   TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX idx_user_actions_entity_at ON user_actions(entity_id, at);
+CREATE INDEX idx_user_actions_at ON user_actions(at);`,
 	},
 }
 

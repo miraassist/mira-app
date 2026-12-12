@@ -1154,6 +1154,7 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 	} else {
 		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
 			"error", false)
+		e.noteUserActions(ctx, ts, name, args, text, e.clock())
 	}
 	switch {
 	case err != nil:
