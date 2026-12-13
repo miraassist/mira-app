@@ -58,7 +58,7 @@ type Completed struct {
 }
 
 func (h *Handler) registerComplete(mux *api.Mux) {
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/complete", Tag: api.TagAccess,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/complete", Right: api.ModelsComplete, Tag: api.TagAccess,
 		Summary:  "Run a prompt on one of Mira's models, for a companion service (docs/spec/companions.md, decisions 13 to 20)",
 		Request:  Completion{},
 		Response: Completed{}, Errors: []int{400, 401, 502, 503}}, h.complete)
@@ -69,7 +69,7 @@ func (h *Handler) complete(w http.ResponseWriter, r *http.Request) {
 	// token or the integration's, which the access check marks; anyone else
 	// is no caller here.
 	caller, ok := access.CallerFrom(r.Context())
-	if !ok || !caller.May(access.ModelsComplete) {
+	if !ok || !caller.May(api.ModelsComplete) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}

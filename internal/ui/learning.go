@@ -51,9 +51,9 @@ type TalkingPointView struct {
 }
 
 func (h *Handler) learningRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/learning-log", Summary: "The learning log's rows still waiting", Response: LearningLog{}, Errors: []int{403, 500}}), h.auth(h.learningLog))
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/talking-points", Summary: "The open talking points by person", Response: TalkingPoints{}, Errors: []int{403, 500}}), h.auth(h.talkingPoints))
-	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/talking-points/{id}", Summary: "Delete a talking point", Response: Deleted{}, Errors: []int{404, 500}}), h.authAnyone(h.deleteTalkingPoint))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/learning-log", Right: api.MemoryAll, Summary: "The learning log's rows still waiting", Response: LearningLog{}, Errors: []int{403, 500}}), h.auth(h.learningLog))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/talking-points", Right: api.MemoryAll, Summary: "The open talking points by person", Response: TalkingPoints{}, Errors: []int{403, 500}}), h.auth(h.talkingPoints))
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/talking-points/{id}", Right: api.MemoryAll, Summary: "Delete a talking point", Response: Deleted{}, Errors: []int{404, 500}}), h.authAnyone(h.deleteTalkingPoint))
 }
 
 // deleteTalkingPoint deletes a talking point; inside Home Assistant only one

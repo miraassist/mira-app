@@ -67,6 +67,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
 | [mail-calendar](spec/mail-calendar.md) | Isolated reading with a fixed schema | [inbox](spec/inbox.md) |
 | [music-players](spec/music-players.md) | Ducking | [speculative-turns](spec/speculative-turns.md) |
+| [openapi](spec/openapi.md) | The description of the interface | [permissions](spec/permissions.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
 | [setup](spec/setup.md) | The setup and the pairing | [permissions](spec/permissions.md) |

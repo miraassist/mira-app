@@ -32,21 +32,21 @@ type CompanionList struct {
 
 // companionRoutes are a companion's tab and the passing on (decisions 7, 8).
 func (h *Handler) companionRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/companions", Summary: "The companion services registered (their tabs)",
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/companions", Right: api.PageView, Summary: "The companion services registered (their tabs)",
 		Response: CompanionList{}, Errors: []int{403, 500}}), h.auth(h.companions))
 	// Pairing requests, answered by an admin (docs/spec/companions.md, decisions 53, 54).
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/companions/requests", Summary: "The open pairing requests of companion services",
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/companions/requests", Right: api.AccessManage, Summary: "The open pairing requests of companion services",
 		Response: RequestList{}, Errors: []int{403}}), h.auth(h.pairingRequests))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/companions/requests/{id}/allow",
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/companions/requests/{id}/allow", Right: api.AccessManage,
 		Summary: "Allow a pairing request: Mira makes the companion's token and hands it over", Response: Deleted{},
 		Errors: []int{403, 404, 409, 500, 502}}), h.auth(h.pairingAnswer(true)))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/companions/requests/{id}/decline",
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/companions/requests/{id}/decline", Right: api.AccessManage,
 		Summary: "Decline a pairing request", Response: Deleted{}, Errors: []int{403, 404, 409}}), h.auth(h.pairingAnswer(false)))
 	// A companion's page files: no token, like the page's own (decision 7).
 	h.mux.Hidden("GET /ui/companion/{name}/{path...}", "a companion's page files, passed on (docs/spec/companions.md)",
 		http.HandlerFunc(h.companionPage))
 	for _, m := range []string{"GET", "PUT", "POST", "DELETE"} {
-		h.mux.Handle(pageRoute(api.Route{Method: m, Path: "/v1/ui/companion/{name}/{path...}",
+		h.mux.Handle(pageRoute(api.Route{Method: m, Path: "/v1/ui/companion/{name}/{path...}", Right: api.AccessManage,
 			Summary:     "A companion's data, passed on to it for admins (docs/spec/companions.md)",
 			Description: "The body and the answer are the companion's own.", Errors: []int{403, 404, 502}}),
 			h.auth(h.companionData))

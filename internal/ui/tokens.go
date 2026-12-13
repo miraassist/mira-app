@@ -31,10 +31,10 @@ type Tokens interface {
 const activityPage = 50
 
 func (h *Handler) tokenRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tokens", Summary: "The access tokens (not with a partner token)", Response: TokenList{}, Errors: []int{403, 500}}), h.auth(h.listTokens))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/tokens", Summary: "Make a token for the inbox (role inbox), shown once (docs/spec/permissions.md, decision 12)", Request: TokenRequest{}, Response: MadeToken{}, Errors: []int{400, 403, 409, 500}}), h.auth(h.makeToken))
-	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/tokens/{id}", Summary: "Delete an access token", Response: Deleted{}, Errors: []int{403, 404, 500}}), h.auth(h.deleteToken))
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tokens/{id}/activity", Summary: "A token's partner activity, 50 at a time", Response: TokenActivity{}, Query: []api.Param{{Name: "offset", Description: "Where the page starts"}}, Errors: []int{403, 500}}), h.auth(h.tokenActivity))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tokens", Right: api.AccessManage, Summary: "The access tokens (not with a partner token)", Response: TokenList{}, Errors: []int{403, 500}}), h.auth(h.listTokens))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/tokens", Right: api.AccessManage, Summary: "Make a token for the inbox (role inbox), shown once (docs/spec/permissions.md, decision 12)", Request: TokenRequest{}, Response: MadeToken{}, Errors: []int{400, 403, 409, 500}}), h.auth(h.makeToken))
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/tokens/{id}", Right: api.AccessManage, Summary: "Delete an access token", Response: Deleted{}, Errors: []int{403, 404, 500}}), h.auth(h.deleteToken))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/tokens/{id}/activity", Right: api.AccessManage, Summary: "A token's partner activity, 50 at a time", Response: TokenActivity{}, Query: []api.Param{{Name: "offset", Description: "Where the page starts"}}, Errors: []int{403, 500}}), h.auth(h.tokenActivity))
 }
 
 // TokenRequest is a token the page makes: its name and its roles; the page

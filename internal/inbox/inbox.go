@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/miraassist/mira-app/internal/access"
+	"github.com/miraassist/mira-app/internal/api"
 	"log/slog"
 	"net/http"
 	"slices"
@@ -239,7 +240,7 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
 		return
 	}
-	if c, ok := access.CallerFrom(r.Context()); !ok || !c.May(access.InboxDeliver) {
+	if c, ok := access.CallerFrom(r.Context()); !ok || !c.May(api.InboxDeliver) {
 		s.log.Warn("a webhook was refused: no token with the right inbox.deliver", "remote", r.RemoteAddr,
 			"with_token", r.Header.Get("Authorization") != "")
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or wrong inbox token: make one in Mira's access tokens"})

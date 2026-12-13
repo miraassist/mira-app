@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/store"
 )
 
@@ -23,7 +24,7 @@ import (
 // their own Ed25519 key, bound to the one call, naming whom it is for.
 
 // HeaderCall carries the signed call's JWT.
-const HeaderCall = "X-Mira-Call"
+const HeaderCall = api.HeaderCall
 
 // The JWT's type and the bounds of its life (decision 6).
 const (

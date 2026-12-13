@@ -45,10 +45,10 @@ type ClientEdit struct {
 }
 
 func (h *Handler) connectionRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/connections", Summary: "The skills' connections and the remote address", Response: ConnectionList{}, Errors: []int{403}}), h.auth(h.connections))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/connections/{skill}", Summary: "Save a skill's client id and secret", Request: ClientEdit{}, Response: ConnectionList{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.saveClient))
-	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/connections/{skill}/token", Summary: "Disconnect a skill", Response: ConnectionList{}, Errors: []int{403, 404, 422}}), h.auth(h.disconnect))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/remote_address", Summary: "Save the address remote agents push to", Request: RemoteAddressEdit{}, Response: ConnectionList{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.saveRemoteAddress))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/connections", Right: api.PageView, Summary: "The skills' connections and the remote address", Response: ConnectionList{}, Errors: []int{403}}), h.auth(h.connections))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/connections/{skill}", Right: api.ConfigEdit, Summary: "Save a skill's client id and secret", Request: ClientEdit{}, Response: ConnectionList{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.saveClient))
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/connections/{skill}/token", Right: api.ConfigEdit, Summary: "Disconnect a skill", Response: ConnectionList{}, Errors: []int{403, 404, 422}}), h.auth(h.disconnect))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/remote_address", Right: api.ConfigEdit, Summary: "Save the address remote agents push to", Request: RemoteAddressEdit{}, Response: ConnectionList{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.saveRemoteAddress))
 }
 
 // ConnectionList are the skills' connections and, with connections, Mira's

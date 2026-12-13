@@ -47,6 +47,9 @@ type Route struct {
 	Errors []int
 	// Open is a route without a token.
 	Open bool
+	// Right is what a caller needs to call the route; every route that is
+	// not Open has one (docs/spec/permissions.md, decision 20).
+	Right Right
 	// Only says when the route exists, for one registered only in some
 	// setups ("with eval mode").
 	Only string

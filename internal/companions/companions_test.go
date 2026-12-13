@@ -61,8 +61,8 @@ func newFixture(t *testing.T) *fixture {
 	}))
 	// The interface's other routes the tests call, described only: their
 	// rights are what counts here.
-	for _, r := range []api.Route{{Method: "GET", Path: "/v1/status"}, {Method: "GET", Path: "/v1/whoami"},
-		{Method: "POST", Path: "/v1/conversation"}} {
+	for _, r := range []api.Route{{Method: "GET", Path: "/v1/status", Right: api.StatusRead},
+		{Method: "GET", Path: "/v1/whoami", Right: api.StatusRead}, {Method: "POST", Path: "/v1/conversation", Right: api.Conversation}} {
 		mux.Before(r)
 	}
 	rr, err := access.NewRouteRights(mux.AllRoutes())

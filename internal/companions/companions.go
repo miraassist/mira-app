@@ -142,13 +142,13 @@ func (h *Handler) client() *http.Client {
 // Register adds the companions' own routes: registering and reloading (decisions 5, 6, 10).
 func (h *Handler) Register(mux *api.Mux) {
 	const tag = api.TagAccess
-	mux.Handle(api.Route{Method: http.MethodPut, Path: "/v1/companions/{name}", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodPut, Path: "/v1/companions/{name}", Right: api.CompanionRegister, Tag: tag,
 		Summary: "A companion service registers itself (with its companion token); the answer has Mira's Home Assistant",
 		Request: Registration{}, Response: Registered{}, Status: http.StatusOK, Errors: []int{400, 403, 422, 500}}, h.put)
-	mux.Handle(api.Route{Method: http.MethodDelete, Path: "/v1/companions/{name}", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodDelete, Path: "/v1/companions/{name}", Right: api.CompanionRegister, Tag: tag,
 		Summary: "A companion service removes its registration", Status: http.StatusNoContent,
 		Errors: []int{403, 404, 500}}, h.delete)
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/skills/reload", Tag: api.TagSkills,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/skills/reload", Right: api.SkillsReload, Tag: api.TagSkills,
 		Summary: "Read the skills again: the service restarts (docs/spec/companions.md)", Response: Accepted{},
 		Status: http.StatusAccepted, Errors: []int{401}}, h.reload)
 	h.registerComplete(mux)
@@ -336,7 +336,7 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) reload(w http.ResponseWriter, r *http.Request) {
 	// A companion token or the integration's: the access check marks both; anyone else is no caller here.
 	c, ok := access.CallerFrom(r.Context())
-	if !ok || !c.May(access.SkillsReload) {
+	if !ok || !c.May(api.SkillsReload) {
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "a companion token or the integration's is needed"})
 		return
 	}

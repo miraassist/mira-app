@@ -62,7 +62,7 @@ func Mux(p Parts) *api.Mux {
 		Request: a2a.Push{}, Errors: []int{400, 401}}, push)
 	// Answered by the access check in front of the mux
 	// (docs/spec/access-tokens.md).
-	m.Before(api.Route{Method: http.MethodGet, Path: "/v1/whoami", Tag: api.TagAccess,
+	m.Before(api.Route{Method: http.MethodGet, Path: "/v1/whoami", Right: api.StatusRead, Tag: api.TagAccess,
 		Summary: "The calling token's name and kind", Response: access.Who{}})
 	log := p.Log
 	if log == nil {

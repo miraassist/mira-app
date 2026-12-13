@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it; step 9 (the right at the route and in the description, decided 2026-12-13) not built.
+Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it; step 9 (the right at the route and in the description) built 2026-12-13.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -74,7 +74,7 @@ Instead:
 | 18 | Who stays a bearer token | The inbox token (2026-12-12, maintainer): Paperless sends a fixed header and cannot sign. A partner token (only `status.read`): proposed |
 | 19 | How the JWT travels (2026-12-12, maintainer) | Beside the token, not instead of it: `Authorization: Bearer <the token>` as today, the JWT in `X-Mira-Call`, as DPoP (RFC 9449) carries its proof beside the access token. An older service ignores the unknown header (stage 1), and the pairing, which proves with the token (`/v1/prove`, the rejoin key), stays as it is. Whether the token goes later, the JWT alone in `Authorization` and the pairing proving with the key, is a tidy-up of its own, decided then |
 | 20 | Where a route's right stands (2026-12-13, maintainer) | At the route itself: `api.Route` gets a field `Right`, set in the route's registration beside its method and path, so whoever reads an endpoint sees its right there. The rights move from `internal/access` to `internal/api` (`access` imports `api`; a field of `access`'s type would make a cycle); the roles and what each may (`roleRights`, `Allows`) and the check stay in `access`. The separate table of patterns (`routeRights`) goes. A route is either `Open` or has a `Right`; one with neither or both stops the service at its start, naming the route, and fails PM-01 |
-| 21 | The rights in the description (2026-12-13, maintainer) | `docs/openapi.yaml` names per operation its right (`x-mira-right`), the roles that have it (`x-mira-roles`, derived from `roleRights`, never written by hand) and, for people (tools such as Swagger UI do not show `x-` fields), a line "Right: … (roles: …)" at the end of its description. The signed call is a security scheme of its own, `signedCall` (`apiKey` in the header `X-Mira-Call`, its claims described), required together with `bearer` on every operation that is not open (`security: [{bearer: [], signedCall: []}]`); where a role that stays a bearer token has the operation's right (`partner`, `inbox`, decision 18), `{bearer: []}` alone is a second way, so `GET /v1/status` lists both and `POST /v1/inbox/paperless` only `bearer`; an open operation has `security: []`. The text of `bearer` says that a token's roles say what it may |
+| 21 | The rights in the description (2026-12-13, maintainer) | `docs/openapi.yaml` names per operation its right (`x-mira-right`), the roles that have it (`x-mira-roles`, derived from `roleRights`, never written by hand) and, for people (tools such as Swagger UI do not show `x-` fields), a line "Right: … (roles: …)" at the end of its description. The signed call is a security scheme of its own, `signedCall` (`apiKey` in the header `X-Mira-Call`, its claims described), required together with `bearer` on every operation that is not open (`security: [{bearer: [], signedCall: []}]`); where a role that stays a bearer token has the operation's right (`partner`, `inbox`, decision 18), `{bearer: []}` alone is a second way, so `GET /v1/status` and `POST /v1/inbox/paperless` list both; an open operation needs neither, as before (`security: [{}]`). The text of `bearer` says that a token's roles say what it may |
 
 ## The rights
 
@@ -323,3 +323,8 @@ works with. The change rolls out in three stages; each is a release.
    fails: a route without a right, or open with one, stops the service at its start with an error naming the route
    (as `NewRouteRights` does today), and PM-01 fails naming it; a description that does not match the code fails the
    OpenAPI test, naming the route (its decision 9). Touches the service only.
+   Built 2026-12-13: the rights in `internal/api/rights.go`, `Route.Right`, `access.RolesWith` for the description.
+   It also mended a fault of step 4: the inbox's route was registered open, so the check refused every named token
+   on it, the inbox token too (403, "it is for callers without a token"); with its right `inbox.deliver` at the route
+   the inbox token passes (`TestPM51_TheServicesInboxRouteTakesAnInboxToken`, with the service's own routes; the
+   test of step 4 had built its routes from the old table).

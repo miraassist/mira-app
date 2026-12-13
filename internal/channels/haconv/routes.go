@@ -17,87 +17,87 @@ import (
 func (s *Server) routes() {
 	m := s.mux
 	const tag = api.TagIntegration
-	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/health", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/health", Right: api.StatusRead, Tag: tag,
 		Summary: "The service's state, version and id, and its dependencies' checks", Response: Health{}}, s.health)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Right: api.Conversation, Tag: tag,
 		Summary:     "A turn: what the satellite or the chat heard, Mira's answer",
 		Description: "With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram's HTML (docs/spec/telegram-streaming.md), then the whole answer.",
 		Request:     conversationRequest{}, Response: conversationResponse{}, Errors: []int{400, 502}}, s.conversation)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation/reset", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation/reset", Right: api.Conversation, Tag: tag,
 		Summary: "Forget a conversation's history", Request: ConversationReset{}, Response: ResetDone{}, Errors: []int{400, 500}}, s.resetConversation)
-	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Right: api.StatusRead, Tag: tag,
 		Summary: "What waits, quiet mode, problems for the repairs", Response: Status{}, Errors: []int{500}}, s.status)
-	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Right: api.DiagnosticsRead, Tag: tag,
 		Summary: "The diagnostics file, without personal data (docs/spec/diagnostics.md)", Response: diag.File{}, Errors: []int{404}}, s.diagnostics)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/cleanup", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/cleanup", Right: api.ServiceSetup, Tag: tag,
 		Summary:     "Delete Mira's automations, skill scripts and blueprints in Home Assistant (docs/spec/removal.md)",
 		Description: "The integration calls it when it is removed, before /v1/unpair; answers when done. 503: Home Assistant is not connected, nothing deleted.",
 		Response:    removal.Result{}, Errors: []int{404, 503}}, s.cleanup)
-	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Right: api.QuietModeSet, Tag: tag,
 		Summary: "Turn quiet mode on or off", Request: QuietModeRequest{}, Response: QuietMode{}, Errors: []int{400, 500}}, s.quietMode)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Right: api.MessagesSend, Tag: tag,
 		Summary:     "Leave a message for a person or the house",
 		Description: "201 when the message was made, 200 when it was there already.",
 		Request:     messageRequest{}, Response: MessageMade{}, Errors: []int{400, 500}}, s.addMessage)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/assess", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/assess", Right: api.TasksJudge, Tag: tag,
 		Summary: "mira.assess: judge a situation for an automation, maybe notify", Request: tasks.Request{}, Response: tasks.Verdict{},
 		Errors: []int{400, 503}}, s.assess)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/decide", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/decide", Right: api.TasksJudge, Tag: tag,
 		Summary: "mira.decide: a yes or no for an automation", Request: tasks.Request{}, Response: tasks.Decision{},
 		Errors: []int{400, 503}}, s.decide)
-	m.HandleIf(s.opts.Evaluate != nil, api.Route{Method: http.MethodPost, Path: "/v1/evaluate", Tag: tag, Only: "with the agent runtime",
+	m.HandleIf(s.opts.Evaluate != nil, api.Route{Method: http.MethodPost, Path: "/v1/evaluate", Right: api.ModelsEvaluate, Tag: tag, Only: "with the agent runtime",
 		Summary:     "ai_task.evaluate on one of Mira's decision models (docs/spec/decision-models.md)",
 		Description: "404: the model is no decision model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.",
 		Request:     EvaluateRequest{}, Response: EvaluateResponse{}, Errors: []int{400, 404, 502}}, s.evaluate)
-	m.HandleIf(s.opts.Generate != nil, api.Route{Method: http.MethodPost, Path: "/v1/generate", Tag: tag, Only: "with the agent runtime",
+	m.HandleIf(s.opts.Generate != nil, api.Route{Method: http.MethodPost, Path: "/v1/generate", Right: api.ModelsGenerate, Tag: tag, Only: "with the agent runtime",
 		Summary:     "ai_task.generate_data on one of Mira's generation models (docs/spec/generation-tasks.md)",
 		Description: "404: the model is no generation model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.",
 		Request:     GenerateRequest{}, Response: GenerateResponse{}, Errors: []int{400, 404, 502}}, s.generate)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/check", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/check", Right: api.TasksJudge, Tag: tag,
 		Summary: "mira.check: look at a group of entities", Request: tasks.CheckCall{}, Response: tasks.CheckAnswer{},
 		Errors: []int{400, 502, 503}}, s.check)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/mail", Tag: tag,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/mail", Right: api.MailDeliver, Tag: tag,
 		Summary:     "A mail of an IMAP device, for the mail calendar or the inbox",
 		Description: "202 with {queued} when the mail is the inbox's.",
 		Request:     mailcal.Mail{}, Response: mailcal.Outcome{}, Errors: []int{400, 404, 422, 500}}, s.mail)
 	agents := s.opts.Agents != nil
-	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent", Tag: tag, Only: "with agents",
+	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent", Right: api.AgentsRun, Tag: tag, Only: "with agents",
 		Summary: "mira.agent: run one of Mira's agents", Request: agentRequest{}, Response: agentResponse{},
 		Errors: []int{400, 404}}, s.callAgent)
-	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent/result", Tag: tag, Only: "with agents",
+	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent/result", Right: api.AgentsRun, Tag: tag, Only: "with agents",
 		Summary: "The result of an agent's call that ran on", Request: AgentCall{}, Response: agentResponse{},
 		Errors: []int{400, 404, 500}}, s.agentResult)
-	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent/cancel", Tag: tag, Only: "with agents",
+	m.HandleIf(agents, api.Route{Method: http.MethodPost, Path: "/v1/agent/cancel", Right: api.AgentsRun, Tag: tag, Only: "with agents",
 		Summary: "Cancel an agent's call", Request: AgentCall{}, Response: AgentCancelled{}, Errors: []int{400}}, s.cancelAgent)
-	m.HandleIf(s.opts.StartSkill != nil, api.Route{Method: http.MethodPost, Path: "/v1/agent/skill", Tag: api.TagSkills,
+	m.HandleIf(s.opts.StartSkill != nil, api.Route{Method: http.MethodPost, Path: "/v1/agent/skill", Right: api.AgentsRun, Tag: api.TagSkills,
 		Only:    "with skills that start from Home Assistant",
 		Summary: "Start a skill's thread (mira.agent with skill)", Request: SkillStart{}, Response: SkillStarted{},
 		Errors: []int{400, 500}}, s.startSkill)
-	m.HandleIf(s.opts.Eval, api.Route{Method: http.MethodPost, Path: "/v1/eval/reset", Tag: tag, Only: "in eval mode (docs/spec/evals.md), for tests",
+	m.HandleIf(s.opts.Eval, api.Route{Method: http.MethodPost, Path: "/v1/eval/reset", Right: api.EvalReset, Tag: tag, Only: "in eval mode (docs/spec/evals.md), for tests",
 		Summary: "Empty Mira's state between eval scenarios", Request: EvalReset{}, Response: Done{}, Errors: []int{400, 500}}, s.evalReset)
 	logins := s.opts.Logins != nil
-	m.HandleIf(logins, api.Route{Method: http.MethodGet, Path: "/v1/oauth/{skill}", Tag: api.TagSkills, Only: "with skills' connections",
+	m.HandleIf(logins, api.Route{Method: http.MethodGet, Path: "/v1/oauth/{skill}", Right: api.SkillsConnect, Tag: api.TagSkills, Only: "with skills' connections",
 		Summary: "What the integration starts a skill's login with", Response: oauth.Login{}, Errors: []int{404, 422}}, s.oauthLogin)
-	m.HandleIf(logins, api.Route{Method: http.MethodPut, Path: "/v1/oauth/{skill}/token", Tag: api.TagSkills, Only: "with skills' connections",
+	m.HandleIf(logins, api.Route{Method: http.MethodPut, Path: "/v1/oauth/{skill}/token", Right: api.SkillsConnect, Tag: api.TagSkills, Only: "with skills' connections",
 		Summary: "Hand over a skill's login", Request: oauth.Handover{}, Response: Connected{}, Errors: []int{400, 404, 422}}, s.oauthToken)
 	withBackup := s.opts.Backup != nil
-	m.HandleIf(withBackup, api.Route{Method: http.MethodGet, Path: "/v1/backup", Tag: tag, Only: "with backups",
+	m.HandleIf(withBackup, api.Route{Method: http.MethodGet, Path: "/v1/backup", Right: api.ServiceBackup, Tag: tag, Only: "with backups",
 		Summary: "Mira's snapshot for Home Assistant's backup (not with a partner token)", Response: "", ResponseMedia: "application/gzip",
 		Errors: []int{403, 500}}, s.backup)
-	m.HandleIf(withBackup, api.Route{Method: http.MethodPost, Path: "/v1/restore", Tag: tag, Only: "with backups",
+	m.HandleIf(withBackup, api.Route{Method: http.MethodPost, Path: "/v1/restore", Right: api.ServiceBackup, Tag: tag, Only: "with backups",
 		Summary: "Put a snapshot in place; the service starts anew (not with a partner token)", Request: "", RequestMedia: "application/gzip",
 		Response: backup.Result{}, Errors: []int{400, 403, 500}}, s.restore)
-	m.Before(api.Route{Method: http.MethodPost, Path: InboxPath, Tag: tag, Open: true,
+	m.Before(api.Route{Method: http.MethodPost, Path: InboxPath, Tag: tag, Right: api.InboxDeliver,
 		Summary:     "Paperless's webhook for the inbox (docs/spec/inbox.md)",
-		Description: "Takes the inbox's own token (the skill paperless's inbox_token) as bearer, not the service's.",
+		Description: "Takes an access token with the role inbox (made on Mira's page, section access tokens) as bearer; it cannot sign.",
 		Request:     inbox.Webhook{}, Response: inbox.Queued{}, Status: http.StatusAccepted, Errors: []int{400, 401, 404, 405}})
 
 	// Home Assistant through Mira's interface (docs/spec/ha-api.md).
-	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/ha/states/{entity_id}", Tag: api.TagHA,
+	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/ha/states/{entity_id}", Right: api.HARead, Tag: api.TagHA,
 		Summary:     "One entity's state as Home Assistant gives it",
 		Description: "Home Assistant's GET /api/states/<entity_id>, with Mira's token, passed on unchanged. One request, no retry.",
 		Response:    HAState{}, Errors: []int{400, 404, 502, 503}}, s.haState)
-	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/ha/services/{domain}/{service}", Tag: api.TagHA,
+	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/ha/services/{domain}/{service}", Right: api.HAAct, Tag: api.TagHA,
 		Summary: "Call a Home Assistant action with Mira's connection",
 		Description: "The body is the action's data as Home Assistant takes it, the target inside it (entity_id, area_id, …): " +
 			"each action takes its own fields, so it is an open object, passed on unchanged. " +

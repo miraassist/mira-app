@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -68,6 +69,8 @@ type operation struct {
 	Description string                `json:"description,omitempty"`
 	OperationID string                `json:"operationId"`
 	Security    []map[string][]string `json:"security,omitempty"`
+	Right       Right                 `json:"x-mira-right,omitempty"`
+	Roles       []string              `json:"x-mira-roles,omitempty"`
 	Parameters  []any                 `json:"parameters,omitempty"`
 	RequestBody *body                 `json:"requestBody,omitempty"`
 	Responses   map[string]*response  `json:"responses"`
@@ -107,11 +110,18 @@ func JSON(routes []Route, version string) ([]byte, error) {
 		Info: info{Title: "Mira", Version: version,
 			Description: "The Mira service's HTTP interface. Generated from the code (go run ./cmd/openapi, docs/spec/openapi.md); " +
 				"every error answers Mira's error body. A partner token names its partner user in " + HeaderPartnerUser + "."},
-		Security: []map[string][]string{{"bearer": {}}},
+		Security: signed,
 		Paths:    map[string]map[string]*operation{},
 		Components: components{
-			SecuritySchemes: map[string]any{"bearer": map[string]any{"type": "http", "scheme": "bearer",
-				"description": "The integration's token or an access token made on Mira's page (docs/spec/access-tokens.md)."}},
+			SecuritySchemes: map[string]any{
+				"bearer": map[string]any{"type": "http", "scheme": "bearer",
+					"description": "A token: the integration's, a companion's or an access token made on Mira's page; " +
+						"its roles say what it may (docs/spec/permissions.md)."},
+				"signedCall": map[string]any{"type": "apiKey", "in": "header", "name": HeaderCall,
+					"description": "A JWT (EdDSA) signed with the caller's key, which Mira pinned at the pairing or on first use; " +
+						"binds the method, the path and a hash of the body (htm, htu, bh), lives 60 s (iat, exp), is seen once (jti), " +
+						"and names whom the call is for (for: user, satellite, automation, integration, companion). " +
+						"Required once the caller's key is pinned (docs/spec/permissions.md)."}},
 			Parameters: map[string]any{"PartnerUser": map[string]any{"name": HeaderPartnerUser, "in": "header", "required": false,
 				"description": "The partner user who makes the call; read only with a partner token, ignored with any other.",
 				"schema":      map[string]string{"type": "string"}}},
@@ -162,6 +172,18 @@ func YAML(routes []Route, version string) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// HeaderCall carries a signed call's JWT (docs/spec/permissions.md).
+const HeaderCall = "X-Mira-Call"
+
+// signed is the security of a route that is not open: the token and the
+// signed call together.
+var signed = []map[string][]string{{"bearer": {}, "signedCall": {}}}
+
+// RolesOf says which roles have a right, sorted, and whether one of them
+// stays a bearer token that cannot sign (docs/spec/permissions.md,
+// decisions 18 and 21). Set by the package access, which keeps the roles.
+var RolesOf func(Right) (roles []string, bearerAlone bool)
+
 func describe(r Route) (*operation, error) {
 	op := &operation{Summary: r.Summary, Description: r.Description,
 		OperationID: operationID(r), Responses: map[string]*response{}}
@@ -171,8 +193,20 @@ func describe(r Route) (*operation, error) {
 	if r.Only != "" {
 		op.Description = strings.TrimSpace(op.Description + "\n\nOnly " + r.Only + ".")
 	}
-	if r.Open {
+	switch {
+	case r.Open:
 		op.Security = []map[string][]string{{}}
+	case RolesOf == nil:
+		return nil, fmt.Errorf("%s: the roles are not known to the description (the package access sets them)", r.Pattern())
+	default:
+		roles, bearerAlone := RolesOf(r.Right)
+		op.Right, op.Roles = r.Right, roles
+		op.Description = strings.TrimSpace(op.Description + "\n\nRight: " + string(r.Right) +
+			" (roles: " + strings.Join(roles, ", ") + ").")
+		op.Security = signed
+		if bearerAlone {
+			op.Security = append(slices.Clone(signed), map[string][]string{"bearer": {}})
+		}
 	}
 	for _, m := range wildcard.FindAllStringSubmatch(r.Path, -1) {
 		p := map[string]any{"name": m[1], "in": "path", "required": true, "schema": map[string]string{"type": "string"}}

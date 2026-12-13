@@ -212,20 +212,20 @@ func (h *Handler) Register(mux *api.Mux) {
 	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/prove", Tag: tag, Open: true,
 		Summary: "Prove the service holds the token (not with a partner token)", Request: ProveRequest{}, Response: Proved{},
 		Errors: []int{400, 403, 409}}, h.prove)
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/unpair", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/unpair", Right: api.ServiceSetup, Tag: tag,
 		Summary: "Release the pairing (not with a partner token)", Response: Done{}, Errors: []int{403, 409, 500}}, h.auth(h.unpair))
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup", Right: api.ServiceSetup, Tag: tag,
 		Summary: "Set Home Assistant and the model (not with a partner token)", Request: SetupRequest{}, Response: Done{},
 		Errors: []int{400, 403, 422, 500}}, h.auth(h.setup))
-	mux.Handle(api.Route{Method: http.MethodGet, Path: "/v1/setup/providers", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodGet, Path: "/v1/setup/providers", Right: api.ServiceSetup, Tag: tag,
 		Summary:     "The model providers setup offers (not with a partner token)",
 		Description: "Open while the service was never paired, at most 20 calls a minute; else with the token.",
 		Response:    ProviderList{}, Errors: []int{403, 429}}, h.authOrOpen(h.providers))
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup/models", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup/models", Right: api.ServiceSetup, Tag: tag,
 		Summary:     "A server's models, for setup (not with a partner token)",
 		Description: "Open while the service was never paired, at most 20 calls a minute; else with the token.",
 		Request:     ModelsRequest{}, Response: ModelList{}, Errors: []int{400, 403, 422, 429}}, h.authOrOpen(h.models))
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup/probe", Tag: tag,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/setup/probe", Right: api.ServiceSetup, Tag: tag,
 		Summary:     "Check a model for setup (not with a partner token)",
 		Description: "Open while the service was never paired, at most 20 calls a minute; else with the token.",
 		Request:     ProbeRequest{}, Response: Done{}, Errors: []int{400, 403, 422, 429}}, h.authOrOpen(h.probeOnly))

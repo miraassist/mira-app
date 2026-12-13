@@ -83,7 +83,7 @@ func limitedMux(st *store.Store, p prepared, id, file string, cause error) http.
 		SetupMode: true, Limited: true, HASet: p.haFromSetup, Model: p.model(), Restart: restart, Log: slog.Default(),
 		Config: config.File{Path: p.path, Secrets: config.DefaultSecrets()}}).Register(mux)
 	problem := haconv.Problem{Source: "config", Name: "mira.yaml", Text: file + ": " + cause.Error()}
-	mux.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Tag: api.TagIntegration,
+	mux.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Right: api.StatusRead, Tag: api.TagIntegration,
 		Summary: "In the limited start: the problem of mira.yaml"}, func(w http.ResponseWriter, r *http.Request) {
 		if !limitedAuthorized(r, p.cfg.Server.Token) {
 			http.Error(w, "missing or wrong bearer token", http.StatusUnauthorized)
@@ -92,7 +92,7 @@ func limitedMux(st *store.Store, p prepared, id, file string, cause error) http.
 		writeLimitedJSON(w, haconv.Status{Version: version, MinIntegration: updates.MinIntegration, InboxApps: []string{}, MailApps: []string{},
 			Problems: []haconv.Problem{problem}})
 	})
-	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Tag: api.TagIntegration,
+	mux.Handle(api.Route{Method: http.MethodPost, Path: "/v1/conversation", Right: api.Conversation, Tag: api.TagIntegration,
 		Summary: "In the limited start: the sentence that Mira's settings cannot be read"}, func(w http.ResponseWriter, r *http.Request) {
 		if !limitedAuthorized(r, p.cfg.Server.Token) {
 			http.Error(w, "missing or wrong bearer token", http.StatusUnauthorized)

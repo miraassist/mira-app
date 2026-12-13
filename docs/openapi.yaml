@@ -20,6 +20,7 @@ tags:
     description: This description.
 security:
   - bearer: []
+    signedCall: []
 paths:
   /v1/a2a/push/{call}:
     post:
@@ -63,8 +64,19 @@ paths:
       tags:
         - integration
       summary: 'mira.agent: run one of Mira''s agents'
-      description: Only with agents.
+      description: |-
+        Only with agents.
+
+        Right: agents.run (roles: admin, automation, user).
       operationId: postV1Agent
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: agents.run
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -142,8 +154,19 @@ paths:
       tags:
         - integration
       summary: Cancel an agent's call
-      description: Only with agents.
+      description: |-
+        Only with agents.
+
+        Right: agents.run (roles: admin, automation, user).
       operationId: postV1AgentCancel
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: agents.run
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -186,8 +209,19 @@ paths:
       tags:
         - integration
       summary: The result of an agent's call that ran on
-      description: Only with agents.
+      description: |-
+        Only with agents.
+
+        Right: agents.run (roles: admin, automation, user).
       operationId: postV1AgentResult
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: agents.run
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -254,8 +288,19 @@ paths:
       tags:
         - skills
       summary: Start a skill's thread (mira.agent with skill)
-      description: Only with skills that start from Home Assistant.
+      description: |-
+        Only with skills that start from Home Assistant.
+
+        Right: agents.run (roles: admin, automation, user).
       operationId: postV1AgentSkill
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: agents.run
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -309,7 +354,16 @@ paths:
       tags:
         - integration
       summary: 'mira.assess: judge a situation for an automation, maybe notify'
+      description: 'Right: tasks.judge (roles: admin, automation, user).'
       operationId: postV1Assess
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.judge
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -418,8 +472,18 @@ paths:
       tags:
         - integration
       summary: Mira's snapshot for Home Assistant's backup (not with a partner token)
-      description: Only with backups.
+      description: |-
+        Only with backups.
+
+        Right: service.backup (roles: admin, integration).
       operationId: getV1Backup
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.backup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -453,7 +517,16 @@ paths:
       tags:
         - integration
       summary: 'mira.check: look at a group of entities'
+      description: 'Right: tasks.judge (roles: admin, automation, user).'
       operationId: postV1Check
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.judge
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -585,8 +658,18 @@ paths:
       tags:
         - integration
       summary: Delete Mira's automations, skill scripts and blueprints in Home Assistant (docs/spec/removal.md)
-      description: 'The integration calls it when it is removed, before /v1/unpair; answers when done. 503: Home Assistant is not connected, nothing deleted.'
+      description: |-
+        The integration calls it when it is removed, before /v1/unpair; answers when done. 503: Home Assistant is not connected, nothing deleted.
+
+        Right: service.setup (roles: admin, integration).
       operationId: postV1Cleanup
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -708,7 +791,15 @@ paths:
       tags:
         - access
       summary: A companion service removes its registration
+      description: 'Right: companion.register (roles: admin, companion).'
       operationId: deleteV1CompanionsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: companion.register
+      x-mira-roles:
+        - admin
+        - companion
       parameters:
         - in: path
           name: name
@@ -747,7 +838,15 @@ paths:
       tags:
         - access
       summary: A companion service registers itself (with its companion token); the answer has Mira's Home Assistant
+      description: 'Right: companion.register (roles: admin, companion).'
       operationId: putV1CompanionsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: companion.register
+      x-mira-roles:
+        - admin
+        - companion
       parameters:
         - in: path
           name: name
@@ -841,7 +940,15 @@ paths:
       tags:
         - access
       summary: Run a prompt on one of Mira's models, for a companion service (docs/spec/companions.md, decisions 13 to 20)
+      description: 'Right: models.complete (roles: admin, companion).'
       operationId: postV1Complete
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: models.complete
+      x-mira-roles:
+        - admin
+        - companion
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -914,8 +1021,20 @@ paths:
       tags:
         - integration
       summary: 'A turn: what the satellite or the chat heard, Mira''s answer'
-      description: 'With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram''s HTML (docs/spec/telegram-streaming.md), then the whole answer.'
+      description: |-
+        With stream true, the answer is application/x-ndjson: for voice one line per piece and per tool call (docs/spec/streaming.md), for Telegram drafts and complete parts as Telegram's HTML (docs/spec/telegram-streaming.md), then the whole answer.
+
+        Right: conversation (roles: admin, automation, user, voice).
       operationId: postV1Conversation
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: conversation
+      x-mira-roles:
+        - admin
+        - automation
+        - user
+        - voice
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1025,7 +1144,17 @@ paths:
       tags:
         - integration
       summary: Forget a conversation's history
+      description: 'Right: conversation (roles: admin, automation, user, voice).'
       operationId: postV1ConversationReset
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: conversation
+      x-mira-roles:
+        - admin
+        - automation
+        - user
+        - voice
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1077,7 +1206,16 @@ paths:
       tags:
         - integration
       summary: 'mira.decide: a yes or no for an automation'
+      description: 'Right: tasks.judge (roles: admin, automation, user).'
       operationId: postV1Decide
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.judge
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1179,7 +1317,15 @@ paths:
       tags:
         - integration
       summary: The diagnostics file, without personal data (docs/spec/diagnostics.md)
+      description: 'Right: diagnostics.read (roles: admin, integration).'
       operationId: getV1Diagnostics
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: diagnostics.read
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -1277,8 +1423,17 @@ paths:
       tags:
         - integration
       summary: Empty Mira's state between eval scenarios
-      description: Only in eval mode (docs/spec/evals.md), for tests.
+      description: |-
+        Only in eval mode (docs/spec/evals.md), for tests.
+
+        Right: eval.reset (roles: admin).
       operationId: postV1EvalReset
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: eval.reset
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1382,7 +1537,17 @@ paths:
         404: the model is no decision model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.
 
         Only with the agent runtime.
+
+        Right: models.evaluate (roles: admin, automation, user).
       operationId: postV1Evaluate
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: models.evaluate
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1491,7 +1656,17 @@ paths:
         404: the model is no generation model of Mira's; 400: the task cannot be asked; 502: the model failed, with why.
 
         Only with the agent runtime.
+
+        Right: models.generate (roles: admin, automation, user).
       operationId: postV1Generate
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: models.generate
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1552,8 +1727,17 @@ paths:
       tags:
         - home-assistant
       summary: Call a Home Assistant action with Mira's connection
-      description: 'The body is the action''s data as Home Assistant takes it, the target inside it (entity_id, area_id, …): each action takes its own fields, so it is an open object, passed on unchanged. With return_response, the answer holds the action''s response as it came. Tried once; no hooks.'
+      description: |-
+        The body is the action's data as Home Assistant takes it, the target inside it (entity_id, area_id, …): each action takes its own fields, so it is an open object, passed on unchanged. With return_response, the answer holds the action's response as it came. Tried once; no hooks.
+
+        Right: ha.act (roles: admin).
       operationId: postV1HaServicesDomainService
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: ha.act
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: domain
@@ -1616,8 +1800,17 @@ paths:
       tags:
         - home-assistant
       summary: One entity's state as Home Assistant gives it
-      description: Home Assistant's GET /api/states/<entity_id>, with Mira's token, passed on unchanged. One request, no retry.
+      description: |-
+        Home Assistant's GET /api/states/<entity_id>, with Mira's token, passed on unchanged. One request, no retry.
+
+        Right: ha.read (roles: admin).
       operationId: getV1HaStatesEntityId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: ha.read
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: entity_id
@@ -1688,7 +1881,20 @@ paths:
       tags:
         - integration
       summary: The service's state, version and id, and its dependencies' checks
+      description: 'Right: status.read (roles: admin, automation, companion, integration, partner, user).'
       operationId: getV1Health
+      security:
+        - bearer: []
+          signedCall: []
+        - bearer: []
+      x-mira-right: status.read
+      x-mira-roles:
+        - admin
+        - automation
+        - companion
+        - integration
+        - partner
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -1730,10 +1936,21 @@ paths:
       tags:
         - integration
       summary: Paperless's webhook for the inbox (docs/spec/inbox.md)
-      description: Takes the inbox's own token (the skill paperless's inbox_token) as bearer, not the service's.
+      description: |-
+        Takes an access token with the role inbox (made on Mira's page, section access tokens) as bearer; it cannot sign.
+
+        Right: inbox.deliver (roles: admin, inbox).
       operationId: postV1InboxPaperless
       security:
-        - {}
+        - bearer: []
+          signedCall: []
+        - bearer: []
+      x-mira-right: inbox.deliver
+      x-mira-roles:
+        - admin
+        - inbox
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
       requestBody:
         required: true
         content:
@@ -1791,8 +2008,18 @@ paths:
       tags:
         - integration
       summary: A mail of an IMAP device, for the mail calendar or the inbox
-      description: 202 with {queued} when the mail is the inbox's.
+      description: |-
+        202 with {queued} when the mail is the inbox's.
+
+        Right: mail.deliver (roles: admin, integration).
       operationId: postV1Mail
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: mail.deliver
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1873,8 +2100,19 @@ paths:
       tags:
         - integration
       summary: Leave a message for a person or the house
-      description: 201 when the message was made, 200 when it was there already.
+      description: |-
+        201 when the message was made, 200 when it was there already.
+
+        Right: messages.send (roles: admin, automation, user).
       operationId: postV1Messages
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: messages.send
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -1947,8 +2185,18 @@ paths:
       tags:
         - skills
       summary: What the integration starts a skill's login with
-      description: Only with skills' connections.
+      description: |-
+        Only with skills' connections.
+
+        Right: skills.connect (roles: admin, integration).
       operationId: getV1OauthSkill
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.connect
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -2024,8 +2272,18 @@ paths:
       tags:
         - skills
       summary: Hand over a skill's login
-      description: Only with skills' connections.
+      description: |-
+        Only with skills' connections.
+
+        Right: skills.connect (roles: admin, integration).
       operationId: putV1OauthSkillToken
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.connect
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -2327,7 +2585,16 @@ paths:
       tags:
         - integration
       summary: Turn quiet mode on or off
+      description: 'Right: quiet_mode.set (roles: admin, automation, user).'
       operationId: putV1QuietMode
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: quiet_mode.set
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -2378,8 +2645,18 @@ paths:
       tags:
         - integration
       summary: Put a snapshot in place; the service starts anew (not with a partner token)
-      description: Only with backups.
+      description: |-
+        Only with backups.
+
+        Right: service.backup (roles: admin, integration).
       operationId: postV1Restore
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.backup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -2442,7 +2719,15 @@ paths:
       tags:
         - setup
       summary: Set Home Assistant and the model (not with a partner token)
+      description: 'Right: service.setup (roles: admin, integration).'
       operationId: postV1Setup
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -2526,8 +2811,18 @@ paths:
       tags:
         - setup
       summary: A server's models, for setup (not with a partner token)
-      description: Open while the service was never paired, at most 20 calls a minute; else with the token.
+      description: |-
+        Open while the service was never paired, at most 20 calls a minute; else with the token.
+
+        Right: service.setup (roles: admin, integration).
       operationId: postV1SetupModels
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -2595,8 +2890,18 @@ paths:
       tags:
         - setup
       summary: Check a model for setup (not with a partner token)
-      description: Open while the service was never paired, at most 20 calls a minute; else with the token.
+      description: |-
+        Open while the service was never paired, at most 20 calls a minute; else with the token.
+
+        Right: service.setup (roles: admin, integration).
       operationId: postV1SetupProbe
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -2674,8 +2979,18 @@ paths:
       tags:
         - setup
       summary: The model providers setup offers (not with a partner token)
-      description: Open while the service was never paired, at most 20 calls a minute; else with the token.
+      description: |-
+        Open while the service was never paired, at most 20 calls a minute; else with the token.
+
+        Right: service.setup (roles: admin, integration).
       operationId: getV1SetupProviders
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -2728,7 +3043,15 @@ paths:
       tags:
         - skills
       summary: 'Read the skills again: the service restarts (docs/spec/companions.md)'
+      description: 'Right: skills.reload (roles: admin, companion).'
       operationId: postV1SkillsReload
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.reload
+      x-mira-roles:
+        - admin
+        - companion
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -2754,7 +3077,20 @@ paths:
       tags:
         - integration
       summary: What waits, quiet mode, problems for the repairs
+      description: 'Right: status.read (roles: admin, automation, companion, integration, partner, user).'
       operationId: getV1Status
+      security:
+        - bearer: []
+          signedCall: []
+        - bearer: []
+      x-mira-right: status.read
+      x-mira-roles:
+        - admin
+        - automation
+        - companion
+        - integration
+        - partner
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -2877,7 +3213,15 @@ paths:
       tags:
         - page
       summary: The stored agent runs
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiAgents
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -2953,7 +3297,15 @@ paths:
       tags:
         - page
       summary: One agent run
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiAgentsId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: id
@@ -3085,7 +3437,15 @@ paths:
       tags:
         - page
       summary: The skills, agents and models
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiCatalog
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -3561,8 +3921,18 @@ paths:
       tags:
         - page
       summary: The persona a new character starts with
-      description: 'Query: name, template (butler, kumpel, erzaehlerin or none), lang.'
+      description: |-
+        Query: name, template (butler, kumpel, erzaehlerin or none), lang.
+
+        Right: page.view (roles: admin, integration).
       operationId: getV1UiCharactersStart
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -3606,7 +3976,15 @@ paths:
       tags:
         - page
       summary: Home Assistant's Telegram bots a character can be given
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiCharactersTelegramBots
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -3662,8 +4040,17 @@ paths:
       tags:
         - page
       summary: A companion's data, passed on to it for admins (docs/spec/companions.md)
-      description: The body and the answer are the companion's own.
+      description: |-
+        The body and the answer are the companion's own.
+
+        Right: access.manage (roles: admin).
       operationId: deleteV1UiCompanionNamePath
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -3708,8 +4095,17 @@ paths:
       tags:
         - page
       summary: A companion's data, passed on to it for admins (docs/spec/companions.md)
-      description: The body and the answer are the companion's own.
+      description: |-
+        The body and the answer are the companion's own.
+
+        Right: access.manage (roles: admin).
       operationId: getV1UiCompanionNamePath
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -3754,8 +4150,17 @@ paths:
       tags:
         - page
       summary: A companion's data, passed on to it for admins (docs/spec/companions.md)
-      description: The body and the answer are the companion's own.
+      description: |-
+        The body and the answer are the companion's own.
+
+        Right: access.manage (roles: admin).
       operationId: postV1UiCompanionNamePath
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -3800,8 +4205,17 @@ paths:
       tags:
         - page
       summary: A companion's data, passed on to it for admins (docs/spec/companions.md)
-      description: The body and the answer are the companion's own.
+      description: |-
+        The body and the answer are the companion's own.
+
+        Right: access.manage (roles: admin).
       operationId: putV1UiCompanionNamePath
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -3847,7 +4261,15 @@ paths:
       tags:
         - page
       summary: The companion services registered (their tabs)
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiCompanions
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -3899,7 +4321,14 @@ paths:
       tags:
         - page
       summary: The open pairing requests of companion services
+      description: 'Right: access.manage (roles: admin).'
       operationId: getV1UiCompanionsRequests
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -3959,7 +4388,14 @@ paths:
       tags:
         - page
       summary: 'Allow a pairing request: Mira makes the companion''s token and hands it over'
+      description: 'Right: access.manage (roles: admin).'
       operationId: postV1UiCompanionsRequestsIdAllow
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -4020,7 +4456,14 @@ paths:
       tags:
         - page
       summary: Decline a pairing request
+      description: 'Right: access.manage (roles: admin).'
       operationId: postV1UiCompanionsRequestsIdDecline
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -4069,8 +4512,18 @@ paths:
       tags:
         - page
       summary: The settings' sections as the page edits them
-      description: 'Each section''s value is free-form: it is the section as mira.yaml holds it.'
+      description: |-
+        Each section's value is free-form: it is the section as mira.yaml holds it.
+
+        Right: page.view (roles: admin, integration).
       operationId: getV1UiConfig
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -4129,8 +4582,18 @@ paths:
       tags:
         - page
       summary: Save settings' sections
-      description: The body maps a section's name to its new value; a value is free-form, the section as mira.yaml holds it.
+      description: |-
+        The body maps a section's name to its new value; a value is free-form, the section as mira.yaml holds it.
+
+        Right: config.edit (roles: admin, integration).
       operationId: putV1UiConfig
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -4215,7 +4678,15 @@ paths:
       tags:
         - page
       summary: The skills' connections and the remote address
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiConnections
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -4279,7 +4750,15 @@ paths:
       tags:
         - page
       summary: Save a skill's client id and secret
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiConnectionsSkill
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -4380,7 +4859,15 @@ paths:
       tags:
         - page
       summary: Disconnect a skill
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: deleteV1UiConnectionsSkillToken
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -4461,7 +4948,15 @@ paths:
       tags:
         - page
       summary: What the tab Diagnose shows
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiDiagnose
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -4669,7 +5164,15 @@ paths:
       tags:
         - page
       summary: The diagnostics file, without personal data
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiDiagnostics
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -4773,7 +5276,15 @@ paths:
       tags:
         - page
       summary: Models, agents and skills as the page edits them
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiEdit
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -4997,7 +5508,15 @@ paths:
       tags:
         - page
       summary: Delete an agent
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: deleteV1UiEditAgentsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: name
@@ -5231,7 +5750,15 @@ paths:
       tags:
         - page
       summary: Save an agent
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiEditAgentsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: name
@@ -5521,7 +6048,15 @@ paths:
       tags:
         - page
       summary: Switch getting to know on or off
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiEditGettingToKnow
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -5768,7 +6303,14 @@ paths:
       tags:
         - page
       summary: Check a model before saving it
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiEditModelCheck
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -5843,7 +6385,14 @@ paths:
       tags:
         - page
       summary: List a server's models
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiEditModelList
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -5914,7 +6463,15 @@ paths:
       tags:
         - page
       summary: Delete a model
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: deleteV1UiEditModelsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: name
@@ -6148,7 +6705,15 @@ paths:
       tags:
         - page
       summary: Save a model
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiEditModelsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: name
@@ -6444,7 +7009,15 @@ paths:
       tags:
         - page
       summary: Save a skill's settings
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiEditSkillsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: name
@@ -6741,7 +7314,14 @@ paths:
       tags:
         - page
       summary: Check a skill's MCP server
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiEditSkillsNameMcpCheck
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -6823,7 +7403,15 @@ paths:
       tags:
         - page
       summary: Home Assistant's entities, for completion
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiEntities
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -6863,7 +7451,15 @@ paths:
       tags:
         - page
       summary: Hand the sections Home Assistant set back to the page
+      description: 'Right: ha.config (roles: admin, integration).'
       operationId: deleteV1UiHa
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: ha.config
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -6894,7 +7490,15 @@ paths:
       tags:
         - page
       summary: Mira's connection to Home Assistant as the page shows it
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiHa
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -6992,7 +7596,15 @@ paths:
       tags:
         - page
       summary: Change the connection to Home Assistant
+      description: 'Right: ha.config (roles: admin, integration).'
       operationId: putV1UiHa
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: ha.config
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -7175,7 +7787,14 @@ paths:
       tags:
         - page
       summary: The learning log's rows still waiting
+      description: 'Right: memory.all (roles: admin).'
       operationId: getV1UiLearningLog
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.all
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7233,7 +7852,15 @@ paths:
       tags:
         - page
       summary: Who looks at the page
+      description: 'Right: me.read (roles: admin, user).'
       operationId: getV1UiMe
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: me.read
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7266,7 +7893,15 @@ paths:
       tags:
         - page
       summary: The memories the caller may see
+      description: 'Right: memory.own (roles: admin, user).'
       operationId: getV1UiMemory
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7374,7 +8009,16 @@ paths:
       tags:
         - page
       summary: Compact the persons' profiles now
+      description: 'Right: memory.compact (roles: admin, automation, user).'
       operationId: postV1UiMemoryCompact
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.compact
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7418,7 +8062,15 @@ paths:
       tags:
         - page
       summary: The memory as text
+      description: 'Right: memory.own (roles: admin, user).'
       operationId: getV1UiMemoryExport
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7453,8 +8105,18 @@ paths:
       tags:
         - page
       summary: Import facts from text (preview, then apply)
-      description: Answers either a problem, or the changes and whether they were applied.
+      description: |-
+        Answers either a problem, or the changes and whether they were applied.
+
+        Right: memory.own (roles: admin, user).
       operationId: postV1UiMemoryImport
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -7549,7 +8211,15 @@ paths:
       tags:
         - page
       summary: Forget a fact
+      description: 'Right: memory.own (roles: admin, user).'
       operationId: deleteV1UiMemoryId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: id
@@ -7591,7 +8261,15 @@ paths:
       tags:
         - page
       summary: Change a fact
+      description: 'Right: memory.own (roles: admin, user).'
       operationId: putV1UiMemoryId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: id
@@ -7651,7 +8329,15 @@ paths:
       tags:
         - page
       summary: 'Messages: the house''s, the caller''s own, all for admins'
+      description: 'Right: messages.own (roles: admin, user).'
       operationId: getV1UiMessages
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: messages.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: query
           name: page
@@ -7754,7 +8440,16 @@ paths:
       tags:
         - page
       summary: Mark a message as read
+      description: 'Right: messages.ack (roles: admin, automation, user).'
       operationId: postV1UiMessagesIdAck
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: messages.ack
+      x-mira-roles:
+        - admin
+        - automation
+        - user
       parameters:
         - in: path
           name: id
@@ -7797,7 +8492,14 @@ paths:
       tags:
         - page
       summary: Ask a model whether it answers
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiModelsNameCheck
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: name
@@ -7847,7 +8549,15 @@ paths:
       tags:
         - page
       summary: The open plans
+      description: 'Right: plans.own (roles: admin, user).'
       operationId: getV1UiPlans
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: plans.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -7915,7 +8625,15 @@ paths:
       tags:
         - page
       summary: End a plan
+      description: 'Right: plans.own (roles: admin, user).'
       operationId: deleteV1UiPlansId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: plans.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: id
@@ -7958,7 +8676,15 @@ paths:
       tags:
         - page
       summary: Save the address remote agents push to
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiRemoteAddress
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -8051,7 +8777,15 @@ paths:
       tags:
         - page
       summary: Restart the service to apply settings (202)
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: postV1UiRestart
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -8089,7 +8823,15 @@ paths:
       tags:
         - page
       summary: The skills' and Mira's jobs at a time
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiSchedules
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -8196,7 +8938,15 @@ paths:
       tags:
         - page
       summary: Change a job's time
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiSchedulesSkillName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -8269,7 +9019,14 @@ paths:
       tags:
         - page
       summary: Run a job now
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiSchedulesSkillNameRun
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: skill
@@ -8329,7 +9086,15 @@ paths:
       tags:
         - page
       summary: Delete a skill's scheduled job from mira.yaml (after a restart)
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: deleteV1UiSkillsSkillJobsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -8385,7 +9150,15 @@ paths:
       tags:
         - page
       summary: Make or change a skill's scheduled job in mira.yaml (after a restart)
+      description: 'Right: config.edit (roles: admin, integration).'
       operationId: putV1UiSkillsSkillJobsName
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: skill
@@ -8473,7 +9246,14 @@ paths:
       tags:
         - page
       summary: Call a skill's setup tool (admins only, never a model)
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiSkillsSkillSetupTool
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: skill
@@ -8553,7 +9333,14 @@ paths:
       tags:
         - page
       summary: Try a skill's Starlark tool and see what went over the wire (admins only)
+      description: 'Right: skills.try (roles: admin).'
       operationId: postV1UiSkillsSkillToolsToolTry
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: skills.try
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: skill
@@ -8658,7 +9445,14 @@ paths:
       tags:
         - page
       summary: The open talking points by person
+      description: 'Right: memory.all (roles: admin).'
       operationId: getV1UiTalkingPoints
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.all
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -8732,7 +9526,14 @@ paths:
       tags:
         - page
       summary: Delete a talking point
+      description: 'Right: memory.all (roles: admin).'
       operationId: deleteV1UiTalkingPointsId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: memory.all
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -8775,7 +9576,15 @@ paths:
       tags:
         - page
       summary: The tasks and the ones being planned
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiTasks
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -8866,7 +9675,14 @@ paths:
       tags:
         - page
       summary: Delete a task
+      description: 'Right: tasks.manage (roles: admin).'
       operationId: deleteV1UiTasksId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -8921,7 +9737,14 @@ paths:
       tags:
         - page
       summary: Turn a task on
+      description: 'Right: tasks.manage (roles: admin).'
       operationId: postV1UiTasksIdActivate
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -8976,7 +9799,15 @@ paths:
       tags:
         - page
       summary: A task's assessments
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiTasksIdLog
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - in: path
           name: id
@@ -9044,7 +9875,14 @@ paths:
       tags:
         - page
       summary: Pause a task
+      description: 'Right: tasks.manage (roles: admin).'
       operationId: postV1UiTasksIdPause
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -9099,7 +9937,14 @@ paths:
       tags:
         - page
       summary: Try a task now
+      description: 'Right: tasks.manage (roles: admin).'
       operationId: postV1UiTasksIdTry
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: tasks.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -9193,7 +10038,14 @@ paths:
       tags:
         - page
       summary: The access tokens (not with a partner token)
+      description: 'Right: access.manage (roles: admin).'
       operationId: getV1UiTokens
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -9257,7 +10109,14 @@ paths:
       tags:
         - page
       summary: Make a token for the inbox (role inbox), shown once (docs/spec/permissions.md, decision 12)
+      description: 'Right: access.manage (roles: admin).'
       operationId: postV1UiTokens
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       requestBody:
@@ -9351,7 +10210,14 @@ paths:
       tags:
         - page
       summary: Delete an access token
+      description: 'Right: access.manage (roles: admin).'
       operationId: deleteV1UiTokensId
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -9400,7 +10266,14 @@ paths:
       tags:
         - page
       summary: A token's partner activity, 50 at a time
+      description: 'Right: access.manage (roles: admin).'
       operationId: getV1UiTokensIdActivity
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: access.manage
+      x-mira-roles:
+        - admin
       parameters:
         - in: path
           name: id
@@ -9474,7 +10347,15 @@ paths:
       tags:
         - page
       summary: Whom Mira phones for an urgent message, by which contact
+      description: 'Right: page.view (roles: admin, integration).'
       operationId: getV1UiUrgentCalls
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -9542,7 +10423,14 @@ paths:
       tags:
         - page
       summary: The voices known to the speaker id
+      description: 'Right: voice.all (roles: admin).'
       operationId: getV1UiVoice
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.all
+      x-mira-roles:
+        - admin
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -9586,7 +10474,15 @@ paths:
       tags:
         - page
       summary: Forget a person's voice
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: deleteV1UiVoicePerson
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9634,7 +10530,15 @@ paths:
       tags:
         - page
       summary: A person's voice
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: getV1UiVoicePerson
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9696,7 +10600,15 @@ paths:
       tags:
         - page
       summary: Assign a heard sample to a person
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: postV1UiVoicePersonAssign
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9768,7 +10680,15 @@ paths:
       tags:
         - page
       summary: Stop enrolling a voice
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: deleteV1UiVoicePersonEnroll
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9810,7 +10730,15 @@ paths:
       tags:
         - page
       summary: Start enrolling a voice
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: postV1UiVoicePersonEnroll
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9871,7 +10799,15 @@ paths:
       tags:
         - page
       summary: What the speaker id heard while enrolling
+      description: 'Right: voice.own (roles: admin, user).'
       operationId: getV1UiVoicePersonHeard
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: voice.own
+      x-mira-roles:
+        - admin
+        - user
       parameters:
         - in: path
           name: person
@@ -9953,7 +10889,15 @@ paths:
       tags:
         - setup
       summary: Release the pairing (not with a partner token)
+      description: 'Right: service.setup (roles: admin, integration).'
       operationId: postV1Unpair
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: service.setup
+      x-mira-roles:
+        - admin
+        - integration
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -9997,7 +10941,20 @@ paths:
       tags:
         - access
       summary: The calling token's name and kind
+      description: 'Right: status.read (roles: admin, automation, companion, integration, partner, user).'
       operationId: getV1Whoami
+      security:
+        - bearer: []
+          signedCall: []
+        - bearer: []
+      x-mira-right: status.read
+      x-mira-roles:
+        - admin
+        - automation
+        - companion
+        - integration
+        - partner
+        - user
       parameters:
         - $ref: '#/components/parameters/PartnerUser'
       responses:
@@ -10030,9 +10987,14 @@ paths:
 components:
   securitySchemes:
     bearer:
-      description: The integration's token or an access token made on Mira's page (docs/spec/access-tokens.md).
+      description: 'A token: the integration''s, a companion''s or an access token made on Mira''s page; its roles say what it may (docs/spec/permissions.md).'
       scheme: bearer
       type: http
+    signedCall:
+      description: 'A JWT (EdDSA) signed with the caller''s key, which Mira pinned at the pairing or on first use; binds the method, the path and a hash of the body (htm, htu, bh), lives 60 s (iat, exp), is seen once (jti), and names whom the call is for (for: user, satellite, automation, integration, companion). Required once the caller''s key is pinned (docs/spec/permissions.md).'
+      in: header
+      name: X-Mira-Call
+      type: apiKey
   parameters:
     PartnerUser:
       description: The partner user who makes the call; read only with a partner token, ignored with any other.

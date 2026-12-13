@@ -233,14 +233,14 @@ func TestOA04_ErrorsAndSecurity(t *testing.T) {
 	if bearer, _ := schemes["bearer"].(map[string]any); bearer["scheme"] != "bearer" {
 		t.Fatalf("no bearer scheme: %v", schemes)
 	}
-	if global := fmt.Sprint(doc["security"]); global != "[map[bearer:[]]]" {
-		t.Fatalf("the bearer scheme is not the default: %s", global)
+	if global := fmt.Sprint(doc["security"]); global != "[map[bearer:[] signedCall:[]]]" {
+		t.Fatalf("the token and the signed call are not the default: %s", global)
 	}
 	for _, r := range All("test") {
 		op := operation(doc, r.Method, strings.ReplaceAll(r.Path, "...}", "}"))
-		_, ownSecurity := op["security"]
-		if ownSecurity != r.Open {
-			t.Errorf("%s: open %v, but security of its own %v", r.Pattern(), r.Open, ownSecurity)
+		security := fmt.Sprint(op["security"])
+		if r.Open != (security == "[map[]]") {
+			t.Errorf("%s: open %v, but security %s", r.Pattern(), r.Open, security)
 		}
 		if !r.Open && !strings.Contains(fmt.Sprint(op["parameters"]), "#/components/parameters/PartnerUser") {
 			t.Errorf("%s: the partner user's header is not named", r.Pattern())

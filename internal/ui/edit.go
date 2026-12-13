@@ -201,45 +201,45 @@ type MCPCheckResult struct {
 }
 
 func (h *Handler) editRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/edit", Summary: "Models, agents and skills as the page edits them", Response: EditState{}, Errors: []int{403, 404}}), h.auth(h.editState))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/models/{name}", Summary: "Save a model", Request: ModelEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/edit", Right: api.PageView, Summary: "Models, agents and skills as the page edits them", Response: EditState{}, Errors: []int{403, 404}}), h.auth(h.editState))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/models/{name}", Right: api.ConfigEdit, Summary: "Save a model", Request: ModelEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
 		var m ModelEdit
 		if err := json.Unmarshal(raw, &m); err != nil {
 			return errBadBody
 		}
 		return e.SaveModel(ctx, name, m)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/edit/models/{name}", Summary: "Delete a model", Response: EditState{}, Errors: []int{403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, _ json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/edit/models/{name}", Right: api.ConfigEdit, Summary: "Delete a model", Response: EditState{}, Errors: []int{403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, _ json.RawMessage) error {
 		return e.DeleteModel(ctx, name)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/agents/{name}", Summary: "Save an agent", Request: AgentEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/agents/{name}", Right: api.ConfigEdit, Summary: "Save an agent", Request: AgentEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
 		var a AgentEdit
 		if err := json.Unmarshal(raw, &a); err != nil {
 			return errBadBody
 		}
 		return e.SaveAgent(ctx, name, a)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/edit/agents/{name}", Summary: "Delete an agent", Response: EditState{}, Errors: []int{403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, _ json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/edit/agents/{name}", Right: api.ConfigEdit, Summary: "Delete an agent", Response: EditState{}, Errors: []int{403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, _ json.RawMessage) error {
 		return e.DeleteAgent(ctx, name)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/skills/{name}", Summary: "Save a skill's settings", Request: SkillEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/skills/{name}", Right: api.ConfigEdit, Summary: "Save a skill's settings", Request: SkillEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
 		var s SkillEdit
 		if err := json.Unmarshal(raw, &s); err != nil {
 			return errBadBody
 		}
 		return e.SaveSkill(ctx, name, s)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/getting-to-know", Summary: "Switch getting to know on or off", Request: GettingToKnowEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, _ string, raw json.RawMessage) error {
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/getting-to-know", Right: api.ConfigEdit, Summary: "Switch getting to know on or off", Request: GettingToKnowEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, _ string, raw json.RawMessage) error {
 		var g GettingToKnowEdit
 		if err := json.Unmarshal(raw, &g); err != nil {
 			return errBadBody
 		}
 		return e.SaveGettingToKnow(ctx, g.On)
 	})))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-list", Summary: "List a server's models", Request: ModelRequest{}, Response: ModelListResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelList))
-	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/restart", Summary: "Restart the service to apply settings (202)", Response: Restarting{}, Status: http.StatusAccepted, Errors: []int{403, 404}}), h.auth(h.restart))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Right: api.SkillsTry, Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Right: api.SkillsTry, Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-list", Right: api.SkillsTry, Summary: "List a server's models", Request: ModelRequest{}, Response: ModelListResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelList))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/restart", Right: api.ConfigEdit, Summary: "Restart the service to apply settings (202)", Response: Restarting{}, Status: http.StatusAccepted, Errors: []int{403, 404}}), h.auth(h.restart))
 }
 
 var errBadBody = errors.New("the body is not a valid form")

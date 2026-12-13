@@ -27,14 +27,132 @@ type seen struct {
 	called                             bool
 }
 
+// testRouteRights are the service's routes and their rights as the
+// registrations set them (the package routes cannot be imported here; PM-01
+// checks the service's own).
+var testRouteRights = map[string]api.Right{
+	"GET /v1/status":                               api.StatusRead,
+	"GET /v1/health":                               api.StatusRead,
+	"GET /v1/whoami":                               api.StatusRead,
+	"POST /v1/conversation":                        api.Conversation,
+	"POST /v1/conversation/reset":                  api.Conversation,
+	"POST /v1/messages":                            api.MessagesSend,
+	"PUT /v1/quiet_mode":                           api.QuietModeSet,
+	"POST /v1/assess":                              api.TasksJudge,
+	"POST /v1/decide":                              api.TasksJudge,
+	"POST /v1/check":                               api.TasksJudge,
+	"POST /v1/agent":                               api.AgentsRun,
+	"POST /v1/agent/result":                        api.AgentsRun,
+	"POST /v1/agent/cancel":                        api.AgentsRun,
+	"POST /v1/agent/skill":                         api.AgentsRun,
+	"POST /v1/evaluate":                            api.ModelsEvaluate,
+	"POST /v1/generate":                            api.ModelsGenerate,
+	"POST /v1/complete":                            api.ModelsComplete,
+	"POST /v1/mail":                                api.MailDeliver,
+	"POST /v1/inbox/paperless":                     api.InboxDeliver,
+	"GET /v1/ha/states/{entity_id}":                api.HARead,
+	"POST /v1/ha/services/{domain}/{service}":      api.HAAct,
+	"GET /v1/oauth/{skill}":                        api.SkillsConnect,
+	"PUT /v1/oauth/{skill}/token":                  api.SkillsConnect,
+	"POST /v1/skills/reload":                       api.SkillsReload,
+	"PUT /v1/companions/{name}":                    api.CompanionRegister,
+	"DELETE /v1/companions/{name}":                 api.CompanionRegister,
+	"POST /v1/setup":                               api.ServiceSetup,
+	"POST /v1/setup/probe":                         api.ServiceSetup,
+	"POST /v1/setup/models":                        api.ServiceSetup,
+	"GET /v1/setup/providers":                      api.ServiceSetup,
+	"POST /v1/unpair":                              api.ServiceSetup,
+	"POST /v1/cleanup":                             api.ServiceSetup,
+	"GET /v1/backup":                               api.ServiceBackup,
+	"POST /v1/restore":                             api.ServiceBackup,
+	"GET /v1/diagnostics":                          api.DiagnosticsRead,
+	"POST /v1/eval/reset":                          api.EvalReset,
+	"GET /v1/ui/agents":                            api.PageView,
+	"GET /v1/ui/agents/{id}":                       api.PageView,
+	"GET /v1/ui/catalog":                           api.PageView,
+	"GET /v1/ui/characters/start":                  api.PageView,
+	"GET /v1/ui/characters/telegram_bots":          api.PageView,
+	"GET /v1/ui/config":                            api.PageView,
+	"GET /v1/ui/connections":                       api.PageView,
+	"GET /v1/ui/diagnose":                          api.PageView,
+	"GET /v1/ui/diagnostics":                       api.PageView,
+	"GET /v1/ui/edit":                              api.PageView,
+	"GET /v1/ui/entities":                          api.PageView,
+	"GET /v1/ui/ha":                                api.PageView,
+	"GET /v1/ui/schedules":                         api.PageView,
+	"GET /v1/ui/tasks":                             api.PageView,
+	"GET /v1/ui/tasks/{id}/log":                    api.PageView,
+	"GET /v1/ui/urgent_calls":                      api.PageView,
+	"GET /v1/ui/companions":                        api.PageView,
+	"GET /v1/ui/me":                                api.MeRead,
+	"GET /v1/ui/memory":                            api.MemoryOwn,
+	"PUT /v1/ui/memory/{id}":                       api.MemoryOwn,
+	"DELETE /v1/ui/memory/{id}":                    api.MemoryOwn,
+	"GET /v1/ui/memory/export":                     api.MemoryOwn,
+	"POST /v1/ui/memory/import":                    api.MemoryOwn,
+	"POST /v1/ui/memory/compact":                   api.MemoryCompact,
+	"GET /v1/ui/talking-points":                    api.MemoryAll,
+	"DELETE /v1/ui/talking-points/{id}":            api.MemoryAll,
+	"GET /v1/ui/learning-log":                      api.MemoryAll,
+	"GET /v1/ui/plans":                             api.PlansOwn,
+	"DELETE /v1/ui/plans/{id}":                     api.PlansOwn,
+	"GET /v1/ui/messages":                          api.MessagesOwn,
+	"POST /v1/ui/messages/{id}/ack":                api.MessagesAck,
+	"GET /v1/ui/voice":                             api.VoiceAll,
+	"GET /v1/ui/voice/{person}":                    api.VoiceOwn,
+	"DELETE /v1/ui/voice/{person}":                 api.VoiceOwn,
+	"POST /v1/ui/voice/{person}/enroll":            api.VoiceOwn,
+	"DELETE /v1/ui/voice/{person}/enroll":          api.VoiceOwn,
+	"POST /v1/ui/voice/{person}/assign":            api.VoiceOwn,
+	"GET /v1/ui/voice/{person}/heard":              api.VoiceOwn,
+	"DELETE /v1/ui/tasks/{id}":                     api.TasksManage,
+	"POST /v1/ui/tasks/{id}/activate":              api.TasksManage,
+	"POST /v1/ui/tasks/{id}/pause":                 api.TasksManage,
+	"POST /v1/ui/tasks/{id}/try":                   api.TasksManage,
+	"POST /v1/ui/skills/{skill}/tools/{tool}/try":  api.SkillsTry,
+	"POST /v1/ui/skills/{skill}/setup/{tool}":      api.SkillsTry,
+	"POST /v1/ui/schedules/{skill}/{name}/run":     api.SkillsTry,
+	"POST /v1/ui/edit/skills/{name}/mcp-check":     api.SkillsTry,
+	"POST /v1/ui/edit/model-check":                 api.SkillsTry,
+	"POST /v1/ui/edit/model-list":                  api.SkillsTry,
+	"POST /v1/ui/models/{name}/check":              api.SkillsTry,
+	"PUT /v1/ui/config":                            api.ConfigEdit,
+	"PUT /v1/ui/edit/agents/{name}":                api.ConfigEdit,
+	"DELETE /v1/ui/edit/agents/{name}":             api.ConfigEdit,
+	"PUT /v1/ui/edit/models/{name}":                api.ConfigEdit,
+	"DELETE /v1/ui/edit/models/{name}":             api.ConfigEdit,
+	"PUT /v1/ui/edit/skills/{name}":                api.ConfigEdit,
+	"PUT /v1/ui/edit/getting-to-know":              api.ConfigEdit,
+	"PUT /v1/ui/schedules/{skill}/{name}":          api.ConfigEdit,
+	"PUT /v1/ui/skills/{skill}/jobs/{name}":        api.ConfigEdit,
+	"DELETE /v1/ui/skills/{skill}/jobs/{name}":     api.ConfigEdit,
+	"PUT /v1/ui/remote_address":                    api.ConfigEdit,
+	"PUT /v1/ui/ha":                                api.HAConfig,
+	"DELETE /v1/ui/ha":                             api.HAConfig,
+	"POST /v1/ui/restart":                          api.ConfigEdit,
+	"PUT /v1/ui/connections/{skill}":               api.ConfigEdit,
+	"DELETE /v1/ui/connections/{skill}/token":      api.ConfigEdit,
+	"GET /v1/ui/tokens":                            api.AccessManage,
+	"POST /v1/ui/tokens":                           api.AccessManage,
+	"DELETE /v1/ui/tokens/{id}":                    api.AccessManage,
+	"GET /v1/ui/tokens/{id}/activity":              api.AccessManage,
+	"GET /v1/ui/companions/requests":               api.AccessManage,
+	"POST /v1/ui/companions/requests/{id}/allow":   api.AccessManage,
+	"POST /v1/ui/companions/requests/{id}/decline": api.AccessManage,
+	"GET /v1/ui/companion/{name}/{path...}":        api.AccessManage,
+	"PUT /v1/ui/companion/{name}/{path...}":        api.AccessManage,
+	"POST /v1/ui/companion/{name}/{path...}":       api.AccessManage,
+	"DELETE /v1/ui/companion/{name}/{path...}":     api.AccessManage,
+}
+
 // testRoutes are every route of the rights' table, and the open ones of
 // the pairing and the description.
 func testRoutes(t *testing.T) *RouteRights {
 	t.Helper()
 	var routes []api.Route
-	for p := range routeRights {
+	for p, right := range testRouteRights {
 		method, path, _ := strings.Cut(p, " ")
-		routes = append(routes, api.Route{Method: method, Path: path})
+		routes = append(routes, api.Route{Method: method, Path: path, Right: right})
 	}
 	for _, p := range []string{"POST /v1/pair", "GET /v1/pair", "POST /v1/prove", "GET /v1/openapi.json"} {
 		method, path, _ := strings.Cut(p, " ")
@@ -479,7 +597,7 @@ func TestPM51_TheInboxTakesOnlyATokenWithInboxDeliver(t *testing.T) {
 	in, s := serve(k, http.MethodPost, "/v1/inbox/paperless", inbox, nil)
 	pt, _ := serve(k, http.MethodPost, "/v1/inbox/paperless", partner, nil)
 	// Then the inbox token's is passed on with its role, the partner token's is 403 naming inbox.deliver
-	if in.Code != http.StatusOK || !s.caller.May(InboxDeliver) {
+	if in.Code != http.StatusOK || !s.caller.May(api.InboxDeliver) {
 		t.Fatalf("inbox %d, caller %+v", in.Code, s.caller)
 	}
 	if pt.Code != http.StatusForbidden || !strings.Contains(pt.Body.String(), "inbox.deliver") {

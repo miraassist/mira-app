@@ -200,7 +200,7 @@ Feature: PM Rights and roles
     When docs/openapi.yaml is generated
     Then its operation has x-mira-right models.evaluate and x-mira-roles admin, automation, user
     And its description ends with "Right: models.evaluate (roles: admin, automation, user)."
-    And an open route such as the pairing has neither, and security []
+    And an open route such as the pairing has neither, and needs no security
 
   @step9
   Scenario: PM-09 The signed call is a security scheme of its own
@@ -208,4 +208,4 @@ Feature: PM Rights and roles
     Then components.securitySchemes has bearer and signedCall, signedCall an apiKey in the header X-Mira-Call
     And every operation that is not open asks bearer and signedCall together
     And GET /v1/status also lets bearer alone, for a partner token
-    And POST /v1/inbox/paperless asks bearer alone
+    And POST /v1/inbox/paperless too, for the inbox token

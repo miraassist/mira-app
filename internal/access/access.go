@@ -22,6 +22,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/store"
 )
 
@@ -83,7 +84,7 @@ type Caller struct {
 // own needs the companion the token belongs to: a companion token whose
 // registration is gone may call none of it (docs/spec/permissions.md,
 // Named tokens).
-func (c Caller) May(right Right) bool {
+func (c Caller) May(right api.Right) bool {
 	if c.TokenID != "" && c.Companion == "" && slices.Contains(companionOwn, right) {
 		others := slices.DeleteFunc(slices.Clone(c.Roles), func(r string) bool { return r == RoleCompanion })
 		return Allows(others, right)
@@ -92,7 +93,7 @@ func (c Caller) May(right Right) bool {
 }
 
 // companionOwn are the rights that act for the companion a token belongs to.
-var companionOwn = []Right{CompanionRegister, ModelsComplete, SkillsReload}
+var companionOwn = []api.Right{api.CompanionRegister, api.ModelsComplete, api.SkillsReload}
 
 // Has reports whether the caller has the role.
 func (c Caller) Has(role string) bool { return slices.Contains(c.Roles, role) }
@@ -305,7 +306,7 @@ func (k *Keeper) isIntegration(bearer string) bool {
 
 // refused is a named token's 403: the right its roles do not have, or an
 // open route, which is for callers without a token.
-func refused(right Right, open bool) string {
+func refused(right api.Right, open bool) string {
 	if right == "" && !open {
 		return "a named token may not call this: no route of the interface"
 	}
@@ -418,7 +419,7 @@ func unrecorded(r *http.Request) bool {
 // may reports whether a named token's call is allowed by its roles; the
 // right asked for, and whether the route is open (for callers without a
 // token). A path no route serves is refused as well.
-func (k *Keeper) may(c Caller, r *http.Request) (ok bool, right Right, open bool) {
+func (k *Keeper) may(c Caller, r *http.Request) (ok bool, right api.Right, open bool) {
 	if k.rights == nil {
 		// No route's right known: nothing is allowed to a named token.
 		return false, "", false
@@ -544,7 +545,7 @@ func (k *Keeper) integrationCaller(r *http.Request) (Caller, error) {
 
 // mayIntegration reports whether an integration's call is allowed: an open
 // route or a path no route serves is passed on (the mux answers it).
-func (k *Keeper) mayIntegration(c Caller, r *http.Request) (ok bool, right Right, open bool) {
+func (k *Keeper) mayIntegration(c Caller, r *http.Request) (ok bool, right api.Right, open bool) {
 	if k.rights == nil {
 		return true, "", false
 	}
