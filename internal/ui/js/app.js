@@ -16,13 +16,14 @@ const groupOf = id => GROUPS.find(g => g.tabs.includes(id));
 const tabsOf = g => g.tabs.filter(id => TABS.includes(id));
 
 // ---- Navigation -----------------------------------------------------------
-// On the start page nothing; in a group the way back, the group's head and
-// its tabs.
+// On the start page nothing; in a group the group's head (part "head", in
+// the page's header) and, below it, the way back and the group's tabs (part
+// "bar", which stays at the top while the page scrolls).
 // mePartsOf are the parts of the card "Ich", as its links and its tabs.
 const mePartsOf = () => [["me-settings", T.card_settings], ["voice", T.voice_title], ["me-messages", T.me_messages], ["me-memory", T.me_memory]];
 
 class MiraNav extends Light {
-  static properties = { tab: {} };
+  static properties = { tab: {}, part: {} };
   render() {
     // The start page has its own head (MiraHome); the bar is hidden there.
     if (!this.tab || this.tab === "home") return html`<span class="group-title">${T.tab_home}</span>`;
@@ -44,12 +45,13 @@ class MiraNav extends Light {
   // head is the way back, the group's icon, name and subtitle, and its pages
   // as a switch.
   head(icon, title, subtitle, buttons) {
-    return html`
+    if (this.part === "bar") return html`
       <button class="back" @click=${() => go("home")}>← ${T.tab_home}</button>
+      ${buttons.length ? html`<div class="tabs">${buttons}</div>` : nothing}`;
+    return html`
       <div class="page-head">${typeof icon === "string" ? html`<span class="category-icon">${homeIcon(icon)}</span>`
         : html`<span class="category-icon avatar">${icon}</span>`}
-        <div><h1>${title}</h1>${subtitle ? html`<p>${subtitle}</p>` : nothing}</div></div>
-      ${buttons.length ? html`<div class="tabs">${buttons}</div>` : nothing}`;
+        <div><h1>${title}</h1>${subtitle ? html`<p>${subtitle}</p>` : nothing}</div></div>`;
   }
 }
 customElements.define("mira-nav", MiraNav);

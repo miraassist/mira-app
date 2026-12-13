@@ -262,9 +262,13 @@ header > h1 { font-size:20px; } header > h1 img { width:32px; height:32px; }
 header > h1 small.version { display:none; }
 #nav { order:3; flex-basis:100%; min-width:0; }
 mira-nav,mira-nav button.back { display:block; }
-mira-nav button.back { padding:0; margin:0 0 18px; font-size:13px; font-weight:500; color:var(--muted); background:none; border:0; cursor:pointer; }
+mira-nav button.back { padding:0; margin:0; font-size:13px; font-weight:500; color:var(--muted); background:none; border:0; cursor:pointer; white-space:nowrap; }
 mira-nav button.back:hover { color:var(--text); background:none; }
-html.mira-home-page mira-nav { display:none; }
+html.mira-home-page mira-nav, html.mira-home-page #navbar { display:none; }
+/* The way back and the group's tabs stay at the top while the page scrolls. */
+#navbar { position:sticky; top:0; z-index:5; margin-top:14px; background:var(--bg); border-bottom:1px solid var(--line); }
+#navbar mira-nav { display:flex; align-items:center; gap:18px; max-width:1100px; margin:0 auto; padding:10px 36px; box-sizing:border-box; }
+#navbar mira-nav .tabs { margin-top:0; }
 .page-head { display:flex; align-items:center; gap:16px; }
 .page-head .category-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:9px; flex:none; background:color-mix(in oklch,var(--tone) 12%,var(--panel)); color:var(--tone); }
 .page-head .category-icon .mira-icon { width:24px; height:24px; }
@@ -454,8 +458,8 @@ section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
 .home-person .home-line { margin:2px 0; }
 .mira-footer { display:flex; justify-content:space-between; gap:14px; margin:27px 0 0; padding-top:15px; border-top:1px solid var(--line); font-size:10px; color:var(--muted); }
 #view .mira-footer a { color:inherit; text-decoration:none; } #view .mira-footer a:hover { color:var(--text); text-decoration:underline; }
-@media(max-width:800px) { main,html.ha main { padding:24px; } header,html.ha header { padding:20px 24px 0; } .home-person .home-facts { max-width:40%; } section.card.home-card { padding:20px; } }
-@media(max-width:560px) { main,html.ha main { padding:20px 16px; } header,html.ha header { padding:16px 16px 0; } .page-head h1 { font-size:23px; } .page-head .category-icon { width:42px; height:42px; } section.card,html.ha section.card { padding:18px 16px; } .home-grid { grid-template-columns:1fr; gap:14px; } .mira-brand-name img { width:42px; height:42px; } .mira-brand h1 { font-size:30px; } .mira-eyebrow { font-size:8px; } .mira-welcome h2 { font-size:21px; } .mira-label span:last-child { display:none; } section.card.home-person { padding:15px 12px; gap:10px; } .home-person .home-facts { display:none; } .home-person .home-pages a { font-size:10px; } .mira-footer { flex-direction:column; } .grid { grid-template-columns:1fr; } table.facts { display:block; } section.card.home-card { min-height:235px; } }
+@media(max-width:800px) { main,html.ha main { padding:24px; } header,html.ha header { padding:20px 24px 0; } #navbar mira-nav { padding:8px 24px; } .home-person .home-facts { max-width:40%; } section.card.home-card { padding:20px; } }
+@media(max-width:560px) { main,html.ha main { padding:20px 16px; } header,html.ha header { padding:16px 16px 0; } #navbar mira-nav { padding:8px 16px; gap:12px; } .page-head h1 { font-size:23px; } .page-head .category-icon { width:42px; height:42px; } section.card,html.ha section.card { padding:18px 16px; } .home-grid { grid-template-columns:1fr; gap:14px; } .mira-brand-name img { width:42px; height:42px; } .mira-brand h1 { font-size:30px; } .mira-eyebrow { font-size:8px; } .mira-welcome h2 { font-size:21px; } .mira-label span:last-child { display:none; } section.card.home-person { padding:15px 12px; gap:10px; } .home-person .home-facts { display:none; } .home-person .home-pages a { font-size:10px; } .mira-footer { flex-direction:column; } .grid { grid-template-columns:1fr; } table.facts { display:block; } section.card.home-card { min-height:235px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
 
 </style>
@@ -466,6 +470,7 @@ section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
   <nav id="nav"></nav>
   <select id="lang" aria-label="Language" onchange="setLang(this.value)"><option value="de">Deutsch</option><option value="en">English</option></select>
 </header>
+<div id="navbar"><mira-nav part="bar"></mira-nav></div>
 <main id="main"></main>
 <datalist id="entities"></datalist>
 <dialog id="dlg">
@@ -1956,9 +1961,11 @@ const opt = (value, current, label) => `<option value="${esc(value)}"${String(va
 
 function nav() {
   let el = $("#nav mira-nav");
-  if (!el) { $("#nav").innerHTML = "<mira-nav></mira-nav>"; el = $("#nav mira-nav"); }
-  el.tab = tab;
-  if (el.requestUpdate) el.requestUpdate();
+  if (!el) { $("#nav").innerHTML = "<mira-nav part=\"head\"></mira-nav>"; el = $("#nav mira-nav"); }
+  for (const n of [el, $("#navbar mira-nav")]) {
+    n.tab = tab;
+    if (n.requestUpdate) n.requestUpdate();
+  }
   $("#lang").value = lang;
 }
 function go(id) { tab = tabOf(id); location.hash = id; render(); }
