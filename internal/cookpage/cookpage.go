@@ -165,7 +165,6 @@ type Pages struct {
 	wake    chan struct{}
 	// shown are the devices that show a thread's page; skipped the devices
 	// without the add-on, for the rest of the thread.
-	shown   map[string]map[string]bool
 	skipped map[string]map[string]bool
 	// ready are the devices whose add-on said it is ready (decision 12),
 	// for the loop.
@@ -177,7 +176,7 @@ func NewPages(o PagesOptions) *Pages {
 		o.Log = slog.Default()
 	}
 	return &Pages{o: o, waiting: map[string]change{}, wake: make(chan struct{}, 1),
-		shown: map[string]map[string]bool{}, skipped: map[string]map[string]bool{}}
+		skipped: map[string]map[string]bool{}}
 }
 
 // Changed is the threads' PlanChanged: it only passes the thread on.
@@ -310,13 +309,27 @@ func (p *Pages) Run(ctx context.Context) {
 	}
 }
 
-// Shows says whether a device shows a running thread's page now, so
-// display_card leaves it alone (decision 5).
-func (p *Pages) Shows(device string) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	for _, devs := range p.shown {
-		if devs[device] {
+// Shows says whether a device shows the cooking page, from what Mira keeps
+// (decision 17): a running cooking in the device's area, the device among
+// the area's devices with the add-on action, and not left out for that
+// cooking because its add-on did not run. It holds after a restart of Mira
+// and before the first cook is sent. A read of the running cookings that
+// fails writes a line and says no: the picture card shows.
+func (p *Pages) Shows(ctx context.Context, device string) bool {
+	open, err := p.o.Open(ctx)
+	if err != nil {
+		p.o.Log.Warn("the running cookings cannot be read for the picture card; it shows", "device", device, "error", err)
+		return false
+	}
+	for _, th := range open {
+		area := areaOf(th.Place)
+		if th.Target != p.o.Target || area == "" || !slices.Contains(p.o.Devices(ctx, area), device) {
+			continue
+		}
+		p.mu.Lock()
+		skipped := p.skipped[th.ID][device]
+		p.mu.Unlock()
+		if !skipped {
 			return true
 		}
 	}
@@ -357,18 +370,11 @@ func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
 		p.mu.Lock()
 		switch {
 		case err == nil:
-			if !c.ended {
-				if p.shown[c.th.ID] == nil {
-					p.shown[c.th.ID] = map[string]bool{}
-				}
-				p.shown[c.th.ID][dev] = true
-			}
 		case IsNoAddon(err):
 			if p.skipped[c.th.ID] == nil {
 				p.skipped[c.th.ID] = map[string]bool{}
 			}
 			p.skipped[c.th.ID][dev] = true
-			delete(p.shown[c.th.ID], dev)
 		}
 		p.mu.Unlock()
 		switch {
@@ -383,7 +389,6 @@ func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
 	}
 	if c.ended {
 		p.mu.Lock()
-		delete(p.shown, c.th.ID)
 		delete(p.skipped, c.th.ID)
 		p.mu.Unlock()
 	}

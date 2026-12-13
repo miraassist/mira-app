@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -89,6 +91,7 @@ type call struct {
 
 type env struct {
 	open    []store.Thread // what the store has open
+	openErr error          // what reading it fails with
 	mu      sync.Mutex
 	calls   []call
 	called  chan call
@@ -108,7 +111,7 @@ func (e *env) pages() *Pages {
 		Open: func(context.Context) ([]store.Thread, error) {
 			e.mu.Lock()
 			defer e.mu.Unlock()
-			return e.open, nil
+			return e.open, e.openErr
 		},
 		Command: func(_ context.Context, device, command string, args map[string]any) error {
 			e.mu.Lock()
@@ -147,8 +150,10 @@ func TestTK02_AChangeIsShownOnTheAreasDevices(t *testing.T) {
 	if !reflect.DeepEqual(got, []string{"show1", "show2"}) || len(e.calls) != 2 || e.calls[0].command != CmdCook {
 		t.Errorf("calls %v", e.calls)
 	}
-	if !p.Shows("show1") || p.Shows("show3") {
-		t.Errorf("shows show1 %v, show3 %v", p.Shows("show1"), p.Shows("show3"))
+	ctx := context.Background()
+	e.open = []store.Thread{thread(store.ThreadCollecting, plan)}
+	if !p.Shows(ctx, "show1") || p.Shows(ctx, "show3") {
+		t.Errorf("shows show1 %v, show3 %v", p.Shows(ctx, "show1"), p.Shows(ctx, "show3"))
 	}
 	// Another skill's plan is not shown.
 	other := thread(store.ThreadCollecting, plan)
@@ -172,8 +177,10 @@ func TestTK03_ADeviceWithoutTheAddonIsLeftOut(t *testing.T) {
 		t.Errorf("called %s again", c.device)
 	}
 	stop()
-	if len(e.calls) != 3 || p.Shows("show2") || !p.Shows("show1") {
-		t.Errorf("calls %v, shows show2 %v", e.calls, p.Shows("show2"))
+	ctx := context.Background()
+	e.open = []store.Thread{thread(store.ThreadCollecting, plan)}
+	if len(e.calls) != 3 || p.Shows(ctx, "show2") || !p.Shows(ctx, "show1") {
+		t.Errorf("calls %v, shows show2 %v", e.calls, p.Shows(ctx, "show2"))
 	}
 }
 
@@ -189,8 +196,9 @@ func TestTK04_TheEndIsShown(t *testing.T) {
 		p.Ended(thread(state, done))
 		c := <-e.called
 		stop()
-		if c.command != CmdCookEnd || c.args["text"] != want || p.Shows("show1") {
-			t.Errorf("%s: %v, shows %v", state, c, p.Shows("show1"))
+		// The ended thread is no longer open.
+		if c.command != CmdCookEnd || c.args["text"] != want || p.Shows(context.Background(), "show1") {
+			t.Errorf("%s: %v, shows %v", state, c, p.Shows(context.Background(), "show1"))
 		}
 	}
 }
@@ -387,5 +395,41 @@ func TestTK15_AfterATapsTurnTheDeviceGetsTheRunningCookingAgain(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TK-16: whether a device shows the page comes from what Mira keeps: right
+// after a restart and before any cook was sent, a device with the add-on
+// action in the area of a running cooking shows it; one in another area,
+// one left out for the cooking, and any after the cooking ended do not; a
+// read that fails says no, with a line.
+func TestTK16_ThePageIsKnownWithoutACookSent(t *testing.T) {
+	e := newEnv()
+	e.open = []store.Thread{thread(store.ThreadCollecting, plan)}
+	p := e.pages() // a fresh service: nothing sent yet
+	ctx := context.Background()
+	if !p.Shows(ctx, "show1") || !p.Shows(ctx, "show2") || p.Shows(ctx, "show3") {
+		t.Errorf("before a cook: show1 %v, show2 %v, show3 %v", p.Shows(ctx, "show1"), p.Shows(ctx, "show2"), p.Shows(ctx, "show3"))
+	}
+	e.fail["show2"] = errors.New("esphome.show2_addon_command cook: addon_command: unavailable: the add-on is not running")
+	stop := run(t, p)
+	p.Changed(thread(store.ThreadCollecting, plan))
+	<-e.called
+	<-e.called
+	stop()
+	if p.Shows(ctx, "show2") || !p.Shows(ctx, "show1") {
+		t.Errorf("after show2 was left out: show2 %v, show1 %v", p.Shows(ctx, "show2"), p.Shows(ctx, "show1"))
+	}
+	other := thread(store.ThreadCollecting, plan)
+	other.Target = "vokabeln"
+	e.open = []store.Thread{other}
+	if p.Shows(ctx, "show1") {
+		t.Error("shows without a running cooking")
+	}
+	e.open, e.openErr = []store.Thread{thread(store.ThreadCollecting, plan)}, errors.New("database is locked")
+	var log strings.Builder
+	p.o.Log = slog.New(slog.NewTextHandler(&log, nil))
+	if p.Shows(ctx, "show1") || !strings.Contains(log.String(), "database is locked") {
+		t.Errorf("a failed read: log %s", log.String())
 	}
 }

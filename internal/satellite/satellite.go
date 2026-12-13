@@ -112,7 +112,7 @@ type Options struct {
 	// OnPage says whether a device shows the cooking page of Mira's add-on
 	// (docs/spec/techo5-cooking.md, decision 5): no picture card covers it
 	// there. Nil for none.
-	OnPage func(deviceID string) bool
+	OnPage func(ctx context.Context, deviceID string) bool
 	// Wait waits for a sound to end; nil waits for real.
 	Wait func(ctx context.Context, d time.Duration) error
 }
@@ -274,7 +274,7 @@ func cardTool(o Options, t texts) tools.InternalTool {
 			if inv.DeviceID == "" {
 				return t.noSatellite, nil
 			}
-			if o.OnPage != nil && o.OnPage(inv.DeviceID) {
+			if o.OnPage != nil && o.OnPage(ctx, inv.DeviceID) {
 				return t.onPage, nil
 			}
 			action := o.CardAction(ctx, inv.DeviceID)

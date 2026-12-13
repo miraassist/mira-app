@@ -2,7 +2,7 @@
 
 Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
 going away, decisions 9 and 10, in the add-on 0.2.0; the free room, and the title and the picture from `rezept`,
-decisions 13 to 15; the tap answered at once, decision 16, in progress), Step 4 (the evals) open, Step 5
+decisions 13 to 15; the tap answered at once, decision 16; the page read from what Mira keeps, decision 17, in progress), Step 4 (the evals) open, Step 5
 (the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
@@ -94,6 +94,14 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     running, the tap's event lost) takes taps again and writes a line; no signal exists for "no answer will come".
     The tick is left out in quiet hours (`busy`) and when taps come faster than one a second (TECHO5's bound), with a
     line each; the hourglass shows anyway.
+17. **Whether a device shows the page is read from what Mira keeps** (2026-12-13, the maintainer): `display_card`
+    asked a list in memory of the devices a `cook` had reached; after a restart of the test Mira, a tap's turn
+    called `display_card` before the first `cook`, and the old picture card covered the page on the Show 5. Now a
+    device shows the page when a cooking runs in its area (the open threads in the store), it is among the area's
+    devices with the add-on action, and it was not left out for that cooking (decision 6). This holds after a
+    restart and before the first `cook`. A TECHO5 device without Mira's add-on counts as showing the page until
+    its first `cook` fails as `unavailable` (left out from then on): after a restart that is the first change of
+    the plan.
 
 ## What the page shows
 
@@ -194,7 +202,10 @@ end on Mira's page, its expiry) sends `cook_end`.
      before the thread is started) keeps nothing and writes a line with the title and the picture; a write that fails
      writes a line with the thread and the error. The tool's answer is the same either way.
    - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
-     cooking page (the model is told so in the tool's answer; decision 5 for the others).
+     cooking page (the model is told so in the tool's answer; decision 5 for the others). Whether it shows the page
+     is read as decision 17 says: one read of the open threads per call of `display_card` at a device, no call of
+     Home Assistant (the devices are in the structure Mira keeps). A read that fails writes a line and puts the
+     card up.
 3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only
    passes an event of addon `techo5-mira` and name `ready` (below) or `tap` on (a queue of 8; a full queue drops it with a line); one loop
    runs the tap turns one after another.

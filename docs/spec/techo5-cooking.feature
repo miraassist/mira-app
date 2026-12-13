@@ -85,3 +85,10 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
     Given a running cooking in the kitchen and a tap on Next at a device there
     When the tap's turn returns, with an answer, with nothing, or with an error, and the plan did not change
     Then cook is sent to that device with the running cooking, before the answer is said
+
+  @step2
+  Scenario: TK-16 Whether a device shows the page holds without a cook sent
+    Given a running cooking in the kitchen and Mira just started, nothing sent yet
+    Then a device of the kitchen with the add-on action shows the page, and display_card puts up no card there
+    And a device of another room does not, nor one left out for the cooking, nor any once the cooking ended
+    And a read of the running cookings that fails says no, with a line

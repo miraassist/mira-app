@@ -72,7 +72,7 @@ func env() (map[string]tools.InternalTool, *fake) {
 			f.waited += d
 			return nil
 		},
-		OnPage: func(string) bool { return f.onPage },
+		OnPage: func(context.Context, string) bool { return f.onPage },
 	})
 	out := map[string]tools.InternalTool{}
 	for _, tool := range list {
