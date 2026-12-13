@@ -1,6 +1,6 @@
 # The cooking page on a TECHO5 screen
 
-Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the add-on 0.2.0 by hand on an
+Status 2026-12-13: a trial, merged to main and released with 0.51.0 (the maintainer); Steps 1 to 3 built (the add-on 0.2.0 by hand on an
 Echo Show 5 and an Echo Show 8, decisions 9 to 17 with it: the End button, the end going away, the whole screen,
 the title and the picture from `rezept`, the tap answered at once, the page read from what Mira keeps), Step 4 (the
 evals) open, Step 5 (the catalog) submitted, moved to the add-on's 0.3.0, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
@@ -238,6 +238,8 @@ end on Mira's page, its expiry) sends `cook_end`.
    [v0.3.0](https://github.com/miraassist/mira-techo5/releases/tag/v0.3.0) is built by CI from its tag: `arm` and
    `arm64` builds, `addon.json` and `SHA256SUMS`, with build provenance attestations. Submitted for the Echo Show
    family only, the one tried; until it is listed, the add-on is put on a device by hand for tests.
+6. **The guide** (added 2026-12-13 for the release): the cooking page under "Kochen und Backen", in both
+   languages, with the add-on's repository and that it is submitted to the catalog. Built 2026-12-13.
 
 ## Example dialogues
 

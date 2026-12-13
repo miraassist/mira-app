@@ -30,6 +30,12 @@ blueprints, automations and scripts there. Findings in these areas are especiall
 
 - the token: how it is stored, sent, renewed and withdrawn, and what it is used for besides Assist;
 - the HTTP API between the integration and the service, and Mira's pages;
+- the signed calls and the rights (docs/spec/permissions.md): the JWT in `X-Mira-Call` (Ed25519, bound to method,
+  path and a hash of the body, 60 s, each id seen once), the integration's and a companion's public key pinned at
+  the pairing or on first use, calls with the token alone refused once a key is pinned, whom a call is for (`for`)
+  and the roles that follow from it, and the right each route asks (`x-mira-right` in `docs/openapi.yaml`);
+- the inbox token (a named token with the role `inbox`, a bearer token for Paperless) and the routes
+  `POST /v1/evaluate` and `POST /v1/generate` (bodies up to 32 MiB, with pictures);
 - access tokens, partner tokens and companion tokens (stored as a hash, `X-Partner-User`, the routes they are
   refused), the pairing of a companion (`POST /v1/companions/requests` without a token, the code, allowing and
   declining on the page, the hand-over `POST <url>/v1/paired`), the companion registration (`/v1/companions/…`, which

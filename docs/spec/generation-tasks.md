@@ -1,6 +1,6 @@
 # Generation tasks in Home Assistant – Spec
 
-Status 2026-12-12: steps 1 to 3 built (the service, the integration, the fake); step 4 built (GT-30 green on the test HA 2026-12-12); step 5 (the guide) open. Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
+Status 2026-12-12: steps 1 to 3 built (the service, the integration, the fake); step 4 built (GT-30 green on the test HA 2026-12-12); step 5 (the guide) built 2026-12-13: "Mira's models in Home Assistant" and the kind on the page, both languages. Decisions by the maintainer. Scenarios: [generation-tasks.feature](generation-tasks.feature).
 
 ## Goal
 

@@ -216,7 +216,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// token does not (docs/spec/inbox.md, step 1).
 	if r.URL.Path == InboxPath {
 		if s.opts.Inbox == nil {
-			writeError(w, http.StatusNotFound, "the inbox is off: the skill paperless has no inbox_token")
+			writeError(w, http.StatusNotFound, "the inbox is off: the skill postfach is not loaded")
 			return
 		}
 		s.opts.Inbox.ServeHTTP(w, r)

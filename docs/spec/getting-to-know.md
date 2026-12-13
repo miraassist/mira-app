@@ -1,7 +1,7 @@
 # Getting to know – Spec
 
 Status 2026-12-12: specified, every decision by the maintainer; steps 1 to 6 built (2026-12-12), not released; steps 7 and 8 built
-(2026-12-12).
+(2026-12-12); step 9 (the guide) built 2026-12-13, for release 0.51.0.
 Scenarios: [getting-to-know.feature](getting-to-know.feature).
 
 ## Goal
@@ -269,3 +269,6 @@ something).
    an observation, no switching times); eval setups may put rows into the log (`learning_log`); the eval scenario
    `lernen-haus`. KN-35, KN-36. Built 2026-12-12: the summary without its header for the histories; a thread in a
    private area stays out; `lernen-haus` passed on gemini-flash-lite-voice (1 run).
+9. **The guide** (added 2026-12-13 for the release): "Mira gets to know you" under "Mira remembers things", in both
+   languages: the switch, talking points, presumptions, the two sentences per person, what switching off deletes.
+   Built 2026-12-13.

@@ -75,6 +75,16 @@ models:
     privacy: cloud
     reasoning_effort: low
     context_tokens: 200000
+  # A decision model (docs/spec/decision-models.md): answers questions about a
+  # state with probabilities only; Home Assistant uses it with ai_task.evaluate.
+  # Takes only endpoint, model, token, privacy, parallel, timeout, fallback and
+  # context_tokens; main is never one.
+  # jev:
+  #   kind: decision         # generation (the default) | decision
+  #   endpoint: "https://openrouter.ai/api/v1"
+  #   token: ${OPENROUTER_TOKEN}
+  #   model: "typesafe/jev-1.14"
+  #   privacy: cloud
 
 # store.path defaults to mira.db in $MIRA_DATA (/var/lib/mira in the image).
 # store:

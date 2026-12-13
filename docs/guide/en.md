@@ -291,7 +291,7 @@ There is one memory for the **house** and one for **each person**:
 - When Mira knows who is speaking, she remembers it for that person. It goes into the house's memory only when you say so ("remember for the house …").
 - Mira knows who is speaking on Telegram, in the companion app's Assist chat (through your HA user), and at a satellite by your voice when speaker recognition is set up (see below), or when you are alone at home and switched that on on your card ("When you are alone at home, Mira knows it is you"). Otherwise a satellite is the house.
 - Your personal memory is only seen by Mira when talking to you. The house's memory is for everyone.
-- Nobody writes into someone else's memory.
+- Nobody writes into someone else's memory. Only Mira herself adds presumptions while getting to know you (see "Mira gets to know you").
 
 At night Mira condenses each memory into a short profile. In Home Assistant you see the house's memory under Mira → **Memory** and your own on your card (at the top of the overview, with your name), each with who said it and when, and can edit or forget facts. Nobody sees the others' memories there, not even an admin.
 
@@ -300,6 +300,17 @@ At night Mira condenses each memory into a short profile. In Home Assistant you 
 **Editing as a file.** Under **Memory**, **Export** downloads everything you see there as the file `mira-gedaechtnis.md`: a heading per memory (`# House`, `# Anna`), below it one fact per line, tags as `#word` at the end. Change it in a text editor and upload it with **Import**. Mira first shows what changes ("House: 3 new, 1 removed, 26 kept") and applies it only after your OK. As when loading a file into an editor, each section replaces that memory completely; memories without a section stay as they are. This is also how you fill a new house at once with what Mira should know:
 
 ```markdown
+### Mira gets to know you
+
+When an admin switches on **Getting to know** under **Memory**, Mira gets to know the people in the house on the side, the way a curious, friendly person would. Until then it is off.
+
+- Now and then, at most once a day per person, she ends an answer with a small question or asks how something went ("How was the garden party?"). She brings up such **talking points** only at a satellite, only with someone she recognises, and only when the moment fits. When something fits what you tell her, she offers help once ("Shall I remind you to water them in the evening?").
+- She remembers what she learns. What she only presumes ("probably leaves early on weekdays") stands in your memory as Mira's **presumption**; she never says it as a fact. Confirm it, and it becomes your fact. In the export file presumptions carry the tag `#vermutung`.
+- For that Mira keeps your conversations until an AI model has learned from them: every full hour, for one day at most. Not conversations in private areas.
+- Your open talking points are under **Memory** at "Talking points of ‹name›"; you can delete each.
+- "Don't ask me anything any more" ("Frag mich nichts mehr"): Mira asks you no such questions. "Don't remember anything about me" ("Merk dir nichts über mich"): Mira learns nothing more from your conversations and deletes her presumptions about you. What you ask her to remember she keeps.
+- Switching it off deletes the kept conversations and the open talking points; presumptions stay until you delete them.
+
 # House
 
 - The fuse box is in the cellar, left of the door. #technik
@@ -1152,6 +1163,7 @@ Mira cooks with you, step by step, even when a step takes half an hour.
 - "Let's make pancakes." Mira searches chefkoch.de and offers you two recipes to choose from, with stars and time. Once you have chosen, she loads the recipe; that takes a few seconds. Then she asks how many it is for and reads out the first step.
 - "Next", "again", "back": also minutes later, in a new conversation in the same room. Mira knows where you are. After a quick step ("add a pinch of salt") the satellite listens a little longer, so "next" needs no wake word.
 - **On the screen** of an Echo Show with TECHO5 each step comes as a card with the recipe's picture, "Schritt 2 von 8" and the step in a few words. A tap closes it.
+- **With Mira's add-on for TECHO5** ([techo5-mira](https://github.com/miraassist/mira-techo5)) the Echo Show shows a whole cooking page instead: the step in large letters, how far along you are, the servings and the ingredients, the recipe's picture and title. Tap **Back**, **End** and **Next**, and set the servings with + and −; a tap works as the word said at the device. At the end "Guten Appetit!" stays for ten seconds. The add-on is submitted to TECHO5's add-on catalog; without it, the card stays.
 - "How much milk do I need?" Mira answers from the recipe.
 - "There are only three of us after all." Mira works out the amounts of all ingredients for the new number and goes on where you are. She rounds eggs and garlic cloves up to whole ones.
 - When something has to wait, she offers a timer: "Shall I set a timer for 30 minutes?"
@@ -1647,6 +1659,38 @@ What Mira needs beyond that is easiest to set in Mira's panel under **Satellites
 
 In the companion app's Assist chat and in the sidebar Mira recognises you by your HA user, through the person Home Assistant links it to.
 
+### Mira's models in Home Assistant
+
+Every model in Mira's list **Models**, `main` too, is an **AI task entity** "Mira ‹name›" in Home Assistant (`ai_task.mira_<name>`). Automations, scripts and other integrations use it as they would another provider's, and Home Assistant can take it as its default for AI tasks. When a model is added on Mira's page or goes, Home Assistant follows within a minute.
+
+- **A conversation model** writes text with `ai_task.generate_data`, in a structure if you like (`structure`). It takes no pictures and draws none.
+- **A decision model** (see "Several models") answers questions about a state with probabilities, with `ai_task.evaluate` (Home Assistant 2026.11 or newer): yes or no (`noul`), a choice (`choice`) or a level (`score`). The question may bring pictures.
+- When the model fails, the automation gets the error with its cause, as with any other action.
+
+```yaml
+action: ai_task.generate_data
+data:
+  task_name: Garage
+  entity_id: ai_task.mira_smart
+  instructions: Write a funny message that the garage door has been open for an hour.
+response_variable: answer
+# answer.data: "The garage door has been airing the bikes for an hour. Close it, please!"
+```
+
+```yaml
+action: ai_task.evaluate
+data:
+  task_name: Front door
+  entity_id: ai_task.mira_jev
+  state: "Front door: open for 20 minutes, nobody home"
+  questions:
+    worry:
+      type: noul
+      instructions: Should someone see to it?
+response_variable: answer
+# answer.answers.worry: {type: noul, noul: 0.93}
+```
+
 ## More tools over MCP
 
 Mira can use extra tools that an MCP server offers, such as a web search other than the built-in one. You list them in `mira.yaml` under `mcp_servers` (Home Assistant's own MCP server is always there); Mira connects at start and hands the tools to the model, prefixed with the server name (`search__…`). This works with any language model.
@@ -1686,13 +1730,14 @@ Which models we tested with Mira and how many scenarios each passed (a step over
 
 The integration sets up one model: in Mira it is called **`main`**, and every part of Mira takes it. If you want more, a local model for mails and a cloud model for hard questions say, you do it on Mira's page:
 
-1. **Capabilities → Models → New model:** a provider or your own server, the model, its token and **Privacy**: local (your own server, the data stays in the house) or cloud (a provider). **Check now** shows whether it answers.
+1. **Capabilities → Models → New model:** a provider or your own server, the **Kind**, the model, its token and **Privacy**: local (your own server, the data stays in the house) or cloud (a provider). **Check now** shows whether it answers.
 2. **Capabilities → Agents:** at the part that should take the model, **Edit** and choose the new one under **Model**. **Privacy: local only** means: this part runs only on a local model, with no fallback to the cloud either.
 
+- **Kind** (at the model): **Conversation** for a model that writes text (all models so far), or **Decision** for a decision model: it answers questions about a state with probabilities only, fast and cheap, such as `typesafe/jev-1.14` at OpenRouter. The list of models shows only the kind chosen, with its price. A decision model needs fewer fields; agents and a conversation model's fallback do not take it, Home Assistant uses it (see "Mira's models in Home Assistant").
 - **Requests at once** (at the model): how many requests it gets at once; without a value 1 for local, 4 for cloud.
 - **Fallback on errors** (at the model): another model Mira takes when this one does not answer. If it is only busy, Mira waits.
 - **If a model refuses its key, cannot be reached or answers in a form Mira cannot read**, Mira says so in the conversation ("My AI model refuses my key …", "My AI model answers in a form I cannot read …"), and **Repairs** names the model and the server's answer until it answers again.
-- **Which part does what:** without a choice of its own every part takes `main`. The parts are: `conversation.voice` (voice), `conversation.telegram` (Telegram), `delegate` (the strongest model: hard questions in the skill Nachdenken, writing rules of your own), `skill.task` (skill schedules, briefing; a job may name its own model), `notify.compose` (announcements), `tasks.assess`, `tasks.decide`, `tasks.plan` (tasks), `mail.read`, `mail.match` (mails), `inbox.read` (Mira's inbox), `profile.compact` (memory profile).
+- **Which part does what:** without a choice of its own every part takes `main`. The parts are: `conversation.voice` (voice), `conversation.telegram` (Telegram), `delegate` (the strongest model: hard questions in the skill Nachdenken, writing rules of your own), `skill.task` (skill schedules, briefing; a job may name its own model), `notify.compose` (announcements), `tasks.assess`, `tasks.decide`, `tasks.plan` (tasks), `mail.read`, `mail.match` (mails), `inbox.read` (Mira's inbox), `profile.compact` (memory profile), `memory.learn`, `talking_point.check` (getting to know).
 - **A skill can ask to run only locally.** Then Mira checks every part it uses when it starts. If something does not fit, it does not start, and Home Assistant shows under **Repairs** what to change.
 
 You change the model from the integration's setup (`main`) on Mira's page under **Models** or in the integration under **Configure** → **AI model (LLM)**; both change the same entry.
@@ -1794,11 +1839,11 @@ You need two things:
 - **A machine with Docker** in your home network. It can be the one Home Assistant runs on. With Home Assistant OS you need none: Mira comes as an app then (step 2).
 - **An AI model (LLM)** Mira thinks with. Simplest is a cloud provider such as Google Gemini or OpenAI. During setup you pick the provider and enter its key. A server of your own (LM Studio, Ollama, llama.cpp) works too, but needs a strong graphics card.
 
-You need Home Assistant 2026.10 or newer: from 2026.11 the integration comes from the Marketplace, with 2026.10 through HACS.
+You need Home Assistant 2026.11 or newer. The integration comes from the Marketplace or through HACS.
 
 You need no config file. Three steps:
 
-**1. Install the integration.** In Home Assistant: Settings → Marketplace, search for **Mira**, open it, **Install**, restart Home Assistant. The first time, the Marketplace asks to connect GitHub: follow the link, enter the code shown, approve. (Before Home Assistant 2026.11 through HACS: search for **Mira** there, **Download**, restart Home Assistant.)
+**1. Install the integration.** In Home Assistant: Settings → Marketplace, search for **Mira**, open it, **Install**, restart Home Assistant. The first time, the Marketplace asks to connect GitHub: follow the link, enter the code shown, approve. (HACS works too: search for **Mira** there, **Download**, restart Home Assistant.)
 
 **2. Start Mira.** With Home Assistant OS as an app: Settings → Apps → App store → Repositories → add `https://github.com/miraassist/mira-app`, then install and start **Mira**. The app alone is not enough: without the integration from step 1 nothing goes on.
 
@@ -1936,7 +1981,7 @@ A companion service is a program that runs beside Mira and brings her abilities,
 - **Two keys:**
   - Home Assistant reaches Mira with an **access token**. The integration fetches it when adding Mira; you never see it. A companion service gets one of its own when you connect it (see "Connecting a companion service").
   - Mira reaches Home Assistant with **the token you gave her when setting up**, so with the rights of the administrator it belongs to. The integration never makes a token itself. You can revoke it at any time under Security in the profile you created it in; Mira then asks for a new one under Repairs. If you remove the integration, the token stays until you delete it there.
-  - **Signed calls:** since this update the integration signs every call to Mira with a key of its own, which stays in Home Assistant, and says whom it is for: a user, an automation or a satellite. Mira checks what is allowed by it; a user who is no admin does not change settings, for example. You need not do anything. If Mira no longer knows the key (after resetting Mira, say), Repairs says that Mira and Home Assistant need to be connected anew.
+  - **Signed calls:** the integration signs every call to Mira with a key of its own, which stays in Home Assistant, and says whom it is for: a user, an automation or a satellite. Mira checks what is allowed by it; a user who is no admin does not change settings, for example. You need not do anything. If Mira no longer knows the key (after resetting Mira, say), Repairs shows "Mira does not recognise this Home Assistant any more": remove Mira under Settings → Devices & services and add it again.
   - Whoever knows the integration's token can do all that Mira can, including calling any action in Home Assistant through her interface. A connected companion service gets Mira's access to Home Assistant; it can connect only when an admin allows its request. Allow only when the code at the companion service is the same (see "Connecting a companion service"). Treat the integration's token like a password.
 - **What Mira does in HA:** only what her tools offer: switch devices and save your tasks and timers as automations, the way the automation editor does; she deletes only her own. She manages no users, integrations or settings. Skills may bring blueprints; from them Mira makes automations and scripts in Home Assistant. If Mira runs with a token from her `mira.yaml` (`ha.token`), it must be an admin's for tasks and timers. What she sees in a conversation, you decide with "Expose to Assist". Locks, the alarm panel and everything labelled "Mira: confirm first" she switches in a conversation only after your yes. Whoever has the integration's token goes past this (see above).
 - **If Mira runs on the same machine as Home Assistant** (the usual case), everything stays on that machine.

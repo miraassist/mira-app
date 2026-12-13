@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it; step 9 (the right at the route and in the description) built 2026-12-13.
+Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; the release cut (2026-12-13, the maintainer): `MinIntegration` stays, an older integration keeps working unsigned (stage 1 until its update pins a key); the integration keeps sending the old page headers for now and `MIN_SERVICE` stays; step 8 (the column `kind` goes) after the release that no longer reads it; step 9 (the right at the route and in the description) built 2026-12-13.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -188,7 +188,9 @@ payload {"iss": "<the config entry's id>", "iat": 1797108000, "exp": 1797108060,
 **When it fails**: a missing or bad signature, a JWT for another call, a passed `exp`, a `jti` seen before → 401 with
 what failed (never the token or the JWT); a right the roles do not have → 403 naming the right. Each writes a log
 line with the route, the `for` and what failed (decision 15). The integration turns a 401 into a repair "Mira and Home Assistant must be paired again" after
-the second refusal in a row (a single one may be a clock).
+the second refusal in a row (a single one may be a clock): counted on its status call, every 60 s, so a refused
+service shows it within two minutes; any other answer of the status call does not count, a call taken removes the
+repair (PM-13, built 2026-12-13 in the integration: `coordinator.py`, repair `pair_again`).
 
 **What it costs**: per call one Ed25519 signature (integration) and one check (service), each well under a
 millisecond; a SHA-256 of the body; a lookup in a map of seen ids. Home Assistant's user list is read at the start

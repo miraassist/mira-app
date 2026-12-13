@@ -66,6 +66,13 @@ Feature: PM Rights and roles
     When it comes with the integration's token
     Then it is 401, and a log line names the route and the key's id
 
+  @step2
+  Scenario: PM-13 The service refusing twice in a row asks to add Mira again
+    Given the integration paired with the service
+    When the service answers its status call with 401 once, then 500, then 401 again
+    Then the first refusal is a log line only, the second raises the repair "add Mira again"
+    And the repair goes once the service takes a call again
+
   # --- Who a call is for (permissions.md: The roles; decisions 8 to 10) --------------------------------------
 
   @step2
