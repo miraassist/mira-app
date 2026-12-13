@@ -66,7 +66,7 @@ the first address in the thread's request that ends in `.jpg`, `.jpeg`, `.png` o
 these shows what it has: no servings without the line, no picture without the address.
 
 The add-on draws: on the left the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back,
-End and Next; on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
+End and Next as icons only (‹ × ›: three labels beside the picture do not fit a Show 5); on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
 card with the title and "Schritt 3 von 8: <step>". Every step is shown when all are ticked ("Alle Schritte erledigt").
 At the end the page and the card say "Guten Appetit!" (all ticked) or "Kochen beendet" (cancelled or expired), and the
 screen may sleep again; 10 seconds later the page is put away and the card is gone (decision 9).
