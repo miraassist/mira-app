@@ -57,7 +57,8 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     The card), so without the button cancelling at the device was possible only by voice.
 11. **The page on the whole screen** (`screen.full`, 2026-12-13, the maintainer): the name bar said only "Mira"; the
     recipe's name is the page's title line instead (bold, up to two lines). The device draws its × in the top right
-    corner over the page, so the right column starts with the servings and the picture comes under them; End is a
+    corner over the page, so the right column starts with the servings at their own width (the × stays clear of the +) and the
+    picture comes under them; End is a
     stop icon (■), not a second ×.
 
 ## What the page shows
