@@ -1,7 +1,7 @@
 # The cooking page on a TECHO5 screen
 
-Status 2026-12-08: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built, Step 4 (the evals) and Step 5 (the
-catalog) open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
+Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built, Step 4 (the evals) open, Step 5
+(the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
 
@@ -130,8 +130,11 @@ end on Mira's page, its expiry) sends `cook_end`.
      or a satellite that cannot be found, writes a line; nothing is said, and the page shows the plan as it is.
    - Costs: one turn (a model call) per tap, as for the words said; one action call to speak.
 4. **The evals** (open): a scenario of cooking with taps, once the eval runner can send a tap turn.
-5. **The catalog** (open): listing Mira's add-on in TECHO5's catalog (HuskerMinion/techo5-addons, its form "Submit
-   an add-on", with a release of `arm` and `arm64` builds); until then it is put on a device by hand for tests.
+5. **The catalog** (submitted 2026-12-13, its review open): listing Mira's add-on in TECHO5's catalog
+   (HuskerMinion/techo5-addons, its form "Submit an add-on", issue 30). The release
+   [v0.1.0](https://github.com/miraassist/mira-techo5/releases/tag/v0.1.0) is built by CI from its tag: `arm` and
+   `arm64` builds, `addon.json` and `SHA256SUMS`, with build provenance attestations. Submitted for the Echo Show
+   family only, the one tried; until it is listed, the add-on is put on a device by hand for tests.
 
 ## Example dialogues
 
