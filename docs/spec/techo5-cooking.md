@@ -3,7 +3,7 @@
 Status 2026-12-13: a trial, merged to main and released with 0.51.0 (the maintainer); Steps 1 to 3 built (the add-on 0.2.0 by hand on an
 Echo Show 5 and an Echo Show 8, decisions 9 to 17 with it: the End button, the end going away, the whole screen,
 the title and the picture from `rezept`, the tap answered at once, the page read from what Mira keeps), Step 4 (the
-evals) open, Step 5 (the catalog) submitted, moved to the add-on's 0.3.0, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
+evals) open, Step 5 (the catalog) done: the add-on is listed in TECHO5's catalog. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
 
@@ -232,14 +232,14 @@ end on Mira's page, its expiry) sends `cook_end`.
      call. A read that fails writes a line; the page comes with the next change of the plan. A `ready` without a
      device is dropped with a line.
 4. **The evals** (open): a scenario of cooking with taps, once the eval runner can send a tap turn.
-5. **The catalog** (submitted 2026-12-13, its review open): listing Mira's add-on in TECHO5's catalog
+5. **The catalog** (listed 2026-12-13): listing Mira's add-on in TECHO5's catalog
    (HuskerMinion/techo5-addons, its form "Submit an add-on", issue 30; submitted with 0.1.0, moved to 0.3.0 before
    its review the same day, with `screen.full` and `sound`). The release
    [v0.3.0](https://github.com/miraassist/mira-techo5/releases/tag/v0.3.0) is built by CI from its tag: `arm` and
    `arm64` builds, `addon.json` and `SHA256SUMS`, with build provenance attestations. Submitted for the Echo Show
-   family only, the one tried; until it is listed, the add-on is put on a device by hand for tests.
+   family only, the one tried. Listed in the catalog on 2026-12-13.
 6. **The guide** (added 2026-12-13 for the release): the cooking page under "Kochen und Backen", in both
-   languages, with the add-on's repository and that it is submitted to the catalog. Built 2026-12-13.
+   languages, with the add-on's repository and that it is in the catalog (wording updated when it was listed). Built 2026-12-13.
 
 ## Example dialogues
 
