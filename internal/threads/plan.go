@@ -44,9 +44,11 @@ type planContent struct {
 	// DoneAt is when the last checkbox was ticked; the thread ends the
 	// target's done_after later.
 	DoneAt *time.Time `json:"done_at,omitempty"`
-	// Picture is an https address of the plan's picture, kept by Mira's code
-	// for a display of the plan (docs/spec/techo5-cooking.md, decision 14);
-	// writing the plan anew keeps it. The model does not read it.
+	// Title and Picture (an https address) are the recipe's, kept by Mira's
+	// code for a display of the plan (docs/spec/techo5-cooking.md, decisions
+	// 14 and 15); writing the plan anew keeps them. The model does not read
+	// them.
+	Title   string `json:"title,omitempty"`
 	Picture string `json:"picture,omitempty"`
 }
 
@@ -63,31 +65,42 @@ func PlanTextOf(th store.Thread) string { return planOf(th).Plan }
 // (docs/spec/techo5-cooking.md, decision 14); "" for none.
 func PictureOf(th store.Thread) string { return planOf(th).Picture }
 
-// SetPicture keeps a picture on the plan of the open thread of target that a
-// tool call belongs to (docs/spec/techo5-cooking.md, decision 14): the one
-// linked to the call's conversation, else the one open at the call's places
-// (an agent's call). Nothing is linked or adopted: it only reads where the
-// call is. No thread of the target, or a write that fails, writes a line;
-// the caller's answer is the same either way.
-func (m *Manager) SetPicture(ctx context.Context, inv tools.Invocation, target, picture string) {
+// TitleOf is the title kept on a plan thread, for a display of it
+// (docs/spec/techo5-cooking.md, decision 15); "" for none.
+func TitleOf(th store.Thread) string { return planOf(th).Title }
+
+// SetRecipe keeps a recipe's title and picture on the plan of the open
+// thread of target that a tool call belongs to (docs/spec/techo5-cooking.md,
+// decisions 14 and 15): the one linked to the call's conversation, else the
+// one open at the call's places (an agent's call). Nothing is linked or
+// adopted: it only reads where the call is. An empty value leaves what is
+// kept. No thread of the target, or a write that fails, writes a line; the
+// caller's answer is the same either way.
+func (m *Manager) SetRecipe(ctx context.Context, inv tools.Invocation, target, title, picture string) {
 	th, ok := m.threadOfCall(ctx, inv, target)
 	if !ok {
-		m.log.Info("no open thread for the picture; it is not kept", "target", target, "session", inv.SessionKey, "picture", picture)
+		m.log.Info("no open thread for the recipe's title and picture; they are not kept", "target", target,
+			"session", inv.SessionKey, "title", title, "picture", picture)
 		return
 	}
-	if planOf(th).Picture == picture {
+	if c := planOf(th); (title == "" || c.Title == title) && (picture == "" || c.Picture == picture) {
 		return
 	}
 	if _, err := m.change(ctx, th.ID, func(th *store.Thread) error {
 		c := planOf(*th)
-		c.Picture = picture
+		if title != "" {
+			c.Title = title
+		}
+		if picture != "" {
+			c.Picture = picture
+		}
 		setPlan(th, c)
 		return nil
 	}); err != nil {
-		m.log.Warn("the plan's picture could not be kept", "thread", th.ID, "picture", picture, "error", err)
+		m.log.Warn("the recipe's title and picture could not be kept", "thread", th.ID, "title", title, "picture", picture, "error", err)
 		return
 	}
-	m.log.Info("the plan's picture kept", "thread", th.ID, "picture", picture)
+	m.log.Info("the recipe's title and picture kept", "thread", th.ID, "title", title, "picture", picture)
 }
 
 // threadOfCall is the open thread of target a call belongs to, read only.

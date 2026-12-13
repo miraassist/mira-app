@@ -74,3 +74,8 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
     Given no open thread of kochen for the call
     When rezept reads a recipe with a picture
     Then nothing is kept, a line names the recipe's address, and the tool answers as always
+
+  @step2
+  Scenario: TK-14 The page shows the title rezept kept
+    Given a plan of kochen without a heading, and the title kept by rezept
+    Then the page's title is the kept one; without a kept title it is the plan's heading

@@ -615,10 +615,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent,
 		ReadRecipe: a.readRecipe, Lists: a.todoLists, Items: a.todoItems, Act: a.callAction,
 		ListName: func() string { return a.skillValue("rewe", "liste") },
-		// The recipe's picture on the plan of kochen, for the cooking page
-		// (docs/spec/techo5-cooking.md, decision 14).
-		Picture: func(ctx context.Context, inv tools.Invocation, picture string) {
-			a.threads.SetPicture(ctx, inv, mealplan.CookSkill, picture)
+		// The recipe's title and picture on the plan of kochen, for the
+		// cooking page (docs/spec/techo5-cooking.md, decisions 14 and 15).
+		Recipe: func(ctx context.Context, inv tools.Invocation, title, picture string) {
+			a.threads.SetRecipe(ctx, inv, mealplan.CookSkill, title, picture)
 		}}).Tools()...)
 	// The weather forecast of Home Assistant (docs/spec/weather.md): the
 	// skill wetter's tool.

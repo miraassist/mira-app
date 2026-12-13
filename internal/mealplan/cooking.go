@@ -101,7 +101,7 @@ func (p *Plan) recipe(ctx context.Context, inv tools.Invocation) (string, error)
 	if err != nil {
 		return "", err
 	}
-	p.keepPicture(ctx, inv, r, in.Address)
+	p.keepRecipe(ctx, inv, r, in.Address)
 	var b strings.Builder
 	fmt.Fprintf(&b, tx.head, strings.TrimSpace(r.Title))
 	switch {
@@ -129,17 +129,17 @@ func (p *Plan) recipe(ctx context.Context, inv tools.Invocation) (string, error)
 // cooking page shows it, and well under the add-on's 256 KB.
 const pictureFormat = "crop-960x540"
 
-// keepPicture hands the recipe's picture to the open thread of kochen
-// (docs/spec/techo5-cooking.md, decision 14). A recipe without one writes a
-// line; the tool's answer is the same either way.
-func (p *Plan) keepPicture(ctx context.Context, inv tools.Invocation, r chefkochRecipe, address string) {
-	if p.opts.Picture == nil {
+// keepRecipe hands the recipe's title and picture to the open thread of
+// kochen (docs/spec/techo5-cooking.md, decisions 14 and 15). A recipe without
+// a picture writes a line; the tool's answer is the same either way.
+func (p *Plan) keepRecipe(ctx context.Context, inv tools.Invocation, r chefkochRecipe, address string) {
+	if p.opts.Recipe == nil {
 		return
 	}
 	pic := strings.ReplaceAll(strings.TrimSpace(r.PictureTemplate), "<format>", pictureFormat)
 	if !strings.HasPrefix(pic, "https://") {
 		p.log.Info("the recipe names no picture; the cooking page shows none", "recipe", address, "template", r.PictureTemplate)
-		return
+		pic = ""
 	}
-	p.opts.Picture(ctx, inv, pic)
+	p.opts.Recipe(ctx, inv, strings.TrimSpace(r.Title), pic)
 }

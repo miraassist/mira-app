@@ -33,7 +33,7 @@ Zutaten für 2 Portionen (Rezept für 4)
 const picture = "https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg"
 
 func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
-	v := Read(plan, picture)
+	v := Read(plan, "", picture)
 	want := View{Title: "Der perfekte Pfannkuchen", Picture: "https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg",
 		Servings: 2, Base: 4, Step: 3, Steps: 8, Text: "Den Teig 10 Minuten quellen lassen",
 		Ingredients: []string{"125 g Mehl", "2 Eier", "1 Prise Salz"}}
@@ -45,7 +45,7 @@ func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
 		t.Errorf("Args = %v", a)
 	}
 	// A plan without the servings line or a picture shows what it has.
-	bare := Read("# Kakao\n\n- [ ] Milch erhitzen\n- [ ] Kakao einrühren\n", "")
+	bare := Read("# Kakao\n\n- [ ] Milch erhitzen\n- [ ] Kakao einrühren\n", "", "")
 	if bare.Servings != 0 || bare.Picture != "" || bare.Step != 1 || bare.Steps != 2 {
 		t.Errorf("bare = %+v", bare)
 	}
@@ -54,15 +54,30 @@ func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
 	}
 }
 
+// TK-14: a title kept on the plan is the page's title, before the plan's
+// heading; a plan without a heading still has one.
+func TestTK14_ThePageGetsTheKeptTitle(t *testing.T) {
+	if v := Read(plan, "Pfannkuchen vom Rezept", ""); v.Title != "Pfannkuchen vom Rezept" {
+		t.Errorf("title = %q", v.Title)
+	}
+	headless := "Zutaten für 2 Portionen (Rezept für 4)\n- 200 g Mehl\n\n- [ ] Rühren\n"
+	if v := Read(headless, "Der perfekte Pfannkuchen", ""); v.Title != "Der perfekte Pfannkuchen" || v.Steps != 1 || v.Servings != 2 {
+		t.Errorf("headless = %+v", v)
+	}
+	if v := Read(plan, "", ""); v.Title != "Der perfekte Pfannkuchen" {
+		t.Errorf("without a kept title = %q", v.Title)
+	}
+}
+
 // TK-12: the page gets the picture the plan keeps, not one of the request.
 func TestTK12_ThePageGetsThePlansPicture(t *testing.T) {
 	th := thread(store.ThreadCollecting, plan)
 	th.Request = "Pfannkuchen, Bild: https://img.example/other.jpg"
-	p, pic := planText(th)
-	if v := Read(p, pic); v.Picture != picture || v.Args()["picture"] != picture {
+	p, title, pic := planText(th)
+	if v := Read(p, title, pic); v.Picture != picture || v.Args()["picture"] != picture {
 		t.Errorf("picture = %q", v.Picture)
 	}
-	if v := Read(plan, "http://img.example/x.jpg"); v.Picture != "" {
+	if v := Read(plan, "", "http://img.example/x.jpg"); v.Picture != "" {
 		t.Errorf("a picture not over https: %q", v.Picture)
 	}
 }

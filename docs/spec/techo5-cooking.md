@@ -1,8 +1,8 @@
 # The cooking page on a TECHO5 screen
 
 Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
-going away, decisions 9 and 10, in the add-on 0.2.0; the free room and the picture from `rezept`, decisions 13 and
-14, in progress), Step 4 (the evals) open, Step 5
+going away, decisions 9 and 10, in the add-on 0.2.0; the free room, and the title and the picture from `rezept`,
+decisions 13 to 15, in progress), Step 4 (the evals) open, Step 5
 (the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
@@ -80,11 +80,15 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     JSON, which names the picture (`previewImageUrlTemplate`, its `<format>` set to `crop-960x540`); it keeps the
     address on the plan of the open thread of `kochen` the call belongs to, as the plan's **picture**, and the page
     reads it there. Code, not the model: the address is data passed along. The request is no longer read for it.
+15. **The title comes from the recipe too** (2026-12-13, the maintainer): on the Show 8 the model wrote the plan
+    without its `# ` heading, and the page had no title. `rezept` keeps the recipe's title (chefkoch's `title`) on
+    the plan beside the picture, and the page shows it; the plan's heading is shown only for a plan no title was
+    kept on (a recipe not read by `rezept`), as before.
 
 ## What the page shows
 
-Mira reads the plan as the skill writes it ([skills/kochen](../../skills/kochen/SKILL.md)): the title is the first
-`# ` heading; the ingredients are the list items that are no checkboxes; the servings are the first number, the
+Mira reads the plan as the skill writes it ([skills/kochen](../../skills/kochen/SKILL.md)): the title is the one
+`rezept` kept (decision 15), else the first `# ` heading; the ingredients are the list items that are no checkboxes; the servings are the first number, the
 recipe's servings the second, of the line before the first ingredient ("Zutaten für 2 Portionen (Rezept für 4)");
 the steps are the checkboxes, the current step the first open one, its words without a note (` → …`). The picture is
 the plan's picture, which `rezept` keeps (decision 14). A plan that has none of these shows what it has: no servings
@@ -163,14 +167,15 @@ end on Mira's page, its expiry) sends `cook_end`.
    - A call that fails with `unavailable` (decision 6): the device is left out for the rest of the thread, with one
      line in the log. Any other failure: a line with the device, the command and the error; the next change tries
      again. No retry of its own: the next change sends the whole state anyway.
-   - **The picture** (decision 14): the plan's content gets `picture`, an https address, beside `plan`; writing the
-     plan anew (`thread_plan`) keeps it. `rezept` (`internal/mealplan/cooking.go`) builds it from chefkoch's
-     `previewImageUrlTemplate` and hands it, with its call, to the threads (`Manager.SetPicture`): the open thread of
+   - **The title and the picture** (decisions 14 and 15): the plan's content gets `title` and `picture` (an https
+     address) beside `plan`; writing the plan anew (`thread_plan`) keeps them. `rezept`
+     (`internal/mealplan/cooking.go`) takes chefkoch's `title` and builds the picture from its
+     `previewImageUrlTemplate`, and hands both, with its call, to the threads (`Manager.SetRecipe`): the open thread of
      `kochen` linked to the call's conversation, else the one open at the call's place (an agent's call); saving it
      is a change of the plan, so the page follows. The model is not told: the picture is only for a display, it
      changes nothing the model reads. Costs: no call of its own (the JSON is read anyway), one write of the thread.
-     **When it fails**: a recipe without a picture, or no open thread of `kochen` for the call (the tool used
-     before the thread is started), keeps nothing and writes a line with the recipe's address; a write that fails
+     **When it fails**: a recipe without a picture hands only the title on and writes a line; no open thread of `kochen` for the call (the tool used
+     before the thread is started) keeps nothing and writes a line with the title and the picture; a write that fails
      writes a line with the thread and the error. The tool's answer is the same either way.
    - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
      cooking page (the model is told so in the tool's answer; decision 5 for the others).

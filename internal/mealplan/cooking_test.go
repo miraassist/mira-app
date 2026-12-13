@@ -194,16 +194,16 @@ func TestKO01_TheToolIsTheSkillsAndWebContent(t *testing.T) {
 	}
 }
 
-// TK-12: rezept hands the recipe's picture, sized for the page, on with its
-// call; the answer is the same as without.
+// TK-12: rezept hands the recipe's title and picture, sized for the page, on
+// with its call; the answer is the same as without.
 func TestTK12_RezeptHandsTheRecipesPictureOn(t *testing.T) {
 	withPic := strings.Replace(pancakes, `"restingTime":30,`,
 		`"restingTime":30,"previewImageUrlTemplate":"https://img.chefkoch-cdn.de/rezepte/1208161226570428/bilder/1626735/<format>/p.jpg",`, 1)
 	p, _ := cookServer(t, http.StatusOK, withPic)
 	var got []string
 	var gotInv tools.Invocation
-	p.opts.Picture = func(_ context.Context, inv tools.Invocation, picture string) {
-		got = append(got, picture)
+	p.opts.Recipe = func(_ context.Context, inv tools.Invocation, title, picture string) {
+		got = append(got, title, picture)
 		gotInv = inv
 	}
 	raw, _ := json.Marshal(map[string]any{"adresse": pancakesURL})
@@ -212,7 +212,7 @@ func TestTK12_RezeptHandsTheRecipesPictureOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := "https://img.chefkoch-cdn.de/rezepte/1208161226570428/bilder/1626735/crop-960x540/p.jpg"
-	if len(got) != 1 || got[0] != want || gotInv.SessionKey != "voice:thread:t1" {
+	if len(got) != 2 || got[0] != "Der perfekte Pfannkuchen" || got[1] != want || gotInv.SessionKey != "voice:thread:t1" {
 		t.Errorf("picture = %v, session %q", got, gotInv.SessionKey)
 	}
 	plain, _ := cookServer(t, http.StatusOK, pancakes)
@@ -221,18 +221,18 @@ func TestTK12_RezeptHandsTheRecipesPictureOn(t *testing.T) {
 	}
 }
 
-// TK-13: a recipe without a picture hands nothing on and writes a line with
-// the recipe's address.
+// TK-13: a recipe without a picture hands only its title on and writes a
+// line with the recipe's address.
 func TestTK13_ARecipeWithoutAPictureKeepsNothing(t *testing.T) {
 	p, _ := cookServer(t, http.StatusOK, pancakes)
 	var log strings.Builder
 	p.log = slog.New(slog.NewTextHandler(&log, nil))
-	called := false
-	p.opts.Picture = func(context.Context, tools.Invocation, string) { called = true }
+	var gotPic, gotTitle string
+	p.opts.Recipe = func(_ context.Context, _ tools.Invocation, title, picture string) { gotTitle, gotPic = title, picture }
 	if _, err := callRecipe(t, p, map[string]any{"adresse": pancakesURL}); err != nil {
 		t.Fatal(err)
 	}
-	if called || !strings.Contains(log.String(), "names no picture") || !strings.Contains(log.String(), pancakesURL) {
-		t.Errorf("called %v, log %s", called, log.String())
+	if gotPic != "" || gotTitle != "Der perfekte Pfannkuchen" || !strings.Contains(log.String(), "names no picture") || !strings.Contains(log.String(), pancakesURL) {
+		t.Errorf("picture %q, title %q, log %s", gotPic, gotTitle, log.String())
 	}
 }

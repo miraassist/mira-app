@@ -49,10 +49,11 @@ var (
 	number = regexp.MustCompile(`\d+`)
 )
 
-// Read reads a plan of kochen as the skill writes it, with the plan's
-// picture that rezept keeps (docs/spec/techo5-cooking.md, What the page
-// shows, decision 14).
-func Read(plan, picture string) View {
+// Read reads a plan of kochen as the skill writes it, with the title and
+// the picture that rezept keeps on it (docs/spec/techo5-cooking.md, What
+// the page shows, decisions 14 and 15): a title kept comes before the plan's
+// heading.
+func Read(plan, title, picture string) View {
 	var v View
 	if strings.HasPrefix(picture, "https://") {
 		v.Picture = picture
@@ -89,6 +90,9 @@ func Read(plan, picture string) View {
 				before = t
 			}
 		}
+	}
+	if t := strings.TrimSpace(title); t != "" {
+		v.Title = t
 	}
 	return v
 }
@@ -324,8 +328,8 @@ func (p *Pages) show(ctx context.Context, c change) {
 
 // showAt sends a thread's state to the devices given.
 func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
-	plan, picture := planText(c.th)
-	view := Read(plan, picture)
+	plan, title, picture := planText(c.th)
+	view := Read(plan, title, picture)
 	cmd, args := CmdCook, view.Args()
 	if c.ended {
 		cmd, args = CmdCookEnd, map[string]any{"text": p.endText(c.th, view)}
@@ -373,11 +377,12 @@ func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
 	}
 }
 
-// planText is the thread's plan and its picture; its content is
-// {"plan": …, "picture": …}.
-func planText(th store.Thread) (string, string) {
+// planText is the thread's plan, and the recipe's title and picture kept on
+// it; its content is {"plan": …, "title": …, "picture": …}.
+func planText(th store.Thread) (string, string, string) {
 	var c struct {
 		Plan    string `json:"plan"`
+		Title   string `json:"title"`
 		Picture string `json:"picture"`
 	}
 	if len(th.Content) > 0 {
@@ -385,7 +390,7 @@ func planText(th store.Thread) (string, string) {
 			slog.Warn("a thread's plan cannot be read for the cooking page; it shows none", "thread", th.ID, "error", err)
 		}
 	}
-	return c.Plan, c.Picture
+	return c.Plan, c.Title, c.Picture
 }
 
 func (p *Pages) endText(th store.Thread, v View) string {
