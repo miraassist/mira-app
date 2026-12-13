@@ -59,6 +59,7 @@ type call struct {
 }
 
 type env struct {
+	open    []store.Thread // what the store has open
 	mu      sync.Mutex
 	calls   []call
 	called  chan call
@@ -75,6 +76,11 @@ func newEnv() *env {
 func (e *env) pages() *Pages {
 	return NewPages(PagesOptions{Lang: i18n.DE, Target: "kochen",
 		Devices: func(_ context.Context, area string) []string { return e.devices[area] },
+		Open: func(context.Context) ([]store.Thread, error) {
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			return e.open, nil
+		},
 		Command: func(_ context.Context, device, command string, args map[string]any) error {
 			e.mu.Lock()
 			block := e.block
@@ -267,5 +273,50 @@ func TestTK10_ATapOnEndIsTheWordsToStop(t *testing.T) {
 	}
 	if got, ok := Text(i18n.EN, "end", ""); !ok || got != "stop cooking" {
 		t.Errorf("English %q %v", got, ok)
+	}
+}
+
+func TestTK11_AReadyAddonGetsTheRunningCookingAgain(t *testing.T) {
+	e := newEnv()
+	e.fail["show2"] = errors.New("esphome.show2_addon_command cook: addon_command: unavailable: the add-on is not running")
+	p := e.pages()
+	stop := run(t, p)
+	p.Changed(thread(store.ThreadCollecting, plan))
+	<-e.called
+	<-e.called // show2 refused: left out
+	e.mu.Lock()
+	delete(e.fail, "show2")
+	// The store has the thread and another skill's open: only kochen is sent.
+	other := thread(store.ThreadCollecting, plan)
+	other.ID, other.Target = "t2", "vokabeln"
+	e.open = []store.Thread{thread(store.ThreadCollecting, plan), other}
+	e.mu.Unlock()
+
+	// The ready comes as an event of the add-on; no turn runs for it.
+	te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4)}
+	tp := NewTaps(TapsOptions{Lang: i18n.DE, Ready: p.Ready,
+		Turn: func(_ context.Context, device, text string) (string, bool, error) {
+			te.turns <- device + " " + text
+			return "", false, nil
+		}})
+	tp.Event(map[string]any{"device_id": "show1", "addon": "techo5-mira", "name": "ready"})
+	if c := <-e.called; c.device != "show1" || c.command != CmdCook || c.args["step"] != 3 {
+		t.Errorf("after show1's ready: %+v", c)
+	}
+	tp.Event(map[string]any{"device_id": "show2", "addon": "techo5-mira", "name": "ready"})
+	if c := <-e.called; c.device != "show2" || c.command != CmdCook {
+		t.Errorf("after show2's ready: %+v", c)
+	}
+	// A ready from a device of another area sends nothing; the plan's next
+	// change reaches show2 again.
+	p.Ready("show3")
+	p.Changed(thread(store.ThreadCollecting, plan))
+	got := []string{(<-e.called).device, (<-e.called).device}
+	stop()
+	if !reflect.DeepEqual(got, []string{"show1", "show2"}) {
+		t.Errorf("after the next change: %v", got)
+	}
+	if len(e.calls) != 6 || len(te.turns) != 0 {
+		t.Errorf("calls %d, turns %d", len(e.calls), len(te.turns))
 	}
 }

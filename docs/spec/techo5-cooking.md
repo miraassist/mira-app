@@ -60,6 +60,12 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     corner over the page, so the right column starts with the servings at their own width (the × stays clear of the +) and the
     picture comes under them; End is a
     stop icon (■), not a second ×.
+12. **The add-on says when it is ready** (2026-12-13, the maintainer): a page and a card go with the add-on's
+    connection (TECHO5's add-on API, What stays), so after the add-on or TECHO5 restarts the page stayed empty until
+    the plan changed. The add-on fires `ready` once it is connected; Mira sends a running cooking in the device's area
+    to it again. Only the add-on knows it started empty, so the signal is its own. A device that boots during cooking
+    is left out on purpose: the add-on may run before the device reaches Home Assistant, its `ready` is then refused
+    and only written; the next change of the plan (a word or a tap) brings the page back.
 
 ## What the page shows
 
@@ -88,6 +94,7 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 | 3 | A tap on the servings stepper | a touch on its + | the same event with `action: servings, value: "3"` | subscription to the event type | 2026-12-08 |
 | 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | as row 2 (the same event, another action); to see with the add-on 0.2.0 on the Show |
 | 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | to see with the add-on 0.2.0 on the Show |
+| 7 | The add-on starts again | the add-on connects to the device (its own restart, TECHO5's) | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: ready}` | subscription to the event type | 2026-12-13: Mira sent the running cooking again, the page came back; the event arrived twice for one fire (cause open, harmless: the same state drawn again) |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
 **Interrupting:** the device's own screens come first (a ring, a call, the settings); the page waits behind them and
@@ -116,6 +123,8 @@ end on Mira's page, its expiry) sends `cook_end`.
      add-on puts the page away (`screen.close`) and takes the card away (`card.clear`); a `cook` meanwhile cancels
      that. Either call refused writes a line in the add-on's log with the call and the device's words; nothing
      else is tried (the owner can still swipe the card away).
+   - Once connected, it fires `ready` (no data, decision 12). A fire the device refuses (Home Assistant not reached
+     yet) writes a line; nothing else is tried.
    - A tap on Next, End, Back or the stepper fires `tap` with `action` (`next`, `end`, `back`, `servings`) and `value` (the
      servings). A fire the device refuses writes a line with the tap and why; the tap is lost and the cook taps
      again.
@@ -139,7 +148,7 @@ end on Mira's page, its expiry) sends `cook_end`.
    - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
      cooking page (the model is told so in the tool's answer; decision 5 for the others).
 3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only
-   passes an event of addon `techo5-mira` and name `tap` on (a queue of 8; a full queue drops it with a line); one loop
+   passes an event of addon `techo5-mira` and name `ready` (below) or `tap` on (a queue of 8; a full queue drops it with a line); one loop
    runs the tap turns one after another.
    - The words: Next "weiter", Back "zurück", End "wir hören auf", the stepper "für N Portionen" (English: "next",
      "back", "stop cooking", "for N servings"), in Mira's language. End is a turn like the others: the model ends the
@@ -151,6 +160,13 @@ end on Mira's page, its expiry) sends `cook_end`.
      when the turn asks to keep listening, else as an announcement (`assist_satellite.announce`). A turn that fails,
      or a satellite that cannot be found, writes a line; nothing is said, and the page shows the plan as it is.
    - Costs: one turn (a model call) per tap, as for the words said; one action call to speak.
+   - **Ready** (decision 12): the handler passes the device on to the page's loop (step 2), which sends `cook` with
+     the plan of every open thread of `kochen` whose area has that device, read from the store (so a restart of Mira
+     in between loses nothing), unless a change of it is already
+     waiting (that one is sent anyway). A device left out for a thread because its add-on was not running is taken
+     in again. Costs: one read of the open threads, one action call per running cooking in the device's area; no model
+     call. A read that fails writes a line; the page comes with the next change of the plan. A `ready` without a
+     device is dropped with a line.
 4. **The evals** (open): a scenario of cooking with taps, once the eval runner can send a tap turn.
 5. **The catalog** (submitted 2026-12-13, its review open): listing Mira's add-on in TECHO5's catalog
    (HuskerMinion/techo5-addons, its form "Submit an add-on", issue 30). The release

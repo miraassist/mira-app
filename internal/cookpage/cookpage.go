@@ -11,7 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -135,7 +137,10 @@ type PagesOptions struct {
 	Devices func(ctx context.Context, area string) []string
 	// Command calls the add-on's command at a device.
 	Command func(ctx context.Context, device, command string, args map[string]any) error
-	Log     *slog.Logger
+	// Open are the open threads at every place, from the store: a ready add-on
+	// gets the running cooking even after Mira restarted (decision 12).
+	Open func(ctx context.Context) ([]store.Thread, error)
+	Log  *slog.Logger
 }
 
 // change is a thread waiting to be shown: its latest state.
@@ -157,6 +162,9 @@ type Pages struct {
 	// without the add-on, for the rest of the thread.
 	shown   map[string]map[string]bool
 	skipped map[string]map[string]bool
+	// ready are the devices whose add-on said it is ready (decision 12),
+	// for the loop.
+	ready []string
 }
 
 func NewPages(o PagesOptions) *Pages {
@@ -199,6 +207,59 @@ func (p *Pages) put(c change) {
 	}
 }
 
+// Ready is told when Mira's add-on on a device is connected and shows
+// nothing (decision 12): it only passes the device on to the loop.
+func (p *Pages) Ready(device string) {
+	p.mu.Lock()
+	p.ready = append(p.ready, device)
+	p.mu.Unlock()
+	select {
+	case p.wake <- struct{}{}:
+	default:
+	}
+}
+
+// readyNow sends every running thread whose area has a ready device to it
+// again, unless a change of the thread waits (it is sent next anyway).
+func (p *Pages) readyNow(ctx context.Context) {
+	p.mu.Lock()
+	devices := p.ready
+	p.ready = nil
+	p.mu.Unlock()
+	if len(devices) == 0 {
+		return
+	}
+	open, err := p.o.Open(ctx)
+	if err != nil {
+		p.o.Log.Warn("the running cookings cannot be read for a ready add-on; its page comes with the next step",
+			"devices", devices, "error", err)
+		return
+	}
+	var threads []store.Thread
+	p.mu.Lock()
+	for _, th := range open {
+		if _, waits := p.waiting[th.ID]; th.Target == p.o.Target && !waits {
+			threads = append(threads, th)
+		}
+	}
+	p.mu.Unlock()
+	for _, dev := range devices {
+		sent := 0
+		for _, th := range threads {
+			area := areaOf(th.Place)
+			if area == "" || !slices.Contains(p.o.Devices(ctx, area), dev) {
+				continue
+			}
+			p.mu.Lock()
+			delete(p.skipped[th.ID], dev)
+			p.mu.Unlock()
+			p.showAt(ctx, change{th: th}, []string{dev})
+			sent++
+		}
+		p.o.Log.Info("Mira's add-on is ready", "device", dev, "cookings_sent", sent)
+	}
+}
+
 func (p *Pages) next() (change, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -216,6 +277,7 @@ func (p *Pages) next() (change, bool) {
 // the devices.
 func (p *Pages) Run(ctx context.Context) {
 	for {
+		p.readyNow(ctx)
 		for {
 			c, ok := p.next()
 			if !ok {
@@ -256,15 +318,20 @@ func (p *Pages) show(ctx context.Context, c change) {
 	if area == "" {
 		return // not in a room: no kitchen to show it in
 	}
+	p.showAt(ctx, c, p.o.Devices(ctx, area))
+}
+
+// showAt sends a thread's state to the devices given.
+func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
 	view := Read(planText(c.th), c.th.Request)
 	cmd, args := CmdCook, view.Args()
 	if c.ended {
 		cmd, args = CmdCookEnd, map[string]any{"text": p.endText(c.th, view)}
 	}
 	p.mu.Lock()
-	skipped := p.skipped[c.th.ID]
+	skipped := maps.Clone(p.skipped[c.th.ID])
 	p.mu.Unlock()
-	for _, dev := range p.o.Devices(ctx, area) {
+	for _, dev := range devices {
 		if skipped[dev] {
 			continue
 		}

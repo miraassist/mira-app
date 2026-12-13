@@ -56,3 +56,9 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
   Scenario: TK-10 A tap on End is the words to stop
     When the add-on fires a tap on End from the kitchen's Show
     Then a turn runs with the text "wir hören auf" at that device
+
+  @step3
+  Scenario: TK-11 A ready add-on gets the running cooking again
+    Given a thread of kochen in the kitchen shown on the kitchen's Show, and a device there left out because its add-on was not running
+    When the add-on of either fires ready
+    Then cook is sent to it again with the latest plan, and no turn runs

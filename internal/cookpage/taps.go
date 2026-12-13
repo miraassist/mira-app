@@ -20,7 +20,10 @@ type TapsOptions struct {
 	// Say speaks an answer at the device's satellite, listening afterwards
 	// when listen is true.
 	Say func(ctx context.Context, device, text string, listen bool) error
-	Log *slog.Logger
+	// Ready is told when the add-on on a device says it is ready
+	// (decision 12); it must not block.
+	Ready func(device string)
+	Log   *slog.Logger
 }
 
 // Taps runs a tap turn for every tap (step 3), one after another.
@@ -43,7 +46,20 @@ func NewTaps(o TapsOptions) *Taps {
 // and passes a tap on; it runs on the connection's read loop.
 func (t *Taps) Event(data map[string]any) {
 	s := func(k string) string { v, _ := data[k].(string); return v }
-	if s("addon") != Addon || s("name") != "tap" {
+	if s("addon") != Addon {
+		return
+	}
+	if s("name") == "ready" {
+		if s("device_id") == "" {
+			t.o.Log.Warn("a ready of Mira's add-on without a device; dropped", "event", data)
+			return
+		}
+		if t.o.Ready != nil {
+			t.o.Ready(s("device_id"))
+		}
+		return
+	}
+	if s("name") != "tap" {
 		return
 	}
 	tap := Tap{Device: s("device_id"), Action: s("action"), Value: s("value")}

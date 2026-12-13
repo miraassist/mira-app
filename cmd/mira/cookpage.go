@@ -12,6 +12,7 @@ import (
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/cookpage"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
+	"github.com/miraassist/mira-app/internal/store"
 )
 
 // cookSkill is the skill whose plan the cooking page shows
@@ -26,7 +27,8 @@ const addonEvent = "esphome.techo5_addon"
 func (a *app) newCookPages() *cookpage.Pages {
 	return cookpage.NewPages(cookpage.PagesOptions{
 		Lang: a.lang, Target: cookSkill, Devices: a.addonDevices, Command: a.addonCommand,
-		Log: a.log.With("component", "cookpage"),
+		Open: func(ctx context.Context) ([]store.Thread, error) { return a.store.OpenThreads(ctx, "") },
+		Log:  a.log.With("component", "cookpage"),
 	})
 }
 
@@ -76,7 +78,7 @@ func (a *app) startCookPage(ctx context.Context) {
 		a.cookPages.Run(ctx)
 		return nil
 	})
-	taps := cookpage.NewTaps(cookpage.TapsOptions{Lang: a.lang, Turn: a.tapTurn, Say: a.sayAt,
+	taps := cookpage.NewTaps(cookpage.TapsOptions{Lang: a.lang, Turn: a.tapTurn, Say: a.sayAt, Ready: a.cookPages.Ready,
 		Log: a.log.With("component", "cookpage")})
 	a.goProactive(ctx, "cookpage-taps", func(ctx context.Context) error {
 		if _, err := a.ha.Subscribe(ctx, addonEvent, func(ev haws.Event) {
