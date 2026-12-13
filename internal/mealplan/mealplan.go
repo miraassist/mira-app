@@ -79,6 +79,10 @@ type Options struct {
 	// client with a 20 s bound and api.chefkoch.de.
 	HTTP        *http.Client
 	ChefkochAPI string
+	// Picture is told the picture of a recipe rezept read, with the call, so
+	// the open thread of kochen keeps it for the cooking page
+	// (docs/spec/techo5-cooking.md, decision 14). Nil: nothing.
+	Picture func(ctx context.Context, inv tools.Invocation, picture string)
 	// Base is the context of the reads in the background: they outlive the
 	// turn that starts them and end with the service.
 	Base context.Context

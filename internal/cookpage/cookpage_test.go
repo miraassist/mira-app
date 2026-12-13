@@ -29,10 +29,11 @@ Zutaten für 2 Portionen (Rezept für 4)
 - [ ] Servieren
 `
 
-const request = "Der perfekte Pfannkuchen, https://www.chefkoch.de/rezepte/123/x.html, Bild: https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg, für 2 Portionen"
+// picture is the plan's picture as rezept keeps it (decision 14).
+const picture = "https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg"
 
 func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
-	v := Read(plan, request)
+	v := Read(plan, picture)
 	want := View{Title: "Der perfekte Pfannkuchen", Picture: "https://img.chefkoch-cdn.de/rezepte/123/bilder/9/crop-960x540/x.jpg",
 		Servings: 2, Base: 4, Step: 3, Steps: 8, Text: "Den Teig 10 Minuten quellen lassen",
 		Ingredients: []string{"125 g Mehl", "2 Eier", "1 Prise Salz"}}
@@ -44,12 +45,25 @@ func TestTK01_ThePlanIsReadForThePage(t *testing.T) {
 		t.Errorf("Args = %v", a)
 	}
 	// A plan without the servings line or a picture shows what it has.
-	bare := Read("# Kakao\n\n- [ ] Milch erhitzen\n- [ ] Kakao einrühren\n", "Kakao, https://www.chefkoch.de/rezepte/1/k.html")
+	bare := Read("# Kakao\n\n- [ ] Milch erhitzen\n- [ ] Kakao einrühren\n", "")
 	if bare.Servings != 0 || bare.Picture != "" || bare.Step != 1 || bare.Steps != 2 {
 		t.Errorf("bare = %+v", bare)
 	}
 	if _, ok := bare.Args()["servings"]; ok {
 		t.Errorf("servings sent without a line: %v", bare.Args())
+	}
+}
+
+// TK-12: the page gets the picture the plan keeps, not one of the request.
+func TestTK12_ThePageGetsThePlansPicture(t *testing.T) {
+	th := thread(store.ThreadCollecting, plan)
+	th.Request = "Pfannkuchen, Bild: https://img.example/other.jpg"
+	p, pic := planText(th)
+	if v := Read(p, pic); v.Picture != picture || v.Args()["picture"] != picture {
+		t.Errorf("picture = %q", v.Picture)
+	}
+	if v := Read(plan, "http://img.example/x.jpg"); v.Picture != "" {
+		t.Errorf("a picture not over https: %q", v.Picture)
 	}
 }
 
@@ -97,8 +111,8 @@ func (e *env) pages() *Pages {
 }
 
 func thread(state, p string) store.Thread {
-	c, _ := json.Marshal(map[string]string{"plan": p})
-	return store.Thread{ID: "t1", Target: "kochen", Place: "area:kitchen", State: state, Request: request, Content: c}
+	c, _ := json.Marshal(map[string]string{"plan": p, "picture": picture})
+	return store.Thread{ID: "t1", Target: "kochen", Place: "area:kitchen", State: state, Request: "Pfannkuchen kochen", Content: c}
 }
 
 func run(t *testing.T, p *Pages) (stop func()) {

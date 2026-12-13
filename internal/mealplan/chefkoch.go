@@ -34,7 +34,10 @@ type chefkochRecipe struct {
 	Servings     int    `json:"servings"`
 	Instructions string `json:"instructions"`
 	RestingTime  int    `json:"restingTime"`
-	Groups       []struct {
+	// PictureTemplate is the preview picture's address with "<format>" in
+	// it (docs/spec/techo5-cooking.md, decision 14); "" for none.
+	PictureTemplate string `json:"previewImageUrlTemplate"`
+	Groups          []struct {
 		Ingredients []struct {
 			Name    string  `json:"name"`
 			Amount  float64 `json:"amount"`

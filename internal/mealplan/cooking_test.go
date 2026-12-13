@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -190,5 +191,48 @@ func TestKO01_TheToolIsTheSkillsAndWebContent(t *testing.T) {
 	}
 	if !found {
 		t.Error("no tool rezept")
+	}
+}
+
+// TK-12: rezept hands the recipe's picture, sized for the page, on with its
+// call; the answer is the same as without.
+func TestTK12_RezeptHandsTheRecipesPictureOn(t *testing.T) {
+	withPic := strings.Replace(pancakes, `"restingTime":30,`,
+		`"restingTime":30,"previewImageUrlTemplate":"https://img.chefkoch-cdn.de/rezepte/1208161226570428/bilder/1626735/<format>/p.jpg",`, 1)
+	p, _ := cookServer(t, http.StatusOK, withPic)
+	var got []string
+	var gotInv tools.Invocation
+	p.opts.Picture = func(_ context.Context, inv tools.Invocation, picture string) {
+		got = append(got, picture)
+		gotInv = inv
+	}
+	raw, _ := json.Marshal(map[string]any{"adresse": pancakesURL})
+	out, err := p.recipe(context.Background(), tools.Invocation{Args: raw, SessionKey: "voice:thread:t1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "https://img.chefkoch-cdn.de/rezepte/1208161226570428/bilder/1626735/crop-960x540/p.jpg"
+	if len(got) != 1 || got[0] != want || gotInv.SessionKey != "voice:thread:t1" {
+		t.Errorf("picture = %v, session %q", got, gotInv.SessionKey)
+	}
+	plain, _ := cookServer(t, http.StatusOK, pancakes)
+	if again, _ := callRecipe(t, plain, map[string]any{"adresse": pancakesURL}); again != out {
+		t.Errorf("the answer changed with the picture:\n%s\n%s", out, again)
+	}
+}
+
+// TK-13: a recipe without a picture hands nothing on and writes a line with
+// the recipe's address.
+func TestTK13_ARecipeWithoutAPictureKeepsNothing(t *testing.T) {
+	p, _ := cookServer(t, http.StatusOK, pancakes)
+	var log strings.Builder
+	p.log = slog.New(slog.NewTextHandler(&log, nil))
+	called := false
+	p.opts.Picture = func(context.Context, tools.Invocation, string) { called = true }
+	if _, err := callRecipe(t, p, map[string]any{"adresse": pancakesURL}); err != nil {
+		t.Fatal(err)
+	}
+	if called || !strings.Contains(log.String(), "names no picture") || !strings.Contains(log.String(), pancakesURL) {
+		t.Errorf("called %v, log %s", called, log.String())
 	}
 }

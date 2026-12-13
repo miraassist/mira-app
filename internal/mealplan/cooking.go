@@ -101,6 +101,7 @@ func (p *Plan) recipe(ctx context.Context, inv tools.Invocation) (string, error)
 	if err != nil {
 		return "", err
 	}
+	p.keepPicture(ctx, inv, r, in.Address)
 	var b strings.Builder
 	fmt.Fprintf(&b, tx.head, strings.TrimSpace(r.Title))
 	switch {
@@ -122,4 +123,23 @@ func (p *Plan) recipe(ctx context.Context, inv tools.Invocation) (string, error)
 	}
 	fmt.Fprintf(&b, tx.instructions, r.Servings, cut(strings.Join(strings.Fields(r.Instructions), " "), maxSteps))
 	return b.String(), nil
+}
+
+// pictureFormat is the size asked of chefkoch's picture: as large as the
+// cooking page shows it, and well under the add-on's 256 KB.
+const pictureFormat = "crop-960x540"
+
+// keepPicture hands the recipe's picture to the open thread of kochen
+// (docs/spec/techo5-cooking.md, decision 14). A recipe without one writes a
+// line; the tool's answer is the same either way.
+func (p *Plan) keepPicture(ctx context.Context, inv tools.Invocation, r chefkochRecipe, address string) {
+	if p.opts.Picture == nil {
+		return
+	}
+	pic := strings.ReplaceAll(strings.TrimSpace(r.PictureTemplate), "<format>", pictureFormat)
+	if !strings.HasPrefix(pic, "https://") {
+		p.log.Info("the recipe names no picture; the cooking page shows none", "recipe", address, "template", r.PictureTemplate)
+		return
+	}
+	p.opts.Picture(ctx, inv, pic)
 }

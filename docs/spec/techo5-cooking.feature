@@ -3,7 +3,7 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
   @step2
   Scenario: TK-01 The plan is read for the page
     Given the plan of kochen with a title, "Zutaten für 2 Portionen (Rezept für 4)", three ingredients and eight steps of which two are ticked, one with a note
-    And a request with the recipe's address and its picture
+    And the plan's picture kept by rezept
     Then the page gets the title, servings 2 of 4, the three ingredients, step 3 of 8 with its words, and the picture
 
   @step2
@@ -62,3 +62,15 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
     Given a thread of kochen in the kitchen shown on the kitchen's Show, and a device there left out because its add-on was not running
     When the add-on of either fires ready
     Then cook is sent to it again with the latest plan, and no turn runs
+
+  @step2
+  Scenario: TK-12 rezept keeps the recipe's picture on the plan of kochen
+    Given an open thread of kochen linked to the conversation, whose request names no picture
+    When rezept reads a chefkoch recipe whose JSON names a picture
+    Then the thread's plan keeps the picture's address with crop-960x540, writing the plan anew keeps it, and the page gets it
+
+  @step2
+  Scenario: TK-13 rezept without a thread of kochen keeps nothing
+    Given no open thread of kochen for the call
+    When rezept reads a recipe with a picture
+    Then nothing is kept, a line names the recipe's address, and the tool answers as always

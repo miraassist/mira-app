@@ -614,7 +614,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	internal = append(internal, mealplan.New(mealplan.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Base: ctx,
 		Calendars: a.calendarList, Events: a.calendar.Events, Create: a.calendar.Create, Delete: a.deleteEvent,
 		ReadRecipe: a.readRecipe, Lists: a.todoLists, Items: a.todoItems, Act: a.callAction,
-		ListName: func() string { return a.skillValue("rewe", "liste") }}).Tools()...)
+		ListName: func() string { return a.skillValue("rewe", "liste") },
+		// The recipe's picture on the plan of kochen, for the cooking page
+		// (docs/spec/techo5-cooking.md, decision 14).
+		Picture: func(ctx context.Context, inv tools.Invocation, picture string) {
+			a.threads.SetPicture(ctx, inv, mealplan.CookSkill, picture)
+		}}).Tools()...)
 	// The weather forecast of Home Assistant (docs/spec/weather.md): the
 	// skill wetter's tool.
 	internal = append(internal, weather.New(weather.Options{Lang: a.lang, Clock: a.clock, Logger: a.log,

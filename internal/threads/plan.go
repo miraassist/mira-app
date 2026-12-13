@@ -44,6 +44,10 @@ type planContent struct {
 	// DoneAt is when the last checkbox was ticked; the thread ends the
 	// target's done_after later.
 	DoneAt *time.Time `json:"done_at,omitempty"`
+	// Picture is an https address of the plan's picture, kept by Mira's code
+	// for a display of the plan (docs/spec/techo5-cooking.md, decision 14);
+	// writing the plan anew keeps it. The model does not read it.
+	Picture string `json:"picture,omitempty"`
 }
 
 func (m *Manager) isPlan(th store.Thread) bool {
@@ -54,6 +58,59 @@ func (m *Manager) isPlan(th store.Thread) bool {
 // PlanTextOf is a plan thread's plan, for a display of it
 // (docs/spec/techo5-cooking.md); "" for none.
 func PlanTextOf(th store.Thread) string { return planOf(th).Plan }
+
+// PictureOf is a plan thread's picture, for a display of it
+// (docs/spec/techo5-cooking.md, decision 14); "" for none.
+func PictureOf(th store.Thread) string { return planOf(th).Picture }
+
+// SetPicture keeps a picture on the plan of the open thread of target that a
+// tool call belongs to (docs/spec/techo5-cooking.md, decision 14): the one
+// linked to the call's conversation, else the one open at the call's places
+// (an agent's call). Nothing is linked or adopted: it only reads where the
+// call is. No thread of the target, or a write that fails, writes a line;
+// the caller's answer is the same either way.
+func (m *Manager) SetPicture(ctx context.Context, inv tools.Invocation, target, picture string) {
+	th, ok := m.threadOfCall(ctx, inv, target)
+	if !ok {
+		m.log.Info("no open thread for the picture; it is not kept", "target", target, "session", inv.SessionKey, "picture", picture)
+		return
+	}
+	if planOf(th).Picture == picture {
+		return
+	}
+	if _, err := m.change(ctx, th.ID, func(th *store.Thread) error {
+		c := planOf(*th)
+		c.Picture = picture
+		setPlan(th, c)
+		return nil
+	}); err != nil {
+		m.log.Warn("the plan's picture could not be kept", "thread", th.ID, "picture", picture, "error", err)
+		return
+	}
+	m.log.Info("the plan's picture kept", "thread", th.ID, "picture", picture)
+}
+
+// threadOfCall is the open thread of target a call belongs to, read only.
+func (m *Manager) threadOfCall(ctx context.Context, inv tools.Invocation, target string) (store.Thread, bool) {
+	if inv.SessionKey != "" {
+		if sess, err := m.opts.Store.GetSession(ctx, inv.SessionKey); err == nil && sess.ThreadID != "" {
+			if th, err := m.opts.Store.GetThread(ctx, sess.ThreadID); err == nil && store.ThreadOpen(th.State) && th.Target == target {
+				return th, true
+			}
+		}
+	}
+	open, err := m.openAt(ctx, m.turnPlaces(ctx, inv))
+	if err != nil {
+		m.log.Warn("the open threads cannot be read for a picture", "target", target, "error", err)
+		return store.Thread{}, false
+	}
+	for _, th := range open {
+		if th.Target == target {
+			return th, true
+		}
+	}
+	return store.Thread{}, false
+}
 
 func planOf(th store.Thread) planContent {
 	var c planContent

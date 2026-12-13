@@ -1,7 +1,8 @@
 # The cooking page on a TECHO5 screen
 
 Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
-going away, decisions 9 and 10, in the add-on 0.2.0), Step 4 (the evals) open, Step 5
+going away, decisions 9 and 10, in the add-on 0.2.0; the free room and the picture from `rezept`, decisions 13 and
+14, in progress), Step 4 (the evals) open, Step 5
 (the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
@@ -66,6 +67,19 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     to it again. Only the add-on knows it started empty, so the signal is its own. A device that boots during cooking
     is left out on purpose: the add-on may run before the device reaches Home Assistant, its `ready` is then refused
     and only written; the next change of the plan (a word or a tap) brings the page back.
+13. **The free room of a larger screen** (2026-12-13, the maintainer, seen on an Echo Show 8 at 1280×800): the
+    page hung at the top with a third of the screen empty: TECHO5 gives the whole height only to a column at a page's
+    root, and the page's root was a row, as tall as its words (`addon_scene.go`, `layoutSceneAs`). Now the root is a
+    column holding the row with a weight, so it takes the whole height: on the left the step (its weight) takes the
+    room above Back, End and Next, which sit at the bottom edge; on the right the picture comes under the ingredients
+    (`fit: contain`) with a weight. A list in a column always shares the room by weight, so the picture and the
+    ingredients share what is left under the servings equally; a long list scrolls in its half.
+14. **The picture comes from the recipe, not from the model** (2026-12-13, the maintainer): the page read the picture
+    from the thread's request, which the model writes; on the Show 8 the request was only "Pfannkuchen kochen", the
+    model's later try to add the address was refused, and the page had no picture. The tool `rezept` reads chefkoch's
+    JSON, which names the picture (`previewImageUrlTemplate`, its `<format>` set to `crop-960x540`); it keeps the
+    address on the plan of the open thread of `kochen` the call belongs to, as the plan's **picture**, and the page
+    reads it there. Code, not the model: the address is data passed along. The request is no longer read for it.
 
 ## What the page shows
 
@@ -73,11 +87,13 @@ Mira reads the plan as the skill writes it ([skills/kochen](../../skills/kochen/
 `# ` heading; the ingredients are the list items that are no checkboxes; the servings are the first number, the
 recipe's servings the second, of the line before the first ingredient ("Zutaten für 2 Portionen (Rezept für 4)");
 the steps are the checkboxes, the current step the first open one, its words without a note (` → …`). The picture is
-the first address in the thread's request that ends in `.jpg`, `.jpeg`, `.png` or `.webp`. A plan that has none of
-these shows what it has: no servings without the line, no picture without the address.
+the plan's picture, which `rezept` keeps (decision 14). A plan that has none of these shows what it has: no servings
+without the line, no picture without one kept.
 
-The add-on draws on the whole screen (decision 11): on the left the recipe's name as the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back,
-End and Next as icons only (‹ ■ ›: three labels beside the picture do not fit a Show 5); on the right the servings stepper, the picture and the ingredients as a list that scrolls. Over the clock a
+The add-on draws on the whole screen (decision 11): on the left the recipe's name as the title, "Schritt 3 von 8", the
+step in large letters, a bar of the steps done, and at the bottom edge Back, End and Next as icons only (‹ ■ ›: three
+labels beside the picture do not fit a Show 5); on the right the servings stepper, the ingredients as a list that
+scrolls, and the picture in the room left under them (decision 13). Over the clock a
 card with the title and "Schritt 3 von 8: <step>". Every step is shown when all are ticked ("Alle Schritte erledigt").
 At the end the page and the card say "Guten Appetit!" (all ticked) or "Kochen beendet" (cancelled or expired), and the
 screen may sleep again; 10 seconds later the page is put away and the card is gone (decision 9).
@@ -123,6 +139,8 @@ end on Mira's page, its expiry) sends `cook_end`.
      add-on puts the page away (`screen.close`) and takes the card away (`card.clear`); a `cook` meanwhile cancels
      that. Either call refused writes a line in the add-on's log with the call and the device's words; nothing
      else is tried (the owner can still swipe the card away).
+   - The free room (decision 13): the page's root is a column holding the row with a weight; the picture comes
+     under the ingredients with a weight.
    - Once connected, it fires `ready` (no data, decision 12). A fire the device refuses (Home Assistant not reached
      yet) writes a line; nothing else is tried.
    - A tap on Next, End, Back or the stepper fires `tap` with `action` (`next`, `end`, `back`, `servings`) and `value` (the
@@ -145,6 +163,15 @@ end on Mira's page, its expiry) sends `cook_end`.
    - A call that fails with `unavailable` (decision 6): the device is left out for the rest of the thread, with one
      line in the log. Any other failure: a line with the device, the command and the error; the next change tries
      again. No retry of its own: the next change sends the whole state anyway.
+   - **The picture** (decision 14): the plan's content gets `picture`, an https address, beside `plan`; writing the
+     plan anew (`thread_plan`) keeps it. `rezept` (`internal/mealplan/cooking.go`) builds it from chefkoch's
+     `previewImageUrlTemplate` and hands it, with its call, to the threads (`Manager.SetPicture`): the open thread of
+     `kochen` linked to the call's conversation, else the one open at the call's place (an agent's call); saving it
+     is a change of the plan, so the page follows. The model is not told: the picture is only for a display, it
+     changes nothing the model reads. Costs: no call of its own (the JSON is read anyway), one write of the thread.
+     **When it fails**: a recipe without a picture, or no open thread of `kochen` for the call (the tool used
+     before the thread is started), keeps nothing and writes a line with the recipe's address; a write that fails
+     writes a line with the thread and the error. The tool's answer is the same either way.
    - `display_card` at a device that shows the page puts up no picture card and answers that the step is on the
      cooking page (the model is told so in the tool's answer; decision 5 for the others).
 3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only

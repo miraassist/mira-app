@@ -44,18 +44,19 @@ type View struct {
 }
 
 var (
-	box     = regexp.MustCompile(`^\s*[-*] \[([ xX])\]\s*(.*)$`)
-	bullet  = regexp.MustCompile(`^\s*[-*] (.*)$`)
-	number  = regexp.MustCompile(`\d+`)
-	picture = regexp.MustCompile(`https://\S+?\.(?:jpe?g|png|webp)\b`)
+	box    = regexp.MustCompile(`^\s*[-*] \[([ xX])\]\s*(.*)$`)
+	bullet = regexp.MustCompile(`^\s*[-*] (.*)$`)
+	number = regexp.MustCompile(`\d+`)
 )
 
-// Read reads a plan of kochen as the skill writes it, and the thread's
-// request for the picture (docs/spec/techo5-cooking.md, What the page
-// shows).
-func Read(plan, request string) View {
+// Read reads a plan of kochen as the skill writes it, with the plan's
+// picture that rezept keeps (docs/spec/techo5-cooking.md, What the page
+// shows, decision 14).
+func Read(plan, picture string) View {
 	var v View
-	v.Picture = picture.FindString(request)
+	if strings.HasPrefix(picture, "https://") {
+		v.Picture = picture
+	}
 	lines := strings.Split(plan, "\n")
 	before := "" // the last line with words before the first ingredient
 	for _, line := range lines {
@@ -323,7 +324,8 @@ func (p *Pages) show(ctx context.Context, c change) {
 
 // showAt sends a thread's state to the devices given.
 func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
-	view := Read(planText(c.th), c.th.Request)
+	plan, picture := planText(c.th)
+	view := Read(plan, picture)
 	cmd, args := CmdCook, view.Args()
 	if c.ended {
 		cmd, args = CmdCookEnd, map[string]any{"text": p.endText(c.th, view)}
@@ -371,17 +373,19 @@ func (p *Pages) showAt(ctx context.Context, c change, devices []string) {
 	}
 }
 
-// planText is the thread's plan; its content is {"plan": …}.
-func planText(th store.Thread) string {
+// planText is the thread's plan and its picture; its content is
+// {"plan": …, "picture": …}.
+func planText(th store.Thread) (string, string) {
 	var c struct {
-		Plan string `json:"plan"`
+		Plan    string `json:"plan"`
+		Picture string `json:"picture"`
 	}
 	if len(th.Content) > 0 {
 		if err := json.Unmarshal(th.Content, &c); err != nil {
 			slog.Warn("a thread's plan cannot be read for the cooking page; it shows none", "thread", th.ID, "error", err)
 		}
 	}
-	return c.Plan
+	return c.Plan, c.Picture
 }
 
 func (p *Pages) endText(th store.Thread, v View) string {
