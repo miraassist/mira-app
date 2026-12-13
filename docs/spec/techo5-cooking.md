@@ -55,6 +55,10 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
 10. **An End button** between Back and Next ("Beenden", English "End"): a tap acts as the words would, as the others
     do (decision 4): "wir hören auf" (English "stop cooking"). The card cannot hold a button (TECHO5's add-on API,
     The card), so without the button cancelling at the device was possible only by voice.
+11. **The page on the whole screen** (`screen.full`, 2026-12-13, the maintainer): the name bar said only "Mira"; the
+    recipe's name is the page's title line instead (bold, up to two lines). The device draws its × in the top right
+    corner over the page, so the right column starts with the servings and the picture comes under them; End is a
+    stop icon (■), not a second ×.
 
 ## What the page shows
 
@@ -65,8 +69,8 @@ the steps are the checkboxes, the current step the first open one, its words wit
 the first address in the thread's request that ends in `.jpg`, `.jpeg`, `.png` or `.webp`. A plan that has none of
 these shows what it has: no servings without the line, no picture without the address.
 
-The add-on draws: on the left the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back,
-End and Next as icons only (‹ × ›: three labels beside the picture do not fit a Show 5); on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
+The add-on draws on the whole screen (decision 11): on the left the recipe's name as the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back,
+End and Next as icons only (‹ ■ ›: three labels beside the picture do not fit a Show 5); on the right the servings stepper, the picture and the ingredients as a list that scrolls. Over the clock a
 card with the title and "Schritt 3 von 8: <step>". Every step is shown when all are ticked ("Alle Schritte erledigt").
 At the end the page and the card say "Guten Appetit!" (all ticked) or "Kochen beendet" (cancelled or expired), and the
 screen may sleep again; 10 seconds later the page is put away and the card is gone (decision 9).
@@ -95,7 +99,7 @@ end on Mira's page, its expiry) sends `cook_end`.
 1. **The add-on** (built; its own repository [miraassist/mira-techo5](https://github.com/miraassist/mira-techo5),
    id `techo5-mira`, MIT, decided 2026-12-08 with the catalog's naming): a Go program for TECHO5's add-on API, level
    1 with the screen (`api1`, `screen1`, and `page1` for `"drawer": false`: no tile in the Add-ons tab, the page
-   comes up only when Mira asks), capabilities `commands`, `events`, `keepawake`, `screen`. Commands `cook` (title, picture,
+   comes up only when Mira asks), capabilities `commands`, `events`, `keepawake`, `screen`, `screen.full` (decision 11). Commands `cook` (title, picture,
    servings, base, step, steps, text, ingredients; every argument at most 1024 characters) and `cook_end` (text).
    - `cook`: sets the page and the card at once, keeps the screen awake for 30 minutes from each command, asks for
      the page to come up, and answers; Home Assistant waits 4 s for the answer. When the picture's address changed,
