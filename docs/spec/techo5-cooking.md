@@ -92,8 +92,8 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 | 1 | The page comes up with the plan | `esphome.show_addon_command` `{addon: techo5-mira, command: cook, args: '{…}'}`, with `return_response` | the action answers `{"text": "ok"}` (0.3 s); the page is in view (screenshot) | the action's answer | 2026-12-08 |
 | 2 | A tap on Next | a touch on the page's Next | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: tap, action: next}` on the bus, at the tap | subscription to the event type | 2026-12-08 |
 | 3 | A tap on the servings stepper | a touch on its + | the same event with `action: servings, value: "3"` | subscription to the event type | 2026-12-08 |
-| 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | as row 2 (the same event, another action); to see with the add-on 0.2.0 on the Show |
-| 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | to see with the add-on 0.2.0 on the Show |
+| 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | 2026-12-13 (a tap turn "wir hören auf" per tap) |
+| 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | 2026-12-13 (the add-on's log: page put away, card taken) |
 | 7 | The add-on starts again | the add-on connects to the device (its own restart, TECHO5's) | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: ready}` | subscription to the event type | 2026-12-13: Mira sent the running cooking again, the page came back; the event arrived twice for one fire (cause open, harmless: the same state drawn again) |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
