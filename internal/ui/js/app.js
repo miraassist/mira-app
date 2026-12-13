@@ -16,14 +16,20 @@ const groupOf = id => GROUPS.find(g => g.tabs.includes(id));
 const tabsOf = g => g.tabs.filter(id => TABS.includes(id));
 
 // ---- Navigation -----------------------------------------------------------
-// On the start page nothing; in a group the group's head (part "head", in
-// the page's header) and, below it, the way back and the group's tabs (part
-// "bar", which stays at the top while the page scrolls).
+// On the start page nothing; in a group the group's head and, below it, the
+// way back and the group's tabs. The header holding it stays at the top while
+// the page scrolls, and grows compact then (html.scrolled).
 // mePartsOf are the parts of the card "Ich", as its links and its tabs.
 const mePartsOf = () => [["me-settings", T.card_settings], ["voice", T.voice_title], ["me-messages", T.me_messages], ["me-memory", T.me_memory]];
 
 class MiraNav extends Light {
-  static properties = { tab: {}, part: {} };
+  static properties = { tab: {} };
+  // updated measures the title's width, where the compact head puts the
+  // subtitle beside it (--tw; the title is set once, scaled by transform).
+  updated() {
+    const h1 = this.querySelector(".page-head h1"), head = this.querySelector(".page-head");
+    if (h1 && head) head.style.setProperty("--tw", h1.offsetWidth + "px");
+  }
   render() {
     // The start page has its own head (MiraHome); the bar is hidden there.
     if (!this.tab || this.tab === "home") return html`<span class="group-title">${T.tab_home}</span>`;
@@ -45,13 +51,12 @@ class MiraNav extends Light {
   // head is the way back, the group's icon, name and subtitle, and its pages
   // as a switch.
   head(icon, title, subtitle, buttons) {
-    if (this.part === "bar") return html`
-      <button class="back" @click=${() => go("home")}>← ${T.tab_home}</button>
-      ${buttons.length ? html`<div class="tabs">${buttons}</div>` : nothing}`;
     return html`
       <div class="page-head">${typeof icon === "string" ? html`<span class="category-icon">${homeIcon(icon)}</span>`
         : html`<span class="category-icon avatar">${icon}</span>`}
-        <div><h1>${title}</h1>${subtitle ? html`<p>${subtitle}</p>` : nothing}</div></div>`;
+        <div class="page-title"><h1>${title}</h1>${subtitle ? html`<p class="sub">${subtitle}</p><p class="sub-inline" aria-hidden="true">${subtitle}</p>` : nothing}</div></div>
+      <div class="nav-row"><button class="back" @click=${() => go("home")}>← ${T.tab_home}</button>
+        ${buttons.length ? html`<div class="tabs">${buttons}</div>` : nothing}</div>`;
   }
 }
 customElements.define("mira-nav", MiraNav);
@@ -632,12 +637,13 @@ class MiraSkills extends EditPage {
     if (this.error) return html`<p class="msg err">${this.error}</p>`;
     if (!this.data) return html`<section class="card"><p class="hint">${T.loading}</p></section>`;
     const of = s => this.data.skills.filter(x => x.state === s);
+    // Skills that did not start come first, each with its red badge: the
+    // start page's red line leads here.
     return html`${this.bar()}<section class="list-section">
       ${listHead(T.cat_active, of("active").length, T.cat_skills_hint)}
       ${this.switchError ? html`<p class="msg err">${this.switchError}</p>` : nothing}
+      ${of("problem").length ? html`${this.byCategory(of("problem"))}` : nothing}
       ${this.byCategory(of("active"))}
-      ${of("problem").length ? html`${groupLabel(T.cat_problem, of("problem").length)}
-        ${this.byCategory(of("problem"))}` : nothing}
       ${of("available").length ? html`${groupLabel(T.cat_available, of("available").length, T.cat_available_hint)}
         ${this.byCategory(of("available"))}` : nothing}
       </section>`;
@@ -658,7 +664,7 @@ class MiraSkills extends EditPage {
     return cardItem({ key: s.name, icon: itemIcon("skill"), name: s.name, short: s.description, onToggle: this.opener(s.name),
       tags: html`${(s.kinds || []).map(k => badge(T["kind_" + k] || k))}${m && !m.connected && !s.connection ? badge(T.cat_mcp_down, true) : nothing}
         ${s.connection && s.connection !== "connected" ? badge(T["conn_state_" + s.connection], true) : nothing}
-        ${s.state === "problem" ? badge(T.cat_not_started, true) : nothing}
+        ${s.state === "problem" ? html`<span class="badge warn">${T.cat_not_started}</span>` : nothing}
         ${edit ? toggleSwitch(this.on(s), T.ed_enabled, on => this.setOn(s, on), this.busy === s.name) : nothing}` }, !open ? nothing : html`
       ${s.problem ? html`<p class="msg err">${s.problem}</p>` : nothing}
       ${edit && this.hasForm(s) ? this.editor("skill", s.name) : nothing}

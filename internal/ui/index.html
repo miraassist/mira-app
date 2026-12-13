@@ -262,13 +262,31 @@ header > h1 { font-size:20px; } header > h1 img { width:32px; height:32px; }
 header > h1 small.version { display:none; }
 #nav { order:3; flex-basis:100%; min-width:0; }
 mira-nav,mira-nav button.back { display:block; }
-mira-nav button.back { padding:0; margin:0; font-size:13px; font-weight:500; color:var(--muted); background:none; border:0; cursor:pointer; white-space:nowrap; }
-mira-nav button.back:hover { color:var(--text); background:none; }
-html.mira-home-page mira-nav, html.mira-home-page #navbar { display:none; }
-/* The way back and the group's tabs stay at the top while the page scrolls. */
-#navbar { position:sticky; top:0; z-index:5; margin-top:14px; background:var(--bg); border-bottom:1px solid var(--line); }
-#navbar mira-nav { display:flex; align-items:center; gap:18px; max-width:1100px; margin:0 auto; padding:10px 36px; box-sizing:border-box; }
-#navbar mira-nav .tabs { margin-top:0; }
+mira-nav button.back { margin:0; cursor:pointer; white-space:nowrap; }
+html.mira-home-page mira-nav { display:none; }
+/* The header stays at the top while the page scrolls; scrolled (html.scrolled, set by the page's scroll) it grows
+   compact: the title as it is, a smaller icon, the subtitle beside it, less room above and below. Icon, title and subtitle move by
+   transform and opacity only, so the text is never set anew while it moves; only the head's height changes. */
+header,html.ha header { position:sticky; top:0; z-index:5; max-width:none; box-sizing:border-box; background:var(--bg);
+  padding:24px max(36px, calc((100% - 1100px) / 2 + 36px)) 14px; transition:padding .25s ease; }
+html.scrolled header { padding-top:16px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.page-head { align-items:flex-start; height:58px; transition:height .25s ease; }
+.page-head .category-icon { margin-top:5px; transform-origin:left top; transition:transform .25s ease; }
+.page-head .page-title { position:relative; min-width:0; flex:1; }
+.page-head h1 { width:fit-content; max-width:100%; transform-origin:left top; transition:transform .25s ease; will-change:transform; white-space:nowrap; }
+.page-head p.sub { transition:opacity .2s ease, transform .25s ease; }
+.page-head p.sub-inline { position:absolute; top:0; left:0; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:calc(100% - var(--tw, 0px)); opacity:0; pointer-events:none;
+  transform:translate(var(--tw, 0px), 15px); transition:opacity .2s ease; }
+html.scrolled .page-head { height:36px; }
+html.scrolled .page-head .category-icon { transform:translateY(-5px) scale(.708); }
+html.scrolled .page-head h1 { transform:translate(-14px, 3px); }
+html.scrolled .page-head p.sub { opacity:0; transform:translateY(-8px); }
+html.scrolled .page-head p.sub-inline { opacity:1; }
+.nav-row { display:flex; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+mira-nav .nav-row .tabs { margin-top:0; }
+mira-nav button.back { padding:10px 15px; border:1px solid var(--line); border-radius:9px; background:var(--panel); font-size:13px; font-weight:600; color:var(--muted); }
+mira-nav button.back:hover { color:var(--text); background:var(--panel); border-color:color-mix(in oklch,var(--tone) 45%,var(--line)); }
 .page-head { display:flex; align-items:center; gap:16px; }
 .page-head .category-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:9px; flex:none; background:color-mix(in oklch,var(--tone) 12%,var(--panel)); color:var(--tone); }
 .page-head .category-icon .mira-icon { width:24px; height:24px; }
@@ -307,6 +325,7 @@ details.item>summary h3 { color:var(--text); }
 .count { display:grid; place-items:center; min-width:24px; height:24px; padding:0 6px; font-size:11px; font-weight:650; border-radius:5px;
   color:var(--tone); background:color-mix(in oklch,var(--tone) 12%,var(--panel)); }
 .group-label { display:flex; justify-content:space-between; font-size:11px; font-weight:650; letter-spacing:.05em; color:var(--muted); text-transform:uppercase; margin:24px 0 10px; }
+.badge.warn { color:var(--warn); background:color-mix(in oklch,var(--warn) 12%,var(--panel)); }
 .group-hint { margin:-4px 0 10px; }
 .card-list { display:flex; flex-direction:column; gap:10px; }
 .skill-category { font-size:16px; font-weight:650; color:var(--text); margin:20px 0 10px; }
@@ -458,8 +477,8 @@ section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
 .home-person .home-line { margin:2px 0; }
 .mira-footer { display:flex; justify-content:space-between; gap:14px; margin:27px 0 0; padding-top:15px; border-top:1px solid var(--line); font-size:10px; color:var(--muted); }
 #view .mira-footer a { color:inherit; text-decoration:none; } #view .mira-footer a:hover { color:var(--text); text-decoration:underline; }
-@media(max-width:800px) { main,html.ha main { padding:24px; } header,html.ha header { padding:20px 24px 0; } #navbar mira-nav { padding:8px 24px; } .home-person .home-facts { max-width:40%; } section.card.home-card { padding:20px; } }
-@media(max-width:560px) { main,html.ha main { padding:20px 16px; } header,html.ha header { padding:16px 16px 0; } #navbar mira-nav { padding:8px 16px; gap:12px; } .page-head h1 { font-size:23px; } .page-head .category-icon { width:42px; height:42px; } section.card,html.ha section.card { padding:18px 16px; } .home-grid { grid-template-columns:1fr; gap:14px; } .mira-brand-name img { width:42px; height:42px; } .mira-brand h1 { font-size:30px; } .mira-eyebrow { font-size:8px; } .mira-welcome h2 { font-size:21px; } .mira-label span:last-child { display:none; } section.card.home-person { padding:15px 12px; gap:10px; } .home-person .home-facts { display:none; } .home-person .home-pages a { font-size:10px; } .mira-footer { flex-direction:column; } .grid { grid-template-columns:1fr; } table.facts { display:block; } section.card.home-card { min-height:235px; } }
+@media(max-width:800px) { main,html.ha main { padding:24px; } header,html.ha header { padding:20px 24px 12px; } html.scrolled header { padding-top:12px; padding-bottom:10px; } .home-person .home-facts { max-width:40%; } section.card.home-card { padding:20px; } }
+@media(max-width:560px) { main,html.ha main { padding:20px 16px; } header,html.ha header { padding:16px 16px 10px; } html.scrolled header { padding-top:12px; padding-bottom:10px; } html.scrolled .page-head p.sub-inline { display:none; } .page-head h1 { font-size:23px; } .page-head .category-icon { width:42px; height:42px; } section.card,html.ha section.card { padding:18px 16px; } .home-grid { grid-template-columns:1fr; gap:14px; } .mira-brand-name img { width:42px; height:42px; } .mira-brand h1 { font-size:30px; } .mira-eyebrow { font-size:8px; } .mira-welcome h2 { font-size:21px; } .mira-label span:last-child { display:none; } section.card.home-person { padding:15px 12px; gap:10px; } .home-person .home-facts { display:none; } .home-person .home-pages a { font-size:10px; } .mira-footer { flex-direction:column; } .grid { grid-template-columns:1fr; } table.facts { display:block; } section.card.home-card { min-height:235px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
 
 </style>
@@ -470,7 +489,6 @@ section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
   <nav id="nav"></nav>
   <select id="lang" aria-label="Language" onchange="setLang(this.value)"><option value="de">Deutsch</option><option value="en">English</option></select>
 </header>
-<div id="navbar"><mira-nav part="bar"></mira-nav></div>
 <main id="main"></main>
 <datalist id="entities"></datalist>
 <dialog id="dlg">
@@ -1844,7 +1862,12 @@ const tabOf = h => {
   if (isAdmin && h.startsWith("person:")) { cardPerson = decodeURIComponent(h.slice(7)); return "person"; }
   return TABS.includes(h) ? h : "home";
 };
-let tab = tabOf(location.hash.slice(1));
+// The tab's address: inside Home Assistant in HA's own address (/mira#skills),
+// so it shows there, can be shared, and Back goes through HA's history; else
+// in the page's own. topWin is HA's window when the page may reach it.
+const topWin = (() => { if (!embedded) return null; try { return window.parent.location.pathname ? window.parent : null; } catch (e) { return null; } })();
+const hashNow = () => ((topWin ? topWin.location.hash : location.hash) || "").slice(1);
+let tab = tabOf(hashNow());
 let entityNames = {};
 // Sections Home Assistant manages are edited there, as settings on HA's
 // persons and satellites; the page shows them read-only.
@@ -1961,14 +1984,17 @@ const opt = (value, current, label) => `<option value="${esc(value)}"${String(va
 
 function nav() {
   let el = $("#nav mira-nav");
-  if (!el) { $("#nav").innerHTML = "<mira-nav part=\"head\"></mira-nav>"; el = $("#nav mira-nav"); }
-  for (const n of [el, $("#navbar mira-nav")]) {
-    n.tab = tab;
-    if (n.requestUpdate) n.requestUpdate();
-  }
+  if (!el) { $("#nav").innerHTML = "<mira-nav></mira-nav>"; el = $("#nav mira-nav"); }
+  el.tab = tab;
+  if (el.requestUpdate) el.requestUpdate();
   $("#lang").value = lang;
 }
-function go(id) { tab = tabOf(id); location.hash = id; render(); }
+function go(id) {
+  tab = tabOf(id);
+  if (!topWin) location.hash = id;
+  else if (hashNow() !== id) topWin.history.pushState(null, "", topWin.location.pathname + topWin.location.search + "#" + id);
+  render();
+}
 
 function render() {
   // The tabs that follow themselves stop when another view opens; otherwise
@@ -2014,7 +2040,7 @@ async function loadCompanions() {
       add(abilities, "companion-" + c.name + ":skills", c.title + " Skills");
     }
   }
-  if (list.length) { tab = tabOf(location.hash.slice(1)); render(); }
+  if (list.length) { tab = tabOf(hashNow()); render(); }
 }
 function companionView(id) {
   const [name, part] = id.split(":");
@@ -3577,7 +3603,22 @@ async function load() {
     $("#entities").innerHTML = (ents || []).map(e => `<option value="${esc(e.id)}">${esc([e.name, e.area].filter(Boolean).join(" · "))}</option>`).join("");
   } catch (e) { render(); message(e.message, false); }
 }
-window.addEventListener("hashchange", () => { tab = tabOf(location.hash.slice(1)); render(); });
+// The header grows compact past 80 px of scrolling and big again only at the
+// very top: shrinking makes the page shorter, and without the gap a page just
+// longer than the window would flip between the two.
+window.addEventListener("scroll", () => {
+  const root = document.documentElement, y = window.scrollY, compact = root.classList.contains("scrolled");
+  if (!compact && y > 80) root.classList.add("scrolled");
+  else if (compact && y <= 4) root.classList.remove("scrolled");
+}, { passive: true });
+if (topWin) {
+  // Back and Forward in Home Assistant's history; the listener goes with this page.
+  const back = () => { tab = tabOf(hashNow()); render(); };
+  topWin.addEventListener("popstate", back);
+  window.addEventListener("pagehide", () => topWin.removeEventListener("popstate", back));
+  // A link that set the page's own hash goes to HA's address too.
+  window.addEventListener("hashchange", () => go(location.hash.slice(1)));
+} else window.addEventListener("hashchange", () => { tab = tabOf(location.hash.slice(1)); render(); });
 // The parts built on Lit; their elements upgrade once the module is there.
 {
   const s = document.createElement("script");

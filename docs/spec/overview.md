@@ -1,6 +1,6 @@
 # Skills and agents at a glance
 
-Status 2026-10-23: built (stage 1, the navigation, Lit for the new parts).
+Status 2026-10-23: built (stage 1, the navigation, Lit for the new parts). 2026-12-13: decisions 8 to 10 built (the head that stays, the tab in Home Assistant's address, skills not started first).
 
 ## Goal
 
@@ -94,6 +94,19 @@ page does it:
   is the house's is under Aktuell (messages to the house, the house's memory). Admins see all messages there; someone
   who is no admin sees the house's and marks only their own done (`/v1/ui/messages?mine=1` for the card).
 - Nothing on the left: inside Home Assistant the left is HA's sidebar.
+- **The head stays** (2026-12-13, decision 8): the group's icon, title and subtitle and, below them, "← Übersicht" as a
+  button beside the group's tabs stay at the top while the page scrolls. Past 80 px of scrolling the head grows
+  compact: a smaller icon, the subtitle beside the title, less room; the title keeps its size. It grows big again only
+  at the very top, so a page just longer than the window does not flip between the two. Icon, title and subtitle move
+  by transform and opacity only (the text is not set anew while it moves), so the change runs smoothly. The scroll
+  is the page's own signal; nothing is polled.
+- **The tab in the address** (2026-12-13, decision 9): inside Home Assistant the page writes its tab into Home
+  Assistant's address (`/mira#skills`), so it shows there, can be shared or kept, and Back and Forward go through it;
+  opened with a tab in the address, the page starts there. Outside Home Assistant the tab is in the page's own address,
+  as before. Tried on the test HA (2026-12-13, the maintainer): Home Assistant keeps the iframe as it is when only the
+  fragment changes.
+- **Skills not started first** (2026-12-13, decision 10): on the tab Skills they come before the running ones, each
+  with a red badge "Nicht gestartet" beside its switch, so the start page's red line leads to them at once.
 
 ## How the page is built
 
@@ -121,6 +134,11 @@ page does it:
 6. Models are a third tab in "Fähigkeiten": read only, with the last answer and the last error from the running Mira
    and a button "check now"; no new count of tokens.
 7. The groups are called "Aktuell" (not "Alltag") and in English "Capabilities" (not "Abilities").
+8. The head stays at the top and grows compact while scrolling (2026-12-13, the maintainer: "die leiste ist besser",
+   then the head as a whole, smooth, the title at its size).
+9. Inside Home Assistant the tab is in Home Assistant's address (2026-12-13, the maintainer: "das fragment
+   funktioniert").
+10. Skills not started come first with a red badge, without a heading of their own (2026-12-13, the maintainer).
 
 ## Open questions
 
