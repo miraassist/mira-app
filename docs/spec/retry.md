@@ -1,6 +1,6 @@
 # Retries – Spec
 
-Status 2026-11-11: steps 1 to 6 built, released; step 7 run on the test Mira except a channel that is down. Scenarios: [retry.feature](retry.feature).
+Status 2026-12-13: steps 1 to 6 built, released; step 7 run on the test Mira except a channel that is down; step 8 built on the branch `techo5-addon-cooking`. Scenarios: [retry.feature](retry.feature).
 
 ## Goal
 
@@ -30,7 +30,7 @@ can help at all, each built anew. This spec makes one rule for all of them and o
 | 2 | Reminders (`remindOne`) | as row 1 | as row 1 | 5 attempts, linear from 15 s (15, 30, 45, 60 s): a reminder is for now | 5 attempts on every 15 s tick, no classification |
 | 3 | The model client (`internal/llm`) | 429, 5xx, a connection failure | another 4xx; a deadline that fired while the model generated; part of a streamed answer already passed on; an answer with status 2xx that cannot be read ([Models](models.md), decision 15) | 3 attempts; a 429 or 503 with a named wait waits that long (decision 5), at most 30 s and never past the caller's deadline; a 429 without one 1 s, then 2 s (exponential); a 5xx or a failed connection 250 ms, then 500 ms (linear) | the same classification; linear 250 ms also for a 429; a named wait ignored |
 | 4 | An agent's model call (`internal/agent`, `Limits.Retries`) | only its own attempt timeout firing (the model hung) | every error of the client (it has classified and retried already); then the model's fallback, if configured, as before | `Retries` of the agent (mail: 1), no wait (the hang already took its time) | every error tried again, also a 4xx, on top of the client's retries |
-| 5 | The connection to Home Assistant (`internal/ha/ws`) | a lost or refused connection | the token refused (as today) | never given up; exponential from `ReconnectMin` to `ReconnectMax` | the same; moved onto the policy |
+| 5 | The connection to Home Assistant (`internal/ha/ws`) | a lost or refused connection | the token refused (as today) | never given up; exponential from `ReconnectMin` to `ReconnectMax`; a subscription on its way when the connection drops is kept and issued on the next connection (step 8) | the same; moved onto the policy |
 | 6 | MCP servers (`internal/mcp`, Run) | a connection failure, a 429, a 5xx | 401 or 403 (the token refused), a skill not connected (`ErrNoConnection`): not tried again until the server's connection or config changes (`Reconnect`, a config change) | never given up; exponential from 30 s to 30 min; a warning at the first failure and when the error changes, info when connected again | every 30 s forever, also with a refused token; only a debug line |
 | 7 | Conflicts of a thread change (`internal/threads`) | `store.ErrConflict` | everything else | 5 attempts, no wait (Mira's own database) | the same: no change |
 | 8 | A task's draft refused by Home Assistant (`internal/tasks`) | – | – | a correction with the reason, once; not a retry | no change |
@@ -79,3 +79,13 @@ make at most as many calls as today.
    line `private delivery failed … fatal=true`, the message `failed` after 1 attempt, nothing after; an MCP server with
    a wrong token (X's): one line `mcp server refused the token`, no further attempt. A channel that is down is tested
    in Go only (RY-11, RY-12): the test HA has no notify action that fails with an error that heals.
+8. **A subscription on its way when the connection drops** (row 5, 2026-12-13, the maintainer; built): seen at a
+   start of the test Mira and of the live Mira, when the first connection broke within a second: a subscription
+   asked for in that moment was dropped by the client and its caller got "not connected", so the task that asked
+   stopped for good (the cooking page's taps, urgent calls) until the next restart. Now the client keeps it
+   registered, as it keeps every subscription made earlier, and the next connection issues it with them;
+   `Subscribe` answers without an error, and the caller notices only a gap in events, as for any reconnect. The
+   same holds when the connection breaks while subscriptions are issued again after a reconnect (they were lost
+   with "could not restore subscription"). Each case writes a line naming the command. A refusal of Home Assistant,
+   and the caller giving up (its context), still end the subscription with the error. Costs: none; nothing waits
+   longer than before. RY-53.

@@ -613,3 +613,39 @@ func TestPA01_EntriesOfHomeAssistantMiraCannotReadAreARepair(t *testing.T) {
 		t.Errorf("still left out %v", got)
 	}
 }
+
+// RY-53: a subscription on its way when the connection drops is not lost:
+// Subscribe answers without an error, and the next connection issues it
+// with every other, so its events reach the handler (docs/spec/retry.md,
+// row 5). The order is forced: Home Assistant holds its answer until the
+// connection is gone.
+func TestRY53_ASubscriptionOnItsWayWhenTheConnectionDropsIsNotLost(t *testing.T) {
+	srv := fakeha.New()
+	defer srv.Close()
+	reconnected := make(chan struct{}, 4)
+	c, ctx, clk := startOnClock(t, srv, haws.Options{Token: "test-token",
+		OnConnect: func(context.Context) { reconnected <- struct{}{} }})
+	<-reconnected // first connect
+
+	release := srv.HoldSubscribe()
+	events := make(chan haws.Event, 4)
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Subscribe(ctx, "esphome.techo5_addon", func(e haws.Event) { events <- e })
+		done <- err
+	}()
+	<-subscriptions(srv, 1) // Home Assistant has it, its answer is held
+	srv.DropConnections()
+	if err := <-done; err != nil {
+		t.Fatalf("Subscribe across the drop: %v", err)
+	}
+	release()
+	<-clk.AwaitWaiters(1) // the client waits before dialling again
+	clk.AdvanceToNext()
+	<-reconnected // after the subscriptions were issued on the new connection
+	if n := srv.SubscriptionCount(); n != 1 {
+		t.Fatalf("%d subscriptions on the new connection, want 1", n)
+	}
+	srv.PushEvent("esphome.techo5_addon", map[string]any{"name": "tap"})
+	<-events
+}

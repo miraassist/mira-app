@@ -472,9 +472,18 @@ func (c *Client) issueSubscribe(ctx context.Context, sub *subscription) (int, er
 	c.mu.Lock()
 	conn := c.conn
 	if conn == nil {
+		// The connection dropped since WaitReady: the subscription is kept
+		// for the next one, which issues every subscription it finds
+		// (docs/spec/retry.md, row 5, RY-53).
+		if !sub.cancelled {
+			id := c.nextID
+			c.nextID++
+			c.subs[id] = sub
+		}
 		c.mu.Unlock()
 		c.sendMu.Unlock()
-		return 0, ErrNotConnected
+		c.log.Info("no connection while subscribing; the subscription is sent on the next connection", "command", sub.command["type"])
+		return 0, nil
 	}
 	if sub.cancelled {
 		c.mu.Unlock()
@@ -501,17 +510,27 @@ func (c *Client) issueSubscribe(ctx context.Context, sub *subscription) (int, er
 	if err != nil {
 		c.mu.Lock()
 		delete(c.pending, id)
-		delete(c.subs, id)
+		if ctx.Err() != nil {
+			delete(c.subs, id)
+			c.mu.Unlock()
+			return 0, err
+		}
 		c.mu.Unlock()
-		return 0, err
+		// The connection broke under the write: kept for the next one (RY-53).
+		c.log.Info("the connection broke while subscribing; the subscription is sent on the next connection",
+			"command", sub.command["type"], "error", err)
+		return 0, nil
 	}
 	select {
 	case msg, ok := <-ch:
 		if !ok {
-			c.mu.Lock()
-			delete(c.subs, id)
-			c.mu.Unlock()
-			return 0, ErrNotConnected
+			// The connection dropped before Home Assistant answered: the
+			// subscription stays registered, and the next connection issues
+			// it with every other (docs/spec/retry.md, row 5, RY-53). The
+			// caller holds a subscription that is live again after the gap,
+			// as one made earlier.
+			c.log.Info("the connection dropped while subscribing; the subscription is sent on the next connection", "command", sub.command["type"])
+			return 0, nil
 		}
 		if msg.Success != nil && !*msg.Success {
 			c.mu.Lock()

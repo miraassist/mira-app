@@ -177,6 +177,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/companions` | Package companions keeps the companion services that registered themselves with Mira and passes their page's calls on to them (docs/spec/companions.md). |
 | `internal/config` | Package config loads and validates the service's YAML configuration. |
 | `internal/conversation` | Package conversation is the agent loop: it turns one user message into one answer, calling tools in between, for every channel alike. |
+| `internal/cookpage` | Package cookpage shows a running cooking plan on TECHO5 devices through Mira's add-on, and runs a turn for each tap on it (docs/spec/techo5-cooking.md). |
 | `internal/deadline` | Package deadline is the skill fristen's part in the core (docs/spec/deadlines.md): it works out the last day to cancel and the reminder days from what the model filled, sets a deadline up (a to-do, a resting deadline thread, its deadline reminders) and keeps the to-do in step when the thread ends. |
 | `internal/decide` | Package decide is the building block that asks a decision: typed questions on a state, answered with probabilities (docs/spec/decision-models.md, The building block). |
 | `internal/devices` | Package devices takes a device into the house by voice: the part every way of adding a device shares (docs/spec/device-onboarding.md, docs/spec/found-devices.md). |

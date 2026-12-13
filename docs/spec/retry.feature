@@ -148,3 +148,9 @@ Feature: Retries (docs/spec/retry.md)
   Scenario: RY-52 A failed answer of the Supervisor while joining is logged
     Given the Supervisor's answer fails while Mira waits for the device's Wi-Fi
     Then the log has a warning once
+
+  @step8
+  Scenario: RY-53 A subscription on its way when the connection drops is not lost
+    Given Home Assistant holds its answer to a subscription
+    When the connection drops before it answers
+    Then the subscribe answers without an error, the next connection issues the subscription, and its events reach the handler

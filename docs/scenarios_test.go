@@ -76,7 +76,7 @@ var builtSteps = map[string][]int{
 	"PS": {1, 2, 3},                                            // docs/spec/schedule-receiver.md, Steps
 	"DV": {3, 6, 7, 8},                                         // docs/spec/device-onboarding.md, Steps
 	"TV": {1, 2, 3, 5, 6, 7},                                   // docs/spec/thread-history.md, Steps
-	"RY": {1, 2, 3, 4, 5},                                      // docs/spec/retry.md, Steps; step 6 in pytest (RY-50, 51) and Go (RY-52)
+	"RY": {1, 2, 3, 4, 5, 8},                                      // docs/spec/retry.md, Steps; step 6 in pytest (RY-50, 51) and Go (RY-52)
 	"MS": {1, 2, 3, 4, 5, 6, 7},                                // docs/spec/messages.md
 	"KL": {1, 2, 3},                                            // docs/spec/keep-listening.md, Steps
 	"LB": {1, 2},                                               // docs/spec/setting-labels.md, Steps
