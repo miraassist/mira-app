@@ -253,3 +253,19 @@ func TestTK09_TheStepperIsTheServingsSaid(t *testing.T) {
 		t.Errorf("turn %q", turn)
 	}
 }
+
+func TestTK10_ATapOnEndIsTheWordsToStop(t *testing.T) {
+	te := &tapEnv{turns: make(chan string, 4), said: make(chan string, 4)}
+	tp := te.taps()
+	stop := runTaps(tp)
+	tp.Event(map[string]any{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "end"})
+	turn := <-te.turns
+	<-te.said
+	stop()
+	if turn != "show1 wir hören auf" {
+		t.Errorf("turn %q", turn)
+	}
+	if got, ok := Text(i18n.EN, "end", ""); !ok || got != "stop cooking" {
+		t.Errorf("English %q %v", got, ok)
+	}
+}

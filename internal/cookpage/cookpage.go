@@ -325,14 +325,14 @@ func (p *Pages) endText(th store.Thread, v View) string {
 }
 
 type words struct {
-	enjoy, ended, next, back, servings string
+	enjoy, ended, next, back, end, servings string
 }
 
 func texts(l i18n.Lang) words {
 	if l == i18n.EN {
-		return words{enjoy: "Enjoy your meal!", ended: "Cooking ended", next: "next", back: "back", servings: "for %d servings"}
+		return words{enjoy: "Enjoy your meal!", ended: "Cooking ended", next: "next", back: "back", end: "stop cooking", servings: "for %d servings"}
 	}
-	return words{enjoy: "Guten Appetit!", ended: "Kochen beendet", next: "weiter", back: "zurück", servings: "für %d Portionen"}
+	return words{enjoy: "Guten Appetit!", ended: "Kochen beendet", next: "weiter", back: "zurück", end: "wir hören auf", servings: "für %d Portionen"}
 }
 
 // Text is what a tap stands for, in Mira's language; false for an action
@@ -344,6 +344,8 @@ func Text(l i18n.Lang, action, value string) (string, bool) {
 		return w.next, true
 	case "back":
 		return w.back, true
+	case "end":
+		return w.end, true
 	case "servings":
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1 || n > 20 {

@@ -1,6 +1,7 @@
 # The cooking page on a TECHO5 screen
 
-Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built, Step 4 (the evals) open, Step 5
+Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
+going away, decisions 9 and 10, in the add-on 0.2.0), Step 4 (the evals) open, Step 5
 (the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
@@ -45,6 +46,16 @@ Decided while building (2026-12-08, confirmed by the maintainer the same day: "1
 8. **Only the skill `kochen`** has a page: the page is a cooking page (decision 2). The target is named once in the
    wiring.
 
+Decided after the first look on the real device (2026-12-13, the maintainer):
+
+9. **The end goes away.** The last words ("Guten Appetit!", "Kochen beendet") stay on the page and the card for 10
+   seconds; then the add-on puts the page away and takes the card from over the clock. A card that stays after the
+   end, and opens a finished cooking again when tapped, is not acceptable. A time is the trigger here because no
+   signal says that the last words were read; a new `cook` within the 10 seconds keeps the page and the card.
+10. **An End button** between Back and Next ("Beenden", English "End"): a tap acts as the words would, as the others
+    do (decision 4): "wir hören auf" (English "stop cooking"). The card cannot hold a button (TECHO5's add-on API,
+    The card), so without the button cancelling at the device was possible only by voice.
+
 ## What the page shows
 
 Mira reads the plan as the skill writes it ([skills/kochen](../../skills/kochen/SKILL.md)): the title is the first
@@ -54,11 +65,11 @@ the steps are the checkboxes, the current step the first open one, its words wit
 the first address in the thread's request that ends in `.jpg`, `.jpeg`, `.png` or `.webp`. A plan that has none of
 these shows what it has: no servings without the line, no picture without the address.
 
-The add-on draws: on the left the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back
-and Next; on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
+The add-on draws: on the left the title, "Schritt 3 von 8", the step in large letters, a bar of the steps done, Back,
+End and Next; on the right the picture, the servings stepper and the ingredients as a list that scrolls. Over the clock a
 card with the title and "Schritt 3 von 8: <step>". Every step is shown when all are ticked ("Alle Schritte erledigt").
 At the end the page and the card say "Guten Appetit!" (all ticked) or "Kochen beendet" (cancelled or expired), and the
-screen may sleep again.
+screen may sleep again; 10 seconds later the page is put away and the card is gone (decision 9).
 
 ## State table
 
@@ -70,6 +81,8 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 | 1 | The page comes up with the plan | `esphome.show_addon_command` `{addon: techo5-mira, command: cook, args: '{…}'}`, with `return_response` | the action answers `{"text": "ok"}` (0.3 s); the page is in view (screenshot) | the action's answer | 2026-12-08 |
 | 2 | A tap on Next | a touch on the page's Next | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: tap, action: next}` on the bus, at the tap | subscription to the event type | 2026-12-08 |
 | 3 | A tap on the servings stepper | a touch on its + | the same event with `action: servings, value: "3"` | subscription to the event type | 2026-12-08 |
+| 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | as row 2 (the same event, another action); to see with the add-on 0.2.0 on the Show |
+| 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | to see with the add-on 0.2.0 on the Show |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
 **Interrupting:** the device's own screens come first (a ring, a call, the settings); the page waits behind them and
@@ -94,8 +107,11 @@ end on Mira's page, its expiry) sends `cook_end`.
      again writes a line with the address, the try, the error and the wait. Giving up, or a picture the device
      refuses, leaves the page without it and writes a line in the add-on's log with the address and why; a page or card the device refuses fails the command with the device's
      words, which Home Assistant's action fails with. A page that cannot come up (busy) writes a line; the card shows.
-   - `cook_end`: the last words on the page and the card; lets the screen sleep.
-   - A tap on Next, Back or the stepper fires `tap` with `action` (`next`, `back`, `servings`) and `value` (the
+   - `cook_end`: the last words on the page and the card; lets the screen sleep. 10 seconds later (decision 9) the
+     add-on puts the page away (`screen.close`) and takes the card away (`card.clear`); a `cook` meanwhile cancels
+     that. Either call refused writes a line in the add-on's log with the call and the device's words; nothing
+     else is tried (the owner can still swipe the card away).
+   - A tap on Next, End, Back or the stepper fires `tap` with `action` (`next`, `end`, `back`, `servings`) and `value` (the
      servings). A fire the device refuses writes a line with the tap and why; the tap is lost and the cook taps
      again.
    - The connection to the device ending is written and tried again after 5 s; the device restarts an add-on that
@@ -120,8 +136,9 @@ end on Mira's page, its expiry) sends `cook_end`.
 3. **A tap is a turn** (`internal/cookpage`, built): Mira subscribes to `esphome.techo5_addon`. The handler only
    passes an event of addon `techo5-mira` and name `tap` on (a queue of 8; a full queue drops it with a line); one loop
    runs the tap turns one after another.
-   - The words: Next "weiter", Back "zurück", the stepper "für N Portionen" (English: "next", "back", "for N
-     servings"), in Mira's language. An event without a device or with another action is dropped with a line naming
+   - The words: Next "weiter", Back "zurück", End "wir hören auf", the stepper "für N Portionen" (English: "next",
+     "back", "stop cooking", "for N servings"), in Mira's language. End is a turn like the others: the model ends the
+     thread as for the words said (`thread_cancel`), and its end sends `cook_end`. An event without a device or with another action is dropped with a line naming
      it.
    - The turn: the voice channel, the device of the tap, the conversation `screen-<device>`, the words as its text.
    - The answer is spoken at the device's satellite, after the satellite is out of a conversation (at most a minute,
@@ -149,4 +166,5 @@ The skill's dialogues stay as they are ([skills/kochen](../../skills/kochen/SKIL
   amounts.
 - **Asking back after a tap:** a step with a waiting time, by tap – "Jetzt 30 Minuten ruhen lassen. Soll ich einen
   Timer stellen?" and the Show listens; "Ja" said.
-- **Ending:** "Wir hören auf" – "Kochen beendet" on the page and the card.
+- **Ending:** "Wir hören auf", or a tap on End – "Kochen beendet" on the page and the card; 10 seconds later both are
+  gone.

@@ -51,3 +51,8 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
   Scenario: TK-09 The stepper is the servings said
     When the add-on fires a tap on the servings with value 3
     Then a turn runs with the text "für 3 Portionen"
+
+  @step3
+  Scenario: TK-10 A tap on End is the words to stop
+    When the add-on fires a tap on End from the kitchen's Show
+    Then a turn runs with the text "wir hören auf" at that device
