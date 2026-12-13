@@ -1,5 +1,5 @@
 # Scenarios of docs/spec/permissions.md. Every scenario has a number (PM-01, …); the test that checks it carries the
-# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step6 say in which step it gets built.
+# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step9 say in which step it gets built.
 #
 # Groups: PM-0x rights and roles · PM-1x the signed call · PM-2x who a call is for · PM-3x backwards compatibility ·
 # PM-4x companions · PM-5x the inbox · PM-6x stage 3
@@ -184,3 +184,28 @@ Feature: PM Rights and roles
     Given a service at stage 3
     When a page call comes with the integration's token and the old headers only
     Then it is 401 "this service expects signed calls"
+
+  # --- The right at the route and in the description (permissions.md, decisions 20 and 21) --------------------
+
+  @step9
+  Scenario: PM-07 A route's right is set at its registration
+    Given a route registered with neither Open nor a Right, and one with both
+    When the service starts
+    Then it stops with an error naming both routes
+    And a route registered with a Right is checked against that right, as before
+
+  @step9
+  Scenario: PM-08 The description names each operation's right and roles
+    Given the route POST /v1/evaluate with the right models.evaluate
+    When docs/openapi.yaml is generated
+    Then its operation has x-mira-right models.evaluate and x-mira-roles admin, automation, user
+    And its description ends with "Right: models.evaluate (roles: admin, automation, user)."
+    And an open route such as the pairing has neither, and security []
+
+  @step9
+  Scenario: PM-09 The signed call is a security scheme of its own
+    When docs/openapi.yaml is generated
+    Then components.securitySchemes has bearer and signedCall, signedCall an apiKey in the header X-Mira-Call
+    And every operation that is not open asks bearer and signedCall together
+    And GET /v1/status also lets bearer alone, for a partner token
+    And POST /v1/inbox/paperless asks bearer alone

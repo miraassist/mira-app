@@ -29,7 +29,7 @@ Taken while writing (2026-11-16), to be confirmed:
 | 4 | What is in it | Every route of the service under `/v1/`, grouped by tags: the integration's, the page's (`/v1/ui/…`, marked as Mira's page's own, which may change between versions), setup, Home Assistant ([Home Assistant through Mira's interface](ha-api.md)), skills. Not: `/ui` (the page's files), test-only routes (`/v1/eval/reset` only in eval mode is listed with a note) |
 | 5 | Schemas | From the Go types by reflection (`json` tags, `omitempty` as optional); a field's comment as its description where the generator can read it, else none. A route whose answer is not JSON (a backup file, a page) says its media type |
 | 6 | Errors | Mira's one error body (`{"error": "…"}`) as a shared schema; each route lists the statuses its spec names |
-| 7 | Security | One bearer scheme; the header `X-Partner-User` with a partner token ([Access tokens](access-tokens.md)) described once |
+| 7 | Security | One bearer scheme; the header `X-Partner-User` with a partner token ([Access tokens](access-tokens.md)) described once. Since 2026-12-13 also the scheme `signedCall` (the header `X-Mira-Call`) and per operation its right and roles ([Rights and roles](permissions.md), decisions 20 and 21) |
 | 8 | Version | `info.version` is the service's version (`cmd/mira`'s `version`) at generation |
 | 9 | A route without registration | The test also walks the service's mux: a route registered past the function fails the test, naming it |
 | 10 | A dependency | A small, maintained library for the reflection of Go types into JSON Schema may be used; no framework that changes how handlers are written |

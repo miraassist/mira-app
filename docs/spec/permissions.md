@@ -1,6 +1,6 @@
 # Rights and roles – Spec
 
-Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it.
+Status 2026-12-12: steps 1 to 5 and 7 built (mira-pro's side of step 3 in miraassist/mira-partner, setup.md section F); step 6 built on the service's side; left for the release cut: the integration dropping the old page headers (step 6), `MinIntegration`, `MIN_SERVICE` and both versions; step 8 (the column `kind` goes) after the release that no longer reads it; step 9 (the right at the route and in the description, decided 2026-12-13) not built.
 Scenarios: [permissions.feature](permissions.feature).
 
 ## Goal
@@ -42,6 +42,9 @@ Instead:
   (`ServiceCall.context`), a turn (`ConversationInput.context`, beside `satellite_id` and `device_id`) and an AI task
   (the `context` given to the entity); whether a user is an admin is `User.is_admin` (read 2026-12-12 in Home
   Assistant 2026.12's `core.py`, `conversation/models.py`, `ai_task/entity.py`).
+- **The description of the interface** ([OpenAPI](openapi.md)): generated from the routes' registrations.
+  **Departure:** its decision 7 (one bearer scheme) gets the scheme `signedCall` beside it, and every operation its
+  right and roles (decision 21).
 - **Not chosen: trusting headers** (`X-Mira-HA-User`, `X-Mira-HA-Admin` as today): whoever has the token can claim
   anything in them, and the token is the same on both sides and valid forever.
 - **Not chosen: a shared secret for the signature (HMAC)**: the service would hold the same key, so a leak on the
@@ -70,6 +73,8 @@ Instead:
 | 17 | Companions sign too (2026-12-12, maintainer) | A companion (such as mira-pro) is a client like the integration and signs its calls the same way: its own Ed25519 key, the public key handed over with its pairing request and pinned when the owner allows it; `for` is the companion itself. No stages: no companion is sold yet, so the service and the companion change in the same step ([Companions](companions.md); a companion's side may break with the service's) |
 | 18 | Who stays a bearer token | The inbox token (2026-12-12, maintainer): Paperless sends a fixed header and cannot sign. A partner token (only `status.read`): proposed |
 | 19 | How the JWT travels (2026-12-12, maintainer) | Beside the token, not instead of it: `Authorization: Bearer <the token>` as today, the JWT in `X-Mira-Call`, as DPoP (RFC 9449) carries its proof beside the access token. An older service ignores the unknown header (stage 1), and the pairing, which proves with the token (`/v1/prove`, the rejoin key), stays as it is. Whether the token goes later, the JWT alone in `Authorization` and the pairing proving with the key, is a tidy-up of its own, decided then |
+| 20 | Where a route's right stands (2026-12-13, maintainer) | At the route itself: `api.Route` gets a field `Right`, set in the route's registration beside its method and path, so whoever reads an endpoint sees its right there. The rights move from `internal/access` to `internal/api` (`access` imports `api`; a field of `access`'s type would make a cycle); the roles and what each may (`roleRights`, `Allows`) and the check stay in `access`. The separate table of patterns (`routeRights`) goes. A route is either `Open` or has a `Right`; one with neither or both stops the service at its start, naming the route, and fails PM-01 |
+| 21 | The rights in the description (2026-12-13, maintainer) | `docs/openapi.yaml` names per operation its right (`x-mira-right`), the roles that have it (`x-mira-roles`, derived from `roleRights`, never written by hand) and, for people (tools such as Swagger UI do not show `x-` fields), a line "Right: … (roles: …)" at the end of its description. The signed call is a security scheme of its own, `signedCall` (`apiKey` in the header `X-Mira-Call`, its claims described), required together with `bearer` on every operation that is not open (`security: [{bearer: [], signedCall: []}]`); where a role that stays a bearer token has the operation's right (`partner`, `inbox`, decision 18), `{bearer: []}` alone is a second way, so `GET /v1/status` lists both and `POST /v1/inbox/paperless` only `bearer`; an open operation has `security: []`. The text of `bearer` says that a token's roles say what it may |
 
 ## The rights
 
@@ -311,3 +316,10 @@ works with. The change rolls out in three stages; each is a release.
 
 8. **The column `kind` goes**, after the release that no longer reads it: a migration drops
    `access_tokens.kind`; the store stops writing it.
+9. **The right at the route, and in the description** (decisions 20 and 21): `Right` in `api.Route` and set in every
+   registration; the rights in `internal/api`; `routeRights` gone, `RouteRights` built from the routes' own fields;
+   the generator writing `x-mira-right`, `x-mira-roles`, the line in the description and the schemes `bearer` and
+   `signedCall`; `docs/openapi.yaml` written anew. No behaviour changes: every route keeps the right it has. When it
+   fails: a route without a right, or open with one, stops the service at its start with an error naming the route
+   (as `NewRouteRights` does today), and PM-01 fails naming it; a description that does not match the code fails the
+   OpenAPI test, naming the route (its decision 9). Touches the service only.
