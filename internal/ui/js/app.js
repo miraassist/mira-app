@@ -359,9 +359,53 @@ function cronWords(cron) {
 // holds after a restart. One dialog serves all three.
 let editLoad = null;
 const edits = (fresh = false) => {
-  if (fresh || !editLoad) editLoad = api("GET", "/v1/ui/edit").catch(() => null);
+  if (fresh || !editLoad) editLoad = api("GET", "/v1/ui/edit").then(s => { restartToast(s); return s; }).catch(() => null);
   return editLoad;
 };
+
+// restartToast shows, at the bottom and until it is over, that Mira restarts
+// by herself 15 s after the last save that needs it, counting down, with
+// "Jetzt neu starten"; then that she restarts, until she answers with a later
+// start (docs/spec/editing.md, decision 13). The service counts the time; the
+// page only shows it.
+let restartTick = null, restartWaiting = false;
+function restartToast(s) {
+  if (!s || !s.restart_at || restartWaiting) return;
+  const el = document.getElementById("restart-toast"), at = Date.now() + (s.restart_in || 0) * 1000;
+  el.hidden = false;
+  clearInterval(restartTick);
+  const now = () => { api("POST", "/v1/ui/restart").catch(() => {}); restartBack(s.started); };
+  const tick = () => {
+    const left = Math.ceil((at - Date.now()) / 1000);
+    if (left <= 0) { restartBack(s.started); return; }
+    el.innerHTML = `<span>${T.rs_saved(left)}</span><button class="primary" type="button">${T.rs_now}</button>`;
+    el.querySelector("button").onclick = now;
+  };
+  tick();
+  restartTick = setInterval(tick, 1000);
+}
+// restartBack waits until Mira answers again with a later start: while she
+// restarts she can tell nothing, so the page asks every 1.5 s, a minute at
+// most (the only polling of the page, named in the spec).
+async function restartBack(started) {
+  clearInterval(restartTick);
+  if (restartWaiting) return;
+  restartWaiting = true;
+  const el = document.getElementById("restart-toast");
+  el.hidden = false;
+  el.innerHTML = `<span class="spinner"></span><span>${T.ed_restarting}</span>`;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      const s = await api("GET", "/v1/ui/edit");
+      if (s.started && s.started !== started) { location.reload(); return; }
+    } catch (e) { /* not back yet */ }
+  }
+  el.innerHTML = `<span>${T.rs_gone}</span>`;
+  restartWaiting = false;
+}
+// The page's older script calls this after a save that needs a restart.
+window.miraEdited = () => edited();
 // edited tells the pages to read again after a change.
 const edited = () => { catalog(true); edits(true); window.dispatchEvent(new Event("mira-edited")); };
 
@@ -396,9 +440,7 @@ class EditPage extends Light {
     const s = this.ed;
     if (!s) return nothing;
     return html`
-      ${s.read_only ? html`<p class="msg warn-box">${T.ed_read_only(s.read_only)}</p>` : nothing}
-      ${s.restart_needed ? html`<div class="restart-bar"><span>${T.ed_restart_needed}</span>
-        <button class="primary" @click=${() => restartMira()}>${T.ed_restart}</button></div>` : nothing}`;
+      ${s.read_only ? html`<p class="msg warn-box">${T.ed_read_only(s.read_only)}</p>` : nothing}`;
   }
   editButton(kind, name, label = T.ed_edit) {
     return this.canEdit ? html`<button class="secondary" @click=${() => openEditor(kind, name)}>${label}</button>` : nothing;
@@ -413,17 +455,6 @@ class EditPage extends Light {
   }
 }
 
-// restartMira asks Mira to start anew and waits until she answers again.
-async function restartMira() {
-  const view = document.querySelector("#view");
-  try { await api("POST", "/v1/ui/restart"); } catch (e) { /* she may be gone already */ }
-  if (view) view.insertAdjacentHTML("afterbegin", `<section class="card"><div class="check-wait"><span class="spinner"></span><span>${T.ed_restarting}</span></div></section>`);
-  await new Promise(r => setTimeout(r, 2500));
-  for (let i = 0; i < 40; i++) {
-    try { await api("GET", "/v1/ui/edit"); break; } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
-  }
-  location.reload();
-}
 
 // openSkill opens the page "Skills" at one skill (from a schedule).
 let skillFocus = null;
@@ -1360,3 +1391,6 @@ document.body.appendChild(editorEl);
 function openEditor(kind, name) {
   catalog().then(d => { catalogData = d; editorEl.open(kind, name); });
 }
+// An admin sees a restart named before this page opened (another window's
+// save, or one before a reload).
+if (isAdmin) edits();

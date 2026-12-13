@@ -1,6 +1,6 @@
 # Editing models, agents and skills on Mira's page
 
-Status 2026-11-21: step 1 built, released in 0.7.0; provider list and model check in 0.8.0. Step 2 (the settings
+Status 2026-12-13: step 5 (Mira restarts by herself, decision 13) built. 2026-11-21: step 1 built, released in 0.7.0; provider list and model check in 0.8.0. Step 2 (the settings
 sections in the file, nothing in the database) built 2026-10-30. Step 4 (no `${` in a value typed on the page,
 decision 11) built 2026-11-21. Scenarios: [editing.feature](editing.feature).
 
@@ -164,8 +164,24 @@ These settings live in Home Assistant, on the persons and satellites; Mira write
 
 ## When a change holds
 
-- Changes to models, agents and skills hold after a **restart**. After a save the page says "Restart needed" and has
-  a button **Restart Mira**: Mira starts anew in her own process (as after setup).
+- Changes to models, agents, skills, a skill's jobs, getting to know and Mira's address for remote agents hold after
+  a **restart**: Mira builds them once at her start. Since 2026-12-13 (decision 13) she restarts by herself, 15 s
+  after the last such save: Mira starts anew in her own process (as after setup). Everything else (the settings
+  sections, the schedules, the connections) holds at once and asks for no restart.
+- **The restart by itself** (decision 13): each save that needs a restart sets the service's restart to 15 s from
+  now, again with each further one, so several changes in a row cost one restart. The 15 s are a quiet time of the
+  person editing, not a stand-in for a signal: nothing tells Mira that someone has finished editing. The time runs in
+  the service on its clock, so the restart comes also when the page is closed, and the edit state says when it comes
+  (`restart_at`). The page shows a toast at the bottom that stays: "Gespeichert. Mira startet in 15 s neu." with the
+  seconds counting down and a button **Jetzt neu starten**; while she restarts "Mira startet neu …" until she answers
+  again, then the page loads anew. A conversation running at that moment ends, as with the button before. A second
+  window shows the toast when it reads the edit state (when it opens, and after its own saves).
+- **Waiting for the restart**: the service is gone while it restarts and can tell nothing; the page asks for the edit
+  state every 1.5 s until it answers with a later start (`started`), for at most a minute; then the toast says that
+  Mira does not answer and to look at her log. The only polling of the page, named here because no signal exists.
+- **When it fails**: a restart that cannot start anew leaves the service as it is: the log line of the restart and the
+  page's toast "Mira antwortet nicht" after a minute; a save that fails asks for no restart and shows its error as
+  before.
 - Before writing, Mira checks the whole new file as she would load it; what she would refuse is not written, and the
   page shows why.
 
@@ -179,7 +195,7 @@ nothing of this.
 1. mira.yaml is the only truth; the page edits the entry in the file, no overlay in the database (2026-10-24).
 2. Secrets go into a secrets file in the data folder, referenced as `${…}` with names derived from the entry;
    encrypted with AES-GCM when `MIRA_SECRET_KEY` is set (2026-10-24). Base64 was rejected: it hides nothing.
-3. Changes hold after a restart, with a button for it.
+3. Changes hold after a restart, with a button for it. Changed 2026-12-13 (decision 13): she restarts by herself.
 4. Bundled skills: only on/off and settings.
 5. Nested parts (thread, MCP, input/output schemas) as YAML text with a check, not as forms.
 6. main is changed in Home Assistant when the integration set it up. Replaced 2026-11-24: the setup writes main into
@@ -204,6 +220,11 @@ nothing of this.
     refused every `${`, also `${WLAN_SSID}` written by hand in a skill's setting, which the page shows and sends back
     with the form; adding the MQTT broker to the skill then failed. A value that stands in the file as it is sent
     passes; only a new or changed one is refused, so no reference can be made on the page.
+13. **Mira restarts by herself** (2026-12-13, by the maintainer: "wenn ich 15 sek nicht mehr geklickt hab, startet es
+    von alleine neu und ich sehe das auch", 1A 2A 3A): 15 s after the last save that needs a restart, counted in the
+    service; a toast that stays shows the countdown with "Jetzt neu starten" and the restart until she is back; a
+    running conversation ends. Not chosen: a restart at every save (too often), each part changed while Mira runs
+    (rebuilding what she builds once at her start), a "Later" button.
 
 ## Steps
 
@@ -214,6 +235,8 @@ nothing of this.
    and BE-25 in pytest).
 4. No `${` in a value typed on the page (decision 11). BE-26 (built 2026-11-21); a reference written by hand stays
    (decision 12), BE-28 (built 2026-12-12).
+5. **The restart by itself** (decision 13): the service's restart 15 s after the last save that needs one, its time in
+   the edit state, the page's toast; the bar "Restart needed" and the short message go. BE-29 to BE-31.
 
 ## Open
 

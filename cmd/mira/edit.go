@@ -13,6 +13,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/clock"
+
 	"gopkg.in/yaml.v3"
 
 	"github.com/miraassist/mira-app/internal/agent"
@@ -32,9 +34,13 @@ import (
 type editor struct {
 	a    *app
 	file config.File
-	// mu keeps one change at a time; changed says one was saved.
-	mu      sync.Mutex
-	changed bool
+	// mu keeps one change at a time; changed says one was saved that holds
+	// after a restart; restartAt is when Mira restarts by herself, timer the
+	// wait for it (docs/spec/editing.md, decision 13).
+	mu        sync.Mutex
+	changed   bool
+	restartAt time.Time
+	timer     clock.Timer
 	// probe tries a model (setup.Probe; tests set their own).
 	probe func(context.Context, setup.LLM) error
 }
@@ -56,11 +62,16 @@ var modelNamePattern = regexp.MustCompile(`^[a-z0-9]+([_-][a-z0-9]+)*$`)
 
 func (e *editor) State(ctx context.Context) ui.EditState {
 	e.mu.Lock()
-	changed := e.changed
+	changed, at := e.changed, e.restartAt
 	e.mu.Unlock()
 	st := ui.EditState{File: e.file.Path, Encrypted: e.file.Secrets.Encrypted(), RestartNeeded: changed,
-		Models: map[string]ui.ModelEdit{}, Agents: map[string]ui.AgentEdit{}, Skills: map[string]ui.SkillEdit{},
+		Started: e.a.startedAt.Format(time.RFC3339Nano),
+		Models:  map[string]ui.ModelEdit{}, Agents: map[string]ui.AgentEdit{}, Skills: map[string]ui.SkillEdit{},
 		Providers: llm.Providers}
+	if !at.IsZero() {
+		st.RestartAt = at.Format(time.RFC3339Nano)
+		st.RestartIn = max(clock.Or(e.a.clock).Until(at).Seconds(), 0)
+	}
 	if err := e.file.Writable(); err != nil {
 		st.ReadOnly = err.Error()
 	}
@@ -850,7 +861,31 @@ func (e *editor) ModelList(ctx context.Context, c ui.ModelRequest) ui.ModelListR
 // Restart starts Mira anew in her own process; the page calls it once its
 // answer is written and flushed.
 func (e *editor) Restart() {
+	e.mu.Lock()
+	if e.timer != nil {
+		e.timer.Stop()
+	}
+	e.mu.Unlock()
 	e.a.restart()
+}
+
+// RestartQuiet is how long Mira waits after the last save that needs a
+// restart before she restarts by herself: a quiet time of the person
+// editing, so several changes in a row cost one restart (decision 13).
+const RestartQuiet = 15 * time.Second
+
+// restartLaterLocked sets the restart to RestartQuiet from now, again with
+// each save; e.mu is held.
+func (e *editor) restartLaterLocked() {
+	clk := clock.Or(e.a.clock)
+	if e.timer != nil {
+		e.timer.Stop()
+	}
+	e.restartAt = clk.Now().Add(RestartQuiet)
+	e.timer = clk.AfterFunc(RestartQuiet, func() {
+		e.a.log.Info("Mira restarts by herself, the last save on the page needs it", "quiet", RestartQuiet.String())
+		e.a.restart()
+	})
 }
 
 // change writes secrets (when given) and then edits mira.yaml; when the edit
@@ -868,6 +903,7 @@ func (e *editor) write(secrets map[string]string, fn func(top *yaml.Node) error,
 	}
 	if restart {
 		e.changed = true
+		e.restartLaterLocked()
 	}
 	e.a.log.Info("config written on the page", "file", e.file.Path)
 	return nil

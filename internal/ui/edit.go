@@ -45,11 +45,19 @@ type EditState struct {
 	ReadOnly string `json:"read_only,omitempty"`
 	// Encrypted: the secrets file is encrypted (MIRA_SECRET_KEY).
 	Encrypted bool `json:"encrypted"`
-	// RestartNeeded: something was saved since Mira started.
-	RestartNeeded bool                 `json:"restart_needed"`
-	Models        map[string]ModelEdit `json:"models"`
-	Agents        map[string]AgentEdit `json:"agents"`
-	Skills        map[string]SkillEdit `json:"skills"`
+	// RestartNeeded: something was saved since Mira started that holds
+	// after a restart; RestartAt is when Mira restarts by herself, 15 s after
+	// the last such save (docs/spec/editing.md, decision 13); Started is
+	// when this run of the service started, so the page sees her back.
+	RestartNeeded bool   `json:"restart_needed"`
+	RestartAt     string `json:"restart_at,omitempty"`
+	// RestartIn is the time to RestartAt in seconds on the service's clock,
+	// so the page counts down without trusting its own clock.
+	RestartIn float64              `json:"restart_in,omitempty"`
+	Started   string               `json:"started,omitempty"`
+	Models    map[string]ModelEdit `json:"models"`
+	Agents    map[string]AgentEdit `json:"agents"`
+	Skills    map[string]SkillEdit `json:"skills"`
 	// GettingToKnow is memory.getting_to_know as the file says now.
 	GettingToKnow bool `json:"getting_to_know"`
 	// Providers are the cloud providers the model form offers.

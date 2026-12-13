@@ -5303,6 +5303,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -5540,6 +5546,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -5831,6 +5843,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -6086,6 +6104,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -6495,6 +6519,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -6792,6 +6822,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:
@@ -7097,6 +7133,12 @@ paths:
                     type: boolean
                   restart_needed:
                     type: boolean
+                  restart_at:
+                    type: string
+                  restart_in:
+                    type: number
+                  started:
+                    type: string
                   models:
                     type: object
                     additionalProperties:

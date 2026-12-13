@@ -45,6 +45,8 @@ func editApp(t *testing.T) (*app, *editor, string) {
 		t.Fatal(err)
 	}
 	a.configPath = path
+	// A save that needs a restart sets one 15 s later (decision 13).
+	a.restartAsked = make(chan struct{})
 	e := a.editor().(*editor)
 	e.probe = func(context.Context, setup.LLM) error { return nil }
 	return a, e, path

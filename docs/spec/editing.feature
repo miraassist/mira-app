@@ -188,3 +188,24 @@ Feature: BE Editing models, agents and skills on Mira's page
     Then every restart comes back
     And afterwards exactly one notifier runs
     And a restart before the first start starts nothing
+
+  # --- The restart by itself (editing.md, decision 13) --------------------------------------------------------
+
+  @step5
+  Scenario: BE-29 Mira restarts 15 s after the last save that needs it
+    Given a model saved on the page
+    When another model is saved 10 s later
+    Then the edit state names the restart 15 s after the second save
+    And nothing restarts before it, and at that time Mira restarts once
+
+  @step5
+  Scenario: BE-30 A save that holds at once asks for no restart
+    When a settings section is saved
+    Then the edit state names no restart and nothing restarts
+
+  @step5
+  Scenario: BE-31 The button restarts at once
+    Given a restart named for 15 s from now
+    When "Jetzt neu starten" is pressed
+    Then Mira restarts at once, and once only
+
