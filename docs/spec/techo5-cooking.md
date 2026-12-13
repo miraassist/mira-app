@@ -1,9 +1,9 @@
 # The cooking page on a TECHO5 screen
 
-Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
-going away, decisions 9 and 10, in the add-on 0.2.0; the free room, and the title and the picture from `rezept`,
-decisions 13 to 15; the tap answered at once, decision 16; the page read from what Mira keeps, decision 17, in progress), Step 4 (the evals) open, Step 5
-(the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
+Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the add-on 0.2.0 by hand on an
+Echo Show 5 and an Echo Show 8, decisions 9 to 17 with it: the End button, the end going away, the whole screen,
+the title and the picture from `rezept`, the tap answered at once, the page read from what Mira keeps), Step 4 (the
+evals) open, Step 5 (the catalog) submitted with 0.1.0, its review open; the next release of the add-on is due. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
 
@@ -133,8 +133,8 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 | 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | 2026-12-13 (a tap turn "wir hören auf" per tap) |
 | 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | 2026-12-13 (the add-on's log: page put away, card taken) |
 | 7 | The add-on starts again | the add-on connects to the device (its own restart, TECHO5's) | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: ready}` | subscription to the event type | 2026-12-13: Mira sent the running cooking again, the page came back; the event arrived twice for one fire (cause open, harmless: the same state drawn again) |
-| 8 | A tap is seen | a touch on Next, Back, End or the stepper | `scene.patch` of the button answers ok, the hourglass is in view; `sound.play` `tick` answers ok and is heard | nothing: the add-on's own, a line in its log on an error | open: checked on the Show 5 and the Show 8 after the add-on is built (both calls are the add-on's own on the device) |
-| 9 | The tap's turn has its answer | the turn for the tap returns (answer, nothing, or an error) | `cook` with the running cooking to the tapped device (the action answers `{"text": "ok"}`), the page drawn without the hourglass; `cook_end` when the turn ended the cooking | the action's answer | open: after building, on the test HA |
+| 8 | A tap is seen | a touch on Next, Back, End or the stepper | `scene.patch` of the button answers ok, the hourglass is in view; `sound.play` `tick` answers ok and is heard | nothing: the add-on's own, a line in its log on an error | 2026-12-13 on the Show 5 and the Show 8 (the hourglass in view on the tapped button, the tick heard; the maintainer) |
+| 9 | The tap's turn has its answer | the turn for the tap returns (answer, nothing, or an error) | `cook` with the running cooking to the tapped device (the action answers `{"text": "ok"}`), the page drawn without the hourglass; `cook_end` when the turn ended the cooking | the action's answer | 2026-12-13 on the test HA (Show 5) and the live HA (Show 8): "the running cooking sent again … a tap's turn returned" before the answer was said, the hourglass gone; without an answer (the taps' subscription lost before RY-53) the add-on took taps again after 30 s |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
 **Interrupting:** the device's own screens come first (a ring, a call, the settings); the page waits behind them and
