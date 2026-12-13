@@ -54,7 +54,7 @@ All by the maintainer, 2026-12-12.
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | What it is | **A property of Mira with one switch**, `memory.getting_to_know` in `mira.yaml` (default off), on the page in the tab Gedächtnis. The text beside it says what it does and that a model reads the persons' turns to learn from them. Off: nothing of this spec runs, no tool of it is offered, nothing is kept in the log. Not a skill (the building blocks say why) |
+| 1 | What it is | **A property of Mira with one switch**, `memory.getting_to_know` in `mira.yaml` (default off), on the page in the tab Gedächtnis and, since 2026-12-13 (the maintainer: "so findet das keiner"), on the start page in the card "Ich" (the green card with the person's name): the switch for an admin, a line "Kennenlernen ist an/aus" for everyone else; an admin without a person linked to their login gets a green box of its own with the switch there. The text beside it says what it does and that a model reads the persons' turns to learn from them. Off: nothing of this spec runs, no tool of it is offered, nothing is kept in the log. Not a skill (the building blocks say why) |
 | 2 | No conversation on command | There is no getting-to-know conversation, no thread, no offer "Darf ich dir ein paar Fragen stellen?". Everything happens in ordinary turns |
 | 3 | Observations of the house | **None for now**: what Mira says comes from what the person told her, never from what the house shows of them |
 | 4 | Showing what Mira can | **Very carefully, only when it really fits**: an offer in one sentence, tied to what the person just said ("Tomaten, aber ich vergesse das Gießen" → "Soll ich dich abends dran erinnern?"); no list of features, no "Übrigens, ich kann auch …" |
@@ -272,3 +272,8 @@ something).
 9. **The guide** (added 2026-12-13 for the release): "Mira gets to know you" under "Mira remembers things", in both
    languages: the switch, talking points, presumptions, the two sentences per person, what switching off deletes.
    Built 2026-12-13.
+10. **The switch on the start page** (decision 1, 2026-12-13): in the card "Ich" of the start page for an admin, a
+   line of its state for everyone else, a box of its own for an admin without the card; still in the tab Gedächtnis
+   too. Reads `GET /v1/ui/memory` (`getting_to_know`, `can_switch_getting_to_know`), writes as the tab does
+   (`PUT /v1/ui/edit/getting-to-know`); a failed write puts the box back and shows the error, as in the tab. The
+   guide says where it is. Built 2026-12-13.

@@ -302,8 +302,9 @@ Nachts fasst Mira jedes Gedächtnis zu einem kurzen Profil zusammen. In Home Ass
 ```markdown
 ### Mira lernt euch kennen
 
-Schaltet ein Admin unter **Gedächtnis** **Kennenlernen** ein, lernt Mira die Personen im Haus nebenbei kennen, wie ein neugieriger, freundlicher Mensch. Bis dahin ist es aus.
+Schaltet ein Admin **Kennenlernen** ein, auf der Startseite von Miras Seite in der grünen Karte mit seinem Namen (oder unter Aktuell → **Gedächtnis**), lernt Mira die Personen im Haus nebenbei kennen, wie ein neugieriger, freundlicher Mensch. Bis dahin ist es aus.
 
+- Ob es an ist, sieht jeder in seiner grünen Karte auf der Startseite.
 - Ab und zu, höchstens einmal am Tag pro Person, stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war („Wie war eigentlich das Gartenfest?“). Solche **Gesprächspunkte** spricht sie nur am Satelliten an, nur bei jemandem, den sie erkennt, und nur, wenn es gerade passt. Passt etwas zu dem, was du erzählst, bietet sie einmal Hilfe an („Soll ich dich abends ans Gießen erinnern?“).
 - Was sie dabei erfährt, merkt sie sich. Was sie nur vermutet („fährt werktags wohl früh los“), steht in deinem Gedächtnis als **Vermutung** von Mira; als Tatsache sagt sie es nie. Bestätigst du es, wird es dein Fakt. In der Datei zum Exportieren tragen Vermutungen das Stichwort `#vermutung`.
 - Dafür hebt Mira eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Gespräche in privaten Bereichen nicht.

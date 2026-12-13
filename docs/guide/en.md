@@ -302,8 +302,9 @@ At night Mira condenses each memory into a short profile. In Home Assistant you 
 ```markdown
 ### Mira gets to know you
 
-When an admin switches on **Getting to know** under **Memory**, Mira gets to know the people in the house on the side, the way a curious, friendly person would. Until then it is off.
+When an admin switches on **Getting to know**, on the start page of Mira's page in the green card with their name (or under Day to day → **Memory**), Mira gets to know the people in the house on the side, the way a curious, friendly person would. Until then it is off.
 
+- Whether it is on, everyone sees in their green card on the start page.
 - Now and then, at most once a day per person, she ends an answer with a small question or asks how something went ("How was the garden party?"). She brings up such **talking points** only at a satellite, only with someone she recognises, and only when the moment fits. When something fits what you tell her, she offers help once ("Shall I remind you to water them in the evening?").
 - She remembers what she learns. What she only presumes ("probably leaves early on weekdays") stands in your memory as Mira's **presumption**; she never says it as a fact. Confirm it, and it becomes your fact. In the export file presumptions carry the tag `#vermutung`.
 - For that Mira keeps your conversations until an AI model has learned from them: every full hour, for one day at most. Not conversations in private areas.

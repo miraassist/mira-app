@@ -102,6 +102,12 @@ class MiraHome extends Light {
         return m;
       }],
     ];
+    // Getting to know: whether it is on, and whether whoever looks may switch it
+    // (docs/spec/getting-to-know.md, decision 1).
+    tries.push(["gtk", async () => {
+      const d = await api("GET", "/v1/ui/memory");
+      return { on: !!d.getting_to_know, can: !!d.can_switch_getting_to_know };
+    }]);
     // The house's messages for everyone, all of them for admins.
     tries.push(["messages", async () => {
       const r = await api("GET", "/v1/ui/messages?open=1");
@@ -170,8 +176,32 @@ class MiraHome extends Light {
         ${m.memories !== undefined ? html`<p class="home-line">${T.home_memories(m.memories)}</p>` : nothing}
         ${m.messages !== undefined ? html`<p class="home-line">${T.home_mine_messages(m.messages)}</p>` : nothing}
         ${m.voice && m.samples !== undefined ? html`<p class="home-line">${m.samples ? T.home_voice_on(m.samples) : T.home_voice_off}</p>` : nothing}
+        ${this.gtk() === nothing && this.facts.gtk ? html`<p class="home-line">${this.facts.gtk.on ? T.gtk_state_on : T.gtk_state_off}</p>` : nothing}
       </div>
+      ${this.gtk()}
     </section>`;
+  }
+  // gtk is the switch of getting to know for whoever may switch it, in the
+  // card "Ich" (docs/spec/getting-to-know.md, decision 1): a click on it does
+  // not open the card.
+  gtk() {
+    const g = this.facts.gtk;
+    if (!g || !g.can) return nothing;
+    const stop = e => e.stopPropagation();
+    return html`<div class="home-gtk" @click=${stop} @keydown=${stop}>
+      <label class="checkline"><input type="checkbox" .checked=${g.on} @change=${e => this.saveGtk(e.target)}> <b>${T.gtk_on}</b></label>
+      <p class="hint">${T.gtk_home_hint}</p></div>`;
+  }
+  async saveGtk(box) {
+    await gettingToKnowSave(box);
+    this.facts = { ...this.facts, gtk: { ...this.facts.gtk, on: box.checked } };
+  }
+  // gtkAlone is the switch in a green box of its own for an admin who has no
+  // card "Ich" (no person linked to their login).
+  gtkAlone() {
+    const m = this.facts.me;
+    if ((m && m.person) || this.gtk() === nothing) return nothing;
+    return html`<section class="card home-person home-gtk-alone"><div><h2>${T.gtk_title}</h2>${this.gtk()}</div></section>`;
   }
   // render is the page's head (logo, greeting), the card "Ich" as a bar, the
   // group cards with an icon each and a foot.
@@ -186,6 +216,7 @@ class MiraHome extends Light {
       </div>
       <div class="mira-welcome"><h2>${this.greeting(name)}</h2><p>${this.today()}</p></div>
       ${this.me()}
+      ${this.gtkAlone()}
       <div class="mira-label"><span>${T.home_label}</span><span>${T.home_label_side}</span></div>
       <div class="home-grid">${GROUPS.filter(g => tabsOf(g).length).map(g => html`
         <section class="card home-card" data-group=${g.id} role="button" tabindex="0"

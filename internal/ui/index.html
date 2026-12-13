@@ -438,7 +438,12 @@ section.card.home-card[data-group=help] { --tone:var(--warm); }
 .home-pages a::after { content:"›"; margin-left:5px; font-weight:400; }
 .home-facts { font-size:14px; border-top:1px solid var(--line); padding-top:10px; }
 .home-facts .home-line { margin-top:6px; color:var(--muted); }
-section.card.home-person,html.ha section.card.home-person { background:var(--mint-soft); border:1px solid color-mix(in oklch,var(--accent) 12%,var(--line)); border-radius:7px; padding:17px 20px; margin:0; display:flex; gap:16px; align-items:center; cursor:pointer; }
+section.card.home-person,html.ha section.card.home-person { background:var(--mint-soft); border:1px solid color-mix(in oklch,var(--accent) 12%,var(--line)); border-radius:7px; padding:17px 20px; margin:0; display:flex; flex-wrap:wrap; gap:16px; align-items:center; cursor:pointer; }
+.home-person .home-gtk { flex-basis:100%; cursor:default; border-top:1px solid color-mix(in oklch,var(--accent) 18%,var(--line)); padding-top:12px; }
+.home-person .home-gtk .checkline { margin:0; font-size:15px; }
+.home-person .home-gtk .hint { margin:4px 0 0; }
+section.card.home-gtk-alone { cursor:default; margin-top:12px; }
+section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
 .home-person .personal-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:var(--panel); color:var(--accent); flex:none; }
 .home-person .personal-icon img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .home-person .personal-icon .initials { font-size:15px; font-weight:650; }
@@ -670,6 +675,9 @@ const I18N = {
   "gtk_title": "Kennenlernen",
   "gtk_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und sie merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche auf, bis ein KI-Modell daraus gelernt hat: jede volle Stunde, höchstens einen Tag lang. Was sie selbst vermutet, steht hier als „Vermutung“. Ausschalten löscht die aufgehobenen Gespräche; Vermutungen bleiben, bis du sie löschst.",
   "gtk_on": "Kennenlernen eingeschaltet",
+  "gtk_home_hint": "Mira lernt euch nebenbei kennen: Ab und zu stellt sie am Ende einer Antwort eine kleine Frage oder fragt nach, wie etwas war, und merkt sich, was ihr auffällt. Dafür hebt sie eure Gespräche bis zu einem Tag auf, bis ein KI-Modell daraus gelernt hat. Was sie nur vermutet, steht im Gedächtnis als „Vermutung“.",
+  "gtk_state_on": "Kennenlernen ist an: Mira lernt dich nebenbei kennen.",
+  "gtk_state_off": "Kennenlernen ist aus.",
   "learning_title": "Lernprotokoll",
   "learning_hint": "Gespräche, aus denen Mira beim Kennenlernen noch lernt. Jede volle Stunde liest ein KI-Modell sie, dann verschwinden sie, spätestens nach einem Tag.",
   "learning_empty": "Nichts wartet.",
@@ -1300,6 +1308,9 @@ const I18N = {
   "gtk_title": "Getting to know",
   "gtk_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and she remembers what she notices. For that she keeps your conversations until an AI model has learned from them: every full hour, for one day at most. What she presumes herself shows here as \"presumption\". Switching it off deletes the kept conversations; presumptions stay until you delete them.",
   "gtk_on": "Getting to know switched on",
+  "gtk_home_hint": "Mira gets to know you on the side: now and then she ends an answer with a small question or asks how something went, and remembers what she notices. For that she keeps your conversations for up to a day, until an AI model has learned from them. What she only presumes shows in the memory as \"presumption\".",
+  "gtk_state_on": "Getting to know is on: Mira gets to know you on the side.",
+  "gtk_state_off": "Getting to know is off.",
   "learning_title": "Learning log",
   "learning_hint": "Conversations Mira still learns from while getting to know. Every full hour an AI model reads them, then they go, after one day at the latest.",
   "learning_empty": "Nothing is waiting.",
