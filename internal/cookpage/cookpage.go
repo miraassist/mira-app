@@ -169,7 +169,7 @@ type Pages struct {
 	skipped map[string]map[string]bool
 	// ready are the devices whose add-on said it is ready (decision 12),
 	// for the loop.
-	ready []string
+	ready []resend
 }
 
 func NewPages(o PagesOptions) *Pages {
@@ -214,9 +214,19 @@ func (p *Pages) put(c change) {
 
 // Ready is told when Mira's add-on on a device is connected and shows
 // nothing (decision 12): it only passes the device on to the loop.
-func (p *Pages) Ready(device string) {
+func (p *Pages) Ready(device string) { p.resend(device, "the add-on is ready") }
+
+// Answered sends the running cooking of the device's area to it again: a
+// tap's turn returned, and the page is drawn anew without the hourglass
+// (decision 16). It does not block.
+func (p *Pages) Answered(device string) { p.resend(device, "a tap's turn returned") }
+
+// resend is a device to send the running cooking to again, and why.
+type resend struct{ device, why string }
+
+func (p *Pages) resend(device, why string) {
 	p.mu.Lock()
-	p.ready = append(p.ready, device)
+	p.ready = append(p.ready, resend{device, why})
 	p.mu.Unlock()
 	select {
 	case p.wake <- struct{}{}:
@@ -224,8 +234,9 @@ func (p *Pages) Ready(device string) {
 	}
 }
 
-// readyNow sends every running thread whose area has a ready device to it
-// again, unless a change of the thread waits (it is sent next anyway).
+// readyNow sends every running thread whose area has a device to send to
+// again (ready, a tap's turn returned) to it, unless a change of the thread
+// waits (it is sent next anyway).
 func (p *Pages) readyNow(ctx context.Context) {
 	p.mu.Lock()
 	devices := p.ready
@@ -236,7 +247,7 @@ func (p *Pages) readyNow(ctx context.Context) {
 	}
 	open, err := p.o.Open(ctx)
 	if err != nil {
-		p.o.Log.Warn("the running cookings cannot be read for a ready add-on; its page comes with the next step",
+		p.o.Log.Warn("the running cookings cannot be read to send them again; the page comes with the next step",
 			"devices", devices, "error", err)
 		return
 	}
@@ -248,7 +259,8 @@ func (p *Pages) readyNow(ctx context.Context) {
 		}
 	}
 	p.mu.Unlock()
-	for _, dev := range devices {
+	for _, r := range devices {
+		dev := r.device
 		sent := 0
 		for _, th := range threads {
 			area := areaOf(th.Place)
@@ -261,7 +273,7 @@ func (p *Pages) readyNow(ctx context.Context) {
 			p.showAt(ctx, change{th: th}, []string{dev})
 			sent++
 		}
-		p.o.Log.Info("Mira's add-on is ready", "device", dev, "cookings_sent", sent)
+		p.o.Log.Info("the running cooking sent again", "device", dev, "why", r.why, "cookings_sent", sent)
 	}
 }
 

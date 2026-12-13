@@ -349,3 +349,43 @@ func TestTK11_AReadyAddonGetsTheRunningCookingAgain(t *testing.T) {
 		t.Errorf("calls %d, turns %d", len(e.calls), len(te.turns))
 	}
 }
+
+// TK-15: once a tap's turn returns, with an answer, with nothing or with an
+// error, and the plan did not change, the tapped device gets the running
+// cooking again; with an answer, before it is said.
+func TestTK15_AfterATapsTurnTheDeviceGetsTheRunningCookingAgain(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		answer string
+		err    error
+	}{{"answer", "Jetzt die Eier unterrühren.", nil}, {"nothing", "", nil}, {"error", "", errors.New("model: 503")}} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEnv()
+			e.open = []store.Thread{thread(store.ThreadCollecting, plan)}
+			p := e.pages()
+			stop := run(t, p)
+			defer stop()
+			saying := make(chan string, 1)
+			release := make(chan struct{})
+			tp := NewTaps(TapsOptions{Lang: i18n.DE, Answered: p.Answered,
+				Turn: func(context.Context, string, string) (string, bool, error) { return tc.answer, false, tc.err },
+				Say: func(_ context.Context, device, text string, _ bool) error {
+					saying <- text
+					<-release // the answer is not said until the cook came
+					return nil
+				}})
+			stopTaps := runTaps(tp)
+			defer stopTaps()
+			tp.Event(map[string]any{"device_id": "show1", "addon": "techo5-mira", "name": "tap", "action": "next"})
+			if c := <-e.called; c.device != "show1" || c.command != CmdCook || c.args["step"] != 3 {
+				t.Errorf("after the tap's turn: %+v", c)
+			}
+			close(release)
+			if tc.answer != "" {
+				if said := <-saying; said != tc.answer {
+					t.Errorf("said %q", said)
+				}
+			}
+		})
+	}
+}

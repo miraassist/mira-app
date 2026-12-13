@@ -23,7 +23,11 @@ type TapsOptions struct {
 	// Ready is told when the add-on on a device says it is ready
 	// (decision 12); it must not block.
 	Ready func(device string)
-	Log   *slog.Logger
+	// Answered is told when a tap's turn returned, before its answer is
+	// spoken, so the device gets the running cooking again and takes taps
+	// again (decision 16); it must not block.
+	Answered func(device string)
+	Log      *slog.Logger
 }
 
 // Taps runs a tap turn for every tap (step 3), one after another.
@@ -89,6 +93,9 @@ func (t *Taps) Run(ctx context.Context) {
 func (t *Taps) run(ctx context.Context, tap Tap) {
 	text, _ := Text(t.o.Lang, tap.Action, tap.Value)
 	answer, listen, err := t.o.Turn(ctx, tap.Device, text)
+	if t.o.Answered != nil {
+		t.o.Answered(tap.Device)
+	}
 	if err != nil {
 		t.o.Log.Warn("the turn for a tap on the cooking page failed; nothing is said", "tap", tap, "text", text, "error", err)
 		return

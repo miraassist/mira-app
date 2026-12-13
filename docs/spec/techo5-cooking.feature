@@ -79,3 +79,9 @@ Feature: The cooking page on a TECHO5 screen (docs/spec/techo5-cooking.md)
   Scenario: TK-14 The page shows the title rezept kept
     Given a plan of kochen without a heading, and the title kept by rezept
     Then the page's title is the kept one; without a kept title it is the plan's heading
+
+  @step3
+  Scenario: TK-15 After a tap's turn the device gets the running cooking again
+    Given a running cooking in the kitchen and a tap on Next at a device there
+    When the tap's turn returns, with an answer, with nothing, or with an error, and the plan did not change
+    Then cook is sent to that device with the running cooking, before the answer is said

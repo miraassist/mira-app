@@ -2,7 +2,7 @@
 
 Status 2026-12-13: a trial on the branch `techo5-addon-cooking`; Steps 1 to 3 built (the End button and the end
 going away, decisions 9 and 10, in the add-on 0.2.0; the free room, and the title and the picture from `rezept`,
-decisions 13 to 15, in progress), Step 4 (the evals) open, Step 5
+decisions 13 to 15; the tap answered at once, decision 16, in progress), Step 4 (the evals) open, Step 5
 (the catalog) submitted, its review open. Scenarios: [techo5-cooking.feature](techo5-cooking.feature).
 
 ## Goal
@@ -84,6 +84,16 @@ Decided after the first look on the real device (2026-12-13, the maintainer):
     without its `# ` heading, and the page had no title. `rezept` keeps the recipe's title (chefkoch's `title`) on
     the plan beside the picture, and the page shows it; the plan's heading is shown only for a plan no title was
     kept on (a recipe not read by `rezept`), as before.
+16. **A tap is answered at once** (2026-12-13, the maintainer: the End button was tapped three times, three turns,
+    because nothing showed the first tap had come): the add-on puts an hourglass (`mdi:timer-sand`) on the tapped
+    button (`scene.patch`, only that block), plays TECHO5's built-in `tick` (`sound.play`, capability `sound`), and
+    takes no further tap until the page is drawn anew. The page is drawn anew by a signal: Mira sends the device the
+    running cooking again as soon as the tap's turn has its answer (before it is spoken), whether or not the plan
+    changed, and `cook_end` when the turn ended the cooking. A tap on the stepper is held the same way, without an
+    hourglass (a stepper has no icon). **Safety net:** a page that hears nothing from Mira for 30 s (Mira not
+    running, the tap's event lost) takes taps again and writes a line; no signal exists for "no answer will come".
+    The tick is left out in quiet hours (`busy`) and when taps come faster than one a second (TECHO5's bound), with a
+    line each; the hourglass shows anyway.
 
 ## What the page shows
 
@@ -115,6 +125,8 @@ Tried on the test HA with the real Echo Show 5 (TECHO5 v1.6.66) and Mira's add-o
 | 5 | A tap on End | a touch on the page's End | the same event with `action: end` | subscription to the event type | 2026-12-13 (a tap turn "wir hören auf" per tap) |
 | 6 | The end goes away | 10 s after `cook_end` (decision 9) | `screen.close` and `card.clear` answer ok; the page and the card are out of view | nothing: the add-on's own, a line in its log on an error | 2026-12-13 (the add-on's log: page put away, card taken) |
 | 7 | The add-on starts again | the add-on connects to the device (its own restart, TECHO5's) | `esphome.techo5_addon` `{device_id, addon: techo5-mira, name: ready}` | subscription to the event type | 2026-12-13: Mira sent the running cooking again, the page came back; the event arrived twice for one fire (cause open, harmless: the same state drawn again) |
+| 8 | A tap is seen | a touch on Next, Back, End or the stepper | `scene.patch` of the button answers ok, the hourglass is in view; `sound.play` `tick` answers ok and is heard | nothing: the add-on's own, a line in its log on an error | open: checked on the Show 5 and the Show 8 after the add-on is built (both calls are the add-on's own on the device) |
+| 9 | The tap's turn has its answer | the turn for the tap returns (answer, nothing, or an error) | `cook` with the running cooking to the tapped device (the action answers `{"text": "ok"}`), the page drawn without the hourglass; `cook_end` when the turn ended the cooking | the action's answer | open: after building, on the test HA |
 | 4 | The add-on is not there | the same call for an add-on that does not run | the action fails: `addon_command: unavailable: the add-on … is not running, or not connected to the device` | the action's error | 2026-12-08 |
 
 **Interrupting:** the device's own screens come first (a ring, a call, the settings); the page waits behind them and
@@ -148,8 +160,12 @@ end on Mira's page, its expiry) sends `cook_end`.
    - Once connected, it fires `ready` (no data, decision 12). A fire the device refuses (Home Assistant not reached
      yet) writes a line; nothing else is tried.
    - A tap on Next, End, Back or the stepper fires `tap` with `action` (`next`, `end`, `back`, `servings`) and `value` (the
-     servings). A fire the device refuses writes a line with the tap and why; the tap is lost and the cook taps
-     again.
+     servings). A fire the device refuses writes a line with the tap and why, takes taps again at once, and the
+     cook taps again.
+   - The tap is answered at once (decision 16): before the fire, the button's icon becomes the hourglass
+     (`scene.patch`), `tick` is played (`sound.play`), and taps are held until the next `cook` or `cook_end`, or 30 s
+     at the most (a line). A patch or a sound the device refuses writes a line with the call and the device's words;
+     the tap goes on. Capability `sound` (a new consent at the update).
    - The connection to the device ending is written and tried again after 5 s; the device restarts an add-on that
      exits.
    - Tests (in its repository; CI on every push, releases from a tag with SHA256SUMS and build provenance): the
@@ -192,6 +208,11 @@ end on Mira's page, its expiry) sends `cook_end`.
      when the turn asks to keep listening, else as an announcement (`assist_satellite.announce`). A turn that fails,
      or a satellite that cannot be found, writes a line; nothing is said, and the page shows the plan as it is.
    - Costs: one turn (a model call) per tap, as for the words said; one action call to speak.
+   - **After the tap's turn** (decision 16): as soon as the turn returns (with an answer, with nothing or with an
+     error), before the answer is spoken, the device is passed to the page's loop as for `ready` (below), which sends
+     it the running cooking of its area again; a turn that ended the cooking has sent `cook_end` already, and
+     nothing more is sent. Costs: one read of the open threads and one action call per tap, no model call. A read
+     that fails writes a line; the add-on takes taps again after its 30 s.
    - **Ready** (decision 12): the handler passes the device on to the page's loop (step 2), which sends `cook` with
      the plan of every open thread of `kochen` whose area has that device, read from the store (so a restart of Mira
      in between loses nothing), unless a change of it is already

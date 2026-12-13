@@ -78,7 +78,7 @@ func (a *app) startCookPage(ctx context.Context) {
 		a.cookPages.Run(ctx)
 		return nil
 	})
-	taps := cookpage.NewTaps(cookpage.TapsOptions{Lang: a.lang, Turn: a.tapTurn, Say: a.sayAt, Ready: a.cookPages.Ready,
+	taps := cookpage.NewTaps(cookpage.TapsOptions{Lang: a.lang, Turn: a.tapTurn, Say: a.sayAt, Ready: a.cookPages.Ready, Answered: a.cookPages.Answered,
 		Log: a.log.With("component", "cookpage")})
 	a.goProactive(ctx, "cookpage-taps", func(ctx context.Context) error {
 		if _, err := a.ha.Subscribe(ctx, addonEvent, func(ev haws.Event) {
