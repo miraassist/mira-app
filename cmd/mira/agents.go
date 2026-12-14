@@ -223,6 +223,12 @@ var resultCatalog = map[i18n.Lang]resultTexts{
 		failed: "It did not work: %s",
 		fixed:  "The result of %s is there; it is in the details.",
 	},
+	i18n.IT: {
+		task: "Un incarico che Mira ha svolto in background (%s) è terminato. Di' in una o due frasi brevi cosa " +
+			"ne è venuto fuori, come Mira lo direbbe a qualcuno in casa. Rispondi in JSON con \"text\".\n\nRisultato:\n%s",
+		failed: "Non ha funzionato: %s",
+		fixed:  "Il risultato di %s è arrivato; è nei dettagli.",
+	},
 }
 
 // isolatedAgent is an internal agent of the isolated profile, used where a

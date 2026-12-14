@@ -27,4 +27,11 @@ var catalog = map[i18n.Lang]texts{
 		interrupted: "Result unknown: the run was interrupted while this tool was running. Check yourself whether it took effect before calling it again.",
 		lastRound:   "The tool rounds are used up. Answer now, without tools, with what you have found, and say what is still open.",
 	},
+	i18n.IT: {
+		unknownTool: "Strumento sconosciuto %s.",
+		badArgs:     "Errore: gli argomenti non sono JSON valido.",
+		errorPrefix: "Errore: ",
+		interrupted: "Risultato sconosciuto: l'esecuzione è stata interrotta mentre questo strumento era in funzione. Verifica tu stesso se ha avuto effetto prima di richiamarlo.",
+		lastRound:   "I giri di strumenti sono esauriti. Rispondi ora, senza strumenti, con ciò che hai trovato, e di' cosa resta in sospeso.",
+	},
 }

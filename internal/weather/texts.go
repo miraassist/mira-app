@@ -80,6 +80,38 @@ var catalog = map[i18n.Lang]texts{
 		badAnswer:   "weather_forecast: the forecast of %s (%s) cannot be read: %v",
 		empty:       "weather_forecast: the forecast of %s (%s) has no entry: %s",
 	},
+	i18n.IT: {
+		desc: "Le previsioni del tempo da Home Assistant, per un giorno o più, oppure ora per ora. Ogni riga è un giorno " +
+			"con il giorno della settimana e la data, come lo nomini tu; con il tempo, la minima e la massima, le precipitazioni, la loro " +
+			"probabilità, e il vento solo quando è forte. \"Adesso\" è il tempo in questo momento. Se un giorno manca, una " +
+			"riga dice fin dove arrivano le previsioni: dillo invece di indovinare. Non inventare mai un valore.",
+		pFrom:    "il primo giorno: +0 (oggi), +1 (domani), +N, un giorno della settimana come mon … sun oppure YYYY-MM-DD; senza: oggi",
+		pTo:      "l'ultimo giorno, come from; senza: lo stesso di from",
+		pHourly:  "true per ora per ora (\"oggi pomeriggio\", \"quando smette di piovere\"), per al massimo due giorni",
+		pWeather: "quale meteo, nome o entità; necessario solo quando lo strumento dice che ce ne sono diversi",
+
+		head: "Meteo: %s\n", now: "Adesso: %s\n", today: "oggi", tomorrow: "domani",
+		daytime: "di giorno", night: "di notte",
+		fromTo: "da %s a %s", precip: "precipitazioni %s", prob: "probabilità di precipitazioni %s %%",
+		probUpTo: "probabilità di precipitazioni fino al %s %%", gusts: "raffiche fino a %s %s", wind: "vento fino a %s %s",
+		hours: "%s–%s: %s", hourLayout: "15:04", span: "da %s a %s",
+		missing: "Non ci sono previsioni per %s; arrivano da %s a %s.",
+
+		badArgs:      "weather_forecast: i dati non sono JSON valido (%v): %s",
+		toBeforeFrom: "weather_forecast: to %q è prima di from %q",
+		tooManyHours: "weather_forecast: ora per ora da %q a %q non è possibile; ora per ora vale per al massimo %d giorni",
+		noStates:     "weather_forecast: non è possibile leggere le entità meteo di Home Assistant: %v",
+		noneExposed: "weather_forecast: in Home Assistant nessun meteo è esposto ad Assist. L'utente aggiunge un'integrazione " +
+			"meteo in Impostazioni, Dispositivi e servizi ed espone il suo meteo ad Assist in Impostazioni, Assistenti " +
+			"vocali, Esponi entità.",
+		several:     "weather_forecast: ci sono diversi meteo; nominane uno in weather: %s",
+		notFound:    "weather_forecast: nessun meteo esposto si chiama %q; ci sono: %s",
+		unavailable: "weather_forecast: il meteo %s al momento non è disponibile (stato %q)",
+		noForm:      "weather_forecast: il meteo %s non offre previsioni del tipo %s",
+		refused:     "weather_forecast: Home Assistant non dà previsioni per %s (%s): %v",
+		badAnswer:   "weather_forecast: non è possibile leggere le previsioni di %s (%s): %v",
+		empty:       "weather_forecast: le previsioni di %s (%s) non hanno nessuna voce: %s",
+	},
 }
 
 // conditions are Home Assistant's weather conditions in words.
@@ -95,5 +127,11 @@ var conditions = map[i18n.Lang]map[string]string{
 		"hail": "hail", "lightning": "thunderstorms", "lightning-rainy": "thunderstorms with rain", "partlycloudy": "partly cloudy",
 		"pouring": "heavy rain", "rainy": "rain", "snowy": "snow", "snowy-rainy": "sleet", "sunny": "sunny",
 		"windy": "windy", "windy-variant": "windy and cloudy",
+	},
+	i18n.IT: {
+		"clear-night": "sereno", "cloudy": "nuvoloso", "exceptional": "tempo eccezionale", "fog": "nebbia",
+		"hail": "grandine", "lightning": "temporali", "lightning-rainy": "temporali con pioggia", "partlycloudy": "parzialmente nuvoloso",
+		"pouring": "pioggia forte", "rainy": "pioggia", "snowy": "neve", "snowy-rainy": "nevischio", "sunny": "soleggiato",
+		"windy": "ventoso", "windy-variant": "ventoso e nuvoloso",
 	},
 }

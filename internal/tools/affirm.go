@@ -63,4 +63,11 @@ var yesWords = map[i18n.Lang]words{
 		negations: map[string]bool{"no": true, "nope": true, "not": true, "don": true, "stop": true, "cancel": true,
 			"wait": true},
 	},
+	i18n.IT: {
+		phrases: []string{"sì", "si", "certo", "certamente", "esatto", "giusto", "corretto", "ok", "okay", "va bene",
+			"d accordo", "perfetto", "volentieri", "conferma", "confermo", "confermato", "fallo", "fai pure", "procedi",
+			"vai", "vai pure"},
+		negations: map[string]bool{"no": true, "non": true, "aspetta": true, "annulla": true, "stop": true, "ferma": true,
+			"fermati": true, "niente": true, "meglio": true, "anzi": true},
+	},
 }

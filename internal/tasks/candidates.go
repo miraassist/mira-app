@@ -37,6 +37,14 @@ var candidateCatalog = map[i18n.Lang]candidateTexts{
 		skipped:    "Not listed: watched already %d, declined %d.",
 		power:      "the %d power sensors",
 	},
+	i18n.IT: {
+		desc:       "Elenca i dispositivi della casa che Mira potrebbe sorvegliare (candidati), con ciò che sorveglierebbe su ciascuno: contatori dell'acqua, e sensori di potenza secondo il loro profilo di dispositivo; senza quelli già sorvegliati e quelli rifiutati. Per \"Ci sono dispositivi che potresti sorvegliare?\". Legge le statistiche degli ultimi 30 giorni di tutti i sensori di potenza e gli stati degli ultimi 10 giorni dei candidati: richiede alcuni secondi.",
+		intro:      "Candidati per una sorveglianza:",
+		none:       "Niente di nuovo da sorvegliare: nessun dispositivo della casa sorvegliato da un blueprint che non sia già sorvegliato o rifiutato.",
+		unreadable: "Non leggibili, quindi non controllati:",
+		skipped:    "Non elencati: già sorvegliati %d, rifiutati %d.",
+		power:      "i %d sensori di potenza",
+	},
 }
 
 func (m *Manager) candidateTexts() candidateTexts { return i18n.Pick(candidateCatalog, m.opts.Lang) }

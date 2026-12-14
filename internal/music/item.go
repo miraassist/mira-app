@@ -38,6 +38,12 @@ var itemCatalog = map[i18n.Lang]itemTexts{
 		artistDesc: "The artist, only when the user names one (\"Bohemian Rhapsody by Queen\").",
 		albumDesc:  "The album, only when the user names one.",
 	},
+	i18n.IT: {
+		mediaDesc:  "Cosa, con il suo nome come lo dice l'utente (\"SWR3\", \"Queen II\", \"Bohemian Rhapsody\"), oppure un URL. Music Assistant lo trova da solo; prima non si cerca nulla.",
+		typeDesc:   "Il tipo, solo quando l'utente lo dice o è evidente (una stazione radio è radio). Altrimenti tralascialo: Music Assistant lo riconosce da solo.",
+		artistDesc: "L'artista, solo quando l'utente ne nomina uno (\"Bohemian Rhapsody dei Queen\").",
+		albumDesc:  "L'album, solo quando l'utente ne nomina uno.",
+	},
 }
 
 // itemProperties are the schema's properties of an item.

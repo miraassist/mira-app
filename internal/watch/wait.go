@@ -167,6 +167,26 @@ var waitCatalog = map[i18n.Lang]waitTexts{
 		entity:      "The power sensor's id (e.g. sensor.dishwasher_power) or its name",
 		device:      "The power sensor's id of the offer; empty for the offer at hand",
 	},
+	i18n.IT: {
+		plan:     "- [ ] Aspettare il prossimo ciclo di %s\n- [ ] Proporre la sorveglianza (sì: watch_accept, no: watch_decline)",
+		waitStep: "prossimo ciclo",
+		waiting:  "Annotato: Mira aspetta il prossimo ciclo di %s (al massimo 30 giorni) e poi propone la sorveglianza con un messaggio. Di' all'utente: \"Metto %s sotto sorveglianza dopo il suo prossimo ciclo.\"",
+		already:  "Mira aspetta dal %s il prossimo ciclo di %s; la proposta arriva dopo. Dillo all'utente.",
+		enough:   "Il profilo di dispositivo di %s basta già per una sorveglianza: creala subito come attività invece di aspettare.",
+		none:     "%s non è un dispositivo che un blueprint sorveglia in base ai suoi cicli (%s); non c'è niente da aspettare.",
+		entry:    "%s ha finito un ciclo. Come promesso: lo metto sotto sorveglianza adesso?",
+		more:     "Proposta di una sorveglianza per %s, dopo il suo ciclo: %[3]s\nSì: watch_accept con device %[2]s. No: watch_decline con device %[2]s.",
+		accepted: "Accettato.",
+		declined: "Rifiutato: Mira non propone più %s per questa sorveglianza. Se più avanti l'utente dice \"sorveglia pure …\", la crea comunque.",
+		notYet:   "%s non ha ancora fatto un ciclo; la proposta arriva dopo.",
+		noOffer:  "Nessuna proposta di sorveglianza in attesa qui",
+
+		descWait:    "Quando il profilo di un dispositivo non basta ancora (mancano cicli): annota il dispositivo, aspetta il suo prossimo ciclo e poi propone la sorveglianza con un messaggio (al massimo 30 giorni). Per \"sorveglia la lavastoviglie\" quando device_profile dice che mancano cicli.",
+		descAccept:  "Accettare la proposta di una sorveglianza dopo il ciclo di un dispositivo (l'utente dice sì): Mira prepara la bozza della sorveglianza e la propone.",
+		descDecline: "Rifiutare la proposta di una sorveglianza (l'utente dice no): Mira annota il dispositivo come rifiutato e non lo propone più.",
+		entity:      "L'id del sensore di potenza (p. es. sensor.lavastoviglie_potenza) o il suo nome",
+		device:      "L'id del sensore di potenza della proposta; vuoto per la proposta in corso",
+	},
 }
 
 func (w *Waiter) texts() waitTexts { return i18n.Pick(waitCatalog, w.o.Lang) }

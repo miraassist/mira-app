@@ -16,11 +16,13 @@ import (
 var notSeen = map[i18n.Lang]string{
 	i18n.DE: "%q nennt keinen Leistungssensor in W unter den Entitäten, die Mira sehen darf (nach id oder Name)",
 	i18n.EN: "%q names no power sensor in W among the entities Mira may see (by id or name)",
+	i18n.IT: "%q non indica nessun sensore di potenza in W tra le entità che Mira può vedere (per id o nome)",
 }
 
 var severalSeen = map[i18n.Lang]string{
 	i18n.DE: "%q passt auf mehrere Leistungssensoren: %s; nimm die id",
 	i18n.EN: "%q fits several power sensors: %s; take the id",
+	i18n.IT: "%q corrisponde a più sensori di potenza: %s; usa l'id",
 }
 
 // sensorOf is what the watch's tools know of a state.
@@ -148,6 +150,13 @@ var exceptionTexts = map[i18n.Lang]struct{ desc, set, removed, notFound, several
 		removed:  "%s is watched again: the label \"Mira: don't watch\" is off.",
 		notFound: "%q names no light, window, door, sensor or temperature sensor of the house (by id or name)",
 		several:  "%q fits several: %s; take the id",
+	},
+	i18n.IT: {
+		desc:     "Mette l'etichetta \"Mira: non sorvegliare\" su una luce, una finestra, un sensore (watch false: allora in nessuna sorveglianza di gruppo e non in \"È tutto chiuso?\") o la toglie di nuovo (watch true, \"sorveglia di nuovo la terrazza\"). Solo dopo il sì dell'utente. Non serve quando si crea una sorveglianza: la bozza porta con sé le sue eccezioni. entity: l'id o il nome. Una chiamata a Home Assistant, millisecondi.",
+		set:      "%s ora ha l'etichetta \"Mira: non sorvegliare\": non è più in nessuna sorveglianza di gruppo.",
+		removed:  "%s è di nuovo sorvegliato: l'etichetta \"Mira: non sorvegliare\" è tolta.",
+		notFound: "%q non indica nessuna luce, finestra, porta, sensore o sensore di temperatura della casa (per id o nome)",
+		several:  "%q corrisponde a più entità: %s; usa l'id",
 	},
 }
 

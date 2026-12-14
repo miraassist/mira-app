@@ -285,7 +285,7 @@ func (m *Manager) presence(ctx context.Context) (home, away []string, err error)
 
 // presumedMark comes before one of Mira's presumptions
 // (docs/spec/getting-to-know.md, decision 19).
-var presumedMark = map[i18n.Lang]string{i18n.DE: "(Vermutung) ", i18n.EN: "(presumption) "}
+var presumedMark = map[i18n.Lang]string{i18n.DE: "(Vermutung) ", i18n.EN: "(presumption) ", i18n.IT: "(presunzione) "}
 
 // memory is the household profile and the facts that match the task. Read
 // only: judgements write nothing to memory.

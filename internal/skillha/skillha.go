@@ -440,6 +440,7 @@ func (s *Sync) script(ctx context.Context, skill string, a skills.Automation, re
 var descriptions = map[i18n.Lang]string{
 	i18n.DE: "Von Mira angelegt für den Skill %s; die Eingaben kommen aus seinen Einstellungen.",
 	i18n.EN: "Made by Mira for the skill %s; its inputs come from the skill's settings.",
+	i18n.IT: "Creato da Mira per la skill %s; i valori vengono dalle impostazioni della skill.",
 }
 
 func cmp(s ...string) string {
@@ -653,6 +654,13 @@ var reasonTexts = map[i18n.Lang]map[string]string{
 		"domains":     "\"%[1]s\" takes only %[3]s instead of %[2]s",
 		"nodefault":   "\"%[1]s\" has no default any more",
 		"newrequired": "\"%[1]s\" is new and has no default",
+	},
+	i18n.IT: {
+		"removed":     "\"%[1]s\" rimosso",
+		"selector":    "\"%[1]s\" è %[3]s invece di %[2]s",
+		"domains":     "\"%[1]s\" accetta solo %[3]s invece di %[2]s",
+		"nodefault":   "\"%[1]s\" non ha più un valore predefinito",
+		"newrequired": "\"%[1]s\" è nuovo e non ha un valore predefinito",
 	},
 }
 

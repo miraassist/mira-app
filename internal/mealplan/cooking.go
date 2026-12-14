@@ -62,6 +62,23 @@ var cookCatalog = map[i18n.Lang]cookTexts{
 		notChefkoch:    "rezept: %q is not the address of a recipe on chefkoch.de (https://www.chefkoch.de/rezepte/…); only those can be read",
 		badPortions:    "rezept: %d portions cannot be; it is 1 to %d",
 	},
+	i18n.IT: {
+		desc: "Legge una ricetta su chefkoch.de: gli ingredienti con le quantità, già convertite per le porzioni richieste, e " +
+			"il tempo di riposo e le istruzioni. Prendi le quantità degli ingredienti così come sono; le istruzioni valgono per " +
+			"le porzioni della ricetta, le loro quantità non sono convertite. Per un altro numero di porzioni chiama di nuovo lo strumento; " +
+			"non calcolare mai le quantità da solo.",
+		pAddress:       "l'indirizzo della ricetta su chefkoch.de (https://www.chefkoch.de/rezepte/…)",
+		pPortions:      "per quante porzioni (da 1 a 20); senza: tante quante indica la ricetta",
+		head:           "Ricetta: %s\n",
+		portionsSame:   "Porzioni: %d\n",
+		portionsScaled: "Porzioni: %d (la ricetta è per %d; le quantità qui sotto sono convertite)\n",
+		ingredients:    "Ingredienti:\n",
+		resting:        "Tempo di riposo: %d minuti\n",
+		instructions:   "Istruzioni (per %d porzioni; le loro quantità non sono convertite, prendi le quantità dagli ingredienti): %s",
+		badArgs:        "rezept: i dati non sono JSON valido: %v",
+		notChefkoch:    "rezept: %q non è l'indirizzo di una ricetta su chefkoch.de (https://www.chefkoch.de/rezepte/…); si possono leggere solo quelle",
+		badPortions:    "rezept: %d porzioni non sono possibili; vanno da 1 a %d",
+	},
 }
 
 func (p *Plan) cookTexts(ctx context.Context) cookTexts { return i18n.Pick(cookCatalog, p.lang(ctx)) }

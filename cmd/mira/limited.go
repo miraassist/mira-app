@@ -26,6 +26,7 @@ import (
 var limitedSentence = map[i18n.Lang]string{
 	i18n.DE: "Ich kann meine Einstellungen gerade nicht lesen. In Home Assistant unter Reparaturen steht, woran es liegt.",
 	i18n.EN: "I can't read my settings right now. Repairs in Home Assistant say why.",
+	i18n.IT: "Al momento non riesco a leggere le mie impostazioni. In Home Assistant, sotto Riparazioni, trovi il motivo.",
 }
 
 // configWatch is how often the limited start looks at mira.yaml again,

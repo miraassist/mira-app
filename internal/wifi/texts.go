@@ -67,4 +67,30 @@ var catalog = map[i18n.Lang]texts{
 		inWifiConfirm:  "%s is in the Wi-Fi now. Shall I add it?",
 		inWifiRoom:     "%s is in the Wi-Fi now. Which room does it go in?",
 	},
+	i18n.IT: {
+		devicesDesc:  "Cerca con il Wi-Fi del computer di Mira nuovi dispositivi Wi-Fi in modalità di configurazione (Shelly, Tasmota, ESPHome, WLED). Per \"Ho un nuovo Shelly\" e simili.",
+		handoverDesc: "Porta un dispositivo Wi-Fi di wifi_devices nel Wi-Fi di casa, dopo il sì dell'utente. Poi Mira si fa sentire da sola al satellite.",
+		argDevice:    "Il nome Wi-Fi del dispositivo, come lo nomina wifi_devices.",
+
+		noHome:        "Risultato: non è stato fatto nulla. Motivo: Mira non conosce ancora il Wi-Fi di casa. Si imposta nella pagina di Mira, presso la skill geraet-einbinden (nome del Wi-Fi e password). Dillo all'utente.",
+		noMQTT:        "Risultato: non è stato fatto nulla. Motivo: un dispositivo Tasmota ha bisogno anche del broker MQTT, e Mira non lo conosce ancora. Si imposta nella pagina di Mira, presso la skill geraet-einbinden. Dillo all'utente.",
+		scanFailed:    "Risultato: nessuna ricerca. Motivo: %s. Dillo all'utente.",
+		noneFound:     "Risultato: non si vede nessun dispositivo in modalità di configurazione. Di' come ci si portano quelli più comuni: uno Shelly nuovo lo è già, altrimenti tieni premuto il pulsante per 10 secondi. Un Tasmota nuovo lo è per 3 minuti dopo averlo collegato alla corrente, altrimenti premi il pulsante 6 volte. ESPHome dopo un minuto senza il suo Wi-Fi. WLED quando è nuovo o non trova il suo Wi-Fi. Chiedi se devi cercare di nuovo.",
+		found:         "Risultato: questi dispositivi si vedono in modalità di configurazione. Nominali in breve e chiedi se devi portare quello desiderato nel Wi-Fi (wifi_handover).",
+		homeNotSeen:   "Il Wi-Fi di casa \"%s\" qui non si vede; senza di esso il passaggio non funziona. Dillo all'utente.",
+		home5GHz:      "Il Wi-Fi di casa \"%s\" qui si vede solo a 5 GHz; questi dispositivi supportano solo 2,4 GHz. Dillo all'utente.",
+		unknownDevice: "Risultato: non è stato fatto nulla. Motivo: \"%s\" non è un dispositivo che Mira può portare nel Wi-Fi. Chiama prima wifi_devices.",
+		sameSubnet:    "Risultato: non è stato fatto nulla. Motivo: in modalità di configurazione il dispositivo usa gli indirizzi %s, e la rete di casa usa gli stessi. Va configurato con la sua app o con un telefono. Dillo all'utente.",
+		busy:          "Risultato: non è stato fatto nulla. Motivo: Mira sta già portando un dispositivo nel Wi-Fi. Di' che si continua tra un attimo.",
+
+		plan:        "# Nuovo dispositivo Wi-Fi\n- [ ] Nel Wi-Fi\n- [ ] Aggiungi\n- [ ] Stanza\n- [ ] Nome",
+		facts:       "Nuovo dispositivo Wi-Fi: %s, in modalità di configurazione con il Wi-Fi \"%s\".",
+		handingOver: "Risultato: Mira ora porta il dispositivo nel Wi-Fi; ci vogliono uno o due minuti, poi si fa sentire da sola al satellite. Dillo in breve e non chiedere altro.",
+
+		joinFailed:     "Non riesco a raggiungere il dispositivo. Avvicinalo al mio computer o riprova.",
+		handoverFailed: "Il dispositivo non ha accettato il Wi-Fi. Riprovo?",
+		notDiscovered:  "Il dispositivo non è comparso nel tuo Wi-Fi; di solito vuol dire che la password è sbagliata. Riprovo?",
+		inWifiConfirm:  "%s ora è nel Wi-Fi. Lo aggiungo?",
+		inWifiRoom:     "%s ora è nel Wi-Fi. In quale stanza va?",
+	},
 }

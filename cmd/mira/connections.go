@@ -138,4 +138,6 @@ var remoteAddressTexts = map[i18n.Lang]remoteAddressText{
 		wrong: "„%s“ geht nicht: Die Adresse beginnt mit http:// oder https://, dann kommen Name oder IP-Adresse und der Port, etwa http://192.168.1.10:8787."},
 	i18n.EN: {noFile: "mira.yaml cannot be changed here.",
 		wrong: "\"%s\" does not work: the address starts with http:// or https://, then the name or IP address and the port, for example http://192.168.1.10:8787."},
+	i18n.IT: {noFile: "Qui non è possibile modificare mira.yaml.",
+		wrong: "«%s» non va bene: l'indirizzo inizia con http:// o https://, poi vengono il nome o l'indirizzo IP e la porta, per esempio http://192.168.1.10:8787."},
 }

@@ -28,7 +28,7 @@ const (
 	ToolHandover = "wifi_handover"
 )
 
-var stepName = map[i18n.Lang]string{i18n.DE: "Ins WLAN", i18n.EN: "Into the Wi-Fi"}
+var stepName = map[i18n.Lang]string{i18n.DE: "Ins WLAN", i18n.EN: "Into the Wi-Fi", i18n.IT: "Nel Wi-Fi"}
 
 type Options struct {
 	Lang   i18n.Lang

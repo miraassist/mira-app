@@ -565,6 +565,33 @@ var catalog = map[i18n.Lang]texts{
 		conflict:          "Not entered yet: at the same time the calendar %s already has: %s. Say so and ask whether to enter the event all the same. Yes: thread_confirm. Another time: thread_fill. No: thread_cancel.",
 		conflictUnchecked: "Whether something is already in the calendar at that time could not be checked (%v). Say so as well.",
 	},
+	i18n.IT: {
+		toolDesc:         "Legge gli appuntamenti dai calendari della casa, in breve, per giorno, ognuno con un'etichetta come t3 (per disdirlo). Nomina solo appuntamenti restituiti da questo strumento.",
+		fromDesc:         "Inizio: un giorno (2026-10-20) o un orario (2026-10-20 15:00); predefinito oggi",
+		toDesc:           "Fine: un giorno (conta per intero) o un orario; predefinito una settimana dopo l'inizio",
+		calendarDesc:     "Un calendario (nome); vuoto per i calendari della casa e quello personale di chi parla. Il calendario di un'altra persona solo se l'utente la nomina.",
+		queryDesc:        "Solo appuntamenti il cui titolo contiene questo, ad es. dentista",
+		detailsDesc:      "Anche le descrizioni (solo se richieste)",
+		noCalendars:      "Non c'è nessun calendario che posso vedere. In Home Assistant i calendari devono essere esposti ad Assist.",
+		unknownCalendar:  "Il calendario %q non esiste. Possibili: %s",
+		whichCalendar:    "Quale calendario? %s",
+		unknownEvent:     "Non conosco questa etichetta; cerca prima l'appuntamento con calendar_events.",
+		confirmDelete:    "Disdire l'appuntamento %s?",
+		confirmDeleteAll: "Disdire l'appuntamento ricorrente %s, tutti gli appuntamenti della serie?",
+		deleted:          "Disdetto: %s. Dillo brevemente all'utente.",
+
+		createNoTitle:    "L'appuntamento ha bisogno di un titolo.",
+		createTooLong:    "%s è più lungo di %d caratteri: %q",
+		createBoth:       "O start (con un orario) o day (tutto il giorno), non entrambi.",
+		createNoDate:     "Manca start (con un orario) o day (tutto il giorno).",
+		createEndBefore:  "La fine %s non è dopo l'inizio %s.",
+		createBadDate:    "%s %q non è una data come %s.",
+		createNoCalendar: "Non c'è nessun calendario in cui posso scrivere per questa persona.",
+		createNotThat:    "Non posso scrivere nel calendario %q. Possibili: %s",
+
+		conflict:          "Non ancora inserito: alla stessa ora nel calendario %s c'è già: %s. Dillo e chiedi se inserire comunque l'appuntamento. Sì: thread_confirm. Un altro orario: thread_fill. No: thread_cancel.",
+		conflictUnchecked: "Non ho potuto controllare se a quell'ora c'è già qualcosa nel calendario (%v). Dillo anche.",
+	},
 }
 
 // DeleteCreated is the building block "calendar.delete_created", the undo

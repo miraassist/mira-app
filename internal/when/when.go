@@ -50,6 +50,13 @@ var catalog = map[i18n.Lang]texts{
 			"a weekday as mon, tue, wed, thu, fri, sat or sun (the next one from tomorrow on), YYYY-MM-DD, MM-DD (the next such day); no words",
 		timeForms: "a day with a time HH:MM (\"+1 07:30\", \"fri 18:00\"), a time alone (the next time, today or tomorrow), +Nm or +Nh (from now)",
 	},
+	i18n.IT: {
+		day:  "giorno %q non capito; ammessi: %s",
+		time: "orario %q non capito; ammessi: %s, dove il giorno è una di queste forme: %s",
+		dayForms: "+N o -N come giorni da oggi (+0 oggi, +1 domani, +2 dopodomani, -1 ieri), " +
+			"un giorno della settimana come mon, tue, wed, thu, fri, sat o sun (il prossimo a partire da domani), YYYY-MM-DD, MM-DD (il prossimo giorno così); niente parole",
+		timeForms: "un giorno con un orario HH:MM (\"+1 07:30\", \"fri 18:00\"), un orario da solo (la prossima volta, oggi o domani), +Nm o +Nh (da adesso)",
+	},
 }
 
 // weekdays are the identifiers of the weekdays (docs/spec/i18n.md,

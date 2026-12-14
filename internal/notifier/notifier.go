@@ -641,6 +641,39 @@ Rules:
 		phoneMessage: "1 message on the answering machine", phoneMessages: "%d messages on the answering machine",
 		phoneMissed: "1 missed call", phoneMisseds: "%d missed calls",
 		deliveryRecord: "Sent into this chat by Mira on her own, without being asked (message %s, kind %s). What she sent is her answer below; the next message may refer to it."},
+	i18n.IT: {reminder: "Promemoria: %s.",
+		composeTask: `Formula con questi messaggi in attesa UN SOLO annuncio parlato per la stanza. Ora sono le %s.
+
+%s
+Regole:
+- Includi ogni messaggio; nessuno deve mancare. Non aggiungere nulla e non cambiare valori, nomi o orari.
+- Prima le cose più importanti. Puoi riunire messaggi simili o doppi.
+- Di' l'ora quando aiuta a capire (per cose già passate: "stanotte alle tre", "prima, all'una"). Non per cose che devono ancora venire (ritiro domani).
+- Un messaggio che dice già da chi viene ("Anna ti fa sapere che …") lo mantiene.
+- Lingua parlata, dando del tu a chi ascolta, breve, passaggi naturali invece di un elenco. Niente elenchi, niente emoji, niente Markdown.
+- Ogni messaggio ha un tipo. Le sue voci a volte portano a una pratica che prosegue con una skill. Se qui sotto c'è un'istruzione per il tipo, seguila: dice cosa significa il messaggio e cosa offri.
+- Se ci sono messaggi di più tipi con pratiche, nomina ciascuno in breve come dice la sua istruzione e alla fine chiedi da cosa cominciare, invece di offrirli uno per uno. Eccezione: gli appuntamenti (appointment) con una sola proposta e le cose da fare (todo), che richiedono un semplice sì, li offri insieme ("Segno la riunione dei genitori e metto la risposta sulla tua lista?"); per gli appuntamenti con più proposte chiedi dopo. I messaggi senza pratica li dici e basta.
+- Non leggere mai ad alta voce gli id di messaggi, pratiche o dispositivi.
+- Rispondi con JSON: "text" è l'annuncio, "ids" gli id di tutti i messaggi che contiene.`,
+		composeMessage:   "- Messaggio [%s], tipo %s, %s, %s %d:\n",
+		composeEntry:     "  - %s",
+		composeThread:    " (pratica %s, skill %s, piano: %s)",
+		composeDetails:   "    Dettagli: %s\n",
+		composeKind:      "\nTipo %s (skill %s):\n%s\n",
+		composeKinds:     "\n\nIstruzioni per i tipi:",
+		composeAfterword: "\nL'annuncio viene aggiunto alla tua risposta a qualcos'altro: inizia con \"A proposito\".",
+		composeCharacter: "\n\nA questo satellite parla %s. Formula l'annuncio come parla %s, non nel tuo modo. Il suo modo:\n%s",
+		keyRefused:       "Il mio modello di IA rifiuta la mia chiave. Va sistemato nella mia pagina, sotto Modelli.",
+		unreachable:      "Al momento non riesco a raggiungere il mio modello di IA.",
+		failedModel:      "Al momento non riesco a rispondere. Riprova tra un momento.",
+		composeMorning:   "\nInizia con \"Buongiorno\".",
+		importance:       "importanza",
+		whenToday:        "oggi alle %s", whenNight: "stanotte alle %s", whenYesterday: "ieri alle %s", whenDate: "il %s alle %s",
+		screenOne:    "1 messaggio in attesa – chiedi: \"Ho nuovi messaggi?\"",
+		screenMany:   "%d messaggi in attesa – chiedi: \"Ho nuovi messaggi?\"",
+		phoneMessage: "1 messaggio in segreteria", phoneMessages: "%d messaggi in segreteria",
+		phoneMissed: "1 chiamata persa", phoneMisseds: "%d chiamate perse",
+		deliveryRecord: "Inviato in questa chat da Mira di sua iniziativa, senza che nessuno l'abbia chiesto (messaggio %s, tipo %s). Ciò che ha inviato è la sua risposta qui sotto; il prossimo messaggio può riferirsi a essa."},
 }
 
 func sentence(s string) string {

@@ -47,6 +47,18 @@ var toolCatalog = map[i18n.Lang]toolTexts{
 		learnOff: "Learning switched off for %s; their kept conversations and Mira's presumptions about them are deleted.",
 		learnOn:  "Learning back on for %s.",
 	},
+	i18n.IT: {
+		quietDesc: "Disattiva o riattiva gli argomenti di conversazione per la persona che parla: \"Smettila di farmi domande del genere\" (on: true), \"Puoi di nuovo farmi domande\" (on: false). " +
+			"Se disattivati, Mira non solleva più nulla di sua iniziativa con quella persona e i suoi argomenti aperti vengono cancellati. Mira continua a imparare da ciò che dice.",
+		offDesc: "Disattiva o riattiva l'apprendimento per la persona che parla: \"Non ricordarti niente di me che non ti dica io\" (on: true), \"Puoi di nuovo imparare da me\" (on: false). " +
+			"Se disattivato, Mira non conserva più le sue conversazioni per imparare e cancella le sue presunzioni su di lei; ciò che la persona le chiede di ricordare resta.",
+		onArg:    "true: disattiva; false: riattiva",
+		unknown:  "Al momento non so chi sta parlando; funziona solo per una persona riconosciuta.",
+		quietOn:  "Argomenti di conversazione disattivati per %s; quelli aperti sono cancellati.",
+		quietOff: "Argomenti di conversazione di nuovo attivi per %s.",
+		learnOff: "Apprendimento disattivato per %s; le sue conversazioni conservate e le presunzioni di Mira su di lei sono cancellate.",
+		learnOn:  "Apprendimento di nuovo attivo per %s.",
+	},
 }
 
 // Tools are the two switches as tools of the conversation.

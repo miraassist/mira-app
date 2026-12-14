@@ -48,13 +48,13 @@ const (
 
 // calendarNames are the names the meal plan calendar is found by (decision
 // 4), letter case aside.
-var calendarNames = []string{"Essensplan", "Meal plan"}
+var calendarNames = []string{"Essensplan", "Meal plan", "Piano dei pasti"}
 
 // The entry's lines (decision 5): written in the house's language, read in
 // either.
 var (
-	recipeLabels   = []string{"Rezept", "Recipe"}
-	portionsLabels = []string{"Portionen", "Portions"}
+	recipeLabels   = []string{"Rezept", "Recipe", "Ricetta"}
+	portionsLabels = []string{"Portionen", "Portions", "Porzioni"}
 )
 
 // Options is what the meal plan needs of the service.

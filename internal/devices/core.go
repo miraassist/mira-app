@@ -36,6 +36,7 @@ const (
 var stepNames = map[i18n.Lang]struct{ Room, Name string }{
 	i18n.DE: {"Raum", "Name"},
 	i18n.EN: {"Room", "Name"},
+	i18n.IT: {"Stanza", "Nome"},
 }
 
 // HA is what the core needs of Home Assistant's websocket.

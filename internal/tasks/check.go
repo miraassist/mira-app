@@ -68,6 +68,18 @@ var checkCatalog = map[i18n.Lang]checkTexts{
 		kinds:           map[string]string{"openings": "windows and doors", "lights": "lights", "motion": "motion sensors"},
 		openWord:        map[string]string{"openings": "open", "lights": "on", "motion": "detecting motion"},
 	},
+	i18n.IT: {
+		desc:            "Controlla una volta se è tutto chiuso (\"È tutto chiuso?\", \"C'è una finestra aperta di sopra?\", \"C'è ancora una luce accesa da qualche parte?\"), sullo stesso gruppo di sorveglianza delle sorveglianze di Mira, senza ciò che ha l'etichetta \"Mira: non sorvegliare\". scope: openings (finestre e porte, predefinito), lights, motion; areas, floors: aree o piani (nome o id), altrimenti tutta la casa. Risponde con ciò che è aperto o acceso e con ciò che non risponde; di' entrambe le cose. Una chiamata a Home Assistant, millisecondi.",
+		nothingOpen:     "Tutto chiuso: ho controllato %d %s, niente %s.",
+		open:            "%s: %s.",
+		unreadable:      "Non risponde, quindi non controllato (dillo anche): %s.",
+		checked:         "Ho controllato: %d %s.",
+		entryOpen:       "Ancora %s: %s.",
+		entryUnreadable: " Non risponde: %s.",
+		badReceiver:     "receiver deve essere house o una persona, non %q",
+		kinds:           map[string]string{"openings": "finestre e porte", "lights": "luci", "motion": "sensori di movimento"},
+		openWord:        map[string]string{"openings": "aperto", "lights": "acceso", "motion": "rileva movimento"},
+	},
 }
 
 func (m *Manager) checkTexts() checkTexts { return i18n.Pick(checkCatalog, m.opts.Lang) }

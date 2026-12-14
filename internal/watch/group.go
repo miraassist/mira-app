@@ -423,6 +423,21 @@ var groupCatalog = map[i18n.Lang]groupTexts{
 		groupAndPlace: "either group or areas and floors, not both",
 		noLimit:       "give below or above (or both)", belowAbove: "below (%v) must be under above (%v)",
 	},
+	i18n.IT: {
+		intro:       "\n\nSorveglianze di gruppo: il gruppo di sorveglianza è una selezione su ciò che Home Assistant conosce; il tipo (luci, finestre e porte, sensori di movimento, temperature) lo decide il blueprint. Sceglilo con areas (una lista di id di aree) e floors (una lista di id di piani): insieme tutto in queste aree e su questi piani, senza nessuno dei due tutta la casa; oppure con group (l'id di un helper gruppo, allora senza areas e floors). Ciò che ha l'etichetta \"Mira: non sorvegliare\" non è in nessun gruppo di sorveglianza. Ciò che l'utente esclude (\"la terrazza no\"), esattamente quello; se per le luci l'utente non dice nulla al riguardo, proponi l'illuminazione esterna (per area e nome: terrazza, giardino, vialetto …) e gli indicatori dei dispositivi vocali (un anello LED, uno schermo): indica i loro id nel campo \"exclude\" della tua risposta (solo membri del gruppo di sorveglianza, non con group); al sì ricevono l'etichetta e non sono più in nessuna sorveglianza, e il tuo summary li nomina. Se l'utente nomina qualcosa che non esiste (un piano, un'area), rispondi {\"error\": ciò che c'è}. Batterie e dispositivi (raggiungibilità) sono gruppi di sorveglianza senza group: per le batterie proponi come eccezioni ciò che si ricarica invece di sostituirlo (telefoni, tablet, auto, robot aspirapolvere, e-bike, orologi), con i loro id in exclude; per i dispositivi non escludere nulla di tua iniziativa, e se l'utente non vuole un dispositivo, indica tutti gli id di quel dispositivo dalla lista.",
+		house:       "\nPiani e aree della casa:",
+		floor:       "\n- piano %s (%s): %s",
+		groupHelper: "\nHelper gruppo: %s",
+		members:     "\nIn tutta la casa oggi, %s (id, nome, area): %s",
+		batteries:   "\nIn tutta la casa oggi, batterie (id, nome, dispositivo, area, valore): %s",
+		devices:     "\nDispositivi (raggiungibilità): oggi non raggiungibili (id, nome, dispositivo, area): %s",
+		none:        "nessuno",
+		scopes:      map[string]string{"lights": "luci", "openings": "finestre e porte", "motion": "sensori di movimento", "temperatures": "temperature", ScopeBatteries: "batterie", ScopeDevices: "dispositivi"},
+		unknownArea: "non esiste un'area %q; le aree: %s", unknownFloor: "non esiste un piano %q; i piani: %s",
+		unknownGroup:  "%q non è un helper gruppo per questa sorveglianza; gli helper gruppo: %s",
+		groupAndPlace: "o group o areas e floors, non entrambi",
+		noLimit:       "indica below o above (o entrambi)", belowAbove: "below (%v) deve essere minore di above (%v)",
+	},
 }
 
 func (w *Blueprints) groupTexts() groupTexts { return i18n.Pick(groupCatalog, w.opts.Lang) }
@@ -656,6 +671,11 @@ var checkCatalog = map[i18n.Lang]checkTexts{
 		unknownScope: "there is no kind %q here; the kinds: openings, lights, motion",
 		unknownArea:  "there is no area %q; the areas: %s",
 		unknownFloor: "there is no floor %q; the floors: %s",
+	},
+	i18n.IT: {
+		unknownScope: "qui non esiste un tipo %q; i tipi: openings, lights, motion",
+		unknownArea:  "non esiste un'area %q; le aree: %s",
+		unknownFloor: "non esiste un piano %q; i piani: %s",
 	},
 }
 

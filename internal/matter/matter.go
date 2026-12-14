@@ -47,6 +47,7 @@ const (
 var steps = map[i18n.Lang][3]string{
 	i18n.DE: {"Gerät anmelden", "Raum", "Name"},
 	i18n.EN: {"Device joins", "Room", "Name"},
+	i18n.IT: {"Collegamento del dispositivo", "Stanza", "Nome"},
 }
 
 // HA is what the package needs of Home Assistant's websocket.

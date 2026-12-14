@@ -63,6 +63,23 @@ var repairs = map[i18n.Lang]map[string]repair{
 		"urgent_call_no_number":  {"Mira cannot phone {name} for urgent messages", "For an urgent message Mira phones {name}, but the contact “{contact}” in the FRITZ!Box's phone book has no number that can be called.\n\nAdd a phone number to the contact. The message disappears here once Mira finds it."},
 		"urgent_call_problem":    {"Mira cannot phone {name} for urgent messages", "{text}"},
 	},
+	i18n.IT: {
+		"skill_problem":          {"La skill {name} non è in funzione", "Mira si è avviata senza di essa. {text}\n\nControlla le impostazioni della skill nella pagina di Mira (Capacità → Skill) o la sua voce sotto skills in mira.yaml. Il messaggio scompare da qui quando Mira è stata riavviata e la skill è in funzione."},
+		"agent_problem":          {"L'agente {name} non è in funzione", "Mira si è avviata senza di esso. {text}\n\nModifica la sua descrizione sotto agents in mira.yaml o nella sua skill. Il messaggio scompare da qui quando Mira è stata riavviata e l'agente è in funzione."},
+		"hook_problem":           {"La regola {name} non è attiva", "Mira si è avviata senza di essa. {text}\n\nModifica il file nella cartella hooks accanto a mira.yaml. Il messaggio scompare da qui non appena il file si carica."},
+		"ha_problem":             {"Mira non riceve la descrizione della casa", "Fino ad allora Mira non risponde. {text}\n\nMira la riceve dall'integrazione Model Context Protocol di Home Assistant. Controlla in Impostazioni → Dispositivi e servizi che sia configurata e in funzione. Il messaggio scompare da qui non appena Mira riceve di nuovo la descrizione."},
+		"model_problem":          {"Il modello di IA {name} di Mira ha un problema", "{text}\n\nControlla il modello nella pagina di Mira, sotto Modelli. Il messaggio scompare da qui non appena il modello risponde di nuovo."},
+		"registry_problem":       {"Mira non riesce a leggere alcune voci di Home Assistant", "{text}\n\nUn'integrazione vi salva qualcosa che Mira non si aspetta. Con tutto il resto Mira continua a lavorare. Controlla in Impostazioni → Dispositivi e servizi a quale integrazione appartengono i dispositivi o le entità indicati, e aggiornala. Il messaggio scompare da qui non appena Mira riesce a leggerli."},
+		"config_problem":         {"Mira non riesce a leggere le sue impostazioni", "{text}\n\nCorreggi il file mira.yaml nel punto indicato. Fino ad allora Mira non risponde alle richieste. Non appena il file si può leggere, Mira si riavvia da sola e il messaggio scompare."},
+		"model_file_problem":     {"Mira non riesce a salvare il suo modello di IA in mira.yaml", "{text}\n\nMira continua a lavorare con il modello di IA come prima, ma non è ancora possibile cambiarlo nella pagina di Mira. Rendi scrivibile il file mira.yaml, poi riavvia Mira. Il messaggio scompare non appena il modello è nel file."},
+		"picture_problem":        {"Mira non riesce a disegnare immagini", "{text}\n\nConfigura in Home Assistant un'integrazione di IA che sappia generare immagini, poi sceglila in Impostazioni → Sistema → IA → Attività di generazione di immagini. Il messaggio scompare da qui non appena Mira ha disegnato un'immagine."},
+		"routines_problem":       {"Cronologia insufficiente per le routine", "{text}\n\nMira riconosce le routine dalla cronologia di Home Assistant. Dopo che hai aumentato l'impostazione, Home Assistant ha bisogno di tre settimane per raccogliere abbastanza cronologia; poi il messaggio scompare da solo."},
+		"mira_problem":           {"Mira segnala un problema: {name}", "{text}\n\nIl registro di Mira potrebbe dire di più."},
+		"urgent_call_no_contact": {"Mira non può chiamare {name} per i messaggi urgenti", "Per un messaggio urgente Mira chiama {name}, ma nella rubrica della FRITZ!Box non c'è nessun contatto «{name}».\n\nAggiungi lì un contatto con questo nome. Il messaggio scompare da qui non appena Mira lo trova."},
+		"urgent_call_several":    {"Mira non può chiamare {name} per i messaggi urgenti", "Per un messaggio urgente Mira chiama {name}, ma nella rubrica della FRITZ!Box corrispondono più contatti: {names}.\n\nRinominali in modo che ne corrisponda uno solo. Il messaggio scompare da qui non appena Mira ne trova esattamente uno."},
+		"urgent_call_no_number":  {"Mira non può chiamare {name} per i messaggi urgenti", "Per un messaggio urgente Mira chiama {name}, ma il contatto «{contact}» nella rubrica della FRITZ!Box non ha un numero che si possa chiamare.\n\nAggiungi un numero di telefono al contatto. Il messaggio scompare da qui non appena Mira lo trova."},
+		"urgent_call_problem":    {"Mira non può chiamare {name} per i messaggi urgenti", "{text}"},
+	},
 }
 
 // repairKey is the repair a problem is shown as, as the integration picks

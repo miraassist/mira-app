@@ -66,6 +66,24 @@ var queueCatalog = map[i18n.Lang]queueTexts{
 		readFailed:   "I cannot read where music plays right now (%v).",
 		queueFailed:  "Home Assistant refused to queue it: %v",
 	},
+	i18n.IT: {
+		desc: "Mette un brano, un album, un artista o una playlist nella coda della musica in riproduzione, senza interromperla. " +
+			"Subito dopo il brano in corso (\"Dopo questa metti Bohemian Rhapsody\", \"Come prossimo qualcosa dei Queen\") o in fondo (\"Mettilo in lista\", " +
+			"\"Aggiungi Thriller in fondo\", \"Metti in coda qualcosa di Adele\"). Indica il brano con il suo nome; prima non si cerca nulla. " +
+			"music_play invece sostituisce ciò che suona. Solo per la musica di Music Assistant.",
+		whenDesc:   "\"next\": subito dopo il brano in corso; \"end\": in fondo alla coda (predefinito).",
+		playerDesc: "Dove, solo quando l'utente lo dice: una stanza o il nome di un player di Music Assistant. Altrimenti lo strumento trova da solo dove suona la musica.",
+		badWhen:    "when of %s is %q, not \"next\" or \"end\"",
+		unknown:    "Risultato: nulla messo in coda. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+		nonePlays:  "Risultato: nulla messo in coda. Lì al momento non suona musica, quindi non c'è nessuna coda. Riproducilo invece con music_play.",
+		severalFrom: "Risultato: nulla messo in coda. La musica suona in più posti: %s. Chiedi all'utente dove metterlo in coda, " +
+			"poi chiama music_queue con player.",
+		next:         "Risultato: messo in coda su %s, subito dopo il brano in corso.",
+		end:          "Risultato: messo in coda su %s, in fondo alla coda.",
+		afterStation: " Lì suona una stazione radio, che non finisce da sola: ciò che è in coda arriva solo quando l'utente dice \"avanti\". Diglielo.",
+		readFailed:   "Al momento non riesco a leggere dove suona la musica (%v).",
+		queueFailed:  "Home Assistant ha rifiutato di metterlo in coda: %v",
+	},
 }
 
 // QueueTool is music_queue, offered while there is a Music Assistant player.

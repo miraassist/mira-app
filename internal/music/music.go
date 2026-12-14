@@ -121,6 +121,31 @@ var catalog = map[i18n.Lang]texts{
 		watchFailed: "I cannot follow whether the music arrives on %s (%v); nothing moved.",
 		moved:       "Result: The music goes on on %s, at the same place; on %s it stopped. Say it briefly in your words, with the rooms.",
 	},
+	i18n.IT: {
+		header: "## Musica (Music Assistant)",
+		rule: "Riproduci musica e stazioni radio con music_play solo su questi player, con il loro " +
+			"nome; music_play trova il brano da solo. Gli altri altoparlanti non possono riprodurre musica di Music Assistant.",
+		noArea:   "senza area",
+		desc:     "Porta la musica in riproduzione in un'altra stanza o su un altro player: il titolo, la coda e il punto del brano si spostano con lei, e dove era si ferma (\"Porta la musica in cucina\", \"Continua la musica in bagno\", \"Porta qui la musica\", \"Sposta la musica qui\"). Anche \"Fai continuare la musica qui\" quando suona in un'altra stanza. \"Qui\" e \"su questo dispositivo\" sono il dispositivo con cui parla l'utente, non la stanza: per questi tralascia to. Una stanza l'utente la dice con il suo nome (\"in soggiorno\"). Solo per la musica di Music Assistant.",
+		toDesc:   "Dove: una stanza o il nome di un player di Music Assistant. Tralascialo per \"qui\": allora è il player del dispositivo con cui parla l'utente. Anche la stanza in cui l'utente sta parlando vale per quel dispositivo.",
+		fromDesc: "Da dove, solo quando l'utente lo dice: una stanza o il nome di un player. Altrimenti lo strumento trova da solo dove suona la musica.",
+		unknown:  "Risultato: nulla spostato. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+		severalTo: "Risultato: nulla spostato. Nella stanza %s ci sono più player di Music Assistant: %s. Prendine uno con il suo " +
+			"nome; chiedi solo quando nulla fa propendere per uno.",
+		nonePlays:    "Risultato: nulla spostato. Al momento nessun player di Music Assistant riproduce musica.",
+		severalFrom:  "Risultato: nulla spostato. La musica suona in più posti: %s. Chiedi all'utente quale spostare, poi chiama music_move con from.",
+		alreadyThere: "Risultato: niente da fare. La musica suona già su %s.",
+		noOwnPlayer: "Risultato: nulla spostato. Il dispositivo con cui parla l'utente non ha un proprio player di Music Assistant. " +
+			"Chiedi su quale player deve continuare la musica: %s.",
+		notThere:  "Risultato: nulla spostato. %s al momento non è raggiungibile. Player raggiungibili qui: %s.",
+		noneThere: "Risultato: nulla spostato. Nella stanza %s al momento nessun player di Music Assistant è raggiungibile. Player raggiungibili qui: %s.",
+		notStarted: "Risultato: ho passato la musica a %s, ma lì non parte; su %s potrebbe essersi già fermata. " +
+			"Dillo in breve all'utente.",
+		readFailed:  "Al momento non riesco a leggere dove suona la musica (%v).",
+		moveFailed:  "Home Assistant ha rifiutato di spostare la musica: %v",
+		watchFailed: "Non riesco a seguire se la musica arriva su %s (%v); nulla spostato.",
+		moved:       "Risultato: la musica continua su %s, dallo stesso punto; su %s si è fermata. Dillo in breve a modo tuo, con le stanze.",
+	},
 }
 
 // Section is the prefix's section on the Music Assistant players, per area

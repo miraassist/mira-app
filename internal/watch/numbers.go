@@ -41,6 +41,14 @@ var numberCatalog = map[i18n.Lang]numberTexts{
 		offFor:     "off_for (%v min) must be longer than the longest pause within a run of %s (%d min), else a run falls apart into several",
 		heat:       "heat_above (%v W) must be below the peak of every run of %s (the lowest: %.0f W), else Mira tells after a normal run",
 	},
+	i18n.IT: {
+		few:        "per il blueprint %s la cronologia di %s non basta ancora (%[3]d giorni di stati, %[4]d cicli completi, stati dal %[5]s): Mira aspetta il prossimo ciclo (watch_wait) invece di tirare a indovinare i numeri",
+		maxOn:      "max_on (%v min) deve essere più lungo del ciclo normale più lungo di %s (%d min), altrimenti Mira avvisa a ogni ciclo lungo",
+		maxOff:     "max_off (%v min) deve essere più lungo della pausa normale più lunga di %s (%d min), altrimenti Mira avvisa a ogni pausa lunga",
+		maxMinutes: "max_minutes (%v min) deve essere più lungo del ciclo più lungo di %s (%d min)",
+		offFor:     "off_for (%v min) deve essere più lungo della pausa più lunga all'interno di un ciclo di %s (%d min), altrimenti un ciclo si spezza in più cicli",
+		heat:       "heat_above (%v W) deve essere sotto il picco di ogni ciclo di %s (il più basso: %.0f W), altrimenti Mira avvisa dopo un ciclo normale",
+	},
 }
 
 // CheckNumbers is the code's check of a cycle's and a device run's numbers

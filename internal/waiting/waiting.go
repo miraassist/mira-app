@@ -70,7 +70,7 @@ type Options struct {
 	BaseURL func(ctx context.Context) string
 }
 
-var labels = map[i18n.Lang]string{i18n.DE: "Mira wartet", i18n.EN: "Mira is waiting"}
+var labels = map[i18n.Lang]string{i18n.DE: "Mira wartet", i18n.EN: "Mira is waiting", i18n.IT: "Mira sta aspettando"}
 
 // Waiting starts and stops the indicator per thread.
 type Waiting struct {
