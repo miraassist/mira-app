@@ -19,14 +19,14 @@ target:
     music_kind:
       description: The music type—radio, playlist, album, artist, or track; "-" if unspecified.
     light:
-      description: Use "ja" only if the user explicitly requests wake-up lighting ("gradually turn the light on").
+      description: Use "yes" only if the user explicitly requests wake-up lighting ("gradually turn the light on").
         It fades in beforehand and reaches full brightness at alarm time. Without a lighting request, use "-".
 ---
 # Set an alarm
 
 - For "at my usual time", use Mira's known usual wake time ("gets up at 6 on weekdays"). Otherwise briefly ask "What time?"
 - "Tomorrow" or "this evening" is one-off: leave `days` empty. "Weekdays" is `weekdays`; individual days use values such as `mon,wed`.
-- "With SWR3", "with my morning playlist", "with the album…", "with Queen", "with my favourite song…" gives `music`, with its type in `music_kind`. "Gradually turn on the light" sets `light: ja` (the existing affirmative value). Without these requests, leave them empty; do not ask.
+- "With SWR3", "with my morning playlist", "with the album…", "with Queen", "with my favourite song…" gives `music`, with its type in `music_kind`. "Gradually turn on the light" sets `light: yes`. Without these requests, leave them empty; do not ask.
 - Do not ask for confirmation: set it, then give exact day/time ("Alarm set for tomorrow at 6 am").
 - For an immediate correction ("No, half past six"), undo with `thread_undo` and recreate correctly. Keep unchanged options, such as weekdays.
 - Requests not originating from a satellite (Telegram/app) cannot set an alarm. Explain that it must be requested on a satellite in the room where it should ring.

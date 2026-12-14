@@ -15,7 +15,7 @@ scripts:
 ---
 # Flights
 
-Track flights with `flug__abfrage` (the "Mira Flug" script in Home Assistant, created automatically by Mira). It accepts `aktion` and `flugnummer` and returns tracked flights with `von`, `nach`, `stand` (no data yet, not departed, airborne, landed), `abflug_geplant`, `abflug`, `ankunft_geplant`, `ankunft_erwartet`, `verspaetung_minuten`, `ankunft`, and `terminal`. Today's times appear as "today 20:15"; other dates include weekday and date, such as "Thu 19 Nov 06:40". Say them as supplied; "today" means today. It also returns `verfolgt` (whether the specified number is now tracked) and `schon_gelandet` (whether it had already landed when tracking was requested).
+Track flights with `flug__abfrage` (the "Mira Flug" script in Home Assistant, created automatically by Mira). It accepts `aktion` and `flugnummer` and returns tracked flights with `von`, `nach`, `stand` (`no_data`: no data yet, `scheduled`: not departed, `airborne`: in the air, `landed`: landed), `abflug_geplant`, `abflug`, `ankunft_geplant`, `ankunft_erwartet`, `verspaetung_minuten`, `ankunft`, and `terminal`. A time comes as days from today and the time: "+0 20:15" is today 20:15, "+1 06:40" tomorrow 06:40, "-1 23:10" yesterday; say it in words ("today at 8:15 pm", "tomorrow morning at 6:40"). It also returns `verfolgt` (whether the specified number is now tracked) and `schon_gelandet` (whether it had already landed when tracking was requested).
 
 Use uppercase flight numbers without spaces: "LH 123" → `LH123`.
 

@@ -21,7 +21,7 @@ Feature: Flight status (docs/spec/flight-status.md)
     Given the skill flug
     Then it declares the script "abfrage" from its script blueprint flug.yaml, with a description for the model
     And the script's answer has verspaetung_minuten, the real (once landed) or expected against the scheduled arrival
-    And its times of today read "heute 20:15", other days weekday and date ("Do 19.11. 06:40")
+    And its times read as days from today and the time ("+0 20:15", "+1 06:40"), its stand as an identifier
 
   @step3
   Scenario: FS-05 A flight that has landed already is not tracked

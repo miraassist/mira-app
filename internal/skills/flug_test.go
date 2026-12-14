@@ -111,7 +111,7 @@ func TestFS04_TheScriptBlueprintGivesTheDelay(t *testing.T) {
 	if _, ok := b.Fields["aktion"]; !ok || b.Fields["flugnummer"] == nil {
 		t.Errorf("fields: %v", b.Fields)
 	}
-	for _, want := range []string{"heute ", "['Mo','Di','Mi','Do','Fr','Sa','So'][d.weekday()]", "verspaetung_minuten", "text.flightradar24_add_to_track", "text.flightradar24_remove_from_track", "response_variable: antwort"} {
+	for _, want := range []string{"(d.date() - now().date()).days", "verspaetung_minuten", "text.flightradar24_add_to_track", "text.flightradar24_remove_from_track", "response_variable: antwort"} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf("the script lacks %q", want)
 		}

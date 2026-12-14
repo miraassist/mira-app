@@ -8,7 +8,7 @@ target:
     event:
       description: Appointment identifier from calendar_events, e.g. t3.
     all:
-      description: For recurring appointments use "ja" only if the user explicitly wants the entire series cancelled;
+      description: For recurring appointments use "yes" only if the user explicitly wants the entire series cancelled;
         otherwise empty.
 ---
 # Cancel an appointment

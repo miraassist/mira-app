@@ -27,8 +27,8 @@ var catalog = map[i18n.Lang]texts{
 		pKind: "expression für eine Rechnung, days für Tage und Uhrzeiten",
 		pExpr: "Die Rechnung aus Zahlen (Komma oder Punkt), + - * / % (Rest) ** (hoch) und Klammern; keine Namen und keine Funktionen. " +
 			"Prozent als 230 * 17 / 100, eine Wurzel als 2 ** 0,5",
-		pFrom: "Erster Tag, wie gesagt: heute, morgen, ein Wochentag (der nächste ab morgen), +3, 12-24 (der nächste 24.12.) oder 2026-12-24; leer ist heute. " +
-			"Oder eine Zeit: 18:00 (das nächste Mal), morgen 07:30, +20m; leer ist dann jetzt",
+		pFrom: "Erster Tag: +0 (heute), +1 (morgen), +N (Tage ab heute), ein Wochentag als mon … sun (der nächste ab morgen), 12-24 (der nächste 24.12.) oder 2026-12-24; nie als Wort; leer ist heute. " +
+			"Oder eine Zeit: 18:00 (das nächste Mal), +1 07:30, +20m; leer ist dann jetzt",
 		pTo:  "Letzter Tag oder Zeit, in denselben Formen wie from: für „wie lange bis“",
 		pAdd: "Tage nach from (auch negativ): für „welcher Tag ist in 100 Tagen“; nicht zusammen mit to",
 
@@ -62,8 +62,8 @@ var catalog = map[i18n.Lang]texts{
 		pKind: "expression for a calculation, days for days and times",
 		pExpr: "The calculation of numbers (point or comma), + - * / % (remainder) ** (power) and parentheses; no names and no functions. " +
 			"A percentage as 230 * 17 / 100, a square root as 2 ** 0.5",
-		pFrom: "First day, as said: today, tomorrow, a weekday (the next one from tomorrow on), +3, 12-24 (the next 24 December) or 2026-12-24; empty is today. " +
-			"Or a time: 18:00 (the next time), tomorrow 07:30, +20m; empty is then now",
+		pFrom: "First day: +0 (today), +1 (tomorrow), +N (days from today), a weekday as mon … sun (the next one from tomorrow on), 12-24 (the next 24 December) or 2026-12-24; never as a word; empty is today. " +
+			"Or a time: 18:00 (the next time), +1 07:30, +20m; empty is then now",
 		pTo:  "Last day or time, in the same forms as from: for \"how long until\"",
 		pAdd: "Days after from (may be negative): for \"which day is in 100 days\"; not together with to",
 

@@ -70,7 +70,7 @@ func TestReminderSet(t *testing.T) {
 
 	for args, want := range map[string]string{
 		`{"text":"x","at":"2026-10-15 17:00"}`:                "Vergangenheit",
-		`{"text":"x","at":"morgen"}`:                          "Zeit nicht verstanden",
+		`{"text":"x","at":"+1"}`:                              "Zeit nicht verstanden",
 		`{"text":"x"}`:                                        "Zeit nicht verstanden",
 		`{"text":"x","at":"2026-10-16 08:00","in_minutes":5}`: "either",
 		// a person nobody knows: refused, not sent to the asker or the house
@@ -190,7 +190,7 @@ func TestRC09_ReminderSetTakesATimeExpression(t *testing.T) {
 	}
 	set, inv := tl[ToolReminderSet], Invocation{Channel: config.ChannelTelegram, SessionKey: "telegram:42"}
 	for at, want := range map[string]string{
-		"morgen 07:30": "2026-12-02 07:30", "07:30": "2026-12-02 07:30", "Freitag 18:00": "2026-12-04 18:00", "+20m": "2026-12-01 21:30",
+		"+1 07:30": "2026-12-02 07:30", "07:30": "2026-12-02 07:30", "fri 18:00": "2026-12-04 18:00", "+20m": "2026-12-01 21:30",
 		"2026-12-24 18:00": "2026-12-24 18:00", "2026-12-24T18:00:00": "2026-12-24 18:00",
 	} {
 		out, err := run(t, set, inv, `{"text":"Müll","at":"`+at+`"}`)
@@ -208,7 +208,7 @@ func TestRC09_ReminderSetTakesATimeExpression(t *testing.T) {
 		}
 	}
 	// A time with a day that has passed stays on it and is refused as past.
-	if _, err := run(t, set, inv, `{"text":"Müll","at":"heute 07:30"}`); err == nil || !strings.Contains(err.Error(), "Vergangenheit") {
+	if _, err := run(t, set, inv, `{"text":"Müll","at":"+0 07:30"}`); err == nil || !strings.Contains(err.Error(), "Vergangenheit") {
 		t.Errorf("at heute 07:30 at 21:10: %v, want refused as past", err)
 	}
 	// Not understood: the error names the input and the forms.

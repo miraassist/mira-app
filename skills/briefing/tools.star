@@ -3,20 +3,20 @@
 # speaker's due to-dos. Facts per source, as Mira's tools give them; the
 # model says them.
 
-_WORDS = {"": 0, "heute": 0, "today": 0, "morgen": 1, "tomorrow": 1, "übermorgen": 2}
-
 def _day(tag):
-    """The day as YYYY-MM-DD, or fail() naming the value."""
+    """The day as YYYY-MM-DD, or fail() naming the value: +N days from today
+    or a date, identifiers of no language (docs/spec/i18n.md, decision 18)."""
     t = tag.strip().lower()
     now = time.now()
-    if t in _WORDS:
-        d = time.time(year = now.year, month = now.month, day = now.day + _WORDS[t])
+    if t == "" or (t.startswith("+") and len(t) > 1 and t[1:].isdigit()):
+        n = int(t[1:]) if t else 0
+        d = time.time(year = now.year, month = now.month, day = now.day + n)
         return d.format("2006-01-02")
     parts = t.split("-")
     if len(parts) == 3 and len(parts[0]) == 4 and len(parts[1]) == 2 and len(parts[2]) == 2 and \
             parts[0].isdigit() and parts[1].isdigit() and parts[2].isdigit():
         return t
-    fail("tag ist %r: erlaubt sind heute, morgen, übermorgen oder ein Datum YYYY-MM-DD" % tag)
+    fail("tag ist %r: erlaubt sind +0 (heute), +1 (morgen), +2 (übermorgen) oder ein Datum YYYY-MM-DD, kein Wort" % tag)
 
 def _part(title, r):
     """One source's part: its text, or that it could not be read."""
@@ -36,11 +36,11 @@ def _calendars(s):
             names.append(own)
     return names
 
-def tag(tag = "heute"):
+def tag(tag = "+0"):
     """Liest in einem Aufruf, was an einem Tag ansteht: das Wetter, die Termine aus den Kalendern des Briefings und dem eigenen Kalender des Sprechers samt seinen Paketen, und seine fälligen und überfälligen To-dos. Für den Überblick („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen los?“), nicht für eine einzelne Frage nach Terminen oder To-dos. Die Antwort sind Fakten je Quelle; sag sie in deinen Worten.
 
     Args:
-      tag (str): heute, morgen, übermorgen oder ein Datum YYYY-MM-DD; ohne Angabe heute.
+      tag (str): +0 (heute), +1 (morgen), +2 (übermorgen) oder ein Datum YYYY-MM-DD; ohne Angabe +0.
     """
     d = _day(tag)
     s = mira.turn()

@@ -557,7 +557,7 @@ func TestWK16_MusicOtherThanAStationNeedsMusicAssistant(t *testing.T) {
 
 func TestWK12_AnAlarmWithLightTurnsTheAreasLightsOnSlowly(t *testing.T) {
 	e := setup()
-	if err := e.setWith("anna", "schlafzimmer", show, "06:00", "weekdays", "", "ja"); err != nil {
+	if err := e.setWith("anna", "schlafzimmer", show, "06:00", "weekdays", "", "yes"); err != nil {
 		t.Fatal(err)
 	}
 	_, c := e.only(t)
@@ -572,7 +572,7 @@ func TestWK12_AnAlarmWithLightTurnsTheAreasLightsOnSlowly(t *testing.T) {
 	if got := lightAt("00:05"); got != "00:00" {
 		t.Errorf("light at %s", got)
 	}
-	if err := e.setWith("ben", "kinderzimmer", show, "07:00", "", "", "ja"); err == nil || !strings.Contains(err.Error(), "kein Licht") {
+	if err := e.setWith("ben", "kinderzimmer", show, "07:00", "", "", "yes"); err == nil || !strings.Contains(err.Error(), "kein Licht") {
 		t.Errorf("no light: %v", err)
 	}
 }

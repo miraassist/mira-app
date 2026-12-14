@@ -22,7 +22,8 @@ metadata:
           description: "Was music ist: radio, playlist, album, artist oder track; - wenn er es nicht sagt"
           optional: true
         - name: light
-          description: "ja nur, wenn der Nutzer ausdrücklich Licht zum Wecken will („mach langsam das Licht an“); es geht dann vorher langsam an und ist zur Weckzeit ganz an. Sagt er nichts von Licht: -"
+          description: "yes nur, wenn der Nutzer ausdrücklich Licht zum Wecken will („mach langsam das Licht an“); es geht dann vorher langsam an und ist zur Weckzeit ganz an. Sagt er nichts von Licht: -"
+          enum: ["yes", "-"]
           optional: true
       finish:
         action: alarm.set
@@ -47,7 +48,7 @@ metadata:
 
 - Steht die übliche Zeit der Person in dem, was Mira weiß („steht werktags um 6 auf“), und sagt sie „zur üblichen Zeit“, nimm sie. Sonst frag kurz: „Wann denn?“
 - „Morgen“ oder „heute Abend“ ist einmal: days leer lassen. „Werktags“ ist weekdays, einzelne Tage wie mon,wed.
-- „Mit SWR3“, „mit meiner Morgen-Playlist“, „mit dem Album …“, „mit Queen“, „mit meinem Lieblingslied …“ ist music, die Art in music_kind; „mach langsam das Licht an“ ist light: ja. Ohne solche Angabe leer lassen, nicht nachfragen.
+- „Mit SWR3“, „mit meiner Morgen-Playlist“, „mit dem Album …“, „mit Queen“, „mit meinem Lieblingslied …“ ist music, die Art in music_kind; „mach langsam das Licht an“ ist light: yes. Ohne solche Angabe leer lassen, nicht nachfragen.
 - Nicht nachfragen, ob es passt: stellen und danach genau sagen, was eingestellt ist, mit Uhrzeit und Tag („Wecker steht: morgen, 6 Uhr.“).
 - Korrigiert der Nutzer gleich danach („Nein, halb sieben“), nimm den Wecker mit thread_undo zurück und stell ihn mit dem Richtigen neu; was er nicht ändert (etwa werktags), bleibt.
 - Kommt die Bitte nicht von einem Satelliten (Telegram, App), gibt es keinen Wecker: sag, dass das nur an einem Satelliten geht, in dem Raum, wo er klingeln soll.

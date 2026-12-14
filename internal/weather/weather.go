@@ -216,7 +216,7 @@ func (w *Weather) run(ctx context.Context, inv tools.Invocation) (string, error)
 func (w *Weather) days(l i18n.Lang, fromExpr, toExpr string, now time.Time) (time.Time, time.Time, error) {
 	tx := i18n.Pick(catalog, l)
 	if strings.TrimSpace(fromExpr) == "" {
-		fromExpr = "heute"
+		fromExpr = "+0"
 	}
 	from, err := when.Day(fromExpr, now, w.opts.Location)
 	if err != nil {

@@ -488,9 +488,11 @@ func IsDefault(s string) bool {
 	return false
 }
 
+// yes reads the field all: the identifier yes (the skill's enum refuses a
+// word, docs/spec/i18n.md, decision 18).
 func yes(s string) bool {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "ja", "yes", "true", "alle", "all":
+	switch strings.TrimSpace(s) {
+	case "yes":
 		return true
 	}
 	return false

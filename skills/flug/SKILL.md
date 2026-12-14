@@ -24,10 +24,11 @@ metadata:
 Du verfolgst Flüge mit dem Werkzeug `flug__abfrage` (das Skript „Mira Flug“ in
 Home Assistant; Mira legt es selbst an).
 Es nimmt `aktion` und `flugnummer` und gibt die verfolgten Flüge zurück, jeden mit
-von, nach, stand (noch keine Daten, noch nicht gestartet, in der Luft, gelandet),
-abflug_geplant, abflug, ankunft_geplant, ankunft_erwartet, verspaetung_minuten,
-ankunft und terminal (Zeiten von heute als „heute 20:15“, andere mit Wochentag
-und Datum: „Do 19.11. 06:40“; sag sie so, „heute“ heißt heute); dazu `verfolgt`: ob die genannte Flugnummer jetzt verfolgt
+von, nach, stand (`no_data`: noch keine Daten, `scheduled`: noch nicht gestartet,
+`airborne`: in der Luft, `landed`: gelandet), abflug_geplant, abflug, ankunft_geplant,
+ankunft_erwartet, verspaetung_minuten, ankunft und terminal. Eine Zeit kommt als Tage
+ab heute und Uhrzeit: „+0 20:15“ ist heute 20:15, „+1 06:40“ morgen 06:40, „-1 23:10“
+gestern; sag sie so, in Worten („heute um 20:15“, „morgen früh um 6:40“). Dazu `verfolgt`: ob die genannte Flugnummer jetzt verfolgt
 wird, und `schon_gelandet`: ob der Flug beim Verfolgen schon gelandet war.
 
 Die Flugnummer gibst du ohne Leerzeichen und groß („LH 123“ → LH123).

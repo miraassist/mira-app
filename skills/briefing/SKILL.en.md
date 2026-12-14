@@ -19,7 +19,7 @@ jobs:
     label: Morning briefing
     description: Household morning briefing
     task: 'Prepare today''s morning briefing for the entire household (announced when someone enters the room, or
-      mentioned in passing). Use only tool results. Call briefing__tag with tag today; it supplies today''s weather
+      mentioned in passing). Use only tool results. Call briefing__tag with tag +0; it supplies today''s weather
       and events from briefing calendars, including waste and parcels if those calendars are included. Only if topics
       are configured here, add two short current headlines about {{themen}}. If kurioses__fakt is available, also
       call it with nummer 1 for the fact of the day. Read general-topic headlines with web_page from fixed pages:
@@ -35,7 +35,7 @@ jobs:
     label: Personal briefing
     description: Personal morning briefing
     task: 'Personal morning briefing for {{person}}. Four possible parts, each included only if present. Call briefing__tag
-      with tag today: it supplies today''s events from {{person}}''s own calendar, parcels arriving today with delivery
+      with tag +0: it supplies today''s events from {{person}}''s own calendar, parcels arriving today with delivery
       window/shop, and due/overdue to-dos. It also supplies weather and household events; omit those here. Add two
       short current headlines about {{person}}''s known interests from the knowledge below: general topics via web_page
       at Germany https://www.tagesschau.de/inland, world https://www.tagesschau.de/ausland, business https://www.tagesschau.de/wirtschaft,
@@ -49,7 +49,7 @@ jobs:
     label: Evening briefing
     description: Evening briefing for tomorrow
     task: 'Prepare tomorrow''s evening briefing for the entire household using only tool results. Call briefing__tag
-      with tag tomorrow; it supplies tomorrow''s events from briefing calendars and weather if Home Assistant provides
+      with tag +1; it supplies tomorrow''s events from briefing calendars and weather if Home Assistant provides
       it for tomorrow. No waste collections even if included: abfall reminds about them at the same time. No news.
       If none of these exists tomorrow, importance 0 and empty spoken. Otherwise importance 1; spoken at most three
       short sentences; details includes event times; expires_in_hours 5.'
@@ -60,7 +60,7 @@ tools:
       my briefing", "What''s on tomorrow?"), not a single appointment/to-do question. Returns facts per source;
       say them in your own words.'
     args:
-      tag: heute, morgen, übermorgen (today, tomorrow, day after tomorrow), or YYYY-MM-DD; defaults to today.
+      tag: +0 (today), +1 (tomorrow), +2 (the day after tomorrow), or a date YYYY-MM-DD; defaults to +0.
 ---
 # Briefing
 
@@ -70,7 +70,7 @@ A briefing is a short overview of what's coming up. It should be spoken in one b
 
 **On request** ("What's happening today?", "Give me my briefing", "What's on tomorrow?"), assemble it now for today or the requested day:
 
-1. Call `briefing__tag` with the day: today, tomorrow, the day after tomorrow, or a date. In one call it reads that day's weather, events from household briefing calendars and, if the speaker is known, their personal calendar, parcels, and due/overdue to-dos. Do not read those sources individually again. For a single question ("Do I have appointments today?"), use `calendar_events`, not `briefing__tag`.
+1. Call `briefing__tag` with the day: +0 today, +1 tomorrow, +2 the day after tomorrow, or a date. In one call it reads that day's weather, events from household briefing calendars and, if the speaker is known, their personal calendar, parcels, and due/overdue to-dos. Do not read those sources individually again. For a single question ("Do I have appointments today?"), use `calendar_events`, not `briefing__tag`.
 2. Add nothing invented: no forecasts absent from the weather data and no nonexistent appointments. Briefly identify an unreadable source as unavailable.
 3. News: only if topics are configured here ({{themen}}) and the user asks for a morning briefing; give two short headlines. Read general topics with `web_page` from fixed pages:
    - General news: `https://www.tagesschau.de/`

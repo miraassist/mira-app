@@ -38,7 +38,7 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
 
   @step3
   Scenario: DO-07 The day
-    Then tag "morgen" reads tomorrow, "2026-12-24" that date, empty today, and "irgendwann" is the tool's error naming the value
+    Then tag "+1" reads tomorrow, "2026-12-24" that date, empty today, and "morgen" or "irgendwann" is the tool's error naming the value
 
   @step3
   Scenario: DO-08 Nobody known

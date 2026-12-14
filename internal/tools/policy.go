@@ -357,7 +357,7 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 		return Verdict{Outcome: Deny, Reason: d.By, Targets: targets, Message: d.Reason}
 	}
 
-	if ts.Pending != nil && !ts.pendingUsed && Affirmative(ts.UserText) && g.matches(*ts.Pending, name, args, all) {
+	if ts.Pending != nil && !ts.pendingUsed && Affirmative(i18n.In(ctx, g.lang), ts.UserText) && g.matches(*ts.Pending, name, args, all) {
 		ts.pendingUsed = true
 		return Verdict{Outcome: Allow, Reason: "confirmed", Targets: targets}
 	}

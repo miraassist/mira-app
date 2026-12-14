@@ -402,7 +402,7 @@ func checkWeather(ctx context.Context, c forecaster, clk clock.Clock) check {
 			forms = append(forms, true)
 		}
 		for _, hourly := range forms {
-			args, _ := json.Marshal(map[string]any{"weather": e.ID, "from": "heute", "to": "morgen", "hourly": hourly})
+			args, _ := json.Marshal(map[string]any{"weather": e.ID, "from": "+0", "to": "+1", "hourly": hourly})
 			out, err := tool.Run(ctx, tools.Invocation{Args: args})
 			if err == nil && !strings.Contains(out, "(morgen)") {
 				err = fmt.Errorf("no line of tomorrow in %q", cut(out, 200))

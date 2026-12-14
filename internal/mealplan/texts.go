@@ -36,7 +36,7 @@ var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		readDesc: "Den Essensplan lesen (Skill essensplan): je Tag mit Eintrag das Gericht, die Portionen und das Rezept (Adresse) oder „ohne Rezept“. " +
 			"Ein Tag ohne Eintrag fehlt. Mit known auch die bekannten Gerichte der letzten 12 Wochen davor: wie oft, wann zuletzt, mit welchem Rezept; die häufigsten zuerst.",
-		pFrom:       "Erster Tag, wie gesagt: heute, morgen, übermorgen, ein Wochentag (Freitag: der nächste ab morgen), +3 (Tage ab heute), 12-24 oder 2026-12-24; leer ist heute. Nie selbst in ein Datum umrechnen",
+		pFrom:       "Erster Tag: +0 (heute), +1 (morgen), +2 (übermorgen), +N (Tage ab heute), ein Wochentag als mon, tue, wed, thu, fri, sat oder sun (der nächste ab morgen), 12-24 oder 2026-12-24; nie als Wort; leer ist heute. Nie selbst in ein Datum umrechnen",
 		pTo:         "Letzter Tag, in denselben Formen wie from; leer sind sechs Tage nach dem ersten (höchstens 14 Tage)",
 		pKnown:      "true: auch die bekannten Gerichte, zum Planen",
 		pSteps:      "true: bei Rezepten von chefkoch.de auch die Ruhezeit und die Schritte, um zu sehen, was vorher zu tun ist",
@@ -46,7 +46,7 @@ var catalog = map[i18n.Lang]texts{
 		stepsLine:   "  Schritte: %s",
 		enterDesc: "Den Essensplan eintragen oder ändern (Skill essensplan): je Tag ein Gericht. Ein genannter Tag wird ersetzt: was an ihm stand, geht weg. " +
 			"Ein Tag ohne gericht wird geleert. Nur die Tage nennen, die sich ändern. Höchstens 14 Tage.",
-		pDate:         "Der Tag, wie gesagt: heute, morgen, übermorgen, ein Wochentag (Freitag: der nächste ab morgen), +3 (Tage ab heute), 12-24 oder 2026-12-24; nicht in der Vergangenheit. Nie selbst in ein Datum umrechnen",
+		pDate:         "Der Tag: +0 (heute), +1 (morgen), +2 (übermorgen), +N (Tage ab heute), ein Wochentag als mon, tue, wed, thu, fri, sat oder sun (der nächste ab morgen), 12-24 oder 2026-12-24; nie als Wort; nicht in der Vergangenheit. Nie selbst in ein Datum umrechnen",
 		pDish:         "Das Gericht, kurz (höchstens 80 Zeichen); leer, um den Tag zu leeren",
 		pRecipe:       "Die Adresse des Rezepts (http/https), wie essensplan oder rezepte_suchen sie nennt; leer ohne Rezept",
 		pPortions:     "Für wie viele Personen (1 bis 20); nötig mit einem Gericht",
@@ -107,7 +107,7 @@ var catalog = map[i18n.Lang]texts{
 	i18n.EN: {
 		readDesc: "Read the meal plan (skill essensplan): per day with an entry the dish, its portions and its recipe (address) or \"without recipe\". " +
 			"A day without an entry is missing. With known also the known dishes of the 12 weeks before: how often, when last, with which recipe; the most frequent first.",
-		pFrom:       "First day, as said: today, tomorrow, day after tomorrow, a weekday (Friday: the next one from tomorrow on), +3 (days from today), 12-24 or 2026-12-24; empty is today. Never convert it into a date yourself",
+		pFrom:       "First day: +0 (today), +1 (tomorrow), +2 (the day after tomorrow), +N (days from today), a weekday as mon, tue, wed, thu, fri, sat or sun (the next one from tomorrow on), 12-24 or 2026-12-24; never as a word; empty is today. Never convert it into a date yourself",
 		pTo:         "Last day, in the same forms as from; empty is six days after the first (at most 14 days)",
 		pKnown:      "true: also the known dishes, for planning",
 		pSteps:      "true: for recipes on chefkoch.de also the resting time and the steps, to see what is to be done ahead",
@@ -117,7 +117,7 @@ var catalog = map[i18n.Lang]texts{
 		stepsLine:   "  Steps: %s",
 		enterDesc: "Enter or change the meal plan (skill essensplan): one dish per day. A day given is replaced: what it had goes. " +
 			"A day without gericht is cleared. Give only the days that change. At most 14 days.",
-		pDate:         "The day, as said: today, tomorrow, day after tomorrow, a weekday (Friday: the next one from tomorrow on), +3 (days from today), 12-24 or 2026-12-24; not in the past. Never convert it into a date yourself",
+		pDate:         "The day: +0 (today), +1 (tomorrow), +2 (the day after tomorrow), +N (days from today), a weekday as mon, tue, wed, thu, fri, sat or sun (the next one from tomorrow on), 12-24 or 2026-12-24; never as a word; not in the past. Never convert it into a date yourself",
 		pDish:         "The dish, short (at most 80 characters); empty to clear the day",
 		pRecipe:       "The recipe's address (http/https) as essensplan or rezepte_suchen give it; empty without a recipe",
 		pPortions:     "For how many people (1 to 20); needed with a dish",

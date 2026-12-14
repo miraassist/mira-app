@@ -1,22 +1,23 @@
 blueprint:
-  name: Mira Flug
+  name: Mira flight
   description: >-
-    Verfolgt einen Flug mit der Integration Flightradar24 (HACS), hört damit auf
-    oder sagt den Stand; Mira legt das Skript für den Skill flug an.
-    mira-version: 4
+    Tracks a flight with the Flightradar24 integration (HACS), stops tracking it,
+    or tells its status; Mira makes this script for the skill flug. It returns
+    identifiers, no sentences (docs/spec/i18n.md, decision 8).
+    mira-version: 5
   domain: script
   source_url: https://github.com/miraassist/mira-app/blob/main/skills/flug/blueprints/flug.yaml
 
 mode: queued
 fields:
   aktion:
-    description: "verfolgen, stand oder vergessen"
+    description: "verfolgen (track), stand (status) or vergessen (stop tracking)"
     required: true
     selector:
       select:
         options: [verfolgen, stand, vergessen]
   flugnummer:
-    description: "Die Flugnummer ohne Leerzeichen, z. B. LH123; bei stand leer für alle"
+    description: "The flight number without spaces, e.g. LH123; empty with stand for all"
     selector:
       text: {}
 sequence:
@@ -36,8 +37,8 @@ sequence:
       info: >-
         {%- macro t(ts) -%}
         {%- if ts -%}{%- set d = ts | as_datetime | as_local -%}
-        {%- if d.date() == now().date() -%}heute {{ d.strftime('%H:%M') }}
-        {%- else -%}{{ ['Mo','Di','Mi','Do','Fr','Sa','So'][d.weekday()] }} {{ d.strftime('%d.%m. %H:%M') }}{%- endif -%}
+        {%- set days = (d.date() - now().date()).days -%}
+        {{- ('+' if days >= 0 else '') ~ days }} {{ d.strftime('%H:%M') -}}
         {%- endif -%}
         {%- endmacro -%}
         {%- set ns = namespace(fluege=[], verfolgt=false) -%}
@@ -52,7 +53,7 @@ sequence:
           'flugnummer': f.get('flight_number') or f.get('callsign'),
           'von': f.get('airport_origin_city') or f.get('airport_origin_code_iata') or '',
           'nach': f.get('airport_destination_city') or f.get('airport_destination_code_iata') or '',
-          'stand': 'gelandet' if f.get('time_real_arrival') or f.get('has_landed') else ('in der Luft' if f.get('time_real_departure') else ('noch keine Daten' if not f.get('time_scheduled_departure') else 'noch nicht gestartet')),
+          'stand': 'landed' if f.get('time_real_arrival') or f.get('has_landed') else ('airborne' if f.get('time_real_departure') else ('no_data' if not f.get('time_scheduled_departure') else 'scheduled')),
           'abflug_geplant': t(f.get('time_scheduled_departure')), 'abflug': t(f.get('time_real_departure')),
           'ankunft_geplant': t(geplant), 'ankunft_erwartet': t(erwartet),
           'verspaetung_minuten': (((ist - geplant) / 60) | round(0) | int) if geplant and ist else '',
@@ -65,7 +66,7 @@ sequence:
   - variables:
       schon_gelandet: >-
         {{ aktion == 'verfolgen' and nummer != ''
-           and (info.fluege | selectattr('flugnummer', 'eq', nummer) | selectattr('stand', 'eq', 'gelandet') | list | count) > 0 }}
+           and (info.fluege | selectattr('flugnummer', 'eq', nummer) | selectattr('stand', 'eq', 'landed') | list | count) > 0 }}
   - if: "{{ schon_gelandet }}"
     then:
       - action: text.set_value

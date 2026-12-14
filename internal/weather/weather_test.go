@@ -82,7 +82,7 @@ func mustContain(t *testing.T, out string, want ...string) {
 func TestWT01_ADaysForecastWithItsDateAndTheWeatherNow(t *testing.T) {
 	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Daily: metDaily}}
 	w, _ := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "heute", "to": "morgen"})
+	out, err := call(t, w, map[string]any{"from": "+0", "to": "+1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestWT01_ADaysForecastWithItsDateAndTheWeatherNow(t *testing.T) {
 		"Jetzt: bewölkt, 0 °C\n",
 		"Samstag, 5. Dezember 2026 (heute): bewölkt, -1 bis 1 °C, Niederschlagswahrscheinlichkeit 5 %\n",
 		"Sonntag, 6. Dezember 2026 (morgen): Regen, 2 bis 5 °C, Niederschlag 4,2 mm, Niederschlagswahrscheinlichkeit 80 %, Böen bis 62 km/h")
-	if strings.Contains(out, "Montag") {
+	if strings.Contains(out, "mon") {
 		t.Errorf("a day not asked is in the answer:\n%s", out)
 	}
 	if strings.Contains(out, "Niederschlag 0") {
@@ -105,11 +105,11 @@ func TestWT01_ADaysForecastWithItsDateAndTheWeatherNow(t *testing.T) {
 func TestWT01_WithoutTodayNoNowLine(t *testing.T) {
 	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Daily: metDaily}}
 	w, _ := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "morgen"})
+	out, err := call(t, w, map[string]any{"from": "+1"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out, "Jetzt") || strings.Contains(out, "Samstag") {
+	if strings.Contains(out, "Jetzt") || strings.Contains(out, "sat") {
 		t.Errorf("tomorrow alone has a line of today:\n%s", out)
 	}
 }
@@ -117,7 +117,7 @@ func TestWT01_WithoutTodayNoNowLine(t *testing.T) {
 func TestWT01_InEnglish(t *testing.T) {
 	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Daily: metDaily}}
 	w, _ := f.tool(t)
-	raw, _ := json.Marshal(map[string]any{"from": "tomorrow"})
+	raw, _ := json.Marshal(map[string]any{"from": "+1"})
 	out, err := w.run(i18n.WithLang(context.Background(), i18n.EN), tools.Invocation{Args: raw})
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +153,7 @@ func TestWT02_WindOnlyWhenItIsNotable(t *testing.T) {
 	 {"condition":"windy","datetime":"2026-12-06T11:00:00+00:00","temperature":5,"wind_gust_speed":15},
 	 {"condition":"cloudy","datetime":"2026-12-07T11:00:00+00:00","temperature":5,"wind_gust_speed":8,"wind_speed":5}]}}`}}
 	w, _ := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "morgen", "to": "montag"})
+	out, err := call(t, w, map[string]any{"from": "+1", "to": "mon"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +167,7 @@ func TestWT02_WindOnlyWhenItIsNotable(t *testing.T) {
 	f = &fakeHA{entities: []Entity{mph}, answer: map[string]string{Daily: `{"weather.forecast_home":{"forecast":[
 	 {"condition":"windy","datetime":"2026-12-06T17:00:00+00:00","temperature":41,"wind_speed":35}]}}`}}
 	w, _ = f.tool(t)
-	if out, err = call(t, w, map[string]any{"from": "morgen"}); err != nil {
+	if out, err = call(t, w, map[string]any{"from": "+1"}); err != nil {
 		t.Fatal(err)
 	}
 	mustContain(t, out, "windig, 41 °F, Wind bis 35 mph")
@@ -179,7 +179,7 @@ func TestWT02_AnUnknownWindUnitIsLeftOutWithATrace(t *testing.T) {
 	f := &fakeHA{entities: []Entity{odd}, answer: map[string]string{Daily: `{"weather.forecast_home":{"forecast":[
 	 {"condition":"windy","datetime":"2026-12-06T11:00:00+00:00","temperature":5,"wind_speed":9}]}}`}}
 	w, lines := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "morgen"})
+	out, err := call(t, w, map[string]any{"from": "+1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestWT03_DayAndNightWhereThereIsNoDailyForecast(t *testing.T) {
 			f.asked = append(f.asked, entity+"/"+form)
 			return json.RawMessage(f.answer[form]), nil
 		}})
-	out, err := call(t, w, map[string]any{"from": "morgen"})
+	out, err := call(t, w, map[string]any{"from": "+1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,7 +249,7 @@ func hourlyToday() string {
 func TestWT04_HourByHourGroupedForAtMostTwoDays(t *testing.T) {
 	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Hourly: hourlyToday()}}
 	w, _ := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "heute", "hourly": true})
+	out, err := call(t, w, map[string]any{"from": "+0", "hourly": true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestWT04_HourByHourGroupedForAtMostTwoDays(t *testing.T) {
 	}
 
 	f.asked = nil
-	_, err = call(t, w, map[string]any{"from": "heute", "to": "montag", "hourly": true})
+	_, err = call(t, w, map[string]any{"from": "+0", "to": "mon", "hourly": true})
 	if err == nil || !strings.Contains(err.Error(), "höchstens 2 Tage") {
 		t.Errorf("hourly for three days: %v", err)
 	}
@@ -299,7 +299,7 @@ func TestWT05_ADayBeyondTheForecastIsSaid(t *testing.T) {
 	}
 	mustContain(t, out, "Für Donnerstag, 24. Dezember 2026 gibt es keine Vorhersage; sie reicht von Samstag, 5. Dezember 2026 bis Montag, 7. Dezember 2026.")
 
-	out, err = call(t, w, map[string]any{"from": "montag", "to": "2026-12-10"})
+	out, err = call(t, w, map[string]any{"from": "mon", "to": "2026-12-10"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -348,8 +348,8 @@ func TestWT07_DaysThatCannotBeReadAreRefused(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), `"irgendwann"`) {
 		t.Errorf("unreadable day: %v", err)
 	}
-	_, err = call(t, w, map[string]any{"from": "montag", "to": "heute"})
-	if err == nil || !strings.Contains(err.Error(), `"heute"`) || !strings.Contains(err.Error(), `"montag"`) {
+	_, err = call(t, w, map[string]any{"from": "mon", "to": "+0"})
+	if err == nil || !strings.Contains(err.Error(), `"+0"`) || !strings.Contains(err.Error(), `"mon"`) {
 		t.Errorf("to before from: %v", err)
 	}
 	raw := json.RawMessage(`{"from": 3}`)
@@ -396,7 +396,7 @@ func TestWT09_AnEntryThatCannotBeReadIsLeftOutWithATrace(t *testing.T) {
 	 {"condition":"sunny","datetime":"6. Dezember","temperature":4},
 	 {"condition":"rainy","datetime":"2026-12-06T11:00:00+00:00","temperature":5,"templow":2}]}}`}}
 	w, lines := f.tool(t)
-	out, err := call(t, w, map[string]any{"from": "morgen"})
+	out, err := call(t, w, map[string]any{"from": "+1"})
 	if err != nil {
 		t.Fatal(err)
 	}

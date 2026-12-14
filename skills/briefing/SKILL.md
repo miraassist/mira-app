@@ -23,7 +23,7 @@ metadata:
         task: >-
           Stell das Morgen-Briefing für heute zusammen, fürs ganze Haus (es wird
           angesagt, wenn jemand den Raum betritt, oder nebenbei erwähnt). Nur mit
-          dem, was die Werkzeuge liefern: ruf briefing__tag mit tag heute auf, es
+          dem, was die Werkzeuge liefern: ruf briefing__tag mit tag +0 auf, es
           liefert das Wetter und die Termine von heute aus den Kalendern des
           Briefings (auch Müll und Pakete, wenn sie darunter sind);
           nur wenn hier Themen stehen, zwei kurze Schlagzeilen von heute zu:
@@ -53,7 +53,7 @@ metadata:
         per_person: true
         task: >-
           Persönliches Morgen-Briefing für {{person}}. Vier mögliche Teile, alle nur,
-          wenn es sie gibt. Ruf briefing__tag mit tag heute auf: es liefert die
+          wenn es sie gibt. Ruf briefing__tag mit tag +0 auf: es liefert die
           Termine von heute aus dem eigenen Kalender von {{person}}, die Pakete, die
           heute kommen (mit Zeitfenster und Shop), und die To-dos, die heute fällig
           oder überfällig sind. Es liefert auch das Wetter und die Termine des Hauses;
@@ -79,7 +79,7 @@ metadata:
         description: Abend-Briefing für morgen
         task: >-
           Stell das Abend-Briefing für morgen zusammen, fürs ganze Haus. Nur mit dem,
-          was die Werkzeuge liefern: ruf briefing__tag mit tag morgen auf, es liefert
+          was die Werkzeuge liefern: ruf briefing__tag mit tag +1 auf, es liefert
           die Termine von morgen aus den Kalendern des Briefings und das Wetter, falls
           Home Assistant eines für morgen nennt. Kein Müll, auch wenn er darunter ist:
           an die Abfuhr morgen erinnert der Skill abfall zur selben Zeit. Keine Nachrichten. Gibt es morgen nichts davon: importance 0
@@ -102,7 +102,7 @@ sie), ihre fälligen und überfälligen To-dos, wenn sie eine eigene To-do-Liste
 **Auf Nachfrage** („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen
 los?“) stellst du es jetzt zusammen, für heute oder für den Tag, nach dem gefragt wird:
 
-1. Ruf `briefing__tag` mit dem Tag auf (heute, morgen, übermorgen oder ein Datum).
+1. Ruf `briefing__tag` mit dem Tag auf (+0 heute, +1 morgen, +2 übermorgen oder ein Datum).
    Es liest in einem Aufruf alles für den Tag: das Wetter, die Termine aus den
    Kalendern fürs Haus, und wenn bekannt ist, wer spricht, dessen eigenen Kalender,
    seine Pakete und seine fälligen und überfälligen To-dos. Lies diese Quellen nicht

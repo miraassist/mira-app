@@ -113,7 +113,7 @@ func TestDeleteAsksAndKeepsTheSeries(t *testing.T) {
 	}{
 		{map[string]string{"event": "t1 (Arzt …)"}, "calendar.familie/u1/"},
 		{map[string]string{"event": "t2"}, "calendar.familie/u2/20261021T180000"},
-		{map[string]string{"event": "t2", "all": "ja"}, "calendar.familie/u2/"},
+		{map[string]string{"event": "t2", "all": "yes"}, "calendar.familie/u2/"},
 	} {
 		th := store.Thread{Fields: tc.fields}
 		res, err := fin.Work(ctx, th)

@@ -15,7 +15,8 @@ metadata:
           description: Kennung des Termins aus calendar_events, z. B. t3
           check: calendar_event
         - name: all
-          description: Bei Serienterminen "ja", wenn der Nutzer ausdrücklich alle Termine der Serie absagen will; sonst leer
+          description: Bei Serienterminen "yes", wenn der Nutzer ausdrücklich alle Termine der Serie absagen will; sonst leer
+          enum: ["yes"]
           optional: true
       finish: calendar.delete
 ---

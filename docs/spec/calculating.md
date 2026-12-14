@@ -15,7 +15,8 @@ decision 14; the deadlines, [Deadlines](deadlines.md)).
 
 Two things:
 
-1. **Tools take a day as it was said.** A tool with a day as a parameter takes "morgen", "Freitag" or "+3"; the code
+1. **Tools take a day as it was said.** A tool with a day as a parameter takes "+1", "fri" or "+3" (identifiers, since
+   2026-12-14: [Languages and countries](i18n.md), decision 18); the code
    works out the date. The model no longer converts words into dates in between.
 2. **A calculator for the person's questions.** "Wie viele Tage sind es noch bis Weihnachten?", "Was sind 17 Prozent
    von 230?", "Welcher Wochentag ist der 3. März?": the arithmetic is the answer, and a tool makes it right.
@@ -45,10 +46,10 @@ Starlark has no `**`, and for numbers and five signs a whole language, switched 
 
 | # | Question | Decision | Reason |
 |---|---|---|---|
-| 2 | What a day expression is | `YYYY-MM-DD`; `MM-DD` (the next such day, today included); `heute`, `morgen`, `übermorgen`, `gestern`, `vorgestern` and `today`, `tomorrow`, `yesterday`, `day after tomorrow`, `day before yesterday`; `+N` and `-N` (days from today); a weekday (`Montag`, `Mo`, `Monday`, `Mon`, also with `nächsten`/`kommenden`/`next`): the next one from tomorrow on, 1 to 7 days ahead. Letter case and spaces do not matter; both languages always | What people say, as the model writes it down; "in drei Tagen" is `+3` for the model, an easy step. Fewer forms, each with one meaning |
-| 3 | A weekday on its own day | "Montag" said on a Monday is next Monday; today is `heute` | One meaning; "am Montag" on a Monday means next week more often than today |
+| 2 | What a day expression is (changed 2026-12-14 by [Languages and countries](i18n.md), decision 18: identifiers, no words of a language; scenario RC-01 is gone) | `YYYY-MM-DD`; `MM-DD` (the next such day, today included); `+N` and `-N` (days from today: `+0` today, `+1` tomorrow); a weekday as `mon` … `sun`: the next one from tomorrow on, 1 to 7 days ahead. Letter case and spaces do not matter; a word ("morgen", "Freitag") is an error naming the forms | What people say, as the model writes it down; "in drei Tagen" is `+3` for the model, an easy step. Fewer forms, each with one meaning |
+| 3 | A weekday on its own day | `mon` on a Monday is next Monday; today is `+0` | One meaning; "am Montag" on a Monday means next week more often than today |
 | 4 | "nächsten Montag" | The same as "Montag" | Its meaning differs between people; Mira's answer names the date, and the person corrects it |
-| 5 | What a time expression is | A day expression with a time `HH:MM` (`morgen 07:30`, `Freitag 18:00`, `heute 07:30`); a time alone (`07:30`), the next time the clock shows it: today, or tomorrow when it is not after now, as the alarm reads a time; or `+Nm`, `+Nh` from now. A time with a day that has passed stays on that day: the tool decides what a past time means. Changed by the maintainer 2026-12-02 (A): first a time alone was today, also when it had passed | Reminders take a time ([Reminders](messages.md)); `+20m` is what "in 20 Minuten" becomes. "Um halb acht" said in the evening means the next morning, for a reminder as for the alarm |
+| 5 | What a time expression is | A day expression with a time `HH:MM` (`+1 07:30`, `fri 18:00`, `+0 07:30`); a time alone (`07:30`), the next time the clock shows it: today, or tomorrow when it is not after now, as the alarm reads a time; or `+Nm`, `+Nh` from now. A time with a day that has passed stays on that day: the tool decides what a past time means. Changed by the maintainer 2026-12-02 (A): first a time alone was today, also when it had passed | Reminders take a time ([Reminders](messages.md)); `+20m` is what "in 20 Minuten" becomes. "Um halb acht" said in the evening means the next morning, for a reminder as for the alarm |
 | 6 | What the building block gives back | The date (a time for a time expression) in the house's time zone, and on failure an error that names the input and the allowed forms | The tool passes the error to the model, which writes it again |
 | 7 | Where the building block lives | `internal/when`: `Day(expr, now, loc)` and `Moment(expr, now, loc)` | One place; every tool with a day uses it |
 | 8 | Which tools take it now | The meal plan's (`essensplan`, `essensplan_eintragen`, `essensplan_einkauf`) and `reminder_set` (`at`). The other tools with a day (`calendar.create`'s fields, `todo_due`, `frist_anlegen`, the alarm, `state_history`) when they are next changed, each named in its spec then | One flow at a time; the meal plan and reminders are where the error was seen and where it is most common |

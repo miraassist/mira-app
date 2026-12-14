@@ -106,7 +106,7 @@ func TestDO07_TheDay(t *testing.T) {
 	var r dayReader
 	tl := briefingTag(t, "", &r)
 	dates := map[string]string{}
-	for _, tag := range []string{"", "heute", "morgen", "übermorgen"} {
+	for _, tag := range []string{"", "+0", "+1", "+2"} {
 		r.calls = nil
 		if _, err := overview(t, tl, "", tag); err != nil {
 			t.Fatalf("%q: %v", tag, err)
@@ -119,12 +119,14 @@ func TestDO07_TheDay(t *testing.T) {
 		dates[tag] = a.From
 	}
 	parse := func(s string) time.Time { d, _ := time.Parse("2006-01-02", s); return d }
-	if dates[""] != dates["heute"] || parse(dates["morgen"]).Sub(parse(dates["heute"])) != 24*time.Hour ||
-		parse(dates["übermorgen"]).Sub(parse(dates["heute"])) != 48*time.Hour {
+	if dates[""] != dates["+0"] || parse(dates["+1"]).Sub(parse(dates["+0"])) != 24*time.Hour ||
+		parse(dates["+2"]).Sub(parse(dates["+0"])) != 48*time.Hour {
 		t.Errorf("days %v", dates)
 	}
-	if _, err := overview(t, tl, "", "irgendwann"); err == nil || !strings.Contains(err.Error(), "irgendwann") {
-		t.Errorf("irgendwann: %v", err)
+	for _, word := range []string{"irgendwann", "morgen"} {
+		if _, err := overview(t, tl, "", word); err == nil || !strings.Contains(err.Error(), word) {
+			t.Errorf("%s: %v", word, err)
+		}
 	}
 }
 
@@ -173,7 +175,7 @@ func TestDO10_TheModelIsTold(t *testing.T) {
 	}
 	for _, want := range []string{"Ruf `briefing__tag` mit dem Tag auf", "Lies diese Quellen nicht\n   noch einmal einzeln",
 		"nimm\n   nicht `briefing__tag`, sondern `calendar_events`", "reads: [weather_forecast, calendar_events, todo_due]",
-		"ruf briefing__tag mit tag heute auf", "ruf briefing__tag mit tag morgen auf", "Lass weg, was es nicht gibt"} {
+		"ruf briefing__tag mit tag +0 auf", "ruf briefing__tag mit tag +1 auf", "Lass weg, was es nicht gibt"} {
 		if !strings.Contains(string(md), want) {
 			t.Errorf("SKILL.md lacks %q", want)
 		}

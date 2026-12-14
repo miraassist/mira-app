@@ -2,10 +2,9 @@ blueprint:
   name: "Mira: open at night"
   description: >-
     Tells Mira when a window or door of the watch group is open within the night, for the delay. The watch group: the house's entities of the domain and device classes
-    below, in the areas and on the floors if given, without what carries the label "Mira: nicht überwachen"
-    (mira_dont_watch) and without group helpers; or the members of a group helper. Once per streak: it is told
+    below, in the areas and on the floors if given, without what carries the label with the id mira_dont_watch and without group helpers; or the members of a group helper. Once per streak: it is told
     again only after no member broke the rule. Brought and updated by the Mira service; a change made here is
-    overwritten. mira-version: 2
+    overwritten. mira-version: 3
   domain: automation
   author: Mira
   input:

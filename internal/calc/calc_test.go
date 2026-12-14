@@ -112,15 +112,15 @@ func TestRC12_DivisionByZeroIsAnErrorNamingTheExpression(t *testing.T) {
 
 func TestRC13_DaysBetweenTwoDays(t *testing.T) {
 	tl := calcAt(t, tuesday(t))
-	want(t, tl, map[string]any{"kind": "days", "from": "heute", "to": "12-24"},
+	want(t, tl, map[string]any{"kind": "days", "from": "+0", "to": "12-24"},
 		"2026-12-01 (Dienstag) bis 2026-12-24 (Donnerstag): 23 Tage, 3 Wochen und 2 Tage")
-	want(t, tl, map[string]any{"kind": "days", "to": "morgen"}, "2026-12-01 (Dienstag) bis 2026-12-02 (Mittwoch): 1 Tag")
+	want(t, tl, map[string]any{"kind": "days", "to": "+1"}, "2026-12-01 (Dienstag) bis 2026-12-02 (Mittwoch): 1 Tag")
 	want(t, tl, map[string]any{"kind": "days", "to": "+14"}, ": 14 Tage, 2 Wochen")
 	// Across the change to summer time a day stays a day.
 	want(t, tl, map[string]any{"kind": "days", "from": "2027-03-27", "to": "2027-03-29"}, ": 2 Tage")
-	want(t, tl, map[string]any{"kind": "days", "from": "12-24", "to": "heute"}, "2026-12-01 (Dienstag) liegt 23 Tage, 3 Wochen und 2 Tage vor 2026-12-24 (Donnerstag)")
+	want(t, tl, map[string]any{"kind": "days", "from": "12-24", "to": "+0"}, "2026-12-01 (Dienstag) liegt 23 Tage, 3 Wochen und 2 Tage vor 2026-12-24 (Donnerstag)")
 	wantErr(t, tl, map[string]any{"kind": "days", "to": "nächste Woche"}, `Tag "nächste Woche" nicht verstanden`)
-	wantErr(t, tl, map[string]any{"kind": "days", "to": "morgen", "add": 3}, "entweder to oder add")
+	wantErr(t, tl, map[string]any{"kind": "days", "to": "+1", "add": 3}, "entweder to oder add")
 }
 
 func TestRC14_ADaySomeDaysOnAndAWeekday(t *testing.T) {
@@ -133,12 +133,12 @@ func TestRC14_ADaySomeDaysOnAndAWeekday(t *testing.T) {
 func TestRC15_HoursAndMinutesUntilATimeAndATimePassed(t *testing.T) {
 	tl := calcAt(t, tuesday(t))
 	want(t, tl, map[string]any{"kind": "days", "to": "18:00"}, "jetzt (15:25) bis heute 18:00: 2 Stunden und 35 Minuten")
-	want(t, tl, map[string]any{"kind": "days", "to": "morgen 07:30"}, "bis morgen 07:30: 16 Stunden und 5 Minuten")
-	want(t, tl, map[string]any{"kind": "days", "to": "heute 14:15"}, "heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei.")
+	want(t, tl, map[string]any{"kind": "days", "to": "+1 07:30"}, "bis morgen 07:30: 16 Stunden und 5 Minuten")
+	want(t, tl, map[string]any{"kind": "days", "to": "+0 14:15"}, "heute 14:15 ist seit 1 Stunde und 10 Minuten vorbei.")
 	want(t, tl, map[string]any{"kind": "days", "to": "14:15"}, "bis morgen 14:15: 22 Stunden und 50 Minuten")
 	want(t, tl, map[string]any{"kind": "days", "to": "+20m"}, ": 20 Minuten")
-	want(t, tl, map[string]any{"kind": "days", "from": "morgen 07:00", "to": "morgen 08:00"}, "morgen 07:00 bis morgen 08:00: 1 Stunde")
-	want(t, tl, map[string]any{"kind": "days", "to": "Freitag 18:00"}, "2026-12-04 (Freitag) 18:00: 74 Stunden und 35 Minuten")
+	want(t, tl, map[string]any{"kind": "days", "from": "+1 07:00", "to": "+1 08:00"}, "morgen 07:00 bis morgen 08:00: 1 Stunde")
+	want(t, tl, map[string]any{"kind": "days", "to": "fri 18:00"}, "2026-12-04 (Freitag) 18:00: 74 Stunden und 35 Minuten")
 	wantErr(t, tl, map[string]any{"kind": "days", "to": "18:00", "add": 1}, "entweder to oder add")
 	wantErr(t, tl, map[string]any{"kind": "days", "from": "18:00", "add": 1}, "add geht nur mit Tagen")
 	wantErr(t, tl, map[string]any{"kind": "days", "from": "18:00"}, "fehlt to")

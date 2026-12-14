@@ -522,3 +522,53 @@ func TestLG23_AJobForAPersonRunsInThatPersonsLanguage(t *testing.T) {
 		t.Errorf("ran for %v", tasker.persons)
 	}
 }
+
+// LG-30 (the skills' part): the fields light and all take the identifier yes
+// by their enum, which the thread holds them to (a word is refused naming
+// the values).
+func TestLG30_TheFieldsLightAndAllTakeTheIdentifierYes(t *testing.T) {
+	enums := map[string][]string{}
+	for _, sk := range bundled(t) {
+		if sk.Target == nil {
+			continue
+		}
+		for _, f := range sk.Target.Fields {
+			enums[sk.Name+"."+f.Name] = f.Enum
+		}
+	}
+	if e := enums["wecker.light"]; strings.Join(e, ",") != "yes,-" {
+		t.Errorf("wecker.light: %v", e)
+	}
+	if e := enums["termin-absagen.all"]; strings.Join(e, ",") != "yes" {
+		t.Errorf("termin-absagen.all: %v", e)
+	}
+}
+
+// LG-33 The flight script returns identifiers and times.
+func TestLG33_TheFlightScriptReturnsIdentifiersAndTimes(t *testing.T) {
+	raw, err := os.ReadFile("../../skills/flug/blueprints/flug.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(raw)
+	for _, want := range []string{"'landed'", "'airborne'", "'no_data'", "'scheduled'", "selectattr('stand', 'eq', 'landed')",
+		"(d.date() - now().date()).days", "mira-version: 5"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("flug.yaml lacks %s", want)
+		}
+	}
+	for _, word := range []string{"'gelandet'", "in der Luft", "noch keine Daten", "noch nicht gestartet", "heute ", "'Mo'"} {
+		if strings.Contains(text, word) {
+			t.Errorf("flug.yaml still has %q", word)
+		}
+	}
+	for _, f := range []string{"../../skills/flug/SKILL.md", "../../skills/flug/SKILL.en.md"} {
+		guide, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(guide), "`landed`") || !strings.Contains(string(guide), "+0 20:15") {
+			t.Errorf("%s does not say how to read stand and the times", f)
+		}
+	}
+}

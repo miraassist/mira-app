@@ -5,9 +5,8 @@ blueprint:
     (docs/spec/group-watch.md, the availability watch): an entity of a device unavailable for the hours, not one
     Home Assistant restored without an integration providing it. A device whose entities are all unavailable is
     named by the device, else each such entity by its name. The watch group: the house's entities of the domains
-    below that belong to a device, in the areas and on the floors if given, without what carries the label "Mira:
-    nicht überwachen" (mira_dont_watch). A device still lost is named again the next day. Brought and updated by
-    the Mira service; a change made here is overwritten. mira-version: 1
+    below that belong to a device, in the areas and on the floors if given, without what carries the label with the id mira_dont_watch. A device still lost is named again the next day. Brought and updated by
+    the Mira service; a change made here is overwritten. mira-version: 2
   domain: automation
   author: Mira
   input:

@@ -179,10 +179,10 @@ Feature: Languages and countries (docs/spec/i18n.md)
     Then its error names the forms it takes
 
   @step6
-  Scenario: LG-30 No alarm and all calendars are identifiers
-    When the alarm gets "none" and the calendar query "all"
-    Then there is no alarm and every calendar is read
-    And "nein" and "alle" are errors naming the identifiers
+  Scenario: LG-30 A field's yes is an identifier
+    Given the alarm's field light and termin-absagen's field all
+    Then each takes "yes" by its enum, and the code reads only "yes" as yes
+    And "ja" is refused by the thread naming the values
 
   @step6
   Scenario: LG-31 The yes is read in the turn's language
@@ -200,7 +200,7 @@ Feature: Languages and countries (docs/spec/i18n.md)
   Scenario: LG-33 The flight script returns identifiers and times
     Given a flight that has landed
     When the skill flug asks for its status
-    Then stand is "landed" and the arrival a time "YYYY-MM-DDTHH:MM"
+    Then stand is "landed" and the arrival a time "+0 19:49"
     And no German word is in the script's answer
 
   @step6

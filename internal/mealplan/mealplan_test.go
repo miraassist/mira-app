@@ -394,7 +394,7 @@ func TestRC08_TheMealPlanTakesDayExpressions(t *testing.T) {
 	tuesday := clock.NewFake(at(-6).Add(9 * time.Hour)) // Tuesday 2026-12-01
 	h := &fakeHA{}
 	p := newPlanWith(t, h, &fakeAgent{}, &fakeList{name: "Einkaufsliste"}, "", tuesday)
-	if _, err := run(t, p, ToolShop, map[string]any{"from": "morgen", "to": "Freitag"}); err != nil {
+	if _, err := run(t, p, ToolShop, map[string]any{"from": "+1", "to": "fri"}); err != nil {
 		t.Fatal(err)
 	}
 	if want := plan + " 2026-12-02..2026-12-05"; len(h.reads) == 0 || h.reads[len(h.reads)-1] != want {
@@ -405,10 +405,10 @@ func TestRC08_TheMealPlanTakesDayExpressions(t *testing.T) {
 		t.Fatalf("essensplan answered %q, %v; want the days 2026-12-02 to 2026-12-03 named", out, err)
 	}
 
-	// Entering: "morgen" and its date are the same day.
+	// Entering: "+1" and its date are the same day.
 	_, err = run(t, p, ToolEnter, map[string]any{"tage": []map[string]any{
-		{"datum": "Freitag", "gericht": "Fisch", "portionen": 2},
-		{"datum": "morgen", "gericht": "Suppe", "portionen": 2},
+		{"datum": "fri", "gericht": "Fisch", "portionen": 2},
+		{"datum": "+1", "gericht": "Suppe", "portionen": 2},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -420,7 +420,7 @@ func TestRC08_TheMealPlanTakesDayExpressions(t *testing.T) {
 		t.Errorf("2026-12-04 has %v, want Fisch", got)
 	}
 	_, err = run(t, p, ToolEnter, map[string]any{"tage": []map[string]any{
-		{"datum": "morgen", "gericht": "Suppe", "portionen": 2}, {"datum": "2026-12-02", "gericht": "Brot", "portionen": 2},
+		{"datum": "+1", "gericht": "Suppe", "portionen": 2}, {"datum": "2026-12-02", "gericht": "Brot", "portionen": 2},
 	}})
 	if err == nil || !strings.Contains(err.Error(), "zweimal") {
 		t.Errorf("morgen and 2026-12-02 together: %v, want the day named twice", err)
@@ -428,7 +428,7 @@ func TestRC08_TheMealPlanTakesDayExpressions(t *testing.T) {
 
 	// A day not understood: the error names the input and the forms, in the turn's language.
 	_, err = run(t, p, ToolShop, map[string]any{"from": "nächste Woche"})
-	if err == nil || !strings.Contains(err.Error(), `from: Tag "nächste Woche" nicht verstanden`) || !strings.Contains(err.Error(), "übermorgen") {
+	if err == nil || !strings.Contains(err.Error(), `from: Tag "nächste Woche" nicht verstanden`) || !strings.Contains(err.Error(), "+2") {
 		t.Errorf("from \"nächste Woche\": %v", err)
 	}
 	_, err = run(t, p, ToolEnter, map[string]any{"tage": []map[string]any{{"datum": "02-30", "gericht": "Suppe", "portionen": 2}}})

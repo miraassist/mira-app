@@ -136,7 +136,7 @@ func (c *Calc) days(t texts, l i18n.Lang, in input) (string, error) {
 // day reads a day expression; empty is today.
 func (c *Calc) day(l i18n.Lang, expr string, now time.Time) (time.Time, error) {
 	if expr == "" {
-		expr = "heute"
+		expr = "+0"
 	}
 	d, err := when.Day(expr, now, c.opts.Location)
 	return d, localized(l, err)

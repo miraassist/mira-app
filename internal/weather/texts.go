@@ -21,7 +21,7 @@ var catalog = map[i18n.Lang]texts{
 			"Niederschlag, seine Wahrscheinlichkeit und Wind, nur wenn er stark ist. „Jetzt“ ist das Wetter in diesem " +
 			"Moment. Steht ein Tag nicht da, sagt eine Zeile, wie weit die Vorhersage reicht: dann sagst du das, statt " +
 			"zu schätzen. Erfinde keinen Wert.",
-		pFrom:    "der erste Tag: heute, morgen, ein Wochentag oder JJJJ-MM-TT; ohne: heute",
+		pFrom:    "der erste Tag: +0 (heute), +1 (morgen), +N, ein Wochentag als mon … sun oder JJJJ-MM-TT; ohne: heute",
 		pTo:      "der letzte Tag, wie from; ohne: derselbe wie from",
 		pHourly:  "true für Stunde für Stunde (\"heute Nachmittag\", \"wann hört der Regen auf\"), für höchstens zwei Tage",
 		pWeather: "welches Wetter, Name oder Entität; nur nötig, wenn das Werkzeug sagt, dass es mehrere gibt",
@@ -53,7 +53,7 @@ var catalog = map[i18n.Lang]texts{
 			"with its weekday and date, as you name it; with the weather, the low to the high, precipitation, its " +
 			"probability, and wind only when it is strong. \"Now\" is the weather this moment. If a day is missing, a " +
 			"line says how far the forecast reaches: say so instead of guessing. Never invent a value.",
-		pFrom:    "the first day: today, tomorrow, a weekday or YYYY-MM-DD; without: today",
+		pFrom:    "the first day: +0 (today), +1 (tomorrow), +N, a weekday as mon … sun or YYYY-MM-DD; without: today",
 		pTo:      "the last day, as from; without: the same as from",
 		pHourly:  "true for hour by hour (\"this afternoon\", \"when does the rain stop\"), for at most two days",
 		pWeather: "which weather, name or entity; only needed when the tool says there are several",

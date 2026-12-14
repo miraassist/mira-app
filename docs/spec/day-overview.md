@@ -44,7 +44,7 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
 | 3 | The jobs | The jobs run with a person as the speaker where they have one (`persoenlich`, `per_person`), and call the same tool (A); `morgen` and `abend` run without a person (the house's sources only). The person also counts for the job's other tools: `memory_search` finds that person's facts too, as `persoenlich` asks for ("laut dem, was du über sie weißt") |
 | 4 | Which sources | The weather of the day; the calendars the setting `kalender` names, each read by its name (a calendar named is read, decision 2, also another person's or the waste's); the speaker's own calendar and own parcels' calendar; the due and overdue todos of the speaker's list. With the setting empty, one read of every calendar the speaker may see. The waste is no source of its own: its calendar goes into the setting (B, the maintainer: "dann ist klar definiert, welchen anderen Kalender es lesen soll"). Not chosen: reading another skill's setting from Starlark (A, "zu riskant"); a tool of the skill abfall (C) |
 | 5 | The news | Not in the tool: third-party text, read with `web_page` or `web_search`, which `mira.tool` may not call ([API tools](api-tools.md), decision 19). The model reads them as today |
-| 6 | Which day | `tag`: "heute" (default), "morgen", or a date (`YYYY-MM-DD`); the model passes what the user asked for |
+| 6 | Which day | `tag`: `+0` (default), `+1`, `+N`, or a date (`YYYY-MM-DD`); the model passes what the user asked for. Identifiers, no words, since 2026-12-14 ([Languages and countries](i18n.md), decision 18) |
 
 ## What changes
 
@@ -95,7 +95,7 @@ the calendar or the list.
 
 - "Auf Nachfrage": call `briefing__tag` with the day asked for, then say it in the briefing's words (the rules on
   what to leave out stay); the news as today, only for the morning briefing with `themen`.
-- The jobs `morgen`, `persoenlich` and `abend` call `briefing__tag` (with "heute" or "morgen") in place of their
+- The jobs `morgen`, `persoenlich` and `abend` call `briefing__tag` (with `+0` or `+1`) in place of their
   list of sources; their rules on wording, importance, the news and the fact of the day stay. `persoenlich` runs
   with its person as the speaker (decision 3), so the tool reads that person's calendar and list.
 
@@ -106,7 +106,7 @@ the calendar or the list.
   parcel 12 to 14 o'clock ("Pakete anna"), the overdue bill of the Stadtwerke → "Heute wird es trocken bei acht
   Grad. Um zehn hast du Zahnarzt, das Altpapier wird abgeholt, und zwischen zwölf und zwei kommt ein Paket. Die
   Rechnung der Stadtwerke ist seit Donnerstag überfällig."
-- **Nobody known** (the living room's Dot, 18:00): "Was ist morgen los?" → `briefing__tag(tag: "morgen")`; the
+- **Nobody known** (the living room's Dot, 18:00): "Was ist morgen los?" → `briefing__tag(tag: "+1")`; the
   house's calendars and the weather only → the family's appointments of tomorrow and the weather.
 - **Nothing on** → only the weather → "Heute steht nichts an; es bleibt trocken."
 - **A source fails** (the calendars cannot be read) → the facts say so; the model says the weather and the todos

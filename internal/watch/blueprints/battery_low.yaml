@@ -4,8 +4,8 @@ blueprint:
     Tells Mira once a day, at the time, every battery of the watch group below the percentage or reported low,
     named by its device (docs/spec/group-watch.md, the battery watch). The watch group: the house's sensors and
     binary sensors of the device class battery, in the areas and on the floors if given, without what carries the
-    label "Mira: nicht überwachen" (mira_dont_watch). A battery still low is named again the next day. Brought and
-    updated by the Mira service; a change made here is overwritten. mira-version: 1
+    label with the id mira_dont_watch. A battery still low is named again the next day. Brought and
+    updated by the Mira service; a change made here is overwritten. mira-version: 2
   domain: automation
   author: Mira
   input:

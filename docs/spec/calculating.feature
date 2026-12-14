@@ -5,11 +5,6 @@
 Feature: RC Days and calculating
 
   @step1
-  Scenario: RC-01 Words for days are read in both languages
-    Given today is Tuesday 2026-12-01
-    Then "heute", "Morgen", "übermorgen", "gestern", "tomorrow" and "day after tomorrow" are 12-01, 12-02, 12-03, 11-30, 12-02 and 12-03
-
-  @step1
   Scenario: RC-02 A day relative to today
     Given today is Tuesday 2026-12-01
     Then "+3" is 2026-12-04 and "-2" is 2026-11-29, also across a month and a year end
@@ -17,8 +12,8 @@ Feature: RC Days and calculating
   @step1
   Scenario: RC-03 A weekday is the next one from tomorrow on
     Given today is Tuesday 2026-12-01
-    Then "Freitag", "fr", "nächsten Freitag" and "Friday" are 2026-12-04
-    And "Dienstag" is 2026-12-08
+    Then "fri" and "FRI" are 2026-12-04
+    And "tue" is 2026-12-08
 
   @step1
   Scenario: RC-04 A day without a year is the next such day
@@ -32,27 +27,27 @@ Feature: RC Days and calculating
   @step1
   Scenario: RC-06 A time expression
     Given now is Tuesday 2026-12-01 21:10 in Europe/Berlin
-    Then "morgen 07:30" is 2026-12-02 07:30, "+20m" is 21:30 and "+2h" is 23:10
+    Then "+1 07:30" is 2026-12-02 07:30, "+20m" is 21:30 and "+2h" is 23:10
     And "07:30" alone is the next such time, 2026-12-02 07:30; "22:00" alone is 2026-12-01 22:00
-    And "heute 07:30" stays 2026-12-01 07:30
+    And "+0 07:30" stays 2026-12-01 07:30
 
   @step1
   Scenario: RC-07 A day across the change to summer time stays a calendar day
     Given now is Saturday 2027-03-27 12:00 in Europe/Berlin
-    Then "morgen 12:00" is 2027-03-28 12:00 local time
+    Then "+1 12:00" is 2027-03-28 12:00 local time
 
   @step2
   Scenario: RC-08 The meal plan takes day expressions
     Given today is Tuesday 2026-12-01
-    When essensplan_einkauf gets from "morgen" and to "Freitag"
+    When essensplan_einkauf gets from "+1" and to "fri"
     Then it reads 2026-12-02 to 2026-12-04
 
   @step3
   Scenario: RC-09 reminder_set takes a time expression
     Given now is Tuesday 2026-12-01 21:10
-    When reminder_set gets at "morgen 07:30" or "07:30"
+    When reminder_set gets at "+1 07:30" or "07:30"
     Then the reminder is at 2026-12-02 07:30
-    And at "heute 07:30" is refused as past
+    And at "+0 07:30" is refused as past
 
   @step4
   Scenario: RC-10 An expression is worked out
@@ -70,7 +65,7 @@ Feature: RC Days and calculating
   @step4
   Scenario: RC-13 Days between two days
     Given today is Tuesday 2026-12-01
-    Then calculate days from "heute" to "12-24" answers 23 days, 3 weeks and 2 days, with both weekdays
+    Then calculate days from "+0" to "12-24" answers 23 days, 3 weeks and 2 days, with both weekdays
 
   @step4
   Scenario: RC-14 A day some days on, and a weekday

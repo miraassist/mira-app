@@ -270,14 +270,9 @@ type request struct {
 	light                                            bool
 }
 
-// wants reads the field light: set for yes, empty or a "-" (not needed) for no.
-func wants(s string) bool {
-	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "", "-", "no", "nein", "false", "off", "aus":
-		return false
-	}
-	return !strings.HasPrefix(strings.TrimSpace(s), "-")
-}
+// wants reads the field light: the identifier yes, else no (empty or "-";
+// the skill's enum refuses a word, docs/spec/i18n.md, decision 18).
+func wants(s string) bool { return strings.TrimSpace(s) == "yes" }
 
 func (c *controller) set(ctx context.Context, r request) error {
 	// A refusal is for the model, in the turn's language; the alarm's title

@@ -1,8 +1,8 @@
 // Package when reads a day or a time as the model writes it down from what
-// was said ("morgen", "Freitag", "+3", "morgen 07:30", "+20m") and works out
-// the date in the house's time zone (docs/spec/calculating.md, the building
-// block). Every tool with a day takes it through here, so the model never
-// converts words into dates itself.
+// was said, as identifiers of no language ("+1", "fri", "+1 07:30", "+20m",
+// docs/spec/i18n.md, decision 18), and works out the date in the house's time
+// zone (docs/spec/calculating.md, the building block). Every tool with a day
+// takes it through here, so the model never converts words into dates itself.
 package when
 
 import (
@@ -39,34 +39,24 @@ var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		day:  "Tag %q nicht verstanden; erlaubt: %s",
 		time: "Zeitangabe %q nicht verstanden; erlaubt: %s, wobei der Tag eine dieser Formen ist: %s",
-		dayForms: "JJJJ-MM-TT, MM-TT (der nächste solche Tag), heute, morgen, übermorgen, gestern, vorgestern, " +
-			"+N oder -N (Tage ab heute), ein Wochentag (Montag oder Mo, auch \"nächsten Montag\": der nächste ab morgen)",
-		timeForms: "ein Tag mit Uhrzeit HH:MM (\"morgen 07:30\"), eine Uhrzeit allein (das nächste Mal, heute oder morgen), +Nm oder +Nh (ab jetzt)",
+		dayForms: "+N oder -N als Tage ab heute (+0 heute, +1 morgen, +2 übermorgen, -1 gestern), " +
+			"ein Wochentag als mon, tue, wed, thu, fri, sat oder sun (der nächste ab morgen), JJJJ-MM-TT, MM-TT (der nächste solche Tag); keine Wörter",
+		timeForms: "ein Tag mit Uhrzeit HH:MM (\"+1 07:30\", \"fri 18:00\"), eine Uhrzeit allein (das nächste Mal, heute oder morgen), +Nm oder +Nh (ab jetzt)",
 	},
 	i18n.EN: {
 		day:  "day %q not understood; allowed: %s",
 		time: "time %q not understood; allowed: %s, where the day is one of: %s",
-		dayForms: "YYYY-MM-DD, MM-DD (the next such day), today, tomorrow, day after tomorrow, yesterday, " +
-			"day before yesterday, +N or -N (days from today), a weekday (Monday or Mon, also \"next Monday\": the next one from tomorrow on)",
-		timeForms: "a day with a time HH:MM (\"tomorrow 07:30\"), a time alone (the next time, today or tomorrow), +Nm or +Nh (from now)",
+		dayForms: "+N or -N as days from today (+0 today, +1 tomorrow, +2 the day after tomorrow, -1 yesterday), " +
+			"a weekday as mon, tue, wed, thu, fri, sat or sun (the next one from tomorrow on), YYYY-MM-DD, MM-DD (the next such day); no words",
+		timeForms: "a day with a time HH:MM (\"+1 07:30\", \"fri 18:00\"), a time alone (the next time, today or tomorrow), +Nm or +Nh (from now)",
 	},
 }
 
-// words are the days named by a word, as days from today; both languages
-// always (decision 2).
-var words = map[string]int{
-	"heute": 0, "morgen": 1, "übermorgen": 2, "gestern": -1, "vorgestern": -2,
-	"today": 0, "tomorrow": 1, "day after tomorrow": 2, "yesterday": -1, "day before yesterday": -2,
-}
-
+// weekdays are the identifiers of the weekdays (docs/spec/i18n.md,
+// decision 18): no word of a language.
 var weekdays = map[string]time.Weekday{
-	"montag": time.Monday, "mo": time.Monday, "monday": time.Monday, "mon": time.Monday,
-	"dienstag": time.Tuesday, "di": time.Tuesday, "tuesday": time.Tuesday, "tue": time.Tuesday,
-	"mittwoch": time.Wednesday, "mi": time.Wednesday, "wednesday": time.Wednesday, "wed": time.Wednesday,
-	"donnerstag": time.Thursday, "do": time.Thursday, "thursday": time.Thursday, "thu": time.Thursday,
-	"freitag": time.Friday, "fr": time.Friday, "friday": time.Friday, "fri": time.Friday,
-	"samstag": time.Saturday, "sa": time.Saturday, "saturday": time.Saturday, "sat": time.Saturday,
-	"sonntag": time.Sunday, "so": time.Sunday, "sunday": time.Sunday, "sun": time.Sunday,
+	"mon": time.Monday, "tue": time.Tuesday, "wed": time.Wednesday, "thu": time.Thursday,
+	"fri": time.Friday, "sat": time.Saturday, "sun": time.Sunday,
 }
 
 var (
@@ -125,9 +115,6 @@ func normal(expr string) string { return strings.Join(strings.Fields(strings.ToL
 
 func day(s string, now time.Time, loc *time.Location) (time.Time, bool) {
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
-	if n, ok := words[s]; ok {
-		return today.AddDate(0, 0, n), true
-	}
 	compact := strings.ReplaceAll(s, " ", "")
 	if m := reOffset.FindStringSubmatch(compact); m != nil {
 		n, _ := strconv.Atoi(m[2])
@@ -152,9 +139,6 @@ func day(s string, now time.Time, loc *time.Location) (time.Time, bool) {
 			}
 		}
 		return time.Time{}, false
-	}
-	for _, p := range []string{"nächsten ", "kommenden ", "next "} {
-		s = strings.TrimPrefix(s, p)
 	}
 	if wd, ok := weekdays[s]; ok {
 		ahead := (int(wd)-int(today.Weekday())+6)%7 + 1 // 1 to 7: from tomorrow on
