@@ -154,8 +154,6 @@ func readTool(fn *starlark.Function) (*Tool, error) {
 		byName[a.Name] = a
 	}
 	t := &Tool{Name: fn.Name(), Description: d.Text, Line: int(pos.Line), fn: fn}
-	props := map[string]any{}
-	required := []string{}
 	seen := map[string]bool{}
 	for i := 0; i < fn.NumParams(); i++ {
 		name, _ := fn.Param(i)
@@ -164,29 +162,18 @@ func readTool(fn *starlark.Function) (*Tool, error) {
 			return nil, at("the parameter %s has no entry under Args: in the docstring", name)
 		}
 		seen[name] = true
-		schema, ok := types[a.Type]
-		if !ok {
+		if _, ok := types[a.Type]; !ok {
 			return nil, at("the parameter %s has the type %q; the types are str, int, float, bool, list", name, a.Type)
 		}
 		p := Param{Name: name, Type: a.Type, Description: a.Text}
-		prop := map[string]any{}
-		for k, v := range schema {
-			prop[k] = v
-		}
-		if a.Text != "" {
-			prop["description"] = a.Text
-		}
 		if def := fn.ParamDefault(i); def == nil {
 			p.Required = true
-			required = append(required, name)
 		} else if def != starlark.None {
 			if err := fits(def, a.Type); err != nil {
 				return nil, at("the default of %s: %v", name, err)
 			}
 			p.Default = toJSON(def)
-			prop["default"] = p.Default
 		}
-		props[name] = prop
 		t.Params = append(t.Params, p)
 	}
 	for _, a := range d.Args {
@@ -194,10 +181,53 @@ func readTool(fn *starlark.Function) (*Tool, error) {
 			return nil, at("the docstring names the parameter %s, which the function does not have", a.Name)
 		}
 	}
+	t.Schema = schemaOf(t.Params)
+	return t, nil
+}
+
+// schemaOf is the JSON schema of a tool's parameters: their types, texts and
+// defaults.
+func schemaOf(params []Param) string {
+	props := map[string]any{}
+	required := []string{}
+	for _, p := range params {
+		prop := map[string]any{}
+		for k, v := range types[p.Type] {
+			prop[k] = v
+		}
+		if p.Description != "" {
+			prop["description"] = p.Description
+		}
+		if p.Required {
+			required = append(required, p.Name)
+		} else if p.Default != nil {
+			prop["default"] = p.Default
+		}
+		props[p.Name] = prop
+	}
 	raw, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": required,
 		"additionalProperties": false})
-	t.Schema = string(raw)
-	return t, nil
+	return string(raw)
+}
+
+// Translated is the tool with the texts of a skill translation
+// (docs/spec/i18n.md, decision 7): its description and its parameters'
+// texts where the translation gives one; names, types and defaults stay the
+// docstring's. The tool runs the same function.
+func (t *Tool) Translated(description string, args map[string]string) *Tool {
+	c := *t
+	if description != "" {
+		c.Description = description
+	}
+	c.Params = make([]Param, len(t.Params))
+	for i, p := range t.Params {
+		if text, ok := args[p.Name]; ok && text != "" {
+			p.Description = text
+		}
+		c.Params[i] = p
+	}
+	c.Schema = schemaOf(c.Params)
+	return &c
 }
 
 // fits checks a Starlark value against a parameter's type.

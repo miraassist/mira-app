@@ -40,7 +40,11 @@ import (
 
 // Skill is one loaded and enabled skill.
 type Skill struct {
-	Name        string
+	Name string
+	// Label is the skill's display name (metadata.mira.label,
+	// docs/spec/i18n.md, decision 3), in its language; LabelIn gives it in
+	// a turn's or the page's. Empty for none.
+	Label       string
 	Description string
 	// Body is the Markdown after the frontmatter, with {{setting}}
 	// placeholders filled in (secret settings never are).
@@ -379,6 +383,9 @@ type Schedule struct {
 	// Issue: the job is wrong (an unknown template, a required parameter
 	// without a value) and does not run; the skill does.
 	Issue *Problem `yaml:"-"`
+	// tasks are the task in the languages of the skill's translations
+	// (docs/spec/i18n.md, step 1); TaskIn picks.
+	tasks map[i18n.Lang]string
 	cron  schedule.Cron
 }
 
@@ -464,6 +471,7 @@ type frontmatter struct {
 			API       []APIPrefix            `yaml:"api"`
 			Tools     *toolsSection          `yaml:"tools"`
 			Language  string                 `yaml:"language"`
+			Label     string                 `yaml:"label"`
 			Chapter   string                 `yaml:"chapter"`
 			Tier      string                 `yaml:"tier"`
 			Category  string                 `yaml:"category"`
@@ -622,7 +630,7 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 		return Skill{}, problem("nodesc")
 	}
 	m := meta.Metadata.Mira
-	s := Skill{Name: meta.Name, Description: strings.TrimSpace(meta.Description), Files: files,
+	s := Skill{Name: meta.Name, Label: strings.TrimSpace(m.Label), Description: strings.TrimSpace(meta.Description), Files: files,
 		Settings: m.Settings, Privacy: m.Privacy, Tier: strings.TrimSpace(m.Tier), Category: strings.TrimSpace(m.Category)}
 	if root.Source {
 		s.Source = root.Name
@@ -870,7 +878,7 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 		if l == s.Lang {
 			continue
 		}
-		t, ok, p := readTranslation(files, l, vals, m.Settings)
+		t, ok, p := readTranslation(files, l, &s, vals, m.Settings)
 		if p != nil {
 			return Skill{}, p
 		}
@@ -881,84 +889,32 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 			s.translations[l] = t
 		}
 	}
+	s.Schedules = s.schedulesIn(vals, m.Settings)
 	return s, nil
 }
 
-// translation is a skill's texts in another language than its own. A text it
-// leaves out keeps the skill's own.
-type translation struct {
-	Description, Body, Chapter string
-	// Random replaces the skill's axes as a whole: their names and values
-	// are all text (docs/spec/random-pick.md).
-	Random []Axis
-}
-
-// readTranslation reads SKILL.<lang>.md: frontmatter with the translated
-// texts by key (the first step: the description), the translated guide as
-// its body, filled like the skill's own.
-func readTranslation(files fs.FS, l i18n.Lang, vals map[string]string, decl map[string]Setting) (translation, bool, *Problem) {
-	name := "SKILL." + string(l) + ".md"
-	raw, err := fs.ReadFile(files, name)
-	if errors.Is(err, fs.ErrNotExist) {
-		return translation{}, false, nil
-	}
-	if err != nil {
-		return translation{}, false, problem("translation", name, err)
-	}
-	fm, body, p := split(raw)
-	if p != nil {
-		return translation{}, false, problem("translation", name, p.kind)
-	}
-	var meta struct {
-		Description string    `yaml:"description"`
-		Chapter     string    `yaml:"chapter"`
-		Random      yaml.Node `yaml:"random"`
-	}
-	if err := yaml.Unmarshal(fm, &meta); err != nil {
-		return translation{}, false, problem("translation", name, err)
-	}
-	random, p := parseRandom(&meta.Random, name)
-	if p != nil {
-		return translation{}, false, p
-	}
-	return translation{
-		Description: strings.TrimSpace(meta.Description),
-		Chapter:     strings.TrimSpace(meta.Chapter),
-		Body:        fill(strings.TrimSpace(string(body)), vals, decl),
-		Random:      random,
-	}, true, nil
-}
-
-// DescriptionIn is the skill's description in l: its translation's, else
-// its own.
-func (s Skill) DescriptionIn(l i18n.Lang) string {
-	if t, ok := s.translations[l]; ok && t.Description != "" {
-		return t.Description
-	}
-	return s.Description
-}
-
-// Chapters are the skill's chapter of Mira's guide by language: its own
-// language's and its translations'; nil for none.
-func (s Skill) Chapters() map[string]string {
-	if s.Chapter == "" {
-		return nil
-	}
-	out := map[string]string{string(s.Lang): s.Chapter}
-	for l, t := range s.translations {
-		if t.Chapter != "" {
-			out[string(l)] = t.Chapter
+// schedulesIn gives every scheduled job its task in each language the skill
+// has a translated task for, filled like its own: the job's parameters,
+// then the skill's settings.
+func (s Skill) schedulesIn(vals map[string]string, decl map[string]Setting) []Schedule {
+	for i, sc := range s.Schedules {
+		tpl, ok := s.Template(sc.Template)
+		if !ok || sc.Issue != nil {
+			continue
 		}
+		for l, t := range s.translations {
+			task := t.Jobs[sc.Template].Task
+			if task == "" {
+				continue
+			}
+			if sc.tasks == nil {
+				sc.tasks = map[i18n.Lang]string{}
+			}
+			sc.tasks[l] = fill(fill(task, sc.Params, tpl.Parameters), vals, decl)
+		}
+		s.Schedules[i] = sc
 	}
-	return out
-}
-
-// BodyIn is the skill's guide in l: its translation's, else its own.
-func (s Skill) BodyIn(l i18n.Lang) string {
-	if t, ok := s.translations[l]; ok && t.Body != "" {
-		return t.Body
-	}
-	return s.Body
+	return s.Schedules
 }
 
 // SectionAnnounce is the heading of a skill's section that says how a
@@ -1250,8 +1206,8 @@ func availableChapters(files fs.FS, language, chapter string) map[string]string 
 		if l == own {
 			continue
 		}
-		if t, ok, _ := readTranslation(files, l, nil, nil); ok && t.Chapter != "" {
-			out[string(l)] = t.Chapter
+		if h, ok := readHead(files, l); ok && h.Chapter != "" {
+			out[string(l)] = h.Chapter
 		}
 	}
 	return out

@@ -98,9 +98,12 @@ func TestShippedSkillsLoad(t *testing.T) {
 		}
 		// Every translation beside it reads, and brings a description.
 		for _, l := range i18n.All {
-			tr, ok, p := readTranslation(os.DirFS(filepath.Join("../../skills", e.Name())), l, nil, nil)
-			if p != nil || (ok && tr.Description == "") {
-				t.Errorf("%s: translation %s: %v", e.Name(), l, p)
+			if _, err := os.Stat(filepath.Join("../../skills", e.Name(), "SKILL."+string(l)+".md")); err != nil {
+				continue
+			}
+			h, ok := readHead(os.DirFS(filepath.Join("../../skills", e.Name())), l)
+			if !ok || h.Description == "" {
+				t.Errorf("%s: translation %s does not read or has no description", e.Name(), l)
 			}
 		}
 	}

@@ -18,7 +18,10 @@ import (
 // it. A skill of before (schedules in SKILL.md) has one per schedule, with no
 // parameters of its own (Legacy).
 type JobTemplate struct {
-	Key         string             `yaml:"-"`
+	Key string `yaml:"-"`
+	// Label is the template's display name (docs/spec/i18n.md, decision
+	// 11): the title of a job made from its first entries.
+	Label       string             `yaml:"label"`
 	Description string             `yaml:"description"`
 	Parameters  map[string]Setting `yaml:"parameters"`
 	Task        string             `yaml:"task"`
