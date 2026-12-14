@@ -28,8 +28,22 @@ func TestFormatTime(t *testing.T) {
 
 func TestMissing(t *testing.T) {
 	type texts struct{ a, b string }
-	got := Missing(map[Lang]texts{DE: {a: "x", b: "y"}, EN: {a: "x"}})
+	got := Missing(map[Lang]texts{DE: {a: "x", b: "y"}, EN: {a: "x"}, IT: {a: "x", b: "y"}})
 	if len(got) != 1 || got[0] != "en.b" {
 		t.Errorf("Missing = %v", got)
+	}
+}
+
+// Italian dates and times (docs/spec/i18n.md, step 10).
+func TestItalianDatesAndTimes(t *testing.T) {
+	at := time.Date(2026, 12, 17, 18, 5, 0, 0, time.UTC)
+	if got := FormatDate(IT, at); got != "giovedì 17 dicembre 2026" {
+		t.Errorf("date %q", got)
+	}
+	if got := FormatTime(IT, at); got != "giovedì 17 dicembre 2026, 18:05" {
+		t.Errorf("time %q", got)
+	}
+	if l, err := Parse("it-IT"); err != nil || l != IT {
+		t.Errorf("parse %q %v", l, err)
 	}
 }

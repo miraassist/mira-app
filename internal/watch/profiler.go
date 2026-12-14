@@ -188,6 +188,22 @@ var profileCatalog = map[i18n.Lang]profileTexts{
 		typical:     " (mostly %.0f W)",
 		dateTime:    "01/02 15:04",
 	},
+	i18n.IT: {
+		routine:     "Routine quotidiana: acceso sopra %v W%s ogni giorno a questi orari: %s; %d su %d giorni completi degli ultimi %d li seguono (ciascuno con al massimo %d min di scarto).",
+		routineFew:  "Routine quotidiana secondo le ore degli ultimi %d giorni, ma negli stati degli ultimi %d giorni solo %d su %d giorni completi seguono gli orari %s (ne servono %d): per una sorveglianza della sua routine quotidiana mancano gli orari.",
+		routineNone: "Routine quotidiana secondo le ore degli ultimi %d giorni, ma negli stati degli ultimi %d giorni nessun orario ricorrente: per una sorveglianza della sua routine quotidiana mancano gli orari.",
+		cycle:       "Ciclo: negli ultimi %d giorni %d accensioni sopra %v W%s, per lo più %d min, la più lunga %d min; pause per lo più %d min, la più lunga %d min.",
+		cycleFew:    "Ciclo secondo le ore degli ultimi %d giorni, ma stati solo dal %s (servono %d giorni, %d cicli completi).",
+		run:         "Ciclo di funzionamento: picco %.0f W nelle ore degli ultimi %d giorni; negli ultimi %d giorni %d cicli:",
+		runRow:      " %s, %d min, picco %.0f W, pausa più lunga all'interno %d min;",
+		runNone:     "Ciclo di funzionamento: picco %.0f W nelle ore degli ultimi %d giorni, ma nessun ciclo completo negli ultimi %d giorni: mancano cicli; dopo il prossimo ciclo basterà.",
+		none:        "Nessuna routine quotidiana, nessun ciclo e nessun ciclo di funzionamento nelle ore degli ultimi %d giorni (picco %.0f W): per una sorveglianza della sua routine quotidiana mancano gli orari.",
+		never:       "Nelle ore degli ultimi %d giorni mai sopra %v W: nessun candidato.",
+		enough:      " Basta per una sorveglianza (blueprint %s).",
+		notEnough:   " Non basta ancora per una sorveglianza.",
+		typical:     " (per lo più %.0f W)",
+		dateTime:    "02/01 15:04",
+	},
 }
 
 func minutes(d time.Duration) int { return int(d.Round(time.Minute) / time.Minute) }

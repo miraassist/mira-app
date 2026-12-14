@@ -16,6 +16,7 @@ import (
 var literalTexts = map[i18n.Lang]string{
 	i18n.DE: "„%s“ darf kein „${“ enthalten: Mira läse es beim Start als Verweis auf ein Geheimnis oder eine Umgebungsvariable.",
 	i18n.EN: "\"%s\" may not contain \"${\": at her start Mira would read it as a reference to a secret or an environment variable.",
+	i18n.IT: "«%s» non può contenere «${»: all'avvio Mira lo leggerebbe come riferimento a un segreto o a una variabile d'ambiente.",
 }
 
 // literal refuses a value the page writes into mira.yaml as it is typed

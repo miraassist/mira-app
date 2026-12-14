@@ -155,4 +155,5 @@ type texts struct{ none, more, allDay, today, tomorrow, link string }
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {none: "Keine Einträge.", more: "… und %d weitere\n", allDay: "ganztägig", today: "heute", tomorrow: "morgen", link: "(Link)"},
 	i18n.EN: {none: "No entries.", more: "… and %d more\n", allDay: "all day", today: "today", tomorrow: "tomorrow", link: "(link)"},
+	i18n.IT: {none: "Nessuna voce.", more: "… e altre %d\n", allDay: "tutto il giorno", today: "oggi", tomorrow: "domani", link: "(link)"},
 }

@@ -59,7 +59,7 @@ calls Home Assistant's action `calendar.create_event`; it adds only the checks b
 | `day`, `day_after` | for a whole day: the day, and the day after the last one (without it the next day) |
 | `location` | optional, at most 100 characters |
 | `description` | optional, at most 1,000 characters (the mail calendar keeps its details and marks there): where the event comes from ("aus Paperless: Elternbrief der Grundschule (5444)") |
-| `calendar` | a calendar's name or entity, `standard`, or empty |
+| `calendar` | a calendar's name or entity, `default`, or empty |
 | the person | from the turn or the thread, not a field the model fills; none for Mira's own code (the mail calendar), which may then name any writable calendar |
 
 Step by step:
@@ -97,7 +97,7 @@ Step by step:
   the calendars (as `calendar_writable` today), 1 call to Home Assistant; the turn waits for both.
 - **The skill `termin`**: its finish names the building block (`action: calendar.create`) instead of the action
   `calendar.create_event`; its check `calendar_writable` and its `undo` stay. Since 2026-11-15 the check follows the
-  same rule when the thread has a person (the thread's person goes with the check): "standard" is the person's own
+  same rule when the thread has a person (the thread's person goes with the check): "default" is the person's own
   calendar, another person's is refused; without a person it asks as before.
 - **The mail calendar** ([Mail calendar](mail-calendar.md)): its code enters a new parcel through the building block
   instead of its own WebSocket command; updating and deleting by the event's id stay its own. The flow of parcels does not

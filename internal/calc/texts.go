@@ -89,6 +89,41 @@ var catalog = map[i18n.Lang]texts{
 		eTooLarge: "the result is too large or not a number",
 		weekdays:  []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
 	},
+	i18n.IT: {
+		desc: "La calcolatrice: per ogni domanda la cui risposta è un calcolo o una data (\"Quanto fa il 17 percento di 230?\", \"Quanti giorni mancano a Natale?\", " +
+			"\"Che giorno della settimana è il 3 marzo?\", \"Quanto manca alle 18?\"). Non calcolare mai a mente e non ricavare mai una data da solo. " +
+			"kind expression: un calcolo. kind days: i giorni tra from e to, il giorno add giorni dopo from, il giorno della settimana di from da solo, " +
+			"oppure con gli orari le ore e i minuti fino a to.",
+		pKind: "expression per un calcolo, days per giorni e orari",
+		pExpr: "Il calcolo con numeri (virgola o punto), + - * / % (resto) ** (potenza) e parentesi; niente nomi e niente funzioni. " +
+			"Una percentuale come 230 * 17 / 100, una radice quadrata come 2 ** 0,5",
+		pFrom: "Primo giorno: +0 (oggi), +1 (domani), +N (giorni da oggi), un giorno della settimana come mon … sun (il prossimo a partire da domani), 12-24 (il prossimo 24 dicembre) o 2026-12-24; mai come parola; vuoto è oggi. " +
+			"Oppure un orario: 18:00 (la prossima volta), +1 07:30, +20m; vuoto è allora adesso",
+		pTo:  "Ultimo giorno o orario, nelle stesse forme di from: per \"quanto manca a\"",
+		pAdd: "Giorni dopo from (anche negativi): per \"che giorno è fra 100 giorni\"; non insieme a to",
+
+		badKind:    "kind %q non esiste; sono ammessi expression e days.",
+		noExpr:     "expression è vuoto: indica il calcolo.",
+		badExpr:    "Il calcolo %q non funziona: %v. Sono ammessi numeri, + - * / %% ** e parentesi.",
+		toAndAdd:   "Indica to oppure add, non entrambi.",
+		timeAndAdd: "add funziona solo con i giorni, non con gli orari.",
+		timeNoTo:   "Con un orario manca to: fino a quando?",
+
+		until:   "%s fino a %s: %s",
+		before:  "%s è %s prima di %s",
+		added:   "%s più %d giorni: %s",
+		weekday: "%s è %s.",
+		passed:  "%s è passato da %s.",
+		now:     "adesso (%s)",
+
+		today: "oggi", tomorrow: "domani", and: "e",
+		dayOne: "giorno", dayMany: "giorni", weekOne: "settimana", weekMany: "settimane",
+		hourOne: "ora", hourMany: "ore", minOne: "minuto", minMany: "minuti",
+		eTooLong: "più lungo di %d caratteri", eNotAllowed: "%q alla posizione %d non è ammesso", eNotNumber: "%q alla posizione %d non è un numero",
+		eMissing: "alla fine manca un numero", eUnclosed: "una parentesi non è chiusa", eDivZero: "divisione per zero",
+		eTooLarge: "il risultato è troppo grande o non è un numero",
+		weekdays:  []string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"},
+	},
 }
 
 // day is "2026-12-24 (Donnerstag)".

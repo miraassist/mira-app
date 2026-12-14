@@ -88,7 +88,7 @@ type NewItem struct {
 	Item, Description string
 	// Due is the day it must be done by; zero for none.
 	Due time.Time
-	// List is a list's name or entity, "standard", or empty.
+	// List is a list's name or entity, "default", or empty.
 	List string
 	// Person is whose turn or thread it is.
 	Person string
@@ -149,10 +149,11 @@ func checkItem(tx texts, n *NewItem) error {
 	return nil
 }
 
-// IsDefault: no list named, the person's or the only one.
+// IsDefault: no list named, the person's or the only one; empty or the
+// identifier "default" (docs/spec/i18n.md, decision 18).
 func IsDefault(name string) bool {
 	name = strings.TrimSpace(name)
-	return name == "" || strings.EqualFold(name, "standard") || strings.EqualFold(name, "default")
+	return name == "" || strings.EqualFold(name, "default")
 }
 
 // listFor is the list by the one rule (docs/spec/todo-due.md): the one
@@ -308,5 +309,26 @@ var catalog = map[i18n.Lang]texts{
 		nothingDue:   "Nothing is due on the list %s.",
 		unknownList:  "There is no list %q. Exposed are: %s",
 		unreadable:   "I could not read the list %s.",
+	},
+	i18n.IT: {
+		noItem:     "Manca la voce.",
+		tooLong:    "%s è più lungo di %d caratteri: %q",
+		badDue:     "La scadenza %q non va bene; è atteso un giorno come 2026-11-30.",
+		noList:     "Non c'è nessuna lista di to-do su cui posso mettere qualcosa per questa persona. In Home Assistant le liste di to-do devono essere esposte ad Assist.",
+		noneCan:    "Nessuna di queste liste può salvare una scadenza o una descrizione: %s",
+		cannotHold: "La lista %s non può salvare una scadenza o una descrizione. Possono farlo: %s",
+		notThat:    "La lista %q non esiste, oppure è di un'altra persona. Possibili: %s",
+		which:      "Quale lista? %s",
+
+		dueDesc:      "I to-do di una lista in scadenza entro un giorno, prima quelli scaduti degli ultimi 30 giorni. Solo quelli aperti; senza descrizione.",
+		dueListDesc:  "La lista (nome o entità)",
+		dueUntilDesc: "Ultimo giorno di scadenza come YYYY-MM-DD; se manca, oggi",
+		overdue:      "Scaduti",
+		today:        "Oggi",
+		dueSince:     "scaduto dal %s",
+		more:         "e altri %d",
+		nothingDue:   "Nella lista %s non scade niente.",
+		unknownList:  "La lista %q non esiste. Esposte sono: %s",
+		unreadable:   "Non sono riuscita a leggere la lista %s.",
 	},
 }

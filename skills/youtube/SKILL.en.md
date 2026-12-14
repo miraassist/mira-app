@@ -35,7 +35,7 @@ tools:
       thema: A few search terms in the likely video language.
       tage: Restrict to the latest 1–30 days.
       anzahl: Number of videos, 1–10.
-      sortierung: '"relevanz" (relevance), "aufrufe" (most views first), or "neu" (newest).'
+      sortierung: '"relevance", "views" (most views first), or "date" (newest).'
       seit: Instead of tage, videos since the task's timestamp (2026-11-20 07:00).
   kanal:
     description: A channel's newest videos by handle (@heise). Costs 3 units, no search.
@@ -57,7 +57,7 @@ Use the skill's tools to look up YouTube content. They provide title, channel, d
 **Every search uses quota.** YouTube allows roughly a hundred `youtube__suche` searches daily; other operations cost almost nothing. Search once per topic and never re-fetch information already in this conversation.
 
 - **Charts/trending:** `youtube__charts`. YouTube has had no general trending list since 2025, only music, film, and gaming charts; briefly explain that if asked about trends. For a named topic, search the topic instead.
-- **New videos on a topic:** `youtube__suche` with a few relevant terms in the likely video language (usually English for technology), `tage: 7`, `sortierung: aufrufe`.
+- **New videos on a topic:** `youtube__suche` with a few relevant terms in the likely video language (usually English for technology), `tage: 7`, `sortierung: views`.
 - **A channel:** `youtube__kanal` with its handle. If only a name is known, try it without spaces as a handle. If nonexistent, say so and ask for the handle. Never use a search for this.
 - **Video details** ("How long is the second one?"): numbers are already available; use `youtube__details` only for the description.
 
@@ -69,7 +69,7 @@ If opening reports a missing/expired connection, say so in one sentence and expl
 
 ## Daily list
 
-The task specifies topics and a start time. Make exactly one `youtube__suche` per topic, at most five topics: `seit` exactly as supplied, `anzahl: 10`, `sortierung: relevanz`, with accurately targeted terms in the likely video language (usually English for technology).
+The task specifies topics and a start time. Make exactly one `youtube__suche` per topic, at most five topics: `seit` exactly as supplied, `anzahl: 10`, `sortierung: relevance`, with accurately targeted terms in the likely video language (usually English for technology).
 
 Keep only genuinely relevant tutorials, projects, reviews, news, and experiences. Omit advertisements, giveaways, cryptocurrency, videos merely mentioning the topic in their title, and duplicates across searches.
 

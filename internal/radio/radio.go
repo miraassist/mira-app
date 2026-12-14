@@ -92,6 +92,20 @@ var catalog = map[i18n.Lang]texts{
 		playing:         "Result: %s is playing now, in %s. Say it your way and mention the room; not the device.",
 		playingHere:     "Result: %s is playing now, here where the user speaks. Say it your way, briefly.",
 	},
+	i18n.IT: {
+		desc:            "Avvia una stazione radio sull'altoparlante di una stanza (senza stanza: la stanza in cui parla l'utente). Solo per vere stazioni radio: \"metti RTL 102.5\", \"accendi la radio\", \"voglio ascoltare la radio\". Suoni della natura, musica e routine come \"dormire con la pioggia\" non sono stazioni; se va bene uno script o una scena dell'utente, usa quello. Fermare, abbassare, alzare il volume si fa con i normali strumenti multimediali.",
+		stationDesc:     "Il nome della stazione come lo dice l'utente, ad esempio \"Radio Deejay\" o \"Rai Radio 1\".",
+		roomDesc:        "La stanza in cui deve suonare la radio; da omettere per la stanza dell'utente.",
+		playerDesc:      "Nome dell'altoparlante, necessario solo se la stanza ne ha più di uno.",
+		noRoom:          "Non so in quale stanza deve suonare la radio. Chiedilo all'utente.",
+		noPlayer:        "Risultato: non è stato avviato nulla. Motivo: in %s nessun altoparlante è abilitato per Mira.",
+		severalPlayers:  "%s ha più altoparlanti: %s. Chiedi all'utente quale, con questi nomi, poi chiama radio_play con player (l'entità).",
+		noStation:       "Risultato: non è stato avviato nulla. Cercato: \"%s\". Nessuna stazione trovata.",
+		severalStations: "Per \"%s\" ci sono più stazioni: %s. Chiedi all'utente quale.",
+		unavailable:     "Risultato: non è stato avviato nulla. Motivo: al momento non è possibile cercare stazioni radio (l'integrazione \"Radio Browser\" è configurata in Home Assistant?).",
+		playing:         "Risultato: ora suona %s, in %s. Dillo a modo tuo e menziona la stanza; non il dispositivo.",
+		playingHere:     "Risultato: ora suona %s, qui dove parla l'utente. Dillo a modo tuo, in breve.",
+	},
 }
 
 // Tool is radio_play.

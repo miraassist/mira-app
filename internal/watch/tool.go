@@ -43,6 +43,11 @@ var toolCatalog = map[i18n.Lang]toolTexts{
 		entity:   "The power sensor's id (e.g. sensor.aquarium_power) or its name",
 		notPower: "%s (%s) is not a power sensor in W (device_class %q, unit %q): a device profile is only made for one",
 	},
+	i18n.IT: {
+		desc:     "Profilo di dispositivo di un sensore di potenza (device_class power, in W) dalla sua cronologia: se il dispositivo segue una routine quotidiana (acceso a orari fissi ogni giorno, p. es. la luce di un acquario), funziona a ciclo (acceso e spento tutto il giorno, p. es. un frigorifero) o ha cicli di funzionamento (un programma ogni tanto, p. es. una lavastoviglie), con i numeri: gli orari di una routine quotidiana, cicli e pause, e se bastano per una sorveglianza. Legge le statistiche degli ultimi 90 giorni e gli stati degli ultimi 10 giorni.",
+		entity:   "L'id del sensore di potenza (p. es. sensor.acquario_potenza) o il suo nome",
+		notPower: "%s (%s) non è un sensore di potenza in W (device_class %q, unità %q): un profilo di dispositivo si fa solo per questi",
+	},
 }
 
 // Tool is device_profile: find looks up an entity Mira may see (exposed to

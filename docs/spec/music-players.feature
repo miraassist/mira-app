@@ -81,7 +81,7 @@ Feature: MU Music with Music Assistant
   @step4
   Scenario: MU-12 "Überall" adds every other player
     Given the kitchen's player plays
-    When music_group runs with add "überall", "alle" or "everywhere"
+    When music_group runs with add "all" (an identifier, docs/spec/i18n.md, decision 18; words are no longer read)
     Then one join on the kitchen's player adds every other Music Assistant player
 
   @step4

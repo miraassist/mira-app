@@ -127,7 +127,7 @@ func (a *app) walkFinish(ctx context.Context, threadID string) {
 }
 
 // checkTodoList is the check "todo_list": an exposed to-do list by name or
-// id; "standard" is the only one, or asks which.
+// id; "default" is the only one, or asks which.
 func (a *app) checkTodoList(ctx context.Context, value string) (string, error) {
 	exposed := a.structure.Snapshot().ExposedEntities
 	states, err := a.ha.GetStates(ctx, haws.StateFilter{Domains: []string{"todo"}})

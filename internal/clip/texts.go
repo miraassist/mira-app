@@ -33,4 +33,15 @@ var catalog = map[i18n.Lang]texts{
 		failed:      "The last clip could not be played at the satellite.",
 		source:      "Mira",
 	},
+	i18n.IT: {
+		desc:        "Riproduce un breve clip (l'indirizzo di un file audio) al satellite a cui si sta parlando, subito dopo la tua risposta, come musica. Il suo schermo mostra solo il titolo e il sottotitolo che indichi, non ciò che suona. Un nuovo clip interrompe quello ancora in riproduzione. Solo dove lo dice una skill.",
+		argURL:      "L'indirizzo del clip, https://…",
+		argTitle:    "Ciò che lo schermo mostra come titolo, ad es. \"Quiz musicale\"; mai ciò che suona nel clip.",
+		argSubtitle: "Ciò che lo schermo mostra sotto, ad es. \"Brano 3 di 10\".",
+		notVoice:    "Risultato: non è stato riprodotto nulla. Motivo: i clip si riproducono solo a un satellite con altoparlante, non qui.",
+		noSpeaker:   "Risultato: non è stato riprodotto nulla. Motivo: questo satellite non ha un altoparlante su cui Mira possa riprodurre.",
+		queued:      "Risultato: il clip viene riprodotto al satellite subito dopo la tua risposta. Non dire che cosa suona.",
+		failed:      "Non è stato possibile riprodurre l'ultimo clip al satellite.",
+		source:      "Mira",
+	},
 }

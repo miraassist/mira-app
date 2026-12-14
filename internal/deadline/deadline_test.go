@@ -144,7 +144,7 @@ func (e *env) call(t *testing.T, inv tools.Invocation, name string, args any) (s
 	return "", nil
 }
 
-var handy = Input{What: "Handyvertrag kündigen", End: "2027-06-15", Notice: "3 Monate"}
+var handy = Input{What: "Handyvertrag kündigen", End: "2027-06-15", Notice: "P3M"}
 
 func (e *env) open(t *testing.T) []store.Thread {
 	t.Helper()
@@ -284,7 +284,7 @@ func TestDL16_TheSameThingAgainReplacesIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := e.open(t)[0]
-	out, err := e.call(t, inv, ToolSetUp, Input{What: "  handyvertrag  KÜNDIGEN", End: "2027-07", Notice: "3 Monate"})
+	out, err := e.call(t, inv, ToolSetUp, Input{What: "  handyvertrag  KÜNDIGEN", End: "2027-07", Notice: "P3M"})
 	if err != nil || !strings.Contains(out, "ersetzt") {
 		t.Fatalf("again: %q %v", out, err)
 	}
@@ -306,7 +306,7 @@ func TestDL16_TheSameThingAgainReplacesIt(t *testing.T) {
 
 func TestDL17_ADeadlinePassedSetsUpNothing(t *testing.T) {
 	e := newEnv(t)
-	_, err := e.call(t, e.turn(t, "voice:1", "anna"), ToolSetUp, Input{What: "Handyvertrag kündigen", End: "2027-02-15", Notice: "3 Monate"})
+	_, err := e.call(t, e.turn(t, "voice:1", "anna"), ToolSetUp, Input{What: "Handyvertrag kündigen", End: "2027-02-15", Notice: "P3M"})
 	if err == nil || !strings.Contains(err.Error(), "15. November 2026") || !strings.Contains(err.Error(), "15. Februar 2027") {
 		t.Fatalf("err %v", err)
 	}
@@ -525,7 +525,7 @@ func TestDL24_FristenListsTheOpenDeadlinesWithTheirNextReminder(t *testing.T) {
 	if _, err := e.call(t, inv, ToolSetUp, handy); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.call(t, inv, ToolSetUp, Input{What: "Fitnessstudio kündigen", LastDay: "2027-01-31", Lead: "1 Woche"}); err != nil {
+	if _, err := e.call(t, inv, ToolSetUp, Input{What: "Fitnessstudio kündigen", LastDay: "2027-01-31", Lead: "P1W"}); err != nil {
 		t.Fatal(err)
 	}
 	out, err := e.call(t, inv, ToolList, struct{}{})

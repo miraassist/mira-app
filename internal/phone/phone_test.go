@@ -113,7 +113,10 @@ func TestTE03_SeveralNumbers(t *testing.T) {
 	if len(e.calls) != 0 || !strings.Contains(out, "Handy") || !strings.Contains(out, "privat") {
 		t.Errorf("calls %+v, out %q", e.calls, out)
 	}
-	e.run(t, config.ChannelVoice, `{"target":"Ben","kind":"Handy"}`)
+	if !strings.Contains(out, "Handy (mobile)") {
+		t.Errorf("the kinds lack their identifiers: %q", out)
+	}
+	e.run(t, config.ChannelVoice, `{"target":"Ben","kind":"mobile"}`)
 	if len(e.calls) != 1 || e.calls[0].data["number"] != "0151444444" {
 		t.Errorf("calls %+v", e.calls)
 	}

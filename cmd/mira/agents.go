@@ -107,10 +107,7 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 		if len(spec.Input) > 0 {
 			return string(spec.Input)
 		}
-		what := "Was der Agent tun soll"
-		if l == i18n.EN {
-			what = "What the agent should do"
-		}
+		what := i18n.Pick(agentInputDesc, l)
 		return fmt.Sprintf(`{"type":"object","properties":{"input":{"type":"string","description":%q}},"required":["input"]}`, what)
 	}
 	schema := schemaIn(a.lang)
@@ -222,6 +219,12 @@ var resultCatalog = map[i18n.Lang]resultTexts{
 			"of it, as Mira would tell someone in the house. Answer as JSON with \"text\".\n\nResult:\n%s",
 		failed: "It did not work: %s",
 		fixed:  "The result of %s is there; it is in the details.",
+	},
+	i18n.IT: {
+		task: "Un incarico che Mira ha svolto in background (%s) è terminato. Di' in una o due frasi brevi cosa " +
+			"ne è venuto fuori, come Mira lo direbbe a qualcuno in casa. Rispondi in JSON con \"text\".\n\nRisultato:\n%s",
+		failed: "Non ha funzionato: %s",
+		fixed:  "Il risultato di %s è arrivato; è nei dettagli.",
 	},
 }
 
@@ -541,4 +544,11 @@ func agentTexts(sk skills.Skill, name string) func(l i18n.Lang) (string, string)
 		d, _ := sk.AgentIn(l, name)
 		return d.Description, d.Instructions
 	}
+}
+
+// agentInputDesc describes a YAML agent's plain input to the calling model.
+var agentInputDesc = map[i18n.Lang]string{
+	i18n.DE: "Was der Agent tun soll",
+	i18n.EN: "What the agent should do",
+	i18n.IT: "Cosa deve fare l'agente",
 }

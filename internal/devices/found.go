@@ -774,7 +774,7 @@ func parseItem(inv tools.Invocation) (string, string, error) {
 }
 
 // plan steps of a found device's thread (matched to tick them).
-var adoptStep = map[i18n.Lang]string{i18n.DE: "Einbinden", i18n.EN: "Add"}
+var adoptStep = map[i18n.Lang]string{i18n.DE: "Einbinden", i18n.EN: "Add", i18n.IT: "Aggiungi"}
 
 func (f *Found) adoptStep() string {
 	if s, ok := adoptStep[f.o.Lang]; ok {

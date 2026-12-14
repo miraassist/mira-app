@@ -217,3 +217,15 @@ func TestRC09_ReminderSetTakesATimeExpression(t *testing.T) {
 		t.Errorf("at \"morgen früh\": %v", err)
 	}
 }
+
+// The house is the identifier "house"; "Haus" is no receiver (i18n
+// decision 18), a person is found by key or name.
+func TestResolveReceiverTakesTheHouseByItsIdentifier(t *testing.T) {
+	persons := map[string]config.Person{"anna": {Name: "Anna"}}
+	for in, want := range map[string]string{"": store.ReceiverHouse, "house": store.ReceiverHouse, " House ": store.ReceiverHouse,
+		"Haus": "", "household": "", "anna": "anna", "Anna": "anna"} {
+		if got := resolveReceiver(in, persons); got != want {
+			t.Errorf("resolveReceiver(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

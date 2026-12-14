@@ -162,6 +162,7 @@ func resultLimit(contextTokens int) int {
 var cutNotes = map[i18n.Lang]string{
 	i18n.DE: "[Gekürzt: Du siehst %d von %d Zeichen; der Rest fehlt. Frag gezielter, etwa nach einem Bereich, einer Domain oder einem Namen.]",
 	i18n.EN: "[Cut: you see %d of %d characters; the rest is missing. Ask more precisely, for example for an area, a domain or a name.]",
+	i18n.IT: "[Tagliato: vedi %d di %d caratteri; il resto manca. Chiedi in modo più mirato, per esempio un'area, un dominio o un nome.]",
 }
 
 // Registry is the complete tool set: MCP tools plus internal ones.

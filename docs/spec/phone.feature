@@ -22,7 +22,7 @@ Feature: TE Phone calls
     Given a contact with a home and a mobile number, neither the main one
     When the model calls phone_call without a kind
     Then nothing is dialed, and the tool names the kinds
-    And with the kind "Handy" the mobile number is dialed
+    And the kinds name their identifiers ("Handy (mobile)"), and with the kind "mobile" the mobile number is dialed (an identifier, docs/spec/i18n.md, decision 18)
 
   @step1
   Scenario: TE-04 The main number counts as clear

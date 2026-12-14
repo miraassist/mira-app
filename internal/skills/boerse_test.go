@@ -101,7 +101,7 @@ func TestBO03_AShareByItsNameOnXetra(t *testing.T) {
 func TestBO04_AnIndexByItsNameNeedsNoSearch(t *testing.T) {
 	f := &yahooFake{charts: map[string]string{"^GDAXI": strings.ReplaceAll(yahooSIE, `"SIE.DE"`, `"^GDAXI"`)}}
 	// When the tool is asked for "DAX"
-	out, err := runKurs(t, f, "der DAX")
+	out, err := runKurs(t, f, "DAX")
 	if err != nil {
 		t.Fatal(err)
 	}

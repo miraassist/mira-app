@@ -15,8 +15,10 @@ import (
 // (docs/spec/music-players.md, part 3).
 const ToolGroup = "music_group"
 
-// everywhere are the words for every Music Assistant player in add.
-var everywhere = map[string]bool{"alle": true, "überall": true, "all": true, "everywhere": true}
+// everywhere is the identifier for every Music Assistant player in add: a
+// tool's argument is an identifier, no word of a language (docs/spec/i18n.md,
+// decision 18).
+var everywhere = map[string]bool{"all": true}
 
 type groupTexts struct {
 	desc, addDesc, removeDesc                    string
@@ -61,6 +63,24 @@ var groupCatalog = map[i18n.Lang]groupTexts{
 		joinFailed:   "Home Assistant refused to add the players: %v",
 		unjoinFailed: "Home Assistant refused to take out %s: %v",
 		header:       "Say it briefly in your words, with the rooms.",
+	},
+	i18n.IT: {
+		desc:         "Aggiunge stanze o player alla musica in riproduzione, così che suonino la stessa cosa contemporaneamente, o li toglie di nuovo (\"Metti questa anche in bagno\", \"Accendi la musica dappertutto\", \"Togli di nuovo il bagno\"). Ognuno mantiene il proprio volume. Per portare la musica in un'altra stanza in modo che qui si fermi: music_move. Solo per la musica di Music Assistant.",
+		addDesc:      "Da aggiungere: stanze o nomi di player di Music Assistant, separati da virgole; \"all\" per ovunque. Una stanza con più player: tutti.",
+		removeDesc:   "Da togliere: stanze o nomi di player di Music Assistant, separati da virgole.",
+		noArgs:       "the arguments of %s name neither add nor remove: %.200q",
+		unknown:      "Risultato: nulla cambiato. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+		nonePlays:    "Risultato: nulla aggiunto. Al momento nessun player di Music Assistant riproduce musica.",
+		severalFrom:  "Risultato: nulla aggiunto. La musica suona in più posti: %s. Chiedi all'utente a quale vuole aggiungere.",
+		alreadyIn:    "Risultato: nulla aggiunto. %s suona già con %s.",
+		nobodyElse:   "Risultato: nulla aggiunto. Oltre a %s non c'è nessun player di Music Assistant.",
+		joined:       "Risultato: %s ora riproduce la stessa musica di %s.",
+		left:         "Risultato: %s è fuori dal gruppo; lì la musica si ferma, sugli altri continua.",
+		notIn:        "%s non suona in nessun gruppo; nulla fatto.",
+		readFailed:   "Al momento non riesco a leggere dove suona la musica (%v).",
+		joinFailed:   "Home Assistant ha rifiutato di aggiungere i player: %v",
+		unjoinFailed: "Home Assistant ha rifiutato di togliere %s: %v",
+		header:       "Dillo in breve a modo tuo, con le stanze.",
 	},
 }
 

@@ -542,7 +542,7 @@ func num(l i18n.Lang, v float64, digits int) string {
 		v = 0
 	}
 	s := strconv.FormatFloat(v, 'f', digits, 64)
-	if l == i18n.DE {
+	if l != i18n.EN { // the decimal comma, as for every language but English
 		s = strings.Replace(s, ".", ",", 1)
 	}
 	return s

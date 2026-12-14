@@ -315,12 +315,13 @@ func receiverName(persons map[string]config.Person, key string) string {
 	return key
 }
 
-// resolveReceiver reads the model's "to": the house, a person key or a
-// person's name; "" when nobody fits.
+// resolveReceiver reads the model's "to": the house as the identifier
+// "house" (or empty; no word of a language: docs/spec/i18n.md, decision 18),
+// a person key or a person's name; "" when nobody fits.
 func resolveReceiver(to string, persons map[string]config.Person) string {
 	to = strings.TrimSpace(to)
 	switch strings.ToLower(to) {
-	case "", "house", "haus", "household", "haushalt":
+	case "", "house":
 		return store.ReceiverHouse
 	}
 	if _, ok := persons[to]; ok {

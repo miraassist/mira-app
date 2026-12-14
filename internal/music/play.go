@@ -73,6 +73,28 @@ var playCatalog = map[i18n.Lang]playTexts{
 		playing:     "Result: It plays on %s now. Say it briefly in your words.",
 		notStarted:  "Result: I started it on %s, but nothing plays there. Tell the user briefly.",
 	},
+	i18n.IT: {
+		desc: "Riproduce musica, un album, un artista, una playlist o una stazione radio con il suo nome, in una sola chiamata " +
+			"(\"Metti SWR3\", \"Metti Queen II\", \"Metti Bohemian Rhapsody dei Queen\"); Music Assistant lo trova da solo, prima non si cerca nulla. " +
+			"Senza player suona sul dispositivo con cui parla l'utente. \"Qui\" e la stanza in cui l'utente sta parlando sono quel dispositivo: " +
+			"per questi tralascia player. Un'altra stanza o un altro player l'utente lo dice con il suo nome (\"in cucina\").",
+		playerDesc: "Dove, solo quando l'utente nomina un'altra stanza o un altro player: una stanza o il nome di un player di Music Assistant. " +
+			"Tralascialo per \"qui\" e per la stanza in cui l'utente sta parlando.",
+		target: targetTexts{
+			noOwnPlayer: "Risultato: nulla avviato. Il dispositivo con cui parla l'utente non ha un proprio player di Music Assistant. " +
+				"Chiedi su quale player deve suonare: %s.",
+			unknown: "Risultato: nulla avviato. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+			severalTo: "Risultato: nulla avviato. Nella stanza %s ci sono più player di Music Assistant: %s. Prendine uno con il suo " +
+				"nome; chiedi solo quando nulla fa propendere per uno.",
+			notThere:  "Risultato: nulla avviato. %s al momento non è raggiungibile. Player raggiungibili qui: %s.",
+			noneThere: "Risultato: nulla avviato. Nella stanza %s al momento nessun player di Music Assistant è raggiungibile. Player raggiungibili qui: %s.",
+		},
+		readFailed:  "Al momento non riesco a leggere quali player sono raggiungibili (%v).",
+		watchFailed: "Non riesco a seguire se parte su %s (%v); nulla avviato.",
+		playFailed:  "Music Assistant non l'ha riprodotto: %v",
+		playing:     "Risultato: ora suona su %s. Dillo in breve a modo tuo.",
+		notStarted:  "Risultato: l'ho avviato su %s, ma lì non suona niente. Dillo in breve all'utente.",
+	},
 }
 
 // PlayTool is music_play, offered while there is a Music Assistant player.

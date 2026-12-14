@@ -200,6 +200,11 @@ var urgentTexts = map[i18n.Lang]struct{ noContact, several, noNumber string }{
 		several:   "For an urgent message Mira phones, but several contacts in the FRITZ!Box's phone book fit \"%s\" (%s). Name them so that only one fits.",
 		noNumber:  "For an urgent message Mira phones, but the contact of \"%s\" in the FRITZ!Box's phone book (\"%s\") has no number that can be called.",
 	},
+	i18n.IT: {
+		noContact: "Per un messaggio urgente Mira telefona, ma nella rubrica della FRITZ!Box non c'è nessun contatto per «%s». Aggiungi lì un contatto con questo nome.",
+		several:   "Per un messaggio urgente Mira telefona, ma nella rubrica della FRITZ!Box più contatti corrispondono a «%s» (%s). Rinominali in modo che ne corrisponda uno solo.",
+		noNumber:  "Per un messaggio urgente Mira telefona, ma il contatto di «%s» nella rubrica della FRITZ!Box («%s») non ha un numero che si possa chiamare.",
+	},
 }
 
 // callNote is the note a turn of an urgent call's conversation gets.

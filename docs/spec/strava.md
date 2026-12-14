@@ -90,7 +90,7 @@ metadata:
 ## What Mira does, per use case
 
 Every use case is one tool of the skill (since 2026-11-20, step 4): `strava__letzte_tour` (1), `strava__zeitraum`
-with `woche` or `monat` (2), `strava__serie` (3), `strava__ausruestung` (4), `strava__bestleistungen` (5). Each makes
+with `week` or `month` (2; identifiers since 2026-12-14, [Languages](i18n.md), decision 18), `strava__serie` (3), `strava__ausruestung` (4), `strava__bestleistungen` (5). Each makes
 the requests below and returns kilometres (one decimal), metres of climbing, minutes and km/h; the model says it in a
 few spoken sentences, no ids. The turn waits for the tool (each request at most 20 s, the whole tool at most 60 s).
 What the model counted before (the week from Monday in Mira's time zone, the month, the series, the maxima) the tool

@@ -203,6 +203,10 @@ var routineToolTexts = map[i18n.Lang]routineTexts{
 		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
 		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence of what the person does, and one or two of what Mira would do from now on and why. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
 	},
+	i18n.IT: {
+		dossiers: "I dossier della notte: azioni che la famiglia ripete, con le loro scene (ora, distanza dal sole, chi era in casa, luminosità, meteo, cosa è successo nei 15 minuti prima) e ciò che il codice ha contato (ciò che valeva in ogni scena: always; ciò che è venuto prima e quanto spesso nelle finestre di controllo senza l'azione: before). Solo per l'incarico notturno.",
+		found:    "Conserva una routine che hai riconosciuto in un dossier: da cosa dipende (un'ora, il sole con una distanza o un evento da before), le condizioni da always, i giorni, una frase su cosa fa la persona e una o due su cosa farebbe Mira d'ora in poi e perché. Mira confronta la bozza con il dossier e dice cosa non torna; ciò che ha già una risposta (already_answered) non lo conserva una seconda volta.",
+	},
 }
 
 var errNoHA = errors.New("no connection to Home Assistant")
@@ -379,4 +383,5 @@ func (p *routineProblem) problem() (haconv.Problem, bool) {
 var recorderTexts = map[i18n.Lang]string{
 	i18n.DE: "Home Assistant hebt seinen Verlauf nur %d Tage auf. Damit Mira wiederkehrende Abläufe gut erkennt, braucht sie mindestens 3 Wochen: Setze in der configuration.yaml unter recorder den Wert purge_keep_days auf 42 und starte Home Assistant neu.",
 	i18n.EN: "Home Assistant keeps its history for only %d days. To notice routines well, Mira needs at least 3 weeks: set purge_keep_days under recorder to 42 in configuration.yaml and restart Home Assistant.",
+	i18n.IT: "Home Assistant conserva la sua cronologia solo per %d giorni. Per riconoscere bene le routine, Mira ha bisogno di almeno 3 settimane: in configuration.yaml, sotto recorder, imposta purge_keep_days a 42 e riavvia Home Assistant.",
 }

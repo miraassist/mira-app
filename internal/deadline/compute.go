@@ -95,17 +95,15 @@ func lastOfMonth(d time.Time) time.Time {
 	return time.Date(d.Year(), d.Month()+1, 0, 0, 0, 0, 0, d.Location())
 }
 
-var rePeriod = regexp.MustCompile(`^(\d+)\s*([a-zäöü]+)$`)
+// rePeriod is an ISO 8601 duration of one unit: P3M, P2W, P30D, P1Y
+// (docs/spec/i18n.md, decision 18: an argument is no word of a language).
+var rePeriod = regexp.MustCompile(`^p(\d+)([dwmy])$`)
 
-var units = map[string]unit{
-	"tag": days, "tage": days, "tagen": days, "day": days, "days": days,
-	"woche": weeks, "wochen": weeks, "week": weeks, "weeks": weeks,
-	"monat": months, "monate": months, "monaten": months, "month": months, "months": months,
-	"jahr": years, "jahre": years, "jahren": years, "year": years, "years": years,
-}
+var units = map[string]unit{"d": days, "w": weeks, "m": months, "y": years}
 
-// ParsePeriod reads "3 Monate", "2 Wochen", "30 Tage", "1 Jahr" (also in
-// English); ok false for anything else. Empty is the zero period.
+// ParsePeriod reads an ISO 8601 duration of one unit, "P3M", "P2W",
+// "P30D", "P1Y" (case ignored); ok false for anything else. Empty or "-"
+// is the zero period.
 func ParsePeriod(s string) (Period, bool) {
 	s = strings.ToLower(strings.TrimSpace(s))
 	if s == "" || s == "-" {
@@ -119,11 +117,7 @@ func ParsePeriod(s string) (Period, bool) {
 	if err != nil {
 		return Period{}, false
 	}
-	u, ok := units[m[2]]
-	if !ok {
-		return Period{}, false
-	}
-	return Period{N: n, Unit: u}, true
+	return Period{N: n, Unit: units[m[2]]}, true
 }
 
 // Deadline is a deadline worked out: what, the last day, where it came

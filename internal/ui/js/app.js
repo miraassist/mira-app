@@ -988,7 +988,7 @@ class MiraModels extends EditPage {
           ${c.state === "ok" ? html`<div class="check-result">
             <div class="big ok">${T.mod_check_success}</div>
             <p class="hint">${T.mod_check_after(r.ms)}</p>
-            ${r.answer ? html`<p>${T.mod_check_said}: „${short(r.answer)}“</p>` : nothing}</div>` : nothing}
+            ${r.answer ? (lang === "it" ? html`<p>${T.mod_check_said}: «${short(r.answer)}»</p>` : html`<p>${T.mod_check_said}: „${short(r.answer)}“</p>`) : nothing}</div>` : nothing}
           ${c.state === "error" ? html`<div class="check-result">
             <div class="big err">${T.mod_check_error}</div>
             <pre class="runpre">${short(r.error || "")}</pre>

@@ -46,11 +46,12 @@ const appPrefix = "mira:"
 type Labels struct{ Yes, No, Reply, Proposal, Other, Dismiss, Ask string }
 
 // LabelsFor are Mira's own titles.
-func LabelsFor(lang i18n.Lang) Labels {
-	if lang == i18n.EN {
-		return Labels{Yes: "Yes", No: "No", Reply: "Reply", Proposal: "Proposal {n}", Dismiss: "No", Ask: "What should I send instead?"}
-	}
-	return Labels{Yes: "Ja", No: "Nein", Reply: "Antworten", Proposal: "Vorschlag {n}", Dismiss: "Nein", Ask: "Was soll ich stattdessen schicken?"}
+func LabelsFor(lang i18n.Lang) Labels { return i18n.Pick(ownLabels, lang) }
+
+var ownLabels = map[i18n.Lang]Labels{
+	i18n.DE: {Yes: "Ja", No: "Nein", Reply: "Antworten", Proposal: "Vorschlag {n}", Dismiss: "Nein", Ask: "Was soll ich stattdessen schicken?"},
+	i18n.EN: {Yes: "Yes", No: "No", Reply: "Reply", Proposal: "Proposal {n}", Dismiss: "No", Ask: "What should I send instead?"},
+	i18n.IT: {Yes: "Sì", No: "No", Reply: "Rispondi", Proposal: "Proposta {n}", Dismiss: "No", Ask: "Cosa devo mandare invece?"},
 }
 
 // With puts a target's titles over Mira's own (decision 16).
@@ -432,12 +433,16 @@ func (s *Service) texts() texts {
 	if s.o.Lang != nil {
 		lang = s.o.Lang()
 	}
-	if lang == i18n.EN {
-		return texts{done: "Done.", declined: "Declined.", notYours: "This is not your question.", already: "That is done already.",
-			failed: "That did not work: %s"}
-	}
-	return texts{done: "Erledigt.", declined: "Abgelehnt.", notYours: "Das ist nicht deine Frage.", already: "Das ist schon erledigt.",
-		failed: "Das hat nicht geklappt: %s"}
+	return i18n.Pick(answerTexts, lang)
+}
+
+var answerTexts = map[i18n.Lang]texts{
+	i18n.DE: {done: "Erledigt.", declined: "Abgelehnt.", notYours: "Das ist nicht deine Frage.", already: "Das ist schon erledigt.",
+		failed: "Das hat nicht geklappt: %s"},
+	i18n.EN: {done: "Done.", declined: "Declined.", notYours: "This is not your question.", already: "That is done already.",
+		failed: "That did not work: %s"},
+	i18n.IT: {done: "Fatto.", declined: "Rifiutato.", notYours: "Questa non è una tua domanda.", already: "È già fatto.",
+		failed: "Non ha funzionato: %s"},
 }
 
 // errNotYours: the tap comes from someone the thread does not belong to.

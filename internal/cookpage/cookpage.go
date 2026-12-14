@@ -421,11 +421,12 @@ type words struct {
 	enjoy, ended, next, back, end, servings string
 }
 
-func texts(l i18n.Lang) words {
-	if l == i18n.EN {
-		return words{enjoy: "Enjoy your meal!", ended: "Cooking ended", next: "next", back: "back", end: "stop cooking", servings: "for %d servings"}
-	}
-	return words{enjoy: "Guten Appetit!", ended: "Kochen beendet", next: "weiter", back: "zurück", end: "wir hören auf", servings: "für %d Portionen"}
+func texts(l i18n.Lang) words { return i18n.Pick(catalog, l) }
+
+var catalog = map[i18n.Lang]words{
+	i18n.DE: {enjoy: "Guten Appetit!", ended: "Kochen beendet", next: "weiter", back: "zurück", end: "wir hören auf", servings: "für %d Portionen"},
+	i18n.EN: {enjoy: "Enjoy your meal!", ended: "Cooking ended", next: "next", back: "back", end: "stop cooking", servings: "for %d servings"},
+	i18n.IT: {enjoy: "Buon appetito!", ended: "Cucina finita", next: "avanti", back: "indietro", end: "smettiamo di cucinare", servings: "per %d porzioni"},
 }
 
 // Text is what a tap stands for, in Mira's language; false for an action

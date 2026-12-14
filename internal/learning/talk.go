@@ -123,4 +123,10 @@ var checkCatalog = map[i18n.Lang]checkTexts{
 			"Its answer was:\n\"%s\"\n\nDid the answer bring this talking point up, for example with a question about it? " +
 			"Answer with {\"raised\": true} or {\"raised\": false}.",
 	},
+	i18n.IT: {
+		system: "Valuti esattamente una domanda su una risposta di un'assistente vocale. Rispondi solo con JSON.",
+		instruction: "L'assistente voleva sollevare questo argomento di conversazione quando fosse stato opportuno:\n%s\n\n" +
+			"La sua risposta è stata:\n\"%s\"\n\nLa risposta ha sollevato questo argomento, per esempio con una domanda al riguardo? " +
+			"Rispondi con {\"raised\": true} o {\"raised\": false}.",
+	},
 }

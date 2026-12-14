@@ -25,7 +25,7 @@ def kurs(wert):
     w = wert.strip()
     if not w:
         fail("wert ist leer: nenne den Namen, das Kürzel oder die ISIN.")
-    symbol = _INDEX.get(w.lower().replace("-", " ").removeprefix("der ").strip())
+    symbol = _INDEX.get(w.lower().replace("-", " ").strip())
     andere = []
     if not symbol:
         symbol, andere = _suche(w)

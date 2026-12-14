@@ -180,7 +180,7 @@ func (n *Notifier) when(ctx context.Context, at, now time.Time) string {
 	case day == 1:
 		return fmt.Sprintf(t.whenYesterday, clock)
 	default:
-		return fmt.Sprintf(t.whenDate, at.Format("2.1."), clock)
+		return fmt.Sprintf(t.whenDate, i18n.DayMonth(n.langOf(ctx), at), clock)
 	}
 }
 

@@ -20,9 +20,9 @@ metadata:
 
 - Ruf frist_anlegen auf. Trag nur ein, was gesagt wurde; rechne nie selbst ein Datum aus, das macht Mira.
   - what: was zu tun ist, kurz („Handyvertrag kündigen“, „Widerspruch gegen den Bescheid einlegen“).
-  - Entweder end (das Ende, als YYYY-MM-DD; nur ein Monat genannt, „Ende Juni“: YYYY-MM) mit notice (die Kündigungsfrist, „3 Monate“, „2 Wochen“; ohne Kündigungsfrist leer) und month_end, wenn sie „zum Monatsende“ gilt;
+  - Entweder end (das Ende, als YYYY-MM-DD; nur ein Monat genannt, „Ende Juni“: YYYY-MM) mit notice (die Kündigungsfrist als Dauer nach ISO 8601 mit einer Einheit: P3M für drei Monate, P2W für zwei Wochen, P30D, P1Y; ohne Kündigungsfrist leer) und month_end, wenn sie „zum Monatsende“ gilt;
   - oder last_day, wenn der letzte Tag selbst genannt ist („bis 31. März kündigen“).
-  - lead: wie lange vorher erinnert werden soll („2 Wochen“); nichts gesagt: leer lassen, nicht nachfragen.
+  - lead: wie lange vorher erinnert werden soll, ebenso (P2W für zwei Wochen); nichts gesagt: leer lassen, nicht nachfragen.
   - list: genannt, sonst die Standard-Liste aus dem Gedächtnis, sonst leer.
 - Fehlt, was zu tun ist, oder sowohl das Ende als auch der letzte Tag, frag kurz danach.
 - Ist kein Jahr genannt, lass es weg (MM-DD, beim Monat allein MM): Mira nimmt das nächste. Setz nie selbst ein Jahr ein, das nicht gesagt wurde.

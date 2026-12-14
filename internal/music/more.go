@@ -68,6 +68,28 @@ var moreCatalog = map[i18n.Lang]moreTexts{
 		readFailed:   "I cannot read where music plays right now (%v).",
 		moreFailed:   "Home Assistant refused to append similar music: %v",
 	},
+	i18n.IT: {
+		desc: "Dopo il brano in corso riproduce altra musica di quel genere: Music Assistant aggiunge brani simili alla coda, " +
+			"il brano in corso suona fino alla fine (\"Metti altra musica così\", \"Altro di questo genere\", \"Metti qualcosa di simile\"). Senza " +
+			"media è musica come quella che suona adesso. Quando l'utente dice come deve essere (\"Metti qualcosa tipo Queen\"), " +
+			"indicalo con il suo nome come media; prima non si cerca nulla. Solo per la musica di Music Assistant.",
+		playerDesc: "Dove, solo quando l'utente lo dice: una stanza o il nome di un player di Music Assistant. Altrimenti lo strumento trova da solo dove suona la musica.",
+		unknown:    "Risultato: nulla aggiunto. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+		nonePlays:  "Risultato: nulla aggiunto. Lì al momento non suona musica, quindi non c'è niente di cui riprodurre altro.",
+		nonePlaysHit: "Risultato: nulla aggiunto. Lì al momento non suona musica, quindi non c'è nessuna coda. " +
+			"Riproducilo invece con music_play.",
+		severalFrom: "Risultato: nulla aggiunto. La musica suona in più posti: %s. Chiedi all'utente dove ne vuole altra, " +
+			"poi chiama music_more con player.",
+		station: "Risultato: nulla aggiunto. Su %s suona una stazione radio; \"altro di questo\" funziona con i brani, non con una stazione. " +
+			"Dillo all'utente; se nomina un brano o un artista, chiama music_more con quello come media.",
+		noContent: "Risultato: nulla aggiunto. %s non dice cosa sta suonando. Chiedi all'utente come deve essere la musica " +
+			"e chiama music_more con quello come media.",
+		likeCurrent:  "Risultato: su %s, dopo il brano in corso segue musica simile.",
+		likeHit:      "Risultato: su %s, dopo il brano in corso segue musica di quel genere.",
+		afterStation: " Lì suona una stazione radio, che non finisce da sola: la musica arriva solo quando l'utente dice \"avanti\". Diglielo.",
+		readFailed:   "Al momento non riesco a leggere dove suona la musica (%v).",
+		moreFailed:   "Home Assistant ha rifiutato di aggiungere musica simile: %v",
+	},
 }
 
 // MoreTool is music_more, offered while there is a Music Assistant player.

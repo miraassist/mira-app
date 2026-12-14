@@ -287,7 +287,7 @@ Feature: IN Mira's inbox in Paperless
   @step10
   Scenario: IN-51 The yes runs the finish of todo
     Given Anna's todo thread from the inbox with item "Steuererklärung abgeben" and due 2026-11-16
-    When the model fills the list "standard" and confirms
+    When the model fills the list "default" and confirms
     Then todo.create puts it onto Anna's own list with due_date 2026-11-16
     And the thread is done and its entry gone
 

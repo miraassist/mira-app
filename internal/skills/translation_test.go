@@ -354,11 +354,22 @@ func bundled(t *testing.T) []Skill {
 	return out
 }
 
-// LG-09 Every bundled skill is complete in English.
+// LG-09 Every bundled skill is complete in English, and in every other
+// language Mira speaks (docs/spec/i18n.md, step 10). The guide's chapter is
+// needed only where the guide has the language (German and English).
 func TestLG09_EveryBundledSkillIsCompleteInEnglish(t *testing.T) {
 	for _, sk := range bundled(t) {
-		if missing := sk.MissingIn(i18n.EN); len(missing) > 0 {
-			t.Errorf("%s: SKILL.en.md lacks %s", sk.Name, strings.Join(missing, ", "))
+		for _, l := range i18n.All {
+			var missing []string
+			for _, k := range sk.MissingIn(l) {
+				if k == "chapter" && l != i18n.DE && l != i18n.EN {
+					continue
+				}
+				missing = append(missing, k)
+			}
+			if len(missing) > 0 {
+				t.Errorf("%s: SKILL.%s.md lacks %s", sk.Name, l, strings.Join(missing, ", "))
+			}
 		}
 	}
 }
@@ -552,12 +563,12 @@ func TestLG33_TheFlightScriptReturnsIdentifiersAndTimes(t *testing.T) {
 	}
 	text := string(raw)
 	for _, want := range []string{"'landed'", "'airborne'", "'no_data'", "'scheduled'", "selectattr('stand', 'eq', 'landed')",
-		"(d.date() - now().date()).days", "mira-version: 5"} {
+		"(d.date() - now().date()).days", "options: [track, status, forget]", "mira-version: 6"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("flug.yaml lacks %s", want)
 		}
 	}
-	for _, word := range []string{"'gelandet'", "in der Luft", "noch keine Daten", "noch nicht gestartet", "heute ", "'Mo'"} {
+	for _, word := range []string{"'gelandet'", "in der Luft", "noch keine Daten", "noch nicht gestartet", "heute ", "'Mo'", "verfolgen", "vergessen"} {
 		if strings.Contains(text, word) {
 			t.Errorf("flug.yaml still has %q", word)
 		}

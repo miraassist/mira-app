@@ -70,7 +70,7 @@ func TestMU11_ARoomIsAddedToThePlayerThatPlays(t *testing.T) {
 
 // MU-12 "Überall" adds every other player
 func TestMU12_UeberallAddsEveryOtherPlayer(t *testing.T) {
-	for _, word := range []string{"überall", "alle", "Everywhere"} {
+	for _, word := range []string{"all", "ALL", " all "} {
 		var logs bytes.Buffer
 		ha := &fakeHA{states: map[string]string{"media_player.show_five": "playing"}}
 		if _, err := group(t, groupTool(t, ha, house(), &logs), "", word, ""); err != nil || len(ha.joins) != 1 ||

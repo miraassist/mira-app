@@ -24,7 +24,7 @@ type Owner struct {
 
 // HouseHeadings are the headings that mean the house, in the file's
 // languages; the first is the one written.
-var HouseHeadings = []string{"Haus", "House"}
+var HouseHeadings = []string{"Haus", "House", "Casa"}
 
 // TagPresumed marks one of Mira's presumptions in the file
 // (docs/spec/getting-to-know.md, decision 20): written with it, and a line

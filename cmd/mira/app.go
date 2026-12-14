@@ -2597,11 +2597,13 @@ const haServer = "ha"
 var registryProblem = map[i18n.Lang]string{
 	i18n.DE: "Diese Einträge kann Mira nicht lesen: %s. Ihre Namen und Räume kennt sie deshalb nicht.",
 	i18n.EN: "Mira cannot read these entries: %s. So she does not know their names and rooms.",
+	i18n.IT: "Mira non riesce a leggere queste voci: %s. Per questo non ne conosce i nomi e le stanze.",
 }
 
 var promptProblem = map[i18n.Lang]string{
 	i18n.DE: "Der Grund: %v",
 	i18n.EN: "The reason: %v",
+	i18n.IT: "Il motivo: %v",
 }
 
 func (a *app) allProblems() []haconv.Problem {

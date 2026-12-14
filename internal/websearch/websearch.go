@@ -321,16 +321,15 @@ func private(ip net.IP) bool {
 		(ip.To4() != nil && ip.To4()[0] == 100 && ip.To4()[1]&0xc0 == 64)
 }
 
-func region(l i18n.Lang) string {
-	if l == i18n.EN {
-		return "us-en"
-	}
-	return "de-de"
-}
+func region(l i18n.Lang) string { return i18n.Pick(regions, l) }
 
-func acceptLanguage(l i18n.Lang) string {
-	if l == i18n.EN {
-		return "en-US,en;q=0.9"
-	}
-	return "de-DE,de;q=0.9,en;q=0.5"
+// regions are the search's region per language (DuckDuckGo's kl).
+var regions = map[i18n.Lang]string{i18n.DE: "de-de", i18n.EN: "us-en", i18n.IT: "it-it"}
+
+func acceptLanguage(l i18n.Lang) string { return i18n.Pick(acceptLanguages, l) }
+
+var acceptLanguages = map[i18n.Lang]string{
+	i18n.DE: "de-DE,de;q=0.9,en;q=0.5",
+	i18n.EN: "en-US,en;q=0.9",
+	i18n.IT: "it-IT,it;q=0.9,en;q=0.5",
 }

@@ -66,6 +66,26 @@ var seekCatalog = map[i18n.Lang]seekTexts{
 		readFailed: "I cannot read where music plays right now (%v).",
 		seekFailed: "Home Assistant refused to wind: %v",
 	},
+	i18n.IT: {
+		desc: "Va avanti o indietro nel brano in riproduzione, o salta a un punto preciso. In modo relativo con seconds " +
+			"(\"Vai avanti di trenta secondi\", \"Torna indietro di un minuto\", \"Avanti veloce di due minuti\") o a un punto con position " +
+			"(\"Torna all'inizio\", \"Vai al minuto tre\"). Esattamente uno dei due. Lo strumento giusto è questo, non HassMediaNext: " +
+			"quello passa al brano successivo. Solo per la musica di Music Assistant.",
+		secondsDesc:  "Di quanti secondi, rispetto al punto attuale: positivo avanti, negativo indietro (\"indietro di un minuto\" = -60).",
+		positionDesc: "A quale punto, in secondi dall'inizio del brano (\"all'inizio\" = 0, \"al minuto tre\" = 180).",
+		playerDesc:   "Dove, solo quando l'utente lo dice: una stanza o il nome di un player di Music Assistant. Altrimenti lo strumento trova da solo dove suona la musica.",
+		unknown:      "Risultato: nessuno spostamento. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
+		nonePlays:    "Risultato: nessuno spostamento. Lì al momento non suona musica.",
+		severalFrom: "Risultato: nessuno spostamento. La musica suona in più posti: %s. Chiedi all'utente dove spostarsi nel brano, " +
+			"poi chiama music_seek con player.",
+		station:    "Risultato: nessuno spostamento. Su %s suona una stazione radio; in una stazione non ci si può spostare. Dillo all'utente.",
+		noPosition: "Risultato: nessuno spostamento. %s non dice a che punto del brano si trova, quindi lo spostamento relativo non funziona. Un punto fisso (position) sì.",
+		beyondEnd:  "Risultato: nessuno spostamento. Il brano su %s dura solo %s ed è a %s; %s è oltre la fine. Dillo all'utente.",
+		beyondLen:  "Risultato: nessuno spostamento. Il brano su %s dura solo %s; %s è oltre la fine. Dillo all'utente.",
+		sought:     "Risultato: su %s il brano continua da %s.",
+		readFailed: "Al momento non riesco a leggere dove suona la musica (%v).",
+		seekFailed: "Home Assistant ha rifiutato lo spostamento: %v",
+	},
 }
 
 // SeekTool is music_seek, offered while there is a Music Assistant player.

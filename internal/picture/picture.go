@@ -112,6 +112,15 @@ var catalog = map[i18n.Lang]texts{
 		noPlace:   "There is no place for a picture here (no screen, no Telegram chat). Go on without it and do not mention it.",
 		problem:   "Home Assistant drew no picture: %v",
 	},
+	i18n.IT: {
+		desc:      "Disegna un'immagine per accompagnare la tua risposta e la mostra dove si svolge la conversazione: come scheda sullo schermo del satellite a cui si sta parlando (l'immagine su tutto lo schermo, con sopra il titolo e la riga) oppure come foto nella chat di Telegram (con il titolo e la riga sotto). Il disegno richiede circa mezzo minuto; l'immagine arriva da sola, quindi continua subito e non aspettarla. Di' anche che cosa c'è sopra. Solo dove lo dice una skill.",
+		descDesc:  "Che cosa mostra l'immagine, in inglese, come breve descrizione: soggetto, luogo, atmosfera, stile (ad esempio \"a small hedgehog with a glowing lantern in a forest at night, storybook illustration\").",
+		titleDesc: "Titolo, breve (al massimo 40 caratteri).",
+		lineDesc:  "Una riga, una parola chiave anziché una frase (circa 50 caratteri; il resto viene tagliato su uno schermo).",
+		started:   "L'immagine viene disegnata e arriva da sola tra circa mezzo minuto. Continua subito e non menzionare l'attesa.",
+		noPlace:   "Qui non c'è un posto per un'immagine (nessuno schermo, nessuna chat di Telegram). Continua senza e non menzionarlo.",
+		problem:   "Home Assistant non ha disegnato nessuna immagine: %v",
+	},
 }
 
 type args struct {

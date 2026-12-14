@@ -101,6 +101,49 @@ var catalog = map[i18n.Lang]texts{
 		dayCounter:   "%s: %s %s",
 		decimal:      ".",
 	},
+	i18n.IT: {
+		desc: "La cronologia di un'entità di Home Assistant: quando ha avuto quale stato, per quanto tempo e quante volte, " +
+			"per domande come \"Quando era aperta oggi la finestra del bagno?\" o \"Per quanto tempo ha funzionato ieri la lavatrice?\". " +
+			"Gli stati arrivano come li riporta Home Assistant (per una finestra, una porta o un movimento, on significa aperto o rilevato). " +
+			"Per le misure (potenza, temperatura, energia) minimo, massimo e media per giorno; con above i periodi sopra una soglia " +
+			"(una lavatrice che ha solo un sensore di potenza: above 5). Al massimo 31 giorni; i valori più vecchi sono meno precisi.",
+		argName:   "Il dispositivo o l'entità come la chiama la struttura della casa (nome o alias), p. es. Finestra bagno.",
+		argArea:   "Facoltativo: l'area, quando il nome è ambiguo.",
+		argPeriod: "today, yesterday, last_24h, last_7_days o last_31_days. Oppure from e to.",
+		argFrom:   "Inizio in ora locale, p. es. 2026-11-02T08:00. Al posto di period.",
+		argTo:     "Fine in ora locale; se manca, adesso.",
+		argAbove:  "Solo per le misure: una soglia nell'unità del sensore; la risposta indica allora i periodi sopra di essa.",
+
+		unknown:      "Non conosco questa entità.",
+		several:      "Ne corrispondono diverse: %s. Indica l'area.",
+		badTime:      "Periodo non capito: period, oppure from (e to) in ora locale come 2026-11-02T08:00.",
+		future:       "Il periodo è nel futuro.",
+		tooLong:      "Al massimo 31 giorni.",
+		noHistory:    "Home Assistant non registra una cronologia per questa entità.",
+		noStatistics: "Home Assistant non tiene statistiche per questa entità.",
+		failed:       "La cronologia al momento non si può leggere (%v).",
+		head:         "%s (%s), da %s a %s:",
+		now:          "adesso",
+		together:     "In totale: ",
+		times:        "%s %s (%d volte)",
+		more:         "… altri %d …",
+		covered:      "Cronologia solo da %s.",
+		under:        "meno di 1 min",
+		minutes:      "%d min",
+		hours:        "%d h",
+		days:         "%d g",
+		timeLayout:   "15:04",
+		dateLayout:   "02/01 15:04",
+		above:        "sopra %s %s",
+		coarse:       "precisione oraria",
+		atMost:       "al massimo %s",
+		res5:         "in valori di 5 minuti",
+		resHour:      "in valori orari",
+		resBoth:      "fino a %s in valori orari, poi in valori di 5 minuti",
+		day:          "%s: minimo %s, massimo %s, media %s %s",
+		dayCounter:   "%s: %s %s",
+		decimal:      ",",
+	},
 }
 
 func textsFor(l i18n.Lang) texts {

@@ -158,7 +158,7 @@ func TestGW04_AWishBecomesAGroupWatch(t *testing.T) {
 	// When the user says "Gib mir Bescheid, wenn ein Fenster offen ist und keiner da ist"
 	e.model.answers = []string{`{"title":"Offen, keiner da","summary":"Ich sag euch Bescheid, wenn ein Fenster oder eine Tür offen ist und niemand zu Hause ist.","blueprint":"open_while_away","inputs":{}}`}
 	d, err := e.m.DraftAutomation(context.Background(), "Gib mir Bescheid, wenn ein Fenster offen ist und keiner da ist",
-		map[string]string{"watch": "Gruppe: alle Fenster und Türen"}, Origin{})
+		map[string]string{"watch": "group: alle Fenster und Türen"}, Origin{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,7 +194,7 @@ func TestGW05_AnExceptionSetsTheLabel(t *testing.T) {
 	// When the user says "Sag Bescheid, wenn Licht ewig an ist, aber die Terrasse nicht"
 	e.model.answers = []string{`{"title":"Licht an","summary":"Ich sag Bescheid, wenn ein Licht drei Stunden an ist, außer auf der Terrasse und im Garten.","blueprint":"left_on","inputs":{"hours":3},"exclude":["light.terrasse","light.garten"]}`}
 	d, err := e.m.DraftAutomation(context.Background(), "Sag Bescheid, wenn Licht ewig an ist, aber die Terrasse nicht",
-		map[string]string{"watch": "Gruppe: alle Lichter außer Terrasse"}, Origin{})
+		map[string]string{"watch": "group: alle Lichter außer Terrasse"}, Origin{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -292,13 +292,16 @@ func TestGW07_TheLabelCannotBeSet(t *testing.T) {
 // The field "watch" takes a watch group as words; the drafting checks it.
 func TestTheWatchFieldTakesAWatchGroup(t *testing.T) {
 	e, _, _ := groupSetup(t)
-	for _, v := range []string{"Gruppe: alle Fenster im Dachgeschoss", "group: all lights"} {
+	for _, v := range []string{"group: alle Fenster im Dachgeschoss", "Group: all lights"} {
 		if got, err := e.m.CheckEntities(context.Background(), v); err != nil || got != v {
 			t.Errorf("%q: %q %v", v, got, err)
 		}
 	}
-	if _, err := e.m.CheckEntities(context.Background(), "alle Fenster"); err == nil {
-		t.Error("words without Gruppe: taken")
+	// The marker is an identifier, no word of a language (i18n decision 18).
+	for _, v := range []string{"alle Fenster", "Gruppe: alle Fenster"} {
+		if _, err := e.m.CheckEntities(context.Background(), v); err == nil {
+			t.Errorf("%q taken as a watch group", v)
+		}
 	}
 }
 
@@ -413,7 +416,7 @@ func TestGW27_SagMirWennEineBatterieLeerWird(t *testing.T) {
 	// When the user says "Sag mir, wenn eine Batterie leer wird"
 	e.model.answers = []string{`{"title":"Batterien","summary":"Ich schau jeden Morgen um 9 nach den Batterien und sag dir, welche unter 20 Prozent sind, das Handy nicht.","blueprint":"battery_low","inputs":{},"exclude":["sensor.handy_anna_batterie"]}`}
 	d, err := e.m.DraftAutomation(context.Background(), "Sag mir, wenn eine Batterie leer wird",
-		map[string]string{"watch": "Gruppe: Batterien"}, Origin{})
+		map[string]string{"watch": "group: Batterien"}, Origin{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,7 +449,7 @@ func TestGW28_SagBescheidWennEinGeratNichtMehrErreichbarIst(t *testing.T) {
 	// When the user says "Sag Bescheid, wenn ein Gerät nicht mehr erreichbar ist"
 	e.model.answers = []string{`{"title":"Erreichbarkeit","summary":"Ich sag dir jeden Morgen um 9, welche Geräte seit einer Stunde nicht erreichbar sind.","blueprint":"unreachable","inputs":{"at":"9:00"}}`}
 	d, err := e.m.DraftAutomation(context.Background(), "Sag Bescheid, wenn ein Gerät nicht mehr erreichbar ist",
-		map[string]string{"watch": "Gruppe: Geräte, die nicht erreichbar sind"}, Origin{})
+		map[string]string{"watch": "group: Geräte, die nicht erreichbar sind"}, Origin{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +477,7 @@ func TestGW29_ThePlannerSeesOnlyTheDevicesLostToday(t *testing.T) {
 	e, _, _ := groupSetup(t)
 	e.model.answers = []string{`{"title":"x","summary":"x","blueprint":"battery_low","inputs":{}}`}
 	// When a group watch is drafted
-	if _, err := e.m.DraftAutomation(context.Background(), "Sag mir, wenn eine Batterie leer wird", map[string]string{"watch": "Gruppe: Batterien"}, Origin{}); err != nil {
+	if _, err := e.m.DraftAutomation(context.Background(), "Sag mir, wenn eine Batterie leer wird", map[string]string{"watch": "group: Batterien"}, Origin{}); err != nil {
 		t.Fatal(err)
 	}
 	ins := e.model.instructions[0]

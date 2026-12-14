@@ -21,8 +21,14 @@ func TestGuidesMatch(t *testing.T) {
 	if a, b := len(shape.FindAll(de, -1)), len(shape.FindAll(en, -1)); a != b || a < 10 {
 		t.Errorf("de has %d headings/tables, en %d", a, b)
 	}
-	if fr, _ := Guide("fr"); string(fr) != string(de) {
-		t.Error("unknown language does not fall back to German")
+	// A language without a guide of its own gets the English one with a
+	// line in its language (docs/spec/i18n.md, step 10), never another in
+	// silence.
+	for lang, note := range map[string]string{"it": "Questa guida non è ancora disponibile in italiano", "fr": "This guide is not in your language yet"} {
+		got, err := Guide(lang)
+		if err != nil || !strings.HasPrefix(string(got), "*"+note) || !strings.HasSuffix(string(got), string(en)) {
+			t.Errorf("%s: %.120q %v", lang, got, err)
+		}
 	}
 }
 

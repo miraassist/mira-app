@@ -186,7 +186,7 @@ what it refuses comes back as Home Assistant's error.
 `music_group(add?, remove?)`, described to the model as adding rooms or players to the music that plays, or taking
 them out ("Spiel das auch im Bad", "Mach die Musik überall an", "Nimm das Bad wieder raus").
 
-1. **`add`**: rooms or players, as the target of `music_move` (a name wins over an area, decision 49); "alle" (or "überall") is every Music Assistant player
+1. **`add`**: rooms or players, as the target of `music_move` (a name wins over an area, decision 49); `all` is every Music Assistant player (an identifier since 2026-12-14, [Languages and countries](i18n.md), decision 18; before, "alle" or "überall")
    but the one that plays. A room with several players: all of them. The player that plays is found as the source
    of `music_move`; when none plays, the tool says so. Then one `media_player.join` on it with all of them.
 2. **`remove`**: rooms or players, found as `add`; one `media_player.unjoin` per player. A player that is not in the group is left

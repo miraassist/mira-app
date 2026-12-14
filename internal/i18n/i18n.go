@@ -28,15 +28,16 @@ type Lang string
 const (
 	DE Lang = "de"
 	EN Lang = "en"
+	IT Lang = "it"
 )
 
 // Default is the language when none is configured.
 const Default = DE
 
 // All lists the supported languages.
-var All = []Lang{DE, EN}
+var All = []Lang{DE, EN, IT}
 
-// Parse accepts "de", "en" and regional forms such as "de-AT" or "en_GB".
+// Parse accepts "de", "en", "it" and regional forms such as "de-AT" or "en_GB".
 func Parse(code string) (Lang, error) {
 	c := strings.ToLower(strings.TrimSpace(code))
 	if c == "" {
@@ -50,7 +51,7 @@ func Parse(code string) (Lang, error) {
 			return l, nil
 		}
 	}
-	return "", fmt.Errorf("unsupported language %q (supported: de, en)", code)
+	return "", fmt.Errorf("unsupported language %q (supported: de, en, it)", code)
 }
 
 // Of is Parse for values that were validated already; anything unknown is
@@ -75,19 +76,25 @@ func Pick[T any](table map[Lang]T, l Lang) T {
 var weekdays = map[Lang][7]string{
 	DE: {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
 	EN: {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
+	IT: {"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"},
 }
 
 var months = map[Lang][12]string{
 	DE: {"Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"},
 	EN: {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
+	IT: {"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 }
 
 // FormatTime writes a timestamp the way the model should read it back:
-// "Mittwoch, 14. Oktober 2026, 22:15 Uhr" or "Wednesday, 14 October 2026, 22:15".
+// "Mittwoch, 14. Oktober 2026, 22:15 Uhr", "Wednesday, 14 October 2026, 22:15"
+// or "mercoledì 14 ottobre 2026, 22:15".
 func FormatTime(l Lang, t time.Time) string {
 	wd, mo := Pick(weekdays, l)[t.Weekday()], Pick(months, l)[t.Month()-1]
-	if l == EN {
+	switch l {
+	case EN:
 		return fmt.Sprintf("%s, %d %s %d, %02d:%02d", wd, t.Day(), mo, t.Year(), t.Hour(), t.Minute())
+	case IT:
+		return fmt.Sprintf("%s %d %s %d, %02d:%02d", wd, t.Day(), mo, t.Year(), t.Hour(), t.Minute())
 	}
 	return fmt.Sprintf("%s, %d. %s %d, %02d:%02d Uhr", wd, t.Day(), mo, t.Year(), t.Hour(), t.Minute())
 }
@@ -115,12 +122,15 @@ func Missing[T any](table map[Lang]T) []string {
 	return out
 }
 
-// FormatDate writes a day: "Donnerstag, 22. Oktober 2026" or
-// "Thursday, 22 October 2026".
+// FormatDate writes a day: "Donnerstag, 22. Oktober 2026",
+// "Thursday, 22 October 2026" or "giovedì 22 ottobre 2026".
 func FormatDate(l Lang, t time.Time) string {
 	wd, mo := Pick(weekdays, l)[t.Weekday()], Pick(months, l)[t.Month()-1]
-	if l == EN {
+	switch l {
+	case EN:
 		return fmt.Sprintf("%s, %d %s %d", wd, t.Day(), mo, t.Year())
+	case IT:
+		return fmt.Sprintf("%s %d %s %d", wd, t.Day(), mo, t.Year())
 	}
 	return fmt.Sprintf("%s, %d. %s %d", wd, t.Day(), mo, t.Year())
 }
@@ -151,4 +161,16 @@ func In(ctx context.Context, fallback Lang) Lang {
 // PickIn is Pick in the language In gives.
 func PickIn[T any](ctx context.Context, table map[Lang]T, fallback Lang) T {
 	return Pick(table, In(ctx, fallback))
+}
+
+// Weekday is a day's weekday in l: "Montag", "Monday", "lunedì".
+func Weekday(l Lang, t time.Time) string { return Pick(weekdays, l)[t.Weekday()] }
+
+// DayMonth is a day and month written short: "15.12." in German (and, as
+// before, in English), "15/12" in Italian.
+func DayMonth(l Lang, t time.Time) string {
+	if l == IT {
+		return fmt.Sprintf("%d/%d", t.Day(), int(t.Month()))
+	}
+	return t.Format("2.1.")
 }

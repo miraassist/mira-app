@@ -431,14 +431,16 @@ func lightAt(at string) string {
 	return fmt.Sprintf("%02d:%02d", start/60, start%60)
 }
 
-// parseDays reads days: empty or "once" is a once-alarm (nil); "daily",
-// "weekdays", "weekends", or days by their English names or prefixes.
+// parseDays reads days: empty is a once-alarm (nil); "daily", "weekdays",
+// "weekends", or days by their identifiers "mon" … "sun", separated by
+// commas or spaces. Identifiers only, no word of a language
+// (docs/spec/i18n.md, decision 18): the error names these forms.
 func parseDays(s string) ([]string, bool) {
 	s = strings.ToLower(strings.TrimSpace(s))
 	switch s {
-	case "", "once":
+	case "":
 		return nil, true
-	case "daily", "every day", "everyday":
+	case "daily":
 		return slices.Clone(days), true
 	case "weekdays":
 		return slices.Clone(days[:5]), true
@@ -447,16 +449,10 @@ func parseDays(s string) ([]string, bool) {
 	}
 	seen := map[string]bool{}
 	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' }) {
-		found := ""
-		for _, d := range days {
-			if len(f) >= 2 && strings.HasPrefix(d, f[:min(len(f), 3)]) && strings.HasPrefix(dayLong[d], f) {
-				found = d
-			}
-		}
-		if found == "" {
+		if !slices.Contains(days, f) {
 			return nil, false
 		}
-		seen[found] = true
+		seen[f] = true
 	}
 	var out []string
 	for _, d := range days {
@@ -466,9 +462,6 @@ func parseDays(s string) ([]string, bool) {
 	}
 	return out, len(out) > 0
 }
-
-var dayLong = map[string]string{"mon": "monday", "tue": "tuesday", "wed": "wednesday", "thu": "thursday",
-	"fri": "friday", "sat": "saturday", "sun": "sunday"}
 
 func (c *controller) list(ctx context.Context, inv tools.Invocation) (string, error) {
 	t := c.texts(ctx)

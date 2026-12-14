@@ -38,6 +38,16 @@ var catalog = map[i18n.Lang]texts{
 			"\"This is Mira with an urgent message:\", then what it is about, in one or two short sentences to be read " +
 			"aloud, and end by asking whether they take care of it. Only the text, without quotes.",
 	},
+	i18n.IT: {
+		prefix: "Sono Mira con un messaggio urgente: ",
+		note: "Questa è una telefonata che tu (Mira) hai fatto a %s per un messaggio urgente. Il messaggio: %q. Il suo id: %s. " +
+			"Rispondi in breve alle domande su di esso, solo con ciò che dice il messaggio o che puoi verificare; non inventare nulla. Quando la persona dice che se ne occupa, conferma il messaggio con " +
+			"message_ack e questo id, e confermalo in breve. Quando ascolta soltanto o non dice nulla in merito, non " +
+			"confermarlo: allora Mira chiama la persona successiva.",
+		word: "Stai chiamando %s al telefono per questo messaggio urgente: %q. Scrivi ciò che dici appena risponde: comincia con " +
+			"\"Sono Mira con un messaggio urgente:\", poi di che cosa si tratta, in una o due frasi brevi da leggere " +
+			"ad alta voce, e alla fine chiedi se se ne occupa. Solo il testo, senza virgolette.",
+	},
 }
 
 func fallbackWords(lang i18n.Lang, text string) string {

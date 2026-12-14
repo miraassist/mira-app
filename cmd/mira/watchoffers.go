@@ -124,4 +124,6 @@ var offerDraftTexts = map[i18n.Lang]struct{ request, when, measure string }{
 		measure: "Zahlen aus dem Geräteprofil, für den Blueprint "},
 	i18n.EN: {request: "Watch, as offered after its run: ", when: "when it leaves its device profile",
 		measure: "numbers from the device profile, for the blueprint "},
+	i18n.IT: {request: "Monitoraggio, come offerto dopo la sua esecuzione: ", when: "quando si discosta dal suo profilo del dispositivo",
+		measure: "valori del profilo del dispositivo, per il blueprint "},
 }

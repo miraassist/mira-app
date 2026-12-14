@@ -459,15 +459,16 @@ func TestDeletingARingingAlarmCancelsItFirst(t *testing.T) {
 
 func TestParseDays(t *testing.T) {
 	for in, want := range map[string]string{
-		"": "", "once": "", "weekdays": "mon,tue,wed,thu,fri", "weekends": "sat,sun",
-		"daily": "mon,tue,wed,thu,fri,sat,sun", "mon,wed": "mon,wed", "Wed Mon": "mon,wed", "monday, friday": "mon,fri",
+		"": "", "weekdays": "mon,tue,wed,thu,fri", "weekends": "sat,sun",
+		"daily": "mon,tue,wed,thu,fri,sat,sun", "mon,wed": "mon,wed", "Wed Mon": "mon,wed", "mon, fri": "mon,fri",
 	} {
 		got, ok := parseDays(in)
 		if !ok || strings.Join(got, ",") != want {
 			t.Errorf("%q: %v %v, want %q", in, got, ok, want)
 		}
 	}
-	for _, bad := range []string{"montag", "x", "mo,xx"} {
+	// Words are not read (i18n decision 18), English ones neither.
+	for _, bad := range []string{"montag", "x", "mo,xx", "once", "every day", "everyday", "monday, friday", "tues"} {
 		if _, ok := parseDays(bad); ok {
 			t.Errorf("%q accepted", bad)
 		}

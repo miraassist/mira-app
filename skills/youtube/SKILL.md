@@ -54,7 +54,7 @@ einmal und hol nichts ein zweites Mal, was du in diesem Gespräch schon hast.
   such stattdessen das Thema.
 - **Neues zu einem Thema**: `youtube__suche` mit dem Thema in wenigen
   Suchwörtern, in der Sprache, in der die Videos wohl sind (Technik meist
-  Englisch), `tage` 7, `sortierung` `aufrufe`.
+  Englisch), `tage` 7, `sortierung` `views`.
 - **Ein Kanal** („Was hat @heise hochgeladen?“): `youtube__kanal` mit dem Handle.
   Kennst du nur den Namen, versuch ihn als Handle ohne Leerzeichen; gibt es den
   Kanal nicht, sag es und frag nach dem Handle. Nie eine Suche dafür.
@@ -77,7 +77,7 @@ Verbindungen verbindet.
 
 Die Aufgabe nennt die Themen und seit wann. Je Thema genau eine
 `youtube__suche`, höchstens fünf Themen: `seit` genau so, wie es in der Aufgabe
-steht, `anzahl` 10, `sortierung` `relevanz`, die Suchwörter in der Sprache, in
+steht, `anzahl` 10, `sortierung` `relevance`, die Suchwörter in der Sprache, in
 der die Videos wohl sind (Technik meist Englisch), so gewählt, dass sie das
 Thema treffen.
 

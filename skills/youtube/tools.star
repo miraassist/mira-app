@@ -9,7 +9,8 @@ _KATEGORIE = {
     "26": "Praktische Tipps", "27": "Bildung", "28": "Wissenschaft und Technik", "30": "Filme", "44": "Trailer",
 }
 
-_SORTIERUNG = {"relevanz": "relevance", "aufrufe": "viewCount", "neu": "date"}
+# The order is an identifier, no word of a language (docs/spec/i18n.md, decision 18).
+_SORTIERUNG = {"relevance": "relevance", "views": "viewCount", "date": "date"}
 
 def charts(land = "DE", anzahl = 5):
     """Die YouTube-Charts eines Landes. Seit Juli 2025 sind das nur Musik, Filme und Gaming, keine Trends allgemein.
@@ -28,7 +29,7 @@ def charts(land = "DE", anzahl = 5):
     })
     return {"videos": [_video(v) for v in j.get("items", [])]}
 
-def suche(thema, tage = 7, anzahl = 5, sortierung = "relevanz", seit = ""):
+def suche(thema, tage = 7, anzahl = 5, sortierung = "relevance", seit = ""):
     """Sucht Videos zu einem Thema, die in den letzten Tagen (oder seit einem Zeitpunkt) erschienen sind, mit Aufrufen und Länge.
 
     Kostet 101 Einheiten des Tageskontingents (die Suche 100, die Einzelheiten 1): pro Frage höchstens eine Suche
@@ -38,7 +39,7 @@ def suche(thema, tage = 7, anzahl = 5, sortierung = "relevanz", seit = ""):
       thema (str): Suchbegriffe in wenigen Wörtern, in der Sprache, in der die Videos wohl sind.
       tage (int): Nur Videos der letzten so vielen Tage, 1 bis 30.
       anzahl (int): Wie viele Videos, 1 bis 10.
-      sortierung (str): "relevanz", "aufrufe" (die meistgesehenen zuerst) oder "neu".
+      sortierung (str): "relevance", "views" (die meistgesehenen zuerst) oder "date" (die neuesten zuerst).
       seit (str): Statt tage: nur Videos seit diesem Zeitpunkt, so wie die Aufgabe ihn nennt (2026-11-20 07:00).
     """
     _bereich("tage", tage, 1, 30)
@@ -47,7 +48,7 @@ def suche(thema, tage = 7, anzahl = 5, sortierung = "relevanz", seit = ""):
         ab = _lokal(seit)
     _bereich("anzahl", anzahl, 1, 10)
     if sortierung not in _SORTIERUNG:
-        fail("sortierung ist relevanz, aufrufe oder neu, nicht %r" % sortierung)
+        fail("sortierung ist relevance, views oder date, nicht %r" % sortierung)
     j = _get("search", {
         "part": "snippet", "type": "video", "q": thema, "order": _SORTIERUNG[sortierung],
         "publishedAfter": ab, "maxResults": anzahl,

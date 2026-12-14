@@ -33,7 +33,7 @@ Radfahren, Run Laufen, Hike Wandern, Walk Spazieren).
 - **Letzte Tour** („Wie war meine letzte Tour?“): `strava__letzte_tour`. Sag,
   was es war, wann, wie weit, wie lange, die Höhenmeter und den Schnitt.
 - **Woche oder Monat** („Wie viel bin ich diese Woche gefahren?“):
-  `strava__zeitraum` mit `woche` oder `monat`. Sag je Sportart Anzahl, Kilometer,
+  `strava__zeitraum` mit `week` oder `month`. Sag je Sportart Anzahl, Kilometer,
   Höhenmeter und Zeit. Steht `nur_letzte_100` darin, sag, dass du nur die letzten
   hundert Aktivitäten gezählt hast.
 - **Serie** („Wie lang ist meine Serie?“): `strava__serie`, die Wochen in Folge.

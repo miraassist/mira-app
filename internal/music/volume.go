@@ -300,6 +300,25 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 		ambiguous: "Result: nothing changed. Several devices are called \"%s\": %s. Ask the user which one.",
 		noVolume:  "Result: nothing changed. %s has no volume now (off or not reachable).",
 	},
+	i18n.IT: {
+		desc: "Regola qualsiasi volume: più alto, più basso o a un valore (\"Musica più alta\", \"Abbassa la musica di due livelli\", " +
+			"\"Musica al 20 per cento\", \"TV più bassa\"). Senza name è la musica in riproduzione: lo strumento trova da solo il player, " +
+			"quello che suona nella stanza del dispositivo. Un livello è il 10 per cento, per la musica calcolato dal volume che aveva prima " +
+			"che tu ascoltassi. Esattamente uno tra step e level.",
+		stepDesc:  "Di quanti livelli: positivo più alto, negativo più basso (\"più alto\" = 1, \"due livelli più basso\" = -2).",
+		levelDesc: "A quale valore, in percentuale da 0 a 100 (\"al 20 per cento\" = 20).",
+		nameDesc:  "Solo quando l'utente nomina un dispositivo (\"TV più bassa\"): il suo nome. Tralascialo per la musica in riproduzione.",
+		areaDesc:  "Solo quando l'utente nomina una stanza (\"Musica in cucina più alta\"). Altrimenti tralascialo.",
+		later:     "Risultato: dopo la tua risposta la musica torna con questo volume: %s.",
+		now:       "Risultato: il volume ora è: %s.",
+		nonePlays: "Risultato: nulla cambiato. Lì al momento non suona musica.",
+		several:   "Risultato: nulla cambiato. La musica suona in più stanze: %s. Chiedi all'utente in quale stanza, poi chiama volume con area.",
+		unknown:   "Risultato: nulla cambiato. \"%s\" non è una stanza che conosco. Le stanze con altoparlanti: %s.",
+		unknownName: "Risultato: nulla cambiato. \"%s\" non è un dispositivo con un volume. Chiedi all'utente quale intende; " +
+			"se intende la musica in riproduzione, chiama volume senza name.",
+		ambiguous: "Risultato: nulla cambiato. Più dispositivi si chiamano \"%s\": %s. Chiedi all'utente quale intende.",
+		noVolume:  "Risultato: nulla cambiato. %s al momento non ha un volume (spento o non raggiungibile).",
+	},
 }
 
 // VolumeTool is the tool volume; the ducker does the work in its

@@ -491,9 +491,9 @@ on the yes take it; several, read them out and ask which; then fill `start`/`end
    Never "durchgehen": the offer names what will be done.
 4. **The answer** takes up the thread (`thread_take`, as for every kind with threads):
    - one proposal, "ja": the model fills `start`/`end` or `day`/`day_after` and `location` from it, and the calendar
-     ("standard" or the memory's default), and confirms; the finish `calendar.create` enters it;
+     ("default" or the memory's default), and confirms; the finish `calendar.create` enters it;
    - several proposals: the model reads them out and asks which; the choice is the yes: it fills and confirms;
-   - a to-do, "ja": the model fills the list ("standard" or the memory's default) and confirms; the finish
+   - a to-do, "ja": the model fills the list ("default" or the memory's default) and confirms; the finish
      `todo.create` puts it on the list ([To-dos with a due date](todo-due.md));
    - a change ("der Elternabend ist um 20 Uhr"): the model fills the changed value, then confirms;
    - "nein": `thread_cancel` for that thread.

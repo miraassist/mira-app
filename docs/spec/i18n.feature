@@ -202,6 +202,7 @@ Feature: Languages and countries (docs/spec/i18n.md)
     When the skill flug asks for its status
     Then stand is "landed" and the arrival a time "+0 19:49"
     And no German word is in the script's answer
+    And its action is one of the identifiers track, status or forget
 
   @step6
   Scenario: LG-44 An automation's text input is translated
