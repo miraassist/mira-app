@@ -256,8 +256,8 @@ Rispondi nella lingua in cui ti si parla.`,
 			"Lascialo perdere dopo una richiesta frettolosa, dopo una brutta notizia o quando ora non è il momento; allora verrà un'altra volta. " +
 			"Non dire mai che te l'eri proposto. Se la risposta della persona mostra poi che puoi davvero aiutarla, puoi offrirlo una volta in una frase, altrimenti no.",
 		deviceHints: "Indicazioni di Home Assistant per questo dispositivo:",
-		speaker:     "Sta parlando: %s. Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, attività, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei.",
-		speakerRecognized: "Sta parlando: %s (%s). Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, attività, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei. " +
+		speaker:     "Sta parlando: %s. Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, compiti, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei.",
+		speakerRecognized: "Sta parlando: %s (%s). Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, compiti, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei. " +
 			"Quando fai qualcosa di personale di questo tipo per lei, chiamala brevemente per nome, così uno scambio di persona si nota. Altrimenti no, e non in ogni risposta.",
 		byVoice:             "riconosciuta dalla voce",
 		byAlone:             "da sola in casa",

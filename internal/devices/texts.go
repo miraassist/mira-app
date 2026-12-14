@@ -49,7 +49,7 @@ var coreCatalog = map[i18n.Lang]coreTexts{
 		assigned:     "Risultato: il dispositivo ora è in %s; il passo Stanza è spuntato. Ora proponi un nome (che cos'è e la stanza) e chiedi se va bene.",
 		finishFailed: "Risultato: non reso disponibile, non rinominato. Motivo: Home Assistant ha rifiutato: %s. Dillo all'utente.",
 		renameFailed: "Risultato: %d valori resi disponibili alla voce, ma non rinominato. Motivo: %s. La stanza resta. Dillo all'utente.",
-		finished:     "Risultato: fatto. Il dispositivo ora si chiama %s, è in %s e %d valori sono disponibili alla voce. Il thread è concluso e spuntato: niente più thread_plan. Dillo in breve.",
+		finished:     "Risultato: fatto. Il dispositivo ora si chiama %s, è in %s e %d valori sono disponibili alla voce. La pratica è conclusa e spuntata: niente più thread_plan. Dillo in breve.",
 	},
 }
 
@@ -156,7 +156,7 @@ var foundCatalog = map[i18n.Lang]foundTexts{
 		wifiMissing:   "Risultato: non configurato. Motivo: il dispositivo ha bisogno del Wi-Fi e Mira non lo conosce ancora. Si imposta nella pagina di Mira, presso la skill geraet-einbinden. Dillo all'utente.",
 		stepWifi:      "Risultato: il dispositivo ha bisogno del Wi-Fi; Mira inserisce \"%s\". Chiama device_confirm.",
 		stepError:     "Errore: ",
-		noFlow:        "Risultato: non è stato fatto nulla. Motivo: in questo thread nessun dispositivo rilevato aspetta una conferma.",
+		noFlow:        "Risultato: non è stato fatto nulla. Motivo: in questa pratica nessun dispositivo rilevato aspetta una conferma.",
 		setUpNoDevice: "Risultato: configurato in Home Assistant; nessun suo dispositivo c'è ancora. Quando ne arriva uno, Mira si fa sentire. Dillo in breve.",
 		setUpSeveral:  "Risultato: configurato in Home Assistant, con %d dispositivi. Sono nell'elenco dei nuovi dispositivi e vengono aggiunti uno alla volta; chiedi se l'utente vuole esaminarli ora (devices_found).",
 		ignored:       "Risultato: %s viene ignorato; Mira non lo nomina più. In Home Assistant si può annullare. Dillo in breve.",

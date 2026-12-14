@@ -119,11 +119,17 @@ func (w *Waiting) label() string {
 	return labels[i18n.DE]
 }
 
-func (w *Waiting) lang() string {
-	if w.o.Lang == i18n.EN {
-		return "en"
+func (w *Waiting) lang() string { return videoLang(w.o.Lang) }
+
+// videoLang is the language of the waiting video: there is one in German
+// and one in English; a language without its own (Italian) gets the English
+// one, as it gets the English guide (docs/spec/i18n.md, step 10; the
+// maintainer, 2026-12-14).
+func videoLang(l i18n.Lang) string {
+	if l == i18n.DE {
+		return "de"
 	}
-	return "de"
+	return "en"
 }
 
 // Start shows the wait at the thread's satellite, if it can show it; a

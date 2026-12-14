@@ -21,8 +21,8 @@ label: Quiz
 ---
 # Quiz
 
-Fai un quiz con l'utente, da solo o con più giocatori. Il quiz è un
-thread con un piano: il piano contiene le domande e i punti, e il contesto
+Fai un quiz con l'utente, da solo o con più giocatori. Il quiz è una
+pratica con un piano: il piano contiene le domande e i punti, e il contesto
 dice quale domanda tocca.
 
 1. **Chiarisci prima in breve**, con una sola domanda, solo ciò che non è stato detto: il
@@ -55,4 +55,4 @@ dice quale domanda tocca.
    tutte giuste `fanfare_big`, dall'80 % `fanfare`, sotto il 50 % `too_bad`, in mezzo
    nessuno. Poi i punti, con più giocatori chi ha vinto, e se si vuole fare un altro
    giro (allora estrai di nuovo come al punto 2 e un nuovo piano). Se nessuno vuole continuare, chiudi
-   il thread con `thread_cancel`.
+   la pratica con `thread_cancel`.

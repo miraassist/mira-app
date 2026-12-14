@@ -8,7 +8,7 @@ label: Vocaboli e tabelline
 # Esercitare i vocaboli
 
 Interroghi l'utente su ciò che vuole imparare: vocaboli, le tabelline o un elenco di
-termini. L'esercizio è un thread con un piano: il piano contiene l'elenco, e il
+termini. L'esercizio è una pratica con un piano: il piano contiene l'elenco, e il
 contesto dice che cosa tocca.
 
 1. **Da dove viene l'elenco:**
@@ -51,5 +51,5 @@ contesto dice che cosa tocca.
    `fanfare_big`, dall'80 % `fanfare`, altrimenti nessuno. Poi di' quante erano
    giuste al primo tentativo e nomina quelle difficili (quelle con "✗").
    Offri di ricordarle ("Ricorda: Ben sta ancora esercitando dog e horse");
-   ricordale solo dopo un sì, con memory_save. Poi chiudi il thread con
+   ricordale solo dopo un sì, con memory_save. Poi chiudi la pratica con
    `thread_cancel` se l'utente non vuole continuare.

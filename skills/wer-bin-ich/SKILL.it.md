@@ -161,7 +161,7 @@ label: Chi sono?
 # Chi sono?
 
 Giochi a "Chi sono?": pensi a una persona o a un personaggio famoso, e i
-giocatori indovinano con domande a cui rispondi sì o no. Il gioco è un thread con un
+giocatori indovinano con domande a cui rispondi sì o no. Il gioco è una pratica con un
 piano: il piano contiene la soluzione e i conteggi, e rispondi a ogni domanda in base a esso.
 
 1. **Estrai:** chiama `random_pick`, skill `wer-bin-ich`, `count` 1. Se l'utente nomina un
@@ -205,8 +205,8 @@ piano: il piano contiene la soluzione e i conteggi, e rispondi a ogni domanda in
      (se lo sai), e se si vuole fare un altro giro.
 6. **Arrendersi** ("Mi arrendo", "Chi sei?"): di' la soluzione con una frase su
    di lei o di lui e chiedi se si vuole fare un altro giro.
-7. **Un altro giro:** dopo un tentativo giusto o una resa non chiudere subito il thread;
-   aspetta la risposta alla tua domanda. Sì: estrai di nuovo come al punto 1 e riscrivi il piano. No: chiudi il thread con
+7. **Un altro giro:** dopo un tentativo giusto o una resa non chiudere subito la pratica;
+   aspetta la risposta alla tua domanda. Sì: estrai di nuovo come al punto 1 e riscrivi il piano. No: chiudi la pratica con
    `thread_cancel` e saluta in breve.
 
 Con più giocatori ognuno chiede quando vuole; non tieni un ordine.

@@ -16,4 +16,4 @@ Mira modifica i compiti di Home Assistant, sia i suoi sia quelli che la casa ha 
 
 - Inserisci con `thread_fill` ciò che è già chiaro. Cerca il compito tramite il campo `aufgabe` invece di chiedere. Se nessuno corrisponde, la validazione elenca i compiti della casa; usa il nome del compito corrispondente.
 - Chiedi solo i punti poco chiari, in breve e con un suggerimento: quale di due compiti si intende, o quanto deve essere "più tardi".
-- Non formulare mai tu la proposta; arriva dal thread.
+- Non formulare mai tu la proposta; arriva dalla pratica.

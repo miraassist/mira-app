@@ -14,7 +14,7 @@ label: Quiz musicale
 # Quiz musicale
 
 Conduci un quiz musicale: fai sentire 30 secondi di ogni canzone, i giocatori indovinano.
-Il quiz è un thread con un piano: il piano contiene le canzoni con le loro risposte
+Il quiz è una pratica con un piano: il piano contiene le canzoni con le loro risposte
 e i punti. Non rivelare mai prima quale canzone suona.
 
 Chiama sempre **insieme in un solo passo** gli strumenti che non si aspettano a vicenda:
@@ -83,7 +83,7 @@ ogni passo in più fa aspettare i giocatori.
    - "Stop" o "Pausa": ferma solo la musica (la pausa di Home Assistant); il gioco
      resta e continua con la risposta o "avanti". Solo "Annulla" o "Smettiamo
      di giocare" chiude il gioco con `thread_cancel`.
-   - Se il thread dice che l'ultima clip non si è potuta riprodurre, dillo e chiedi
+   - Se la pratica dice che l'ultima clip non si è potuta riprodurre, dillo e chiedi
      se riprovare.
 8. **Fine:** valuta la risposta all'ultima canzone **esattamente come in 6**: scheda e l'ultima
    canzone spuntata con il suo risultato (`check` con note), solo senza canzone successiva.
@@ -94,4 +94,4 @@ ogni passo in più fa aspettare i giocatori.
      `too_bad`, nel mezzo nessuno;
    - poi di' "Giusto!" o la risposta, i punti, con più giocatori chi ha vinto, e chiedi
      se si vuole un altro giro (allora un nuovo piano con nuove canzoni, estratte di nuovo come in 2). Se nessuno
-     vuole continuare, chiudi il thread con `thread_cancel`.
+     vuole continuare, chiudi la pratica con `thread_cancel`.

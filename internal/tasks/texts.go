@@ -369,7 +369,7 @@ JSON object:
 		viewToday:      "Oggi fino alle %s %s %s %s.",
 		viewWeekdays:   "Gli stessi giorni della settimana fino a quest'ora (%d): mediana %s, intervallo %s–%s %s.",
 
-		judgeSystem: "Valuti osservazioni dalla casa intelligente di una famiglia per un'attività dell'utente. Afferma solo ciò che dicono osservazione, dati e contesto. Rispondi solo con JSON.",
+		judgeSystem: "Valuti osservazioni dalla casa intelligente di una famiglia per un compito dell'utente. Afferma solo ciò che dicono osservazione, dati e contesto. Rispondi solo con JSON.",
 		assessRules: `
 ## Risposta
 Oggetto JSON:
@@ -388,7 +388,7 @@ Oggetto JSON:
 		secData:        "## Dati\n%s\n\n",
 		secSituation:   "## Situazione\nAdesso: %s, %s. Ore di silenzio: %s. A casa: %s. Fuori: %s.\n\n",
 		secMemory:      "## Cosa sa Mira della famiglia\n%s\n\n",
-		secEarlier:     "## Valutazioni precedenti di questa attività (dalla più recente)\n%s\n\n",
+		secEarlier:     "## Valutazioni precedenti di questo compito (dalla più recente)\n%s\n\n",
 		yes:            "sì",
 		no:             "no",
 		nobody:         "nessuno",
@@ -397,12 +397,12 @@ Oggetto JSON:
 		earlierSaid:    "- %s: importanza %d – %s\n",
 
 		draftSystem:      "Scrivi automazioni di Home Assistant per Mira, l'assistente di una famiglia. Rispondi solo con JSON.",
-		draftIntro:       "L'attività dell'utente: %q\n\nEntità (id | nome | area | device_class | state_class | unità | stato attuale):",
+		draftIntro:       "Il compito dell'utente: %q\n\nEntità (id | nome | area | device_class | state_class | unità | stato attuale):",
 		draftRules:       draftRulesIT,
 		redraft:          "\n\nLa tua ultima bozza è stata rifiutata: %s. Fanne una nuova che lo risolva.",
 		fillBlueprint:    "\n\nHai scelto il blueprint %s. Ora compila i suoi input: rispondi con title (da una a tre parole), summary (una frase all'utente, dandogli del tu, che dice cosa sorvegli e che glielo dirai, con i valori a parole) e inputs. Tralascia un input con un valore predefinito quando il desiderio non dice nulla al riguardo.",
 		draftFields:      "\n\nCiò che la conversazione ha chiarito (ha la precedenza sulle tue ipotesi):",
-		draftArea:        "\n\nL'attività è arrivata dal satellite nell'area %s (%s, satellite %s). \"Qui\" significa quest'area.",
+		draftArea:        "\n\nIl compito è arrivato dal satellite nell'area %s (%s, satellite %s). \"Qui\" significa quest'area.",
 		draftPerson:      "\n\nHa parlato %s. \"Io\", \"me\", \"mi\" e \"mio\" indicano questa persona; ciò che Mira sa di lei è incluso sopra.",
 		draftForbidden:   "nient'altro",
 		alsoSwitches:     "Inoltre comanda: %s.",
@@ -424,51 +424,51 @@ Oggetto JSON:
 		condAbove:        "sopra %s",
 		condBelow:        "sotto %s",
 		condTemplate:     "un template deve essere vero",
-		proposal:         "La mia proposta per l'attività %s: %s Procedo così?",
-		planFailed:       "Non ho trovato un'automazione utilizzabile per l'attività \"%s\".",
-		cannot:           "Non posso occuparmi così dell'attività \"%s\": %s",
+		proposal:         "La mia proposta per il compito %s: %s Procedo così?",
+		planFailed:       "Non ho trovato un'automazione utilizzabile per il compito \"%s\".",
+		cannot:           "Non posso occuparmi così del compito \"%s\": %s",
 		noEntityNamed:    "nessuna entità della casa riconosciuta: indicala con il suo id (p. es. light.camera_da_letto) o come si chiama in casa; se serve, cercala",
 		unknownEntities:  "queste entità non esistono o non sono esposte: %s",
-		confirmed:        "Bene, l'attività %s è attiva.",
-		findNone:         "nessuna attività corrisponde. Le attività della casa: %s. Prendi il nome di una di queste",
-		findSeveral:      "corrispondono più attività: %s. Chiedi all'utente quale intende",
-		findNoTasks:      "in casa non ci sono attività",
-		needsUpdate:      "Non posso ancora modificare le attività: l'integrazione Mira in Home Assistant ha bisogno di un aggiornamento.",
-		notEditable:      "Non posso modificare l'attività \"%s\": non viene dall'editor delle automazioni di Home Assistant ma da un file YAML, e si modifica lì.",
-		editIntro:        "Modifica l'attività esistente \"%s\": %s",
-		editRules:        "\n\nL'attività com'è adesso (JSON):\n%s\n\nCambia solo ciò che la modifica richiede; tutto il resto resta esattamente com'è (gli stessi passi, valori e ordine, anche alias e description). Rispondi con l'intera automazione modificata. Diversamente da sopra: title è il nome dell'attività (il suo alias), e summary è una frase all'utente che dice cosa cambia, prima e dopo, p. es. \"finora al tramonto, ora 30 minuti dopo\".",
-		editProposal:     "L'attività %s: %s La modifico così?",
-		editNothing:      "Così l'attività %s non cambia.",
-		edited:           "Modificata: l'attività %s d'ora in poi funziona così.",
+		confirmed:        "Bene, il compito %s è attivo.",
+		findNone:         "nessun compito corrisponde. I compiti della casa: %s. Prendi il nome di una di queste",
+		findSeveral:      "corrispondono più compiti: %s. Chiedi all'utente quale intende",
+		findNoTasks:      "in casa non ci sono compiti",
+		needsUpdate:      "Non posso ancora modificare i compiti: l'integrazione Mira in Home Assistant ha bisogno di un aggiornamento.",
+		notEditable:      "Non posso modificare il compito \"%s\": non viene dall'editor delle automazioni di Home Assistant ma da un file YAML, e si modifica lì.",
+		editIntro:        "Modifica il compito esistente \"%s\": %s",
+		editRules:        "\n\nIl compito com'è adesso (JSON):\n%s\n\nCambia solo ciò che la modifica richiede; tutto il resto resta esattamente com'è (gli stessi passi, valori e ordine, anche alias e description). Rispondi con l'intera automazione modificata. Diversamente da sopra: title è il nome del compito (il suo alias), e summary è una frase all'utente che dice cosa cambia, prima e dopo, p. es. \"finora al tramonto, ora 30 minuti dopo\".",
+		editProposal:     "Il compito %s: %s La modifico così?",
+		editNothing:      "Così il compito %s non cambia.",
+		edited:           "Modificato: il compito %s d'ora in poi funziona così.",
 		conditionsChange: "Condizione finora: %s; ora: %s.",
 		newlySwitches:    "Ora comanda inoltre: %s.",
 		noLongerSwitches: "Non comanda più: %s.",
 		noneShort:        "nessuna",
 		tryObservation:   "Prova: nessun trigger, valuta i dati come sono adesso.",
 
-		listDesc:     "Elenca le attività: proposte aperte e automazioni di Mira in Home Assistant, con attiva/disattivata.",
-		deleteDesc:   "Cancella un'attività o una proposta con il suo id da task_list, anche una sorveglianza (\"smetti di sorvegliare l'acqua\").",
-		enableDesc:   "Attiva o disattiva un'attività esistente (mettere in pausa, riprendere), anche una sorveglianza (\"per ora smetti di sorvegliare l'acqua\", \"sorveglia di nuovo l'acqua\"), con il suo id da task_list.",
+		listDesc:     "Elenca i compiti: proposte aperte e automazioni di Mira in Home Assistant, con attiva/disattivata.",
+		deleteDesc:   "Cancella un compito o una proposta con il suo id da task_list, anche una sorveglianza (\"smetti di sorvegliare l'acqua\").",
+		enableDesc:   "Attiva o disattiva un compito esistente (mettere in pausa, riprendere), anche una sorveglianza (\"per ora smetti di sorvegliare l'acqua\", \"sorveglia di nuovo l'acqua\"), con il suo id da task_list.",
 		enableOn:     "true attiva, false disattiva.",
-		tryDesc:      "Prova di un'attività: Mira valuta i dati adesso, senza segnalare, e dice cosa direbbe. id da task_list.",
+		tryDesc:      "Prova di un compito: Mira valuta i dati adesso, senza segnalare, e dice cosa direbbe. id da task_list.",
 		idDesc:       "L'id da task_list.",
-		none:         "Nessuna attività.",
-		notFound:     "nessuna attività con questo id",
+		none:         "Nessun compito.",
+		notFound:     "nessun compito con questo id",
 		deleted:      "Attività cancellata.",
 		enabledOn:    "Attività di nuovo attiva.",
 		enabledOff:   "Attività in pausa.",
-		triedNothing: "L'attività non contiene mira.assess né mira.decide; segnala in modo fisso, senza valutazione.",
+		triedNothing: "Il compito non contiene mira.assess né mira.decide; segnala in modo fisso, senza valutazione.",
 		triedVerdict: "Prova: importanza %d. %s",
 		triedDecided: "Prova: risposta %v. %s",
-		notMira:      "Questa non è un'attività di Mira.",
+		notMira:      "Questo non è un compito di Mira.",
 		needAccess:   "Prima Mira ha di nuovo bisogno di un accesso: Impostazioni → Riparazioni.",
-		notLabelled:  "L'attività è salvata ma non è contrassegnata come di Mira, quindi non compare tra le attività di Mira.",
+		notLabelled:  "Il compito è salvato ma non è contrassegnato come di Mira, quindi non compare tra i compiti di Mira.",
 	},
 }
 
 const draftRulesIT = `
 
-Scrivi un'automazione di Home Assistant che svolga questa attività. Home Assistant decide QUANDO con triggers e conditions; Mira decide COSA dire con le sue azioni.
+Scrivi un'automazione di Home Assistant che svolga questo compito. Home Assistant decide QUANDO con triggers e conditions; Mira decide COSA dire con le sue azioni.
 
 Le azioni di Mira:
 - mira.assess: Mira valuta con il modello, rispetto all'obiettivo, se qualcosa merita un messaggio, e poi lo segnala. data:
@@ -479,7 +479,7 @@ Le azioni di Mira:
     view same_hour: l'ultima ora piena confrontata con la stessa ora dei 14 giorni precedenti (consumo per i contatori con state_class total/total_increasing, media per le misure)
     view day: oggi fino ad ora confrontato con gli stessi giorni della settimana delle settimane precedenti
     view upcoming: solo per i calendari (calendar.*): gli eventi da adesso alla fine di domani
-  cooldown: facoltativo, p. es. "6h": entro questo tempo l'attività segnala di nuovo solo se diventa più importante
+  cooldown: facoltativo, p. es. "6h": entro questo tempo il compito segnala di nuovo solo se diventa più importante
 - mira.send_message: un messaggio fisso senza valutazione, quando va detto sempre (p. es. un sensore di perdite d'acqua). data: text, importance (1 di passaggio, 2 importante, 3 urgente). Il testo spesso viene letto più tardi: indica l'ora con un template e usa il passato, p. es. "Alle {{ now().strftime('%H:%M') }} si è accesa la luce della camera da letto."
 - mira.decide: una valutazione sì/no con response_variable, poi condition: template su {{ d.answer }}, quando Mira deve prima decidere se comandare qualcosa.
 
@@ -488,12 +488,12 @@ Regole pratiche:
 - Se il verdetto è certo (un sensore scatta, una porta si apre), usa mira.send_message. Se serve una valutazione (insolito? rilevante?), usa mira.assess.
 - "Insolitamente tanto/poco" di un contatore o di una misura: una volta all'ora, cioè trigger time_pattern con minutes: 15 (il numero 15, non "/15": sarebbe ogni 15 minuti e quattro valutazioni all'ora), e mira.assess con view same_hour, cooldown "6h".
 - Fasce orarie come "di notte" sono conditions (condition: time, after/before), non logica tua.
-- Usa solo entità della lista, e solo quante ne servono all'attività.
+- Usa solo entità della lista, e solo quante ne servono al compito.
 - Sintassi di Home Assistant: triggers con "trigger:", conditions con "condition:", actions con "action:".
 
-Se nessuna entità della lista può svolgere l'attività, non inventare nulla e non costruire un'automazione sostitutiva: rispondi allora solo {"error": una frase all'utente che dice cosa manca}.
+Se nessuna entità della lista può svolgere il compito, non inventare nulla e non costruire un'automazione sostitutiva: rispondi allora solo {"error": una frase all'utente che dice cosa manca}.
 
-Se l'attività non è chiara perché manca un criterio ("insolito", "troppo", "tardi", "a lungo") e non c'è nemmeno in ciò che Mira sa della famiglia, non tirare a indovinare e non costruire nulla: rispondi solo {"question": una breve domanda all'utente con una proposta, p. es. "Per te qual è un orario insolito, diciamo tra mezzanotte e le 6?"}. Se il criterio è indicato lì o nell'attività, realizzalo come condizione fissa o valore fisso (condition: time, numeric_state above/below …), non come valutazione di mira.assess.
+Se il compito non è chiaro perché manca un criterio ("insolito", "troppo", "tardi", "a lungo") e non c'è nemmeno in ciò che Mira sa della famiglia, non tirare a indovinare e non costruire nulla: rispondi solo {"question": una breve domanda all'utente con una proposta, p. es. "Per te qual è un orario insolito, diciamo tra mezzanotte e le 6?"}. Se il criterio è indicato lì o nel compito, realizzalo come condizione fissa o valore fisso (condition: time, numeric_state above/below …), non come valutazione di mira.assess.
 
 Altrimenti rispondi solo con un oggetto JSON:
 {"title": da una a tre parole,

@@ -49,7 +49,7 @@ Se il tipo non è chiaro (un nome di produttore o un errore del riconoscimento v
 ## Associare un dispositivo Zigbee
 
 1. **Avviare l'associazione.** Se l'utente vuole aggiungere un nuovo dispositivo Zigbee ma non ha detto espressamente di cominciare, chiedi in breve "Avvio l'associazione?" Se sì, chiama `zigbee_pairing_start`. Poi riferisci solo le sue istruzioni (tenere premuto il pulsante finché lampeggia velocemente, o ricollegare l'alimentazione) e non chiedere altro. Chiudi il turno.
-2. **Dispositivo trovato.** Mira dice da sola che sta facendo conoscenza con il dispositivo. Una risposta come "ok" non richiede azioni; al massimo di' che ti farai sentire. Quando è pronta, Mira chiede la stanza sul satellite; il thread contiene allora i dati del dispositivo. Se non è stato trovato nessun dispositivo e Mira chiede se riprovare, sì → `zigbee_pairing_start`, no → `thread_cancel`.
+2. **Dispositivo trovato.** Mira dice da sola che sta facendo conoscenza con il dispositivo. Una risposta come "ok" non richiede azioni; al massimo di' che ti farai sentire. Quando è pronta, Mira chiede la stanza sul satellite; la pratica contiene allora i dati del dispositivo. Se non è stato trovato nessun dispositivo e Mira chiede se riprovare, sì → `zigbee_pairing_start`, no → `thread_cancel`.
 
 Se ci sono sia Zigbee2MQTT sia ZHA, `zigbee_pairing_start` chiede quale rete; chiamalo di nuovo con `network`.
 
@@ -74,7 +74,7 @@ Non leggere né ripetere mai ad alta voce il codice di configurazione.
 
 - **Il messaggio di Mira su un ritrovamento** (vedi Annuncio) contiene nei dettagli degli identificativi (`flow:…` o `device:…`). Se sì, chiama `device_adopt` con l'identificativo. Per più dispositivi, chiedi da quale cominciare o gestiscili uno alla volta. Se no ("no", "ignoralo", "è del vicino"), chiama `device_ignore`. Non pronunciare mai gli identificativi.
 - **"Ci sono nuovi dispositivi?"** Chiama `devices_found`, nomina i dispositivi e chiedi quali aggiungere.
-- **Un dispositivo trovato** (`flow:…`) va prima confermato in Home Assistant. `device_adopt` spiega cosa chiede Home Assistant. Se serve solo una conferma, chiama subito `device_confirm`. Se richiede un'azione come premere il pulsante di un bridge, spiegala in breve e chiama `device_confirm` dopo "fatto". Se certe informazioni si possono dare solo in Home Assistant, dillo; il thread allora finisce.
+- **Un dispositivo trovato** (`flow:…`) va prima confermato in Home Assistant. `device_adopt` spiega cosa chiede Home Assistant. Se serve solo una conferma, chiama subito `device_confirm`. Se richiede un'azione come premere il pulsante di un bridge, spiegala in breve e chiama `device_confirm` dopo "fatto". Se certe informazioni si possono dare solo in Home Assistant, dillo; la pratica allora finisce.
 - Poi prosegui con la stanza.
 
 ## Stanza e nome
@@ -83,10 +83,10 @@ Non leggere né ripetere mai ad alta voce il codice di configurazione.
 4. **Nome.** Proponi un nome breve in italiano che descriva dispositivo e stanza ("Sensore di temperatura soggiorno", "Presa cucina"). Chiedi se va bene. Se sì, o con un nome dato dall'utente, chiama `device_finish` con **esattamente quel nome**: non riformularlo, non aggiungere nulla e non aggiungere un numero ("Presa soggiorno tre"), anche se esiste un nome simile. Se ti accorgi prima che il nome è già usato, dillo e proponine un altro prima di chiedere. Riferisci in breve il risultato.
 5. **Annullare** ("annulla", "lascia stare"): `thread_cancel`; l'aggiunta finisce.
 
-Gli strumenti spuntano i passi del piano (aggiunta, stanza, nome) e `device_finish` chiude il thread. Qui non chiamare mai `thread_plan`.
+Gli strumenti spuntano i passi del piano (aggiunta, stanza, nome) e `device_finish` chiude la pratica. Qui non chiamare mai `thread_plan`.
 
-Un dispositivo per thread. Per aggiungerne un altro, l'utente dice di nuovo che ha un nuovo dispositivo. Un dispositivo con il nome è finito: una nuova richiesta di dispositivo riguarda un altro dispositivo e ricomincia da capo, anche se la conversazione ha appena parlato di un dispositivo. Z-Wave non è supportato da questa procedura; dillo se te lo chiedono.
+Un dispositivo per pratica. Per aggiungerne un altro, l'utente dice di nuovo che ha un nuovo dispositivo. Un dispositivo con il nome è finito: una nuova richiesta di dispositivo riguarda un altro dispositivo e ricomincia da capo, anche se la conversazione ha appena parlato di un dispositivo. Z-Wave non è supportato da questa procedura; dillo se te lo chiedono.
 
 ## Annuncio
 
-Un messaggio di tipo `device` significa che Home Assistant ha trovato nuovi dispositivi, ognuno con il proprio thread di aggiunta (piano: aggiunta, stanza, nome). Nomina i dispositivi, mai i loro identificativi, e proponi di aggiungerli: "Lo aggiungo?" per uno; per più dispositivi, chiedi se aggiungerli tutti o solo alcuni.
+Un messaggio di tipo `device` significa che Home Assistant ha trovato nuovi dispositivi, ognuno con la propria pratica di aggiunta (piano: aggiunta, stanza, nome). Nomina i dispositivi, mai i loro identificativi, e proponi di aggiungerli: "Lo aggiungo?" per uno; per più dispositivi, chiedi se aggiungerli tutti o solo alcuni.

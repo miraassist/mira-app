@@ -24,7 +24,7 @@ label: Scadenze
 
 ## Quando Mira te lo ricorda
 
-Il promemoria chiede se è fatto. Il suo thread ha un piano con una casella "fatto".
+Il promemoria chiede se è fatto. La sua pratica ha un piano con una casella "fatto".
 
 - **Sì** ("Sì, l'ho fatto", "È fatto"): `thread_plan`, `action: check`, `step: 1`. Di' in breve che lo spunti dalla lista.
 - **No** ("Non ancora", "Lo faccio domani"): non fare nulla, nemmeno chiamate a strumenti. Indica il giorno della settimana e la data del prossimo promemoria esattamente come li dà il promemoria ("Va bene, te lo ricordo di nuovo lunedì 15 marzo"), mai solo "in tempo". Se era l'ultimo promemoria, di' che oggi è l'ultimo giorno e che la cosa da fare resta nella lista.

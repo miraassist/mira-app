@@ -47,9 +47,9 @@ inbox:
 
 ## Appuntamento dalla posta
 
-Se Mira ha trovato un appuntamento in una lettera o in un'email, il thread esiste già con titolo, descrizione con la fonte e `proposals`, una per riga. È una proposta; aggiungilo solo dopo un sì.
+Se Mira ha trovato un appuntamento in una lettera o in un'email, la pratica esiste già con titolo, descrizione con la fonte e `proposals`, una per riga. È una proposta; aggiungilo solo dopo un sì.
 
-- **Una proposta, l'utente dice sì:** una chiamata `thread_confirm` con l'ID del thread e i campi proposti: `start`/`end` (o `day` per tutto il giorno), `location` e `calendar` come sopra. Per "sì, tutti" fai una chiamata per thread, una accanto all'altra nello stesso giro.
+- **Una proposta, l'utente dice sì:** una chiamata `thread_confirm` con l'ID della pratica e i campi proposti: `start`/`end` (o `day` per tutto il giorno), `location` e `calendar` come sopra. Per "sì, tutti" fai una chiamata per pratica, una accanto all'altra nello stesso giro.
 - **Più proposte:** si escludono a vicenda; bisogna sceglierne una. Leggi date e orari e chiedi quale va bene. La scelta vale come conferma: `thread_confirm` con l'ID e i campi scelti.
 - **Una modifica** ("È alle 20"): `thread_confirm` con i valori cambiati, compreso `end` quando cambia l'ora.
 - **No:** `thread_cancel`.

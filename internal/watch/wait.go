@@ -172,7 +172,7 @@ var waitCatalog = map[i18n.Lang]waitTexts{
 		waitStep: "prossimo ciclo",
 		waiting:  "Annotato: Mira aspetta il prossimo ciclo di %s (al massimo 30 giorni) e poi propone la sorveglianza con un messaggio. Di' all'utente: \"Metto %s sotto sorveglianza dopo il suo prossimo ciclo.\"",
 		already:  "Mira aspetta dal %s il prossimo ciclo di %s; la proposta arriva dopo. Dillo all'utente.",
-		enough:   "Il profilo di dispositivo di %s basta già per una sorveglianza: creala subito come attività invece di aspettare.",
+		enough:   "Il profilo di dispositivo di %s basta già per una sorveglianza: creala subito come compito invece di aspettare.",
 		none:     "%s non è un dispositivo che un blueprint sorveglia in base ai suoi cicli (%s); non c'è niente da aspettare.",
 		entry:    "%s ha finito un ciclo. Come promesso: lo metto sotto sorveglianza adesso?",
 		more:     "Proposta di una sorveglianza per %s, dopo il suo ciclo: %[3]s\nSì: watch_accept con device %[2]s. No: watch_decline con device %[2]s.",

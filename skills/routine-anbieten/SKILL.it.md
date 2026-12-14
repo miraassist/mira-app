@@ -2,7 +2,7 @@
 description: 'Riconoscere le abitudini ricorrenti della casa e offrirsi di farle al posto delle persone: di
   notte Mira valuta che cosa gli abitanti comandano ripetutamente a mano o a voce e propone un compito già
   pronto. Gestire la risposta a una proposta (“Ho notato che…”): `routine_accept` per il sì e
-  `routine_decline` per il no. Mira crea da sé il thread della proposta; non usare mai `thread_start`.'
+  `routine_decline` per il no. Mira crea da sé la pratica della proposta; non usare mai `thread_start`.'
 label: Proporre routine
 jobs:
   suchen:
