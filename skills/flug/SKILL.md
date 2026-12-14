@@ -11,6 +11,8 @@ metadata:
       - id: gelandet
         blueprint: gelandet.yaml
         alias: "Mira: verfolgter Flug gelandet"
+        inputs:
+          message: "Der Flug {nummer} aus {von} ist in {nach} gelandet."
     scripts:
       - id: abfrage
         blueprint: flug.yaml

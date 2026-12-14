@@ -204,6 +204,20 @@ Feature: Languages and countries (docs/spec/i18n.md)
     And no German word is in the script's answer
 
   @step6
+  Scenario: LG-44 An automation's text input is translated
+    Given a skill automation whose input message is a sentence in SKILL.md
+    And SKILL.en.md translates automations.nachts.inputs.message
+    When Mira loads the skill
+    Then the automation's English input is the translation's and its other inputs stay
+    And a translation of an input that is no text is a problem of the skill
+
+  @step6
+  Scenario: LG-45 A skill automation is made with its texts in Mira's language
+    Given Mira's language for Home Assistant is English and the skill translates the automation's alias and message
+    When Mira makes the skill's automation
+    Then its alias and its input message are English
+
+  @step6
   Scenario: LG-34 A watch blueprint names the label by its id
     Given Mira's watch blueprints
     Then none names a label by a name, only by its id

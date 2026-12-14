@@ -10,6 +10,7 @@ Feature: Flight status (docs/spec/flight-status.md)
     Given the blueprint gelandet.yaml
     Then it triggers on flightradar24_tracked_landed
     And it calls mira.send_message and then text.set_value on text.flightradar24_remove_from_track
+    And the message's sentence is its input message, which Mira fills from the skill in her language
 
   @step1
   Scenario: FS-03 The model is told the script and its answer

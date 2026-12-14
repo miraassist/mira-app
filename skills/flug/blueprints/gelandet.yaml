@@ -1,10 +1,17 @@
 blueprint:
-  name: "Mira: verfolgter Flug gelandet"
+  name: "Mira: tracked flight landed"
   description: >-
-    Sagt Mira Bescheid, wenn ein Flug gelandet ist, den Flightradar24 verfolgt
-    (Skill flug), und hört dann auf, ihn zu verfolgen. mira-version: 2
+    Tells Mira when a flight Flightradar24 tracks has landed (skill flug), then
+    stops tracking it. The sentence comes from the input message, which Mira fills
+    in her language (docs/spec/i18n.md, decision 8). mira-version: 3
   domain: automation
-  input: {}
+  input:
+    message:
+      name: Message
+      description: What Mira is told when the flight has landed; {nummer}, {von} and {nach} are filled in.
+      default: "Flight {nummer} has landed."
+      selector:
+        text: {}
 mode: queued
 max_exceeded: silent
 triggers:
@@ -12,13 +19,13 @@ triggers:
     event_type: flightradar24_tracked_landed
 actions:
   - variables:
+      vorlage: !input message
       nummer: "{{ trigger.event.data.flight_number or trigger.event.data.callsign or '' }}"
       von: "{{ trigger.event.data.airport_origin_city or trigger.event.data.airport_origin_code_iata or '' }}"
       nach: "{{ trigger.event.data.airport_destination_city or trigger.event.data.airport_destination_code_iata or '' }}"
   - action: mira.send_message
     data:
-      text: >-
-        Der Flug {{ nummer }}{{ ' aus ' ~ von if von else '' }} ist gelandet{{ ' in ' ~ nach if nach else '' }}.
+      text: "{{ vorlage | replace('{nummer}', nummer) | replace('{von}', von) | replace('{nach}', nach) }}"
       importance: 2
       dedupe_key: "flug:{{ trigger.event.data.id }}:gelandet"
       expires_in: "6h"

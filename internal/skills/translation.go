@@ -39,9 +39,11 @@ type translation struct {
 }
 
 // Texts are a label (a display name, an automation's alias) and a
-// description in one language.
+// description in one language; Inputs are an automation's or a script's
+// inputs whose value is text (a sentence Mira is told).
 type Texts struct {
 	Label, Description string
+	Inputs             map[string]string
 }
 
 type jobTexts struct {
@@ -86,7 +88,8 @@ func readTranslation(files fs.FS, l i18n.Lang, s *Skill, vals map[string]string,
 	if err := yaml.Unmarshal(fm, &doc); err != nil {
 		return translation{}, false, problem("translation", name, err)
 	}
-	r := reader{file: name, skill: s, fill: func(t string) string { return fill(t, vals, decl) }}
+	r := reader{file: name, skill: s, fill: func(t string) string { return fill(t, vals, decl) },
+		fillAll: func(t string) string { return fillAll(t, vals, decl) }}
 	t := translation{Body: fill(strings.TrimSpace(string(body)), vals, decl)}
 	if len(doc.Content) == 0 {
 		return t, true, nil
@@ -160,6 +163,9 @@ type reader struct {
 	file  string
 	skill *Skill
 	fill  func(string) string
+	// fillAll fills secret settings too: for an automation's inputs, which
+	// go to Home Assistant, never to a prompt.
+	fillAll func(string) string
 }
 
 func (r reader) unknown(key string) *Problem {
@@ -366,11 +372,26 @@ func (r reader) top(root *yaml.Node, t *translation) *Problem {
 				list = s.Scripts
 			}
 			p = r.each(v, path, func(id string, v *yaml.Node, path string) *Problem {
-				if !hasAutomation(list, id) {
+				a, ok := automationOf(list, id)
+				if !ok {
 					return r.unknown(path)
 				}
-				x, p := r.texts(v, path, "alias", nil)
-				out[id] = Texts{Label: r.fill(x.Label), Description: r.fill(x.Description)}
+				inputs := map[string]string{}
+				x, p := r.texts(v, path, "alias", func(k string, v *yaml.Node, path string) *Problem {
+					if k != "inputs" {
+						return r.noText(path)
+					}
+					return r.each(v, path, func(name string, v *yaml.Node, path string) *Problem {
+						// Only an input the skill sets as text has a translation.
+						if own, ok := a.Inputs[name].(string); !ok || own == "" {
+							return r.unknown(path)
+						}
+						text, p := r.text(v, path)
+						inputs[name] = r.fillAll(text)
+						return p
+					})
+				})
+				out[id] = Texts{Label: r.fill(x.Label), Description: r.fill(x.Description), Inputs: inputs}
 				return p
 			})
 			if k == "scripts" {
@@ -441,13 +462,13 @@ func (s Skill) hasField(name string) bool {
 	return false
 }
 
-func hasAutomation(list []Automation, id string) bool {
+func automationOf(list []Automation, id string) (Automation, bool) {
 	for _, a := range list {
 		if a.ID == id {
-			return true
+			return a, true
 		}
 	}
-	return false
+	return Automation{}, false
 }
 
 func hasParam(t *startools.Tool, name string) bool {
@@ -641,6 +662,16 @@ func automationsIn(list []Automation, texts map[string]Texts) []Automation {
 	for i, a := range list {
 		x := texts[a.ID]
 		a.Alias, a.Description = pick(a.Alias, x.Label), pick(a.Description, x.Description)
+		if len(x.Inputs) > 0 {
+			inputs := make(map[string]any, len(a.Inputs))
+			for k, v := range a.Inputs {
+				inputs[k] = v
+			}
+			for k, v := range x.Inputs {
+				inputs[k] = v
+			}
+			a.Inputs = inputs
+		}
 		out[i] = a
 	}
 	return out

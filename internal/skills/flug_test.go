@@ -57,8 +57,15 @@ func TestFS02_ALandingIsAMessageAndTheFlightIsNoLongerTracked(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &b); err != nil {
 		t.Fatalf("blueprints/gelandet.yaml: %v", err)
 	}
-	if b.Blueprint.Domain != "automation" || !strings.Contains(b.Blueprint.Description, "mira-version: ") || len(b.Blueprint.Input) != 0 {
+	// One input, the sentence Mira is told, filled in her language; with a
+	// default, so the version before it updates (docs/spec/i18n.md, decision 8).
+	msg, _ := b.Blueprint.Input["message"].(map[string]any)
+	if b.Blueprint.Domain != "automation" || !strings.Contains(b.Blueprint.Description, "mira-version: ") ||
+		len(b.Blueprint.Input) != 1 || msg["default"] == nil {
 		t.Errorf("blueprint head: %+v", b.Blueprint)
+	}
+	if strings.Contains(string(raw), "ist gelandet") {
+		t.Error("the blueprint still has a German sentence")
 	}
 	if len(b.Triggers) != 1 || b.Triggers[0]["trigger"] != "event" || b.Triggers[0]["event_type"] != "flightradar24_tracked_landed" {
 		t.Errorf("triggers: %v", b.Triggers)

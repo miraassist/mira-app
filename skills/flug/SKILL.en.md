@@ -7,6 +7,8 @@ label: Flight tracking
 automations:
   gelandet:
     alias: 'Mira: tracked flight landed'
+    inputs:
+      message: Flight {nummer} from {von} has landed in {nach}.
 scripts:
   abfrage:
     alias: Mira Flight

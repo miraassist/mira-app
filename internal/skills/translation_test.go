@@ -572,3 +572,31 @@ func TestLG33_TheFlightScriptReturnsIdentifiersAndTimes(t *testing.T) {
 		}
 	}
 }
+
+// LG-44 An automation's text input is translated.
+func TestLG44_AnAutomationsTextInputIsTranslated(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "ruhig")
+	writeFiles(t, dir, map[string]string{
+		"SKILL.md": "---\nname: ruhig\ndescription: Ruhe.\nmetadata:\n  mira:\n    settings:\n      ende: { description: Bis wann }\n" +
+			"    automations:\n      - id: nachts\n        blueprint: b.yaml\n        alias: Nachts\n        inputs:\n" +
+			"          message: \"Es ist ruhig bis {{ ende }}.\"\n          minutes: 30\n          window_end: \"{{ ende }}\"\n---\nx\n",
+		"SKILL.en.md":       "---\nautomations:\n  nachts:\n    alias: At night\n    inputs:\n      message: \"It is quiet until {{ ende }}.\"\n---\n",
+		"blueprints/b.yaml": "blueprint:\n  name: B\n  domain: automation\n  description: \"mira-version: 1\"\n",
+	})
+	sk, p := loadDir(dir, map[string]any{"ende": "22:00"})
+	if p != nil {
+		t.Fatalf("problem: %v", p)
+	}
+	en, de := sk.AutomationsIn(i18n.EN)[0], sk.AutomationsIn(i18n.DE)[0]
+	if en.Alias != "At night" || en.Inputs["message"] != "It is quiet until 22:00." || en.Inputs["minutes"] != 30 {
+		t.Errorf("en: %+v", en)
+	}
+	if de.Inputs["message"] != "Es ist ruhig bis 22:00." || sk.Automations[0].Inputs["message"] != "Es ist ruhig bis 22:00." {
+		t.Errorf("de: %+v, own %+v", de, sk.Automations[0])
+	}
+	// An input that is no text in SKILL.md has no translation.
+	writeFiles(t, dir, map[string]string{"SKILL.en.md": "---\nautomations:\n  nachts:\n    inputs:\n      minutes: \"thirty\"\n---\n"})
+	if _, p := loadDir(dir, map[string]any{"ende": "22:00"}); p == nil || p.kind != kindTranslationUnknown || p.args[1] != "automations.nachts.inputs.minutes" {
+		t.Errorf("a number input translated: %+v", p)
+	}
+}

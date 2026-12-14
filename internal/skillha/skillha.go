@@ -201,12 +201,14 @@ func (s *Sync) Run(ctx context.Context, list []skills.Skill) {
 			}
 			ready[b.file] = b
 		}
-		for _, a := range o.sk.Automations {
+		// Their texts (alias, description, inputs that are text) in Mira's
+		// language for Home Assistant (docs/spec/i18n.md, decision 13).
+		for _, a := range o.sk.AutomationsIn(s.opts.Lang) {
 			if f := s.automation(ctx, o.sk.Name, a, ready, o.bps); f != nil {
 				add(*f)
 			}
 		}
-		for _, a := range o.sk.Scripts {
+		for _, a := range o.sk.ScriptsIn(s.opts.Lang) {
 			if f := s.script(ctx, o.sk.Name, a, ready, o.bps); f != nil {
 				add(*f)
 			}
