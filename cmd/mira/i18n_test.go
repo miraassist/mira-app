@@ -2,13 +2,18 @@ package main
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
+	"github.com/miraassist/mira-app/internal/testsupport/logcap"
 	"github.com/miraassist/mira-app/internal/ui"
 )
 
@@ -193,5 +198,64 @@ func TestLG18_ALanguageMiraDoesNotSpeakGivesTheSkillsOwnTexts(t *testing.T) {
 	if len(c.Skills) != 1 || c.Skills[0].Label != "Müllabfuhr" || c.Skills[0].Description != "Abfuhrtermine." ||
 		c.Skills[0].CategoryName != "Haus und Geräte" {
 		t.Errorf("catalog: %+v", c.Skills)
+	}
+}
+
+// countrySkill is the skill abfall bound to Germany.
+func countrySkill(t *testing.T, house string) (ui.SkillInfo, ui.SkillInfo) {
+	t.Helper()
+	a, _, _ := editApp(t)
+	dir := t.TempDir()
+	writeSkill(t, dir, "ferien", "---\nname: ferien\ndescription: Ferien.\nmetadata:\n  mira:\n    countries: [DE]\n---\nx\n")
+	writeSkill(t, dir, "witz", "---\nname: witz\ndescription: Witze.\n---\nx\n")
+	a.cfg.Skills.Dirs = []string{dir}
+	a.country = house
+	loaded, problems := skills.Load([]string{dir}, map[string]map[string]any{"ferien": nil, "witz": nil})
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	return a.skillInfo(loaded[0], i18n.DE), a.skillInfo(loaded[1], i18n.EN)
+}
+
+// LG-40 A skill bound to another country is marked.
+func TestLG40_ASkillBoundToAnotherCountryIsMarked(t *testing.T) {
+	ferien, witz := countrySkill(t, "AT")
+	if ferien.OnlyFor != "Deutschland" || ferien.State != "active" {
+		t.Errorf("ferien: %q %s", ferien.OnlyFor, ferien.State)
+	}
+	if witz.OnlyFor != "" {
+		t.Errorf("a skill without countries is marked: %q", witz.OnlyFor)
+	}
+	if skills.OnlyFor([]string{"DE"}, "AT", i18n.EN) != "Germany" {
+		t.Error("not in English")
+	}
+}
+
+// LG-41 A skill of the house's country is not marked.
+func TestLG41_ASkillOfTheHousesCountryIsNotMarked(t *testing.T) {
+	if ferien, _ := countrySkill(t, "DE"); ferien.OnlyFor != "" {
+		t.Errorf("ferien: %q", ferien.OnlyFor)
+	}
+}
+
+// LG-43 Without a country no skill is marked.
+func TestLG43_WithoutACountryNoSkillIsMarked(t *testing.T) {
+	if ferien, _ := countrySkill(t, ""); ferien.OnlyFor != "" {
+		t.Errorf("ferien: %q", ferien.OnlyFor)
+	}
+	for body, why := range map[string]string{`{"country": "Germany"}`: "no code of two letters", `{"country": null}`: "no code of two letters",
+		`not json`: "could not read Home Assistant's country"} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(body)) }))
+		log, lines := logcap.Logger()
+		if got := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "" || !strings.Contains(lines.String(), why) {
+			t.Errorf("%s: %q, log %s", body, got, lines.String())
+		}
+		srv.Close()
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"country": "at"}`)) }))
+	defer srv.Close()
+	log, _ := logcap.Logger()
+	if got := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "AT" {
+		t.Errorf("at: %q", got)
 	}
 }

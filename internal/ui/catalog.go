@@ -136,6 +136,9 @@ type SkillInfo struct {
 	// Partial those whose translation leaves texts out (decision 10).
 	Languages []string `json:"languages,omitempty"`
 	Partial   []string `json:"partial,omitempty"`
+	// OnlyFor names the countries the skill is for, in the page's language,
+	// when the house is in another (docs/spec/i18n.md, decision 16).
+	OnlyFor string `json:"only_for,omitempty"`
 }
 
 // PhonebookInfo is what the page shows of the phone book: the box to open,

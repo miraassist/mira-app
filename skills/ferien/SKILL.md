@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Ferien und Feiertage
+    countries: [DE]
     category: Kalender und Alltag
     settings:
       bundesland:

@@ -140,6 +140,10 @@ type Skill struct {
 	// Category (metadata.mira.category) is the group the tab "Skills" lists
 	// the skill under, as it is written (decision 30); empty for none.
 	Category string
+	// Countries are the countries the skill is for (metadata.mira.countries,
+	// codes of ISO 3166-1 alpha-2, docs/spec/i18n.md, decision 16); empty: it
+	// fits everywhere.
+	Countries []string
 }
 
 // Mail is a skill's part in the mail calendar: how to read its mails. The
@@ -472,6 +476,7 @@ type frontmatter struct {
 			Tools     *toolsSection          `yaml:"tools"`
 			Language  string                 `yaml:"language"`
 			Label     string                 `yaml:"label"`
+			Countries []string               `yaml:"countries"`
 			Chapter   string                 `yaml:"chapter"`
 			Tier      string                 `yaml:"tier"`
 			Category  string                 `yaml:"category"`
@@ -485,6 +490,10 @@ type frontmatter struct {
 }
 
 var namePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// countryCode is a country's code as a skill names it: two capital letters
+// (ISO 3166-1 alpha-2).
+var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)
 
 // Root is one place skills are found in: a skill directory on disk, or the
 // skills of a skill source in memory (docs/spec/skill-source.md). Its file
@@ -637,6 +646,12 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 	} else {
 		s.Dir = filepath.Join(root.Name, name)
 	}
+	for _, c := range m.Countries {
+		if !countryCode.MatchString(c) {
+			return Skill{}, problem("country", c)
+		}
+	}
+	s.Countries = m.Countries
 	if s.Privacy != "" && s.Privacy != config.PrivacyLocal {
 		return Skill{}, problem("privacyword", s.Privacy)
 	}
@@ -1123,6 +1138,7 @@ type Info struct {
 	Description string
 	Lang        i18n.Lang
 	heads       map[i18n.Lang]head
+	Countries   []string
 	Chapters    map[string]string
 	// Tier and Category as Skill's (docs/spec/companions.md, decisions 28,
 	// 30).
@@ -1172,6 +1188,7 @@ func AvailableIn(roots []Root, enabled map[string]map[string]any) []Info {
 				if yaml.Unmarshal(front, &fm) == nil {
 					info.Description = strings.TrimSpace(fm.Description)
 					info.Label = strings.TrimSpace(fm.Metadata.Mira.Label)
+					info.Countries = fm.Metadata.Mira.Countries
 					info.Lang, _ = i18n.Parse(fm.Metadata.Mira.Language)
 					if sub, err := fs.Sub(r.FS, name); err == nil {
 						for _, l := range i18n.All {

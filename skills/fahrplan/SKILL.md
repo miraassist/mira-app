@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Abfahrten
+    countries: [DE]
     category: Nachrichten und Infos
     api:
       - url: https://dbf.finalrewind.org/

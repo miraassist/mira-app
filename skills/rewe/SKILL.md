@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: REWE-Einkauf
+    countries: [DE]
     category: Essen und Einkaufen
     chapter: "## Einkaufen bei REWE"
     settings:

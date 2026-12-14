@@ -700,6 +700,7 @@ class MiraSkills extends EditPage {
       tags: html`${(s.kinds || []).map(k => badge(T["kind_" + k] || k))}${m && !m.connected && !s.connection ? badge(T.cat_mcp_down, true) : nothing}
         ${s.connection && s.connection !== "connected" ? badge(T["conn_state_" + s.connection], true) : nothing}
         ${s.state === "problem" ? html`<span class="badge warn">${T.cat_not_started}</span>` : nothing}
+        ${s.only_for ? badge(T.cat_only_for(s.only_for), true) : nothing}
         ${edit ? toggleSwitch(this.on(s), T.ed_enabled, on => this.setOn(s, on), this.busy === s.name) : nothing}` }, !open ? nothing : html`
       ${s.problem ? html`<p class="msg err">${s.problem}</p>` : nothing}
       ${edit && this.hasForm(s) ? this.editor("skill", s.name) : nothing}

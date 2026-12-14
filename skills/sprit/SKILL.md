@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Spritpreise
+    countries: [DE]
     category: Nachrichten und Infos
 ---
 # Spritpreise

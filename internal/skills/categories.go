@@ -1,6 +1,11 @@
 package skills
 
-import "github.com/miraassist/mira-app/internal/i18n"
+import (
+	"slices"
+	"strings"
+
+	"github.com/miraassist/mira-app/internal/i18n"
+)
 
 // categoryNames are the display names of the categories the bundled skills
 // use (docs/spec/i18n.md, decision 3): a category is a key and stays as the
@@ -22,4 +27,34 @@ func CategoryName(category string, l i18n.Lang) string {
 		return name
 	}
 	return category
+}
+
+// countryNames are the names of the countries the bundled skills name, by
+// their code (docs/spec/i18n.md, step 8).
+var countryNames = map[string]map[i18n.Lang]string{
+	"DE": {i18n.DE: "Deutschland", i18n.EN: "Germany"},
+	"AT": {i18n.DE: "Österreich", i18n.EN: "Austria"},
+	"CH": {i18n.DE: "die Schweiz", i18n.EN: "Switzerland"},
+}
+
+// CountryName is a country's name in l, its code when Mira does not know it.
+func CountryName(code string, l i18n.Lang) string {
+	if name := countryNames[code][l]; name != "" {
+		return name
+	}
+	return code
+}
+
+// OnlyFor are the names of the countries a skill is for, in l, when the
+// house's country is not among them; empty when it is, when the skill names
+// none, or when the house's country is not known (decision 16).
+func OnlyFor(countries []string, house string, l i18n.Lang) string {
+	if house == "" || len(countries) == 0 || slices.Contains(countries, house) {
+		return ""
+	}
+	names := make([]string, len(countries))
+	for i, c := range countries {
+		names[i] = CountryName(c, l)
+	}
+	return strings.Join(names, ", ")
 }

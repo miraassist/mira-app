@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Tagesüberblick
+    countries: [DE]
     category: Kalender und Alltag
     settings:
       kalender:

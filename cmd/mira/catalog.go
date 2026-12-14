@@ -61,7 +61,8 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 		if _, problem := problems[info.Name]; !problem && !started[info.Name] && info.Tier == "" {
 			l := skills.LangOf(ctx)
 			c.Skills = append(c.Skills, ui.SkillInfo{Name: info.Name, Label: info.LabelIn(l), Description: info.DescriptionIn(l),
-				State: "available", Chapters: info.Chapters, Category: info.Category, CategoryName: categoryName(info.Category, l)})
+				State: "available", Chapters: info.Chapters, Category: info.Category, CategoryName: categoryName(info.Category, l),
+				OnlyFor: skills.OnlyFor(info.Countries, a.country, a.shownIn(l))})
 		}
 	}
 	sort.SliceStable(c.Skills, func(i, j int) bool {
@@ -205,7 +206,7 @@ func stateOrder(s string) int {
 func (a *app) skillInfo(sk skills.Skill, l i18n.Lang) ui.SkillInfo {
 	info := ui.SkillInfo{Name: sk.Name, Label: sk.LabelIn(l), Description: sk.DescriptionIn(l), State: "active",
 		Guide: strings.TrimSpace(sk.BodyIn(l)), Chapters: sk.Chapters(), Category: sk.Category,
-		CategoryName: categoryName(sk.Category, l)}
+		CategoryName: categoryName(sk.Category, l), OnlyFor: skills.OnlyFor(sk.Countries, a.country, a.shownIn(l))}
 	for _, lang := range sk.Languages() {
 		info.Languages = append(info.Languages, string(lang))
 		if len(sk.MissingIn(lang)) > 0 {
@@ -392,4 +393,13 @@ func categoryName(category string, l i18n.Lang) string {
 		return category
 	}
 	return skills.CategoryName(category, l)
+}
+
+// shownIn is the page's language for a text of Mira's own, the language at
+// the start without one.
+func (a *app) shownIn(l i18n.Lang) i18n.Lang {
+	if l == "" {
+		return a.lang
+	}
+	return l
 }

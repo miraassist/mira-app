@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Warnungen
+    countries: [DE]
     category: Nachrichten und Infos
     jobs:
       pruefen:

@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Notdienst-Apotheken
+    countries: [DE]
     category: Nachrichten und Infos
 ---
 # Apotheken-Notdienst

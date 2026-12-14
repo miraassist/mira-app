@@ -600,3 +600,18 @@ func TestLG44_AnAutomationsTextInputIsTranslated(t *testing.T) {
 		t.Errorf("a number input translated: %+v", p)
 	}
 }
+
+// LG-42 A wrong country code is a problem.
+func TestLG42_AWrongCountryCodeIsAProblem(t *testing.T) {
+	for code, ok := range map[string]bool{"Germany": false, "de": false, "DEU": false, "DE": true} {
+		dir := filepath.Join(t.TempDir(), "ferien")
+		writeFiles(t, dir, map[string]string{"SKILL.md": "---\nname: ferien\ndescription: Ferien.\nmetadata:\n  mira:\n    countries: [\"" + code + "\"]\n---\nx\n"})
+		sk, p := loadDir(dir, nil)
+		switch {
+		case ok && (p != nil || len(sk.Countries) != 1):
+			t.Errorf("%s: %v", code, p)
+		case !ok && (p == nil || p.kind != "country" || !strings.Contains(p.Text(i18n.EN), code)):
+			t.Errorf("%s: %+v", code, p)
+		}
+	}
+}

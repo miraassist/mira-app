@@ -152,6 +152,9 @@ type app struct {
 	// serverLang is Home Assistant's server language at the start
 	// (docs/spec/i18n.md, decisions 13 and 14); empty in tests.
 	serverLang i18n.Lang
+	// country is Home Assistant's country at the start, two capital
+	// letters; empty when it could not be read (docs/spec/i18n.md, step 8).
+	country string
 	// agents is the runtime of Mira's agents (docs/spec/agents.md).
 	agents *agent.Runtime
 	// calendar reads and changes Home Assistant's calendars.
@@ -362,6 +365,8 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// writes into Home Assistant and her repairs (docs/spec/i18n.md,
 	// decisions 13 and 14).
 	a.serverLang = a.langs.Server(ctx)
+	// Home Assistant's country, read once at the start (decision 15).
+	a.country = haCountry(ctx, cfg.HA, a.log)
 
 	// The hooks decide on the model's tool calls (docs/spec/hooks.md); the
 	// household's own are in hooks/ next to mira.yaml, read at the start.

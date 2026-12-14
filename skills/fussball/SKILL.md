@@ -5,6 +5,7 @@ license: MIT
 metadata:
   mira:
     label: Fußball
+    countries: [DE]
     category: Nachrichten und Infos
     settings:
       verein:
