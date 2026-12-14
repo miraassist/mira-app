@@ -808,6 +808,8 @@ const I18N = {
   "conn_row": "Verbindung",
   "conn_open": "zu den Verbindungen",
   "tok_title": "Zugangs-Tokens",
+  "tok_failed": "Die Zugangs-Tokens lassen sich gerade nicht lesen: %s",
+  "tok_comp_failed": "Anfragen und Namen der Begleit-Services lassen sich gerade nicht lesen: %s",
   "tok_intro": "Hier stehen die Programme, die Mira nutzen dürfen. Ein Begleit-Service wie Mira Pro meldet sich selbst: Dann steht hier eine Anfrage mit einem Code. Erlaube sie nur, wenn beim Begleit-Service derselbe Code steht. Er bekommt dann Miras Zugang zu Home Assistant, mit den Rechten eines Administrators, und darf Miras KI-Modelle fragen. „Trennen“ nimmt ihm das wieder. Was er getan hat, steht bei ihm.",
   "pair_title": "„%s“ möchte sich verbinden",
   "pair_short": "%s · Code %c",
@@ -1443,6 +1445,8 @@ const I18N = {
   "conn_row": "Connection",
   "conn_open": "to the connections",
   "tok_title": "Access tokens",
+  "tok_failed": "The access tokens cannot be read right now: %s",
+  "tok_comp_failed": "The companions' requests and names cannot be read right now: %s",
   "tok_intro": "These are the programs that may use Mira. A companion service such as Mira Pro asks by itself: a request with a code shows here then. Allow it only when the companion service shows the same code. It then gets Mira's access to Home Assistant, with an administrator's rights, and may ask Mira's AI models. \"Disconnect\" takes that away again. What it did is shown with it.",
   "pair_title": "\"%s\" wants to connect",
   "pair_short": "%s · code %c",
@@ -2297,11 +2301,17 @@ async function tokens() {
   const el = $("#tokens");
   if (!el) return;
   let list, requests = [], comps = [];
+  // A failure is said where the section stands, with what failed; never
+  // left out in silence (docs/spec/fallbacks.md, decision 4).
   try { list = (await api("GET", "/v1/ui/tokens")).tokens || []; }
-  catch (e) { el.remove(); return; }  // an older service has no access tokens
+  catch (e) {
+    el.innerHTML = `<h2>${T.tok_title}</h2><p class="msg err">${esc(T.tok_failed.replace("%s", e.message))}</p>`;
+    return;
+  }
   // Pairing requests and the companions' titles (docs/spec/companions.md, decisions 53, 56).
-  try { requests = (await api("GET", "/v1/ui/companions/requests")).requests || []; } catch (e) { /* an older service */ }
-  try { comps = (await api("GET", "/v1/ui/companions")).companions || []; } catch (e) { /* an older service */ }
+  const failed = [];
+  try { requests = (await api("GET", "/v1/ui/companions/requests")).requests || []; } catch (e) { failed.push(e.message); }
+  try { comps = (await api("GET", "/v1/ui/companions")).companions || []; } catch (e) { failed.push(e.message); }
   const titleOf = name => (comps.find(c => c.name === name) || {}).title || name;
   const request = q => cardItem({ kind: "key", name: esc(T.pair_title.replace("%s", q.title)),
     short: esc(T.pair_short.replace("%s", q.url).replace("%c", q.code)), open: true }, `
@@ -2327,7 +2337,8 @@ async function tokens() {
       <div class="actions left"><span class="spacer"></span>
         <button type="button" class="secondary" onclick="tokenDelete('${esc(t.id)}', '${esc(name)}', ${comp ? "true" : "false"})">${del}</button></div>`);
   };
-  el.innerHTML = `<h2>${T.tok_title}</h2><p class="hint">${T.tok_intro}</p>
+  const failedLine = failed.length ? `<p class="msg err">${esc(T.tok_comp_failed.replace("%s", failed.join("; ")))}</p>` : "";
+  el.innerHTML = `<h2>${T.tok_title}</h2><p class="hint">${T.tok_intro}</p>${failedLine}
     <p><button type="button" class="secondary" onclick="tokenInbox()">${T.tok_inbox_make}</button></p>
     <div class="card-list">
       ${requests.map(request).join("")}
