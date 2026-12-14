@@ -2,6 +2,7 @@
 description: 'Make calls using the FRITZ!Box phone book: call someone (“Call Grandma”, “Call Ben on his
   mobile”), a device in the house (“Call the kitchen”), or a phone number.'
 chapter: '## Phone calls'
+label: Phone calls
 ---
 # Phone calls
 

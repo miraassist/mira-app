@@ -3,6 +3,7 @@ description: "Quiz and practise vocabulary or the times tables (\"Test me on my 
 random:
   level: [easy, medium, hard]
   field: [family, food and drink, kitchen, weather, school, body, clothes, animals, travel, feelings, jobs, town, nature, time and calendar, house and home, free time, sport, shopping, health, colours and shapes]
+label: Vocabulary and times tables
 ---
 # Practising vocabulary
 

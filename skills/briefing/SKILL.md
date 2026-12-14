@@ -4,6 +4,7 @@ description: "Morgen- und Abendbriefing – was heute (oder morgen) im Haus anst
 license: MIT
 metadata:
   mira:
+    label: Tagesüberblick
     category: Kalender und Alltag
     settings:
       kalender:
@@ -16,6 +17,7 @@ metadata:
       reads: [weather_forecast, calendar_events, todo_due]
     jobs:
       morgen:
+        label: Morgen-Briefing
         description: Morgen-Briefing fürs Haus
         uses: [kurioses]
         task: >-
@@ -46,6 +48,7 @@ metadata:
         first:
           - { name: morgen, cron: "30 5 * * *" }
       persoenlich:
+        label: Persönliches Briefing
         description: Persönliches Morgen-Briefing
         per_person: true
         task: >-
@@ -72,6 +75,7 @@ metadata:
         first:
           - { name: persoenlich, cron: "35 5 * * *" }
       abend:
+        label: Abend-Briefing
         description: Abend-Briefing für morgen
         task: >-
           Stell das Abend-Briefing für morgen zusammen, fürs ganze Haus. Nur mit dem,

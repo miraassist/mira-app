@@ -5,6 +5,18 @@ description: 'Delegate in-depth research to a research agent on the home network
   Only when the user explicitly names the agent, either using its name shown at the end of this entry
   (“Ask <Name> which heat pump…”), or referring to it as the research agent (“Have the research agent
   find out…”). Without that explicit reference, do the research yourself using the `nachdenken` skill.'
+label: Research
+settings:
+  url:
+    label: Agent address
+    description: Address of an A2A research agent, e.g. http://192.168.1.20:9900 (Hermes with A2A enabled).
+  token:
+    label: Token
+    description: Optional token if the agent requires one; Hermes does when reachable from other devices.
+target:
+  fields:
+    message:
+      description: The overview written by the research agent.
 ---
 # Research
 

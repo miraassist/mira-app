@@ -6,6 +6,43 @@ description: 'Cook and bake from a recipe, with the steps read aloud one at a ti
   with their star ratings and preparation times, and start only after the user chooses, including the
   name, `siteUrl`, and image in `request`.'
 chapter: '## Cooking and baking'
+label: Cooking
+agents:
+  kochen.rezept:
+    description: Reads a chefkoch.de recipe and turns it into the cooking plan.
+    instructions: 'You receive a recipe name and chefkoch.de URL, sometimes with a portion count.
+
+      Read it with rezept (adresse, and portionen if specified). The tool scales
+
+      quantities; never calculate them yourself.
+
+      Return only the plan, without preceding or following text, in this form:
+
+
+      # Recipe name
+
+
+      Ingredients for N portions (original recipe serves M)
+
+      - ingredients exactly as rezept supplies them, without checkboxes
+
+
+      - [ ] steps as checkboxes, one action per checkbox
+
+      - [ ] short enough to read aloud, with time and temperature
+
+
+      Derive steps from the instructions. Take step quantities from the ingredients.
+
+      Quantities appearing only in the instructions apply to the recipe''s original
+
+      portions: omit them. Waiting (resting, baking, simmering) is a separate step.
+
+      Without a requested count, use the original recipe: N equals M.
+
+      If rezept errors, return only one sentence explaining why, e.g.
+
+      "The recipe can''t be loaded right now."'
 ---
 # Cooking
 

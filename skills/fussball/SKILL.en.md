@@ -1,6 +1,12 @@
 ---
 description: Results, upcoming matches, and league standings for your football club (“How did KSC do?”,
   “When are KSC playing?”, “Where are KSC in the league table?”).
+label: Football
+settings:
+  verein:
+    label: Club
+    description: The household's club, using a word from its OpenLigaDB name, e.g. Karlsruher or Bayern. If memory
+      records a person's own club, use that for them.
 ---
 # Football
 

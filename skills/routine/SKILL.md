@@ -4,6 +4,7 @@ description: "Eine eigene Routine lernen und ausführen: ein Satz, mehrere Schri
 license: MIT
 metadata:
   mira:
+    label: Routinen
     category: Haus und Geräte
 ---
 # Routine

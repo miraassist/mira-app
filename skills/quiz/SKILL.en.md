@@ -17,6 +17,7 @@ random:
     Language: [sayings, word meanings, loanwords, languages of the world]
     Technology: [vehicles, computers, buildings, household devices]
   question: [who, what, where, when, how many, which is bigger or faster, true or false, odd one out]
+label: Quiz
 ---
 # Quiz
 

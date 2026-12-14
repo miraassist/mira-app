@@ -2,6 +2,7 @@
 description: 'Read posts on X, formerly Twitter: search, see what an account is posting, read your timeline,
   and see who mentions you (“What''s new on X about…?”, “What has @heiseonline posted?”, “What''s on my
   timeline?”, “Has anyone mentioned me?”). Requires a connection to X.'
+label: X
 ---
 # X
 

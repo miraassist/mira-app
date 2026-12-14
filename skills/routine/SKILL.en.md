@@ -2,6 +2,7 @@
 description: 'Learn and run a custom routine: one phrase, several steps (“Learn the Good Night routine:
   turn off the lights and lower the shutters”, “Good night”, “Movie night”, “What does the Good Night
   routine do?”).'
+label: Routines
 ---
 # Routines
 

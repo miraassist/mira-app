@@ -4,6 +4,7 @@ description: Einen Termin aus einem Kalender löschen („Sag meinen Termin morg
 license: MIT
 metadata:
   mira:
+    label: Termin absagen
     category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     target:

@@ -4,6 +4,7 @@ description: "Eine To-do-Liste aus Home Assistant gemeinsam durchgehen und dabei
 license: MIT
 metadata:
   mira:
+    label: Liste durchgehen
     category: Kalender und Alltag
     target:
       plan: true

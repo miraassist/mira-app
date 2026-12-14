@@ -4,6 +4,7 @@ description: "Börsenkurse nachsehen: der Kurs einer Aktie, eines Fonds oder ein
 license: MIT
 metadata:
   mira:
+    label: Börsenkurse
     category: Nachrichten und Infos
     chapter: "## Börsenkurse"
     api:

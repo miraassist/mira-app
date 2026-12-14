@@ -4,6 +4,39 @@ description: 'Add new devices: pair a Zigbee device (“I have a new Zigbee devi
   network (Shelly, Tasmota, including devices from IoTorero, WLED, ESPHome; “I have a new IoTorero device”),
   handle devices discovered by Home Assistant (“Are there any new devices?”, or a reply to Mira''s message
   about a new device), assign them to a room, name them, and expose them to voice control.'
+label: Add a device
+settings:
+  wlan_ssid:
+    label: Wi-Fi name
+    description: Your 2.4 GHz Wi-Fi network's name. Mira uses it to set up devices that request Wi-Fi details.
+  wlan_password:
+    label: Wi-Fi password
+    description: Your Wi-Fi password. Mira never speaks it and sends it only to devices you are adding.
+  mqtt_host:
+    label: MQTT broker
+    description: The MQTT broker address used by Home Assistant for Tasmota devices. Required only for Tasmota.
+  mqtt_user:
+    label: MQTT username
+    description: MQTT broker username for Tasmota devices.
+  mqtt_password:
+    label: MQTT password
+    description: MQTT broker password for Tasmota devices.
+agents:
+  geraet-einbinden.frage:
+    description: Phrases the room question for a newly added device.
+    instructions: 'You receive details of a newly added device (Zigbee, Matter, or Wi-Fi):
+
+      manufacturer, model, often an English description, and its values.
+
+      Do not name the network; say only what the device is. Return exactly two short
+
+      English sentences for reading aloud, without Markdown. First identify it in
+
+      everyday language ("an Aqara temperature and humidity sensor", "an IKEA socket
+
+      with power monitoring"), without a model number. Then ask which room it belongs
+
+      in. Start with "I''ve got it:". Return only those two sentences.'
 ---
 # Add a device
 

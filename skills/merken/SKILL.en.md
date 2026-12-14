@@ -3,6 +3,12 @@ description: Remember something when the user announces that they want you to re
   yet said what it is (“Remember something for me”). If they provide the information straight away, `memory_save`
   is sufficient.
 chapter: '## Mira remembers'
+label: Remember
+target:
+  fields:
+    fact:
+      description: What to remember, as a complete third-person sentence, e.g. "Bedroom lights between midnight
+        and 6 am are unusual."
 ---
 # Remember something
 

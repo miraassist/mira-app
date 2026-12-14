@@ -1,6 +1,7 @@
 ---
 description: Fuel prices at nearby filling stations (“Where is diesel cheap right now?”, “How much is
   Super E10?”, “Is it worth filling up now?”).
+label: Fuel prices
 ---
 # Fuel prices
 

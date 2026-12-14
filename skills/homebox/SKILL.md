@@ -4,6 +4,7 @@ description: "Dinge im Haus mit HomeBox finden und eintragen: wo etwas liegt (‚Ä
 license: MIT
 metadata:
   mira:
+    label: HomeBox
     category: Haus und Ger√§te
     chapter: "## Dinge im Haus finden"
     settings:

@@ -4,6 +4,7 @@ description: "Ein Musik-Quiz wie „Hitster“: Mira spielt kurz Songs an, die S
 license: MIT
 metadata:
   mira:
+    label: Musikquiz
     category: Unterhaltung und Lernen
     target:
       plan: true

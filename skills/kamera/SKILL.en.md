@@ -1,6 +1,16 @@
 ---
 description: Show a camera on the screen (“Show me the front door”, “Show the garden camera”), or ask
   what a camera can currently see (“Who's at the door?”, “Is the garage door closed?”).
+label: Cameras
+settings:
+  skript:
+    label: Camera-question script
+    description: A Home Assistant script exposed to Assist, with kamera and frage fields, returning the answer (template
+      in the guide), e.g. script.kamera_fragen. Empty means Mira can only show cameras.
+target:
+  fields:
+    kamera:
+      description: The camera entity to show (camera.…).
 ---
 # Cameras
 

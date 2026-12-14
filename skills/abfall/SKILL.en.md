@@ -2,6 +2,24 @@
 description: 'Collection dates from the waste calendar: when each type of waste will be collected, with
   a reminder the evening before.'
 chapter: '## Skills: the waste collection, for example'
+label: Waste collection
+settings:
+  calendar:
+    label: Waste calendar
+    description: The Home Assistant calendar containing collection dates, specified by name or entity (e.g. calendar.abfuhrtermine).
+      It must be exposed to Assist.
+  types:
+    label: Waste types
+    description: Waste types of interest as comma-separated name fragments, e.g. "Restabfall, Wertstoff" (general
+      waste, recyclables). Empty means all.
+jobs:
+  abfuhr:
+    label: Waste collection
+    description: Reminder about tomorrow's waste collection
+    task: Use calendar_events (calendar "{{calendar}}", from and to both tomorrow's date) to check whether any selected
+      waste type is collected tomorrow. Use only its results. If nothing matches, importance 0 and empty spoken.
+      Otherwise importance 1; spoken briefly names tomorrow's collection, e.g. "General waste is collected tomorrow.
+      Remember to put the bin out."
 ---
 # Waste collection
 

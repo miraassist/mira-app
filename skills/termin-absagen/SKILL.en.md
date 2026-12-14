@@ -2,6 +2,14 @@
 description: Delete an event from a calendar (“Cancel my doctor's appointment tomorrow”, “Delete the parent–teacher
   meeting”).
 chapter: '## Calendars and lists'
+label: Cancel an appointment
+target:
+  fields:
+    event:
+      description: Appointment identifier from calendar_events, e.g. t3.
+    all:
+      description: For recurring appointments use "ja" only if the user explicitly wants the entire series cancelled;
+        otherwise empty.
 ---
 # Cancel an appointment
 

@@ -4,6 +4,7 @@ description: "Nur Nachrichten aus der Welt – Politik, Wirtschaft, Sport, Wisse
 license: MIT
 metadata:
   mira:
+    label: Nachrichten
     category: Nachrichten und Infos
 ---
 # Nachrichten

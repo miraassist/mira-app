@@ -4,6 +4,7 @@ description: "Neue Geräte einbinden: ein Zigbee-Gerät koppeln („Ich hab ein 
 license: MIT
 metadata:
   mira:
+    label: Gerät einbinden
     category: Haus und Geräte
     settings:
       wlan_ssid:

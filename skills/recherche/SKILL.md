@@ -4,6 +4,7 @@ description: "Gibt eine gründliche Recherche an einen Recherche-Agenten im Heim
 license: MIT
 metadata:
   mira:
+    label: Recherche
     category: Wissen
     settings:
       url:

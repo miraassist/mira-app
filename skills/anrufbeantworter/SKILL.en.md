@@ -2,6 +2,7 @@
 description: 'Answering-machine messages and missed calls: “What''s on the answering machine?”, “Who called?”,
   “Play Grandma''s message”, “Delete the message”. For “Do I have any new messages?”, call `messages_read`
   first.'
+label: Answering machine
 ---
 # Answering machine
 

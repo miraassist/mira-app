@@ -4,6 +4,7 @@ description: "Die Türklingel einrichten: wenn es klingelt, sagt Mira es an und 
 license: MIT
 metadata:
   mira:
+    label: Türklingel
     category: Haus und Geräte
     settings:
       bildschirme:

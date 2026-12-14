@@ -4,6 +4,7 @@ description: "Auf YouTube nachsehen: die Charts, neue Videos zu einem Thema, die
 license: MIT
 metadata:
   mira:
+    label: YouTube
     category: Nachrichten und Infos
     chapter: "## Was auf YouTube läuft"
     oauth:
@@ -19,6 +20,7 @@ metadata:
           methods: [GET]
     jobs:
       liste:
+        label: Neue Videos
         description: Neue Videos auf YouTube zu Themen
         parameters:
           themen:

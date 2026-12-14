@@ -4,6 +4,7 @@ description: "Schulferien und Feiertage im eigenen Bundesland („Wann sind die 
 license: MIT
 metadata:
   mira:
+    label: Ferien und Feiertage
     category: Kalender und Alltag
     settings:
       bundesland:

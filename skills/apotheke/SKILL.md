@@ -4,6 +4,7 @@ description: "Apotheken mit Notdienst in der Nähe, heute („Welche Apotheke ha
 license: MIT
 metadata:
   mira:
+    label: Notdienst-Apotheken
     category: Nachrichten und Infos
 ---
 # Apotheken-Notdienst

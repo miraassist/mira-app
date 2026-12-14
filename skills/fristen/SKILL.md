@@ -4,6 +4,7 @@ description: Eine Frist einrichten und daran erinnern, vor allem eine Kündigung
 license: MIT
 metadata:
   mira:
+    label: Fristen
     category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     takes: deadline

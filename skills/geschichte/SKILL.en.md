@@ -56,6 +56,7 @@ random:
   - old book
   - shooting star
   - umbrella
+label: Bedtime stories
 ---
 # Bedtime story
 

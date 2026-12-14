@@ -4,6 +4,7 @@ description: "Die Wettervorhersage aus Home Assistant, für heute, morgen, die n
 license: MIT
 metadata:
   mira:
+    label: Wetter
     category: Nachrichten und Infos
 ---
 # Wetter

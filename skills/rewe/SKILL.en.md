@@ -5,6 +5,36 @@ description: 'Order the items on the shopping list from REWE, add to an outstand
   into REWE under “Setup”. Whoever signs in entrusts the account to Mira: anyone who speaks to Mira can
   place an order after confirming it.'
 chapter: '## Shopping at REWE'
+label: REWE shopping
+settings:
+  limit:
+    label: Maximum amount (euros)
+    description: Maximum order total in euros, e.g. 150. korb never orders above this.
+  liste:
+    label: Shopping list
+    description: The to-do list containing shopping items. If unspecified, use "Einkaufsliste".
+  programm:
+    label: Custom program
+    description: Optional path to your own korb executable instead of the downloaded one.
+mcp:
+  setup:
+    status:
+      label: Check status
+      description: Shows whether korb is signed in, the selected delivery service/store, and what is missing.
+    login_start:
+      label: Sign in to REWE
+      description: Open the link in Chrome and sign in to REWE. Chrome cannot open the final de.rewe.app://redirect?…
+        address. Open developer tools (F12, Console) and copy it from "Failed to launch …". Signing korb in entrusts
+        the account to Mira.
+    login_complete:
+      label: Complete sign-in
+      description: Paste the copied de.rewe.app://redirect?… address within 30 minutes.
+    store_search:
+      label: Find delivery service
+      description: Shows delivery services and pickup stores for a postcode.
+    store_set:
+      label: Select delivery service
+      description: Selects a delivery service or store using its id and the same postcode.
 ---
 # Shopping at REWE
 

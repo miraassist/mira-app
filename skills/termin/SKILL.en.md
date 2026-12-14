@@ -2,6 +2,38 @@
 description: Add an event to a calendar (“Put a dentist appointment in for Friday at 3 pm”, “The parent–teacher
   meeting is on November 3”).
 chapter: '## Calendars and lists'
+label: Add an appointment
+target:
+  fields:
+    title:
+      description: Short appointment title, e.g. Dentist.
+    start:
+      description: Start as YYYY-MM-DD HH:MM; for an all-day event leave empty and fill day.
+    end:
+      description: End as YYYY-MM-DD HH:MM; if unspecified, one hour after start.
+    day:
+      description: For all-day events only, the day as YYYY-MM-DD; otherwise empty.
+    day_after:
+      description: For all-day events only, the day after the last day as YYYY-MM-DD (the following day for a one-day
+        event); otherwise empty.
+    location:
+      description: Location, if specified.
+    description:
+      description: Description, if specified; for mail-derived appointments, the source.
+    proposals:
+      description: Mail-derived appointments only; Mira fills this, never set it yourself—one proposal per line.
+    calendar:
+      description: Calendar name. Use the person's remembered default calendar; otherwise "standard".
+inbox:
+  extract: An appointment occurs at a time, often a place (parent meeting, celebration, outing, doctor; holidays
+    and school-free days are all-day, one per period). termin adds it to a calendar only after yes. Multiple proposals
+    only when the document offers alternatives, one to choose; otherwise each appointment is a separate item. expires
+    is the start of the final proposal.
+  fields:
+    title: Brief, at most 80 characters, e.g. "Parent meeting".
+    proposals: 'Proposals, one each: "2026-12-03 19:30–20:30 · Assembly hall" with start/end/place, or "2026-12-22
+      all-day"; for multiple days, "2026-12-22 to 2027-01-06 all-day". If no end is given, assume one hour.'
+    description: Relevant details, e.g. "Bring documents", and the source.
 ---
 # Add an appointment
 

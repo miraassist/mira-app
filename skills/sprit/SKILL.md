@@ -4,6 +4,7 @@ description: "Spritpreise an den Tankstellen in der Nähe („Wo ist Diesel gera
 license: MIT
 metadata:
   mira:
+    label: Spritpreise
     category: Nachrichten und Infos
 ---
 # Spritpreise

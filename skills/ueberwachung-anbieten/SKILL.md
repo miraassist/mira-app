@@ -4,6 +4,7 @@ description: "Die Antwort auf Miras Nachricht, ein Gerät nach seinem Lauf zu ü
 license: MIT
 metadata:
   mira:
+    label: Überwachung vorschlagen
     category: Haus und Geräte
     target:
       plan: true

@@ -3,6 +3,7 @@ description: World news only—politics, business, sport, and science—from tag
   nothing about the home (“What's happening in the world today?”, “What's new in sport?”, “Is there any
   news about…?”). Not for Mira's own messages to you or the household's daily agenda; use `briefing` for
   the latter.
+label: News
 ---
 # News
 

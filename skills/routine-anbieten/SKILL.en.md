@@ -3,6 +3,14 @@ description: 'Recognize recurring household routines and offer to take them over
   what residents repeatedly control manually or by voice, and offers a prepared task. Handle the reply
   to an offer (“I''ve noticed…”): use `routine_accept` for yes and `routine_decline` for no. Mira creates
   the offer''s thread herself; never use `thread_start`.'
+label: Suggesting routines
+jobs:
+  suchen:
+    label: Finding routines
+    description: Find and assess recurring household routines at night
+    task: Get tonight's dossiers with routine_dossiers and assess each according to routine-anbieten. Call routine_found
+      for every genuine routine. If it rejects a draft, correct it using the reason or omit the routine. Finish
+      with importance 0 and empty spoken; the nightly task announces nothing.
 ---
 # Suggest a routine
 

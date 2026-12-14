@@ -4,6 +4,7 @@ description: "Kurioses und unnützes Wissen: ein überraschender, wahrer Fakt, e
 license: MIT
 metadata:
   mira:
+    label: Kurioses
     category: Unterhaltung und Lernen
     chapter: "## Kurioses"
     api:
@@ -11,6 +12,7 @@ metadata:
         methods: [GET]
     jobs:
       taeglich:
+        label: Fakt des Tages
         description: Fakt des Tages als eigene Nachricht
         task: >-
           Hol mit kurioses__fakt den Fakt des Tages (nummer 1) und sag ihn in

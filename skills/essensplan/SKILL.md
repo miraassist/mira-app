@@ -4,6 +4,7 @@ description: "Das Essen für die Woche planen („Lass uns das Essen für die Wo
 license: MIT
 metadata:
   mira:
+    label: Essensplan
     category: Essen und Einkaufen
     chapter: "## Essen für die Woche planen"
     api:
@@ -11,6 +12,7 @@ metadata:
         methods: [GET]
     jobs:
       vorbereitung:
+        label: Vorbereitung am Vorabend
         description: Erinnerung am Vorabend, wenn das Essen von morgen etwas vorher braucht
         task: >-
           Lies mit essensplan den Tag von morgen (from und to beide morgen, schritte true).

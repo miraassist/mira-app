@@ -4,6 +4,7 @@ description: "Eine Kamera auf dem Bildschirm zeigen („Zeig mir die Haustür“
 license: MIT
 metadata:
   mira:
+    label: Kameras
     category: Haus und Geräte
     settings:
       skript:

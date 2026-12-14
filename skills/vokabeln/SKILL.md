@@ -4,6 +4,7 @@ description: "Vokabeln oder das Einmaleins abfragen und üben („Frag mich mein
 license: MIT
 metadata:
   mira:
+    label: Vokabeln und Einmaleins
     category: Unterhaltung und Lernen
     target:
       plan: true

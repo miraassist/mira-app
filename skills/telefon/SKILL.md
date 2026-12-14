@@ -4,6 +4,7 @@ description: "Telefonieren mit dem Telefonbuch der FRITZ!Box: jemanden anrufen (
 license: MIT
 metadata:
   mira:
+    label: Telefonieren
     category: Post und Telefon
     chapter: "## Telefonieren"
 ---

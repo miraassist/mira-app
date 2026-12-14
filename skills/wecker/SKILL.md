@@ -4,6 +4,7 @@ description: Einen Wecker stellen, wenn der Nutzer geweckt werden will („Weck 
 license: MIT
 metadata:
   mira:
+    label: Wecker
     category: Kalender und Alltag
     chapter: "## Erinnerungen, Timer und Wecker"
     target:

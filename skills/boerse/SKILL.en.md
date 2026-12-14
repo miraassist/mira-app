@@ -3,6 +3,16 @@ description: Look up the price of a stock, fund, or index, including its change 
   SAP trading at?”, “Where is the DAX?”, “How is Siemens doing today?”). Prices come from Yahoo Finance
   and may be delayed by up to 15 minutes. No sign-in required.
 chapter: '## Share prices'
+label: Share prices
+tools:
+  kurs:
+    description: 'A security''s Yahoo Finance price (stock, fund, index), delayed by up to 15 minutes: price, currency,
+      previous close, percentage change, daily high/low, timestamp, and alternative matches.
+
+
+      Costs two Yahoo requests (search and quote), or one for an index.'
+    args:
+      wert: Name, ticker, or ISIN as spoken by the user (SAP, Siemens Energy, DAX, DE0007164600).
 ---
 # Stock prices
 

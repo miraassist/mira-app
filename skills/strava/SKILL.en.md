@@ -4,6 +4,30 @@ description: 'Read out activity information from Strava: your latest outing, dis
   my last ride?”, “How far have I cycled this week?”, “How many kilometres has my bike done?”). Read-only.
   Requires a connection to Strava through your own Strava API application.'
 chapter: '## Sport from Strava'
+label: Strava
+tools:
+  letzte_tour:
+    description: 'Latest Strava activity: sport, when, distance, duration, elevation gain, and average speed.'
+  zeitraum:
+    description: 'Totals this week (from Monday) or month by sport: count, kilometres, elevation gain, time.
+
+
+      Counts the latest 100 activities; nur_letzte_100 indicates if they do not reach the period''s start.'
+    args:
+      zeitraum: '"woche" (week) or "monat" (month).'
+  serie:
+    description: 'Streak: consecutive Monday–Sunday weeks with at least one activity, up to this week.
+
+
+      If this week has none yet, count back from last week.'
+  ausruestung:
+    description: Bikes and shoes on Strava with their distances. Strava does not know individual parts such as chains.
+  bestleistungen:
+    description: 'Longest ride and greatest climb among the latest 100 activities, plus this year''s and all-time
+      totals.
+
+
+      Totals are not personal bests.'
 ---
 # Strava
 

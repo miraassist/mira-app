@@ -2,9 +2,12 @@ package skills
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 
 	"github.com/miraassist/mira-app/internal/i18n"
 )
@@ -298,5 +301,99 @@ func TestLG08_AnArgumentTheDocstringDoesNotHaveIsAProblem(t *testing.T) {
 	_, p := loadEverything(t, "---\ntools:\n  search:\n    args:\n      limitless: More.\n---\n")
 	if p == nil || p.kind != kindTranslationUnknown || p.args[1] != "tools.search.args.limitless" {
 		t.Errorf("problem: %+v", p)
+	}
+}
+
+// bundled loads every skill that comes with Mira, its required settings given
+// a value that fits them.
+func bundled(t *testing.T) []Skill {
+	t.Helper()
+	entries, err := os.ReadDir("../../skills")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []Skill
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join("../../skills", e.Name(), "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		fm, _, p := split(raw)
+		if p != nil {
+			t.Fatalf("%s: %v", e.Name(), p)
+		}
+		var meta frontmatter
+		if err := yaml.Unmarshal(fm, &meta); err != nil {
+			t.Fatal(err)
+		}
+		values := map[string]any{}
+		for name, d := range meta.Metadata.Mira.Settings {
+			if d.Required {
+				values[name] = "https://example.org/x"
+			}
+		}
+		sk, p := loadDir(filepath.Join("../../skills", e.Name()), values)
+		if p != nil {
+			t.Errorf("%s does not load: %s", e.Name(), p.Text(i18n.EN))
+			continue
+		}
+		out = append(out, sk)
+	}
+	if len(out) < 40 {
+		t.Fatalf("only %d bundled skills", len(out))
+	}
+	return out
+}
+
+// LG-09 Every bundled skill is complete in English.
+func TestLG09_EveryBundledSkillIsCompleteInEnglish(t *testing.T) {
+	for _, sk := range bundled(t) {
+		if missing := sk.MissingIn(i18n.EN); len(missing) > 0 {
+			t.Errorf("%s: SKILL.en.md lacks %s", sk.Name, strings.Join(missing, ", "))
+		}
+	}
+}
+
+// LG-10 Every bundled skill and job template has a display name.
+func TestLG10_EveryBundledSkillAndJobTemplateHasADisplayName(t *testing.T) {
+	for _, sk := range bundled(t) {
+		for _, l := range []i18n.Lang{i18n.DE, i18n.EN} {
+			if sk.LabelIn(l) == "" {
+				t.Errorf("%s: no display name in %s", sk.Name, l)
+			}
+			for _, tpl := range sk.Templates {
+				x, _ := sk.TemplateIn(l, tpl.Key)
+				if x.Label == "" {
+					t.Errorf("%s: the job template %s has no display name in %s", sk.Name, tpl.Key, l)
+				}
+			}
+		}
+	}
+}
+
+// LG-11 Mira knows the categories' names.
+func TestLG11_MiraKnowsTheCategoriesNames(t *testing.T) {
+	seen := map[string]bool{}
+	for _, sk := range bundled(t) {
+		if sk.Category == "" {
+			t.Errorf("%s has no category", sk.Name)
+		}
+		seen[sk.Category] = true
+	}
+	if len(seen) != 7 {
+		t.Errorf("%d categories: %v", len(seen), seen)
+	}
+	for c := range seen {
+		for _, l := range i18n.All {
+			if categoryNames[c][l] == "" {
+				t.Errorf("the category %q has no name in %s", c, l)
+			}
+		}
+	}
+	if CategoryName("Haus und Geräte", i18n.EN) != "Home and devices" || CategoryName("Garten", i18n.EN) != "Garten" {
+		t.Errorf("names: %q %q", CategoryName("Haus und Geräte", i18n.EN), CategoryName("Garten", i18n.EN))
 	}
 }

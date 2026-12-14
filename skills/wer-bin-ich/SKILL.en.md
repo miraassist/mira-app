@@ -156,6 +156,7 @@ random:
       - "Roger Federer · real · man · alive · tennis player · Switzerland"
       - "Usain Bolt · real · man · alive · sprinter · Jamaica"
       - "Katarina Witt · real · woman · alive · figure skater · Germany"
+label: Who am I?
 ---
 # Who am I?
 

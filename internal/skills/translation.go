@@ -652,3 +652,94 @@ func (s Skill) Languages() []i18n.Lang {
 	}
 	return out
 }
+
+// MissingIn are the keys of the skill's texts its translation to l does not
+// have (docs/spec/i18n.md, decision 10), sorted; every key for a language
+// without a translation, none for the skill's own.
+func (s Skill) MissingIn(l i18n.Lang) []string {
+	if l == s.Lang {
+		return nil
+	}
+	t, _ := s.tr(l)
+	var out []string
+	need := func(key, own, translated string) {
+		if own != "" && translated == "" {
+			out = append(out, key)
+		}
+	}
+	need("label", s.Label, t.Label)
+	need("description", s.Description, t.Description)
+	need("body", s.Body, t.Body)
+	need("chapter", s.Chapter, t.Chapter)
+	if len(s.Random) > 0 && len(t.Random) == 0 {
+		out = append(out, "random")
+	}
+	for name, d := range s.Settings {
+		x := t.Settings[name]
+		need("settings."+name+".label", d.Label, x.Label)
+		need("settings."+name+".description", d.Description, x.Description)
+	}
+	for _, tpl := range s.Templates {
+		if tpl.Legacy {
+			continue
+		}
+		j := t.Jobs[tpl.Key]
+		key := "jobs." + tpl.Key
+		need(key+".label", tpl.Label, j.Label)
+		need(key+".description", tpl.Description, j.Description)
+		need(key+".task", tpl.Task, j.Task)
+		for name, d := range tpl.Parameters {
+			x := j.Parameters[name]
+			need(key+".parameters."+name+".label", d.Label, x.Label)
+			need(key+".parameters."+name+".description", d.Description, x.Description)
+		}
+	}
+	if s.Target != nil {
+		for _, f := range s.Target.Fields {
+			need("target.fields."+f.Name+".description", f.Description, t.Fields[f.Name])
+		}
+	}
+	for name, a := range s.Agents {
+		x := t.Agents[name]
+		need("agents."+name+".description", a.Description, x.Description)
+		need("agents."+name+".instructions", a.Instructions, x.Instructions)
+	}
+	if s.Mail != nil {
+		need("mail.extract", s.Mail.Extract, t.MailExtract)
+	}
+	if s.Inbox != nil {
+		need("inbox.extract", s.Inbox.Extract, t.InboxExtract)
+		for name, d := range s.Inbox.Fields {
+			need("inbox.fields."+name, d, t.InboxFields[name])
+		}
+	}
+	if s.MCP != nil {
+		for _, st := range s.MCP.Setup {
+			x := t.Setup[st.Tool]
+			need("mcp.setup."+st.Tool+".label", st.Label, x.Label)
+			need("mcp.setup."+st.Tool+".description", st.Description, x.Description)
+		}
+	}
+	for _, list := range []struct {
+		key   string
+		own   []Automation
+		texts map[string]Texts
+	}{{"automations", s.Automations, t.Automations}, {"scripts", s.Scripts, t.Scripts}} {
+		for _, a := range list.own {
+			x := list.texts[a.ID]
+			need(list.key+"."+a.ID+".alias", a.Alias, x.Label)
+			need(list.key+"."+a.ID+".description", a.Description, x.Description)
+		}
+	}
+	if s.Starlark != nil {
+		for _, tool := range s.Starlark.Tools {
+			x := t.Tools[tool.Name]
+			need("tools."+tool.Name+".description", tool.Description, x.Description)
+			for _, p := range tool.Params {
+				need("tools."+tool.Name+".args."+p.Name, p.Description, x.Args[p.Name])
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}

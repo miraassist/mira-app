@@ -4,6 +4,58 @@ description: 'Find and record household belongings using HomeBox: where somethin
   drill, basement, shelf 2”), move something (“The ladder is in the garage now”), and create a location
   (“Create shelf 2 in the basement”). Requires your own HomeBox instance.'
 chapter: '## Finding things at home'
+label: HomeBox
+settings:
+  url:
+    label: Address
+    description: Your HomeBox address as opened in a browser, without a trailing slash, e.g. http://homebox.local:7745.
+  token:
+    label: API key
+    description: A HomeBox API key. Create one in your HomeBox profile under "API Keys" → "Create API Key". Mira
+      receives your account's permissions.
+tools:
+  suchen:
+    description: 'Finds items in HomeBox and their locations: name, quantity, location path. If no item matches,
+      searches locations.
+
+
+      Searches name, description, manufacturer, model/serial numbers, and tags. 1–7 requests.'
+    args:
+      begriff: One or a few search words, in the entries' language.
+  inhalt:
+    description: 'Contents of a place (room, shelf, box), with quantities.
+
+
+      Returns at most 50; weitere gives the number remaining. 3–4 requests.'
+    args:
+      ort: The HomeBox place name, or its identifier (#000-019) from a notice.
+  eintragen:
+    description: 'Adds a new item to an existing HomeBox location.
+
+
+      Does not create locations. If ambiguous, adds nothing and returns choices in a notice. 3–4 requests.'
+    args:
+      name: Short item name (drill).
+      ort: Existing location name or identifier (#000-019) from a notice.
+      beschreibung: User-supplied description, otherwise empty.
+      anzahl: Quantity, at least 1.
+  umlagern:
+    description: 'Moves a HomeBox item to another existing location.
+
+
+      If item/location is ambiguous, changes nothing and returns choices in a notice. 4–6 requests.'
+    args:
+      ding: Item name or identifier (#000-019) from a notice.
+      ort: New location name or identifier (#000-019) from a notice.
+  ort_anlegen:
+    description: 'Creates one HomeBox location (room, shelf, box) within an existing place or at the top level.
+
+
+      Creates only this place. If in_ort is also missing, creates nothing and returns a notice. An existing same-name
+      location is not duplicated. 3–6 requests.'
+    args:
+      name: New location name (Shelf 2).
+      in_ort: Parent location name (Basement) or identifier (#000-019) from a notice; empty for top-level.
 ---
 # HomeBox
 

@@ -5,6 +5,7 @@ description: 'Go through a Home Assistant to-do list together and tick items off
   pack, or work through items, even if `HassListCompleteItem` and `todo_get_items` seem sufficient: only
   this skill remembers the list across multiple turns and rooms and counts correctly. Not for adding a
   single item to a list: use `HassListAddItem` or the `todo` skill for that.'
+label: Work through a list
 ---
 # Work through a list
 

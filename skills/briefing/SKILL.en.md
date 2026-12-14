@@ -3,6 +3,64 @@ description: 'Morning and evening briefings covering what''s happening at home t
   appointments, waste collection, parcels, and to-dos that are due; news is limited to two headlines at
   the end. Also available on request (“What''s happening today?”, “Give me my briefing”). Use the `nachrichten`
   skill for more news.'
+label: Daily briefing
+settings:
+  kalender:
+    label: Calendars
+    description: Household briefing calendars, with comma-separated names, e.g. "Family, Waste collection". Include
+      the waste calendar if collections should be mentioned. Empty means all exposed calendars, including personal
+      calendars; the entire household will then hear their appointments.
+  themen:
+    label: News topics
+    description: Comma-separated news topics for the morning briefing, e.g. "Germany, football". Empty means no
+      news.
+jobs:
+  morgen:
+    label: Morning briefing
+    description: Household morning briefing
+    task: 'Prepare today''s morning briefing for the entire household (announced when someone enters the room, or
+      mentioned in passing). Use only tool results. Call briefing__tag with tag today; it supplies today''s weather
+      and events from briefing calendars, including waste and parcels if those calendars are included. Only if topics
+      are configured here, add two short current headlines about {{themen}}. If kurioses__fakt is available, also
+      call it with nummer 1 for the fact of the day. Read general-topic headlines with web_page from fixed pages:
+      general news https://www.tagesschau.de/, Germany https://www.tagesschau.de/inland, world https://www.tagesschau.de/ausland,
+      business https://www.tagesschau.de/wirtschaft, science https://www.tagesschau.de/wissen, sport/football https://www.sportschau.de/.
+      Use web_search only for topics without fixed pages, such as a club or person. Do not start with "Good morning";
+      Mira says that herself. Mention only existing items: no appointments means no mention of appointments, not
+      "no appointments"; likewise for waste. Headlines belong in spoken, in one sentence at the end. Put the fact
+      last, prefaced by "By the way:" or "Did you know?", in your own words without additions; omit it if the tool
+      fails. importance 1; spoken at most four short sentences (five with the fact); details includes appointment
+      times, headlines, and the fact with its source; expires_in_hours 6.'
+  persoenlich:
+    label: Personal briefing
+    description: Personal morning briefing
+    task: 'Personal morning briefing for {{person}}. Four possible parts, each included only if present. Call briefing__tag
+      with tag today: it supplies today''s events from {{person}}''s own calendar, parcels arriving today with delivery
+      window/shop, and due/overdue to-dos. It also supplies weather and household events; omit those here. Add two
+      short current headlines about {{person}}''s known interests from the knowledge below: general topics via web_page
+      at Germany https://www.tagesschau.de/inland, world https://www.tagesschau.de/ausland, business https://www.tagesschau.de/wirtschaft,
+      science https://www.tagesschau.de/wissen, sport https://www.sportschau.de/; use web_search for topics without
+      a fixed page, such as a club or person. No weather, waste, or household topics; those belong in the household
+      briefing. If there are no appointments, parcels, due to-dos, or personal topics, importance 0 and empty spoken.
+      Otherwise importance 1; spoken at most three short sentences addressed directly to {{person}} ("You have a
+      dentist appointment at half past nine", "The utility bill has been overdue since Thursday"); details includes
+      event times, parcels, due to-dos, and headlines; expires_in_hours 8.'
+  abend:
+    label: Evening briefing
+    description: Evening briefing for tomorrow
+    task: 'Prepare tomorrow''s evening briefing for the entire household using only tool results. Call briefing__tag
+      with tag tomorrow; it supplies tomorrow''s events from briefing calendars and weather if Home Assistant provides
+      it for tomorrow. No waste collections even if included: abfall reminds about them at the same time. No news.
+      If none of these exists tomorrow, importance 0 and empty spoken. Otherwise importance 1; spoken at most three
+      short sentences; details includes event times; expires_in_hours 5.'
+tools:
+  tag:
+    description: 'Reads the day''s agenda in one call: weather, events from briefing calendars and the speaker''s
+      own calendar, their parcels, and due/overdue to-dos. For an overview ("What''s happening today?", "Give me
+      my briefing", "What''s on tomorrow?"), not a single appointment/to-do question. Returns facts per source;
+      say them in your own words.'
+    args:
+      tag: heute, morgen, übermorgen (today, tomorrow, day after tomorrow), or YYYY-MM-DD; defaults to today.
 ---
 # Briefing
 

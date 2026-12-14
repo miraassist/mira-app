@@ -4,6 +4,51 @@ description: 'Look things up on YouTube: the charts, new videos on a topic, a ch
   “What has @heise uploaded?”). A scheduled job can also produce a list of new videos on your chosen topics.
   Read-only. Requires a connection to YouTube using your own Google credentials.'
 chapter: '## What''s on YouTube'
+label: YouTube
+jobs:
+  liste:
+    label: New videos
+    description: New YouTube videos on selected topics
+    task: Assemble new YouTube videos since {{since}} as described under "Daily list". Topics are {{themen}}.
+    parameters:
+      themen:
+        label: Topics
+        description: Comma-separated topics, e.g. "Home Assistant Voice, local AI".
+      empfaenger:
+        label: Recipient
+        description: The recipient's Home Assistant person name. Empty means the entire household.
+tools:
+  charts:
+    description: 'A country''s YouTube charts. Since July 2025, music, films, and gaming only, not general trends.
+
+
+      Costs 1 daily-quota unit.'
+    args:
+      land: Country code, e.g. DE, AT, CH.
+      anzahl: Number of videos, 1–10.
+  suche:
+    description: 'Finds topic videos published in recent days or since a timestamp, with views and duration.
+
+
+      Costs 101 daily-quota units (100 search, 1 details): at most one search per topic per question.'
+    args:
+      thema: A few search terms in the likely video language.
+      tage: Restrict to the latest 1–30 days.
+      anzahl: Number of videos, 1–10.
+      sortierung: '"relevanz" (relevance), "aufrufe" (most views first), or "neu" (newest).'
+      seit: Instead of tage, videos since the task's timestamp (2026-11-20 07:00).
+  kanal:
+    description: A channel's newest videos by handle (@heise). Costs 3 units, no search.
+    args:
+      handle: Channel handle, with or without @.
+      anzahl: Number of videos, 1–10.
+  details:
+    description: 'Video details: title, channel, date, views, likes, duration, and beginning of description.
+
+
+      Costs 1 unit.'
+    args:
+      video: Video identifier (v= in the URL) or the full URL.
 ---
 # YouTube
 

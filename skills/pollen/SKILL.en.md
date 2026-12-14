@@ -1,6 +1,7 @@
 ---
 description: Pollen levels at home today and tomorrow (“Is there pollen around today?”, “What will birch
   pollen be like tomorrow?”).
+label: Pollen
 ---
 # Pollen
 

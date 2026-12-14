@@ -4,6 +4,7 @@ description: "„Wer bin ich?“ spielen: Mira denkt sich eine bekannte Person o
 license: MIT
 metadata:
   mira:
+    label: "Wer bin ich?"
     category: Unterhaltung und Lernen
     target:
       plan: true

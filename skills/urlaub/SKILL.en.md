@@ -2,6 +2,16 @@
 description: 'Simulate someone being home while everyone is away: lights switch on and off at different
   times in the evening (“Make it look like someone''s home while we''re away”, “Set up vacation mode”).
   This creates a Home Assistant automation.'
+label: Holiday mode
+target:
+  fields:
+    lichter:
+      description: Lights to switch on/off, using household entities (ID or name); two to five in rooms visible
+        from outside.
+    zeitfenster:
+      description: Evening operating window, e.g. 18:00–23:00.
+    abwesend:
+      description: How to detect nobody home, e.g. all people away or a vacation-switch entity.
 ---
 # Set up vacation mode
 

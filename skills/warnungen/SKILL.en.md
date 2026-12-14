@@ -2,6 +2,18 @@
 description: 'Official warnings for your district from the NINA warning app: severe weather, flooding,
   and hazards such as fires or drinking-water issues (“Are there any warnings?”, “Is severe weather coming?”).
   Mira notifies you automatically about severe warnings, including at night for extreme warnings.'
+label: Warnings
+jobs:
+  pruefen:
+    label: Checking warnings
+    description: Check official weather warnings
+    task: 'Check official warnings for the home''s district. Get its regional key from household memory (memory_search
+      "regional key"); if absent, determine it as described in the guide without saving it. Read https://warnung.bund.de/api31/dashboard/SCHLUESSEL.json
+      with web_page (JSON list; empty means no warnings). Each warning provides headline (i18nTitle.de or payload.data.headline)
+      and severity (Minor, Moderate, Severe, Extreme). Use only query results. Without Severe/Extreme, importance
+      0 and empty spoken. Extreme means importance 3, immediately to everyone including at night. Otherwise Severe
+      means importance 2. spoken briefly names severe/extreme warnings ("Official severe-weather warning for the
+      district: severe gusts until tomorrow morning"); details includes all headlines; expires_in_hours 3.'
 ---
 # Official warnings
 

@@ -2,6 +2,24 @@
 description: Add something with a due date or description to a to-do list (“Put batteries on the shopping
   list, due by Friday”). Without a due date or description, `HassListAddItem` is sufficient.
 chapter: '## Calendars and lists'
+label: To-dos
+target:
+  fields:
+    item:
+      description: Short item text, e.g. Batteries.
+    list:
+      description: List name. Use the person's remembered default list; otherwise "standard".
+    due:
+      description: Due date as YYYY-MM-DD.
+    description:
+      description: Description, if specified.
+inbox:
+  extract: 'A to-do is something the person must do: a deadline ("reply by Fri Nov 28"), payment with amount, or
+    callback with name/number. todo adds it to their list only after yes. expires is the due date; empty if absent.'
+  fields:
+    item: Brief, at most 80 characters, e.g. "Pay utility bill".
+    due: Date as YYYY-MM-DD; omit if no date is specified.
+    description: What is needed, amount, number, and source.
 ---
 # To-do with a due date
 

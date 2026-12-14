@@ -1,6 +1,11 @@
 ---
 description: School holidays and public holidays in your German federal state (“When are the next school
   holidays?”, “Is Monday a public holiday?”, “How long do the autumn holidays last?”).
+label: School and public holidays
+settings:
+  bundesland:
+    label: Federal state
+    description: Your German federal-state abbreviation, e.g. BW, BY, NW, or HE.
 ---
 # School and public holidays
 

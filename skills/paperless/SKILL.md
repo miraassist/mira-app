@@ -4,6 +4,7 @@ description: In den Dokumenten aus Paperless-ngx suchen und recherchieren („Su
 license: MIT
 metadata:
   mira:
+    label: Paperless
     category: Post und Telefon
     settings:
       url:

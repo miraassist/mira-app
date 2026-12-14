@@ -4,6 +4,7 @@ description: Abfuhrtermine aus dem Abfallkalender – wann welcher Müll abgehol
 license: MIT
 metadata:
   mira:
+    label: Müllabfuhr
     category: Kalender und Alltag
     chapter: "## Skills: zum Beispiel die Müllabfuhr"
     settings:
@@ -16,6 +17,7 @@ metadata:
         description: Abfallarten, die interessieren, als Wortteile mit Komma, z. B. "Restabfall, Wertstoff". Leer heißt alle.
     jobs:
       abfuhr:
+        label: Müllabfuhr
         description: Erinnerung an die Müllabfuhr morgen
         task: >-
           Prüfe mit calendar_events (calendar "{{calendar}}", from und to beide der Tag

@@ -2,6 +2,7 @@
 description: 'Handle the reply to Mira''s message offering to monitor a device after it has run: use `watch_accept`
   for yes and `watch_decline` for no, in each case with the device from the message. Mira creates the
   thread herself (`watch_wait`); never use `thread_start`.'
+label: Suggesting watches
 ---
 # Offer monitoring
 

@@ -4,6 +4,7 @@ description: "Gibt eine Frage, die viel Wissen oder gründliches Nachdenken brau
 license: MIT
 metadata:
   mira:
+    label: Nachdenken
     category: Wissen
     agents:
       nachdenken:

@@ -4,6 +4,7 @@ description: "Der Anrufbeantworter und verpasste Anrufe: „Was ist auf dem Anru
 license: MIT
 metadata:
   mira:
+    label: Anrufbeantworter
     category: Post und Telefon
     takes: voicemail
     target:

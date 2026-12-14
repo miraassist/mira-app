@@ -4,6 +4,7 @@ description: "Pollenflug zu Hause, heute und morgen („Fliegen heute Pollen?“
 license: MIT
 metadata:
   mira:
+    label: Pollenflug
     category: Nachrichten und Infos
 ---
 # Pollen

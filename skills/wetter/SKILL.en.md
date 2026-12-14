@@ -2,6 +2,7 @@
 description: The weather forecast from Home Assistant for today, tomorrow, the next few days, or hour
   by hour (“What will the weather be like tomorrow?”, “Will I need an umbrella this afternoon?”, “What's
   the weekend looking like?”).
+label: Weather
 ---
 # Weather
 

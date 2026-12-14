@@ -5,6 +5,7 @@ description: Set up a deadline and reminders, especially for cancellation notice
   you automatically beforehand, and follows up to ask whether it is done. Also handles “What deadlines
   do I have?” and “Delete the deadline…”. Set it up with `frist_anlegen`, never with `thread_start`.
 chapter: '## Calendars and lists'
+label: Deadlines
 ---
 # Deadlines
 

@@ -1,6 +1,7 @@
 ---
 description: Nearby pharmacies providing emergency service today (“Which pharmacy is on emergency duty?”,
   “Where is the nearest emergency pharmacy?”).
+label: Emergency pharmacies
 ---
 # Emergency pharmacies
 

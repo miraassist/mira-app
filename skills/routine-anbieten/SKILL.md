@@ -4,6 +4,7 @@ description: "Wiederkehrende Abläufe im Haus erkennen und anbieten, sie zu übe
 license: MIT
 metadata:
   mira:
+    label: Routinen vorschlagen
     category: Haus und Geräte
     target:
       plan: true
@@ -11,6 +12,7 @@ metadata:
       done_after: 5m
     jobs:
       suchen:
+        label: Routinen suchen
         description: Nachts wiederkehrende Abläufe suchen und beurteilen
         task: >-
           Hol mit routine_dossiers die Dossiers der Nacht und beurteile jedes nach den

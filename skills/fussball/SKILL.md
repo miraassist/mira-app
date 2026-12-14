@@ -4,6 +4,7 @@ description: "Ergebnisse, nächste Spiele und Tabelle des eigenen Fußballverein
 license: MIT
 metadata:
   mira:
+    label: Fußball
     category: Nachrichten und Infos
     settings:
       verein:

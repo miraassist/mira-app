@@ -4,6 +4,7 @@ description: "Miras Postfach: wie Mira Briefe und Mails auswertet, die sie lesen
 license: MIT
 metadata:
   mira:
+    label: Miras Postfach
     category: Post und Telefon
     inbox:
       extract: >-

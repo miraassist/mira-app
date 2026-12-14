@@ -6,6 +6,21 @@ description: Set up an ongoing task when the user wants Mira to keep an eye on s
   devices Mira could monitor (“Are there any devices you could monitor?”), or requests to stop or resume
   monitoring something (“Monitor the patio again”).
 chapter: '## Mira looks after the house'
+label: Tasks
+target:
+  fields:
+    watch:
+      description: What to watch, using household entities (ID or name). For an entire group, use the marker "Gruppe:"
+        and describe the group, e.g. all lights except the patio, upstairs windows and doors, garden motion sensors,
+        basement temperatures, batteries, unreachable devices, or guest-room windows (a group helper).
+    when:
+      description: When to react, e.g. when it turns on, when it triggers, or hourly.
+    measure:
+      description: The benchmark, e.g. a from–to time range or threshold. Use "- " followed by a reason if the request
+        contains nothing relative ("unusual", "too much", and "late" are relative).
+    reaction:
+      description: What happens next—message (always notify), assess (Mira judges each occurrence), or switch (control
+        something, only if requested).
 ---
 # Set up a task
 
