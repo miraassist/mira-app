@@ -5,6 +5,8 @@
 **Website: [mira-assist.com](https://mira-assist.com)** · **What Mira can do, and the integration:
 [miraassist/mira](https://github.com/miraassist/mira)**
 
+[![Support Mira on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Mira-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miraassist)
+
 Mira is an always-on voice assistant for Home Assistant. She has two parts in two repositories:
 
 | Part | Repository | What it does |
@@ -85,6 +87,13 @@ is above the other's version.
 Releases: the service has its own version (`cmd/mira/main.go`); tag `vX.Y.Z` here. It names the oldest integration
 it works with (`MinIntegration` in `internal/ha/updates`), raised only when an older integration would fail; such a
 release says so first in its notes ([Versions](docs/spec/versions.md)).
+
+## Support Mira
+
+Mira is free and open source, built in spare time. If she is useful in your home, you can support her development
+on [Ko-fi](https://ko-fi.com/miraassist):
+
+[![Support Mira on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20Mira-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/miraassist)
 
 ## License
 
