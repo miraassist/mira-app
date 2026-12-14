@@ -162,3 +162,15 @@ func In(ctx context.Context, fallback Lang) Lang {
 func PickIn[T any](ctx context.Context, table map[Lang]T, fallback Lang) T {
 	return Pick(table, In(ctx, fallback))
 }
+
+// Weekday is a day's weekday in l: "Montag", "Monday", "lunedì".
+func Weekday(l Lang, t time.Time) string { return Pick(weekdays, l)[t.Weekday()] }
+
+// DayMonth is a day and month written short: "15.12." in German (and, as
+// before, in English), "15/12" in Italian.
+func DayMonth(l Lang, t time.Time) string {
+	if l == IT {
+		return fmt.Sprintf("%d/%d", t.Day(), int(t.Month()))
+	}
+	return t.Format("2.1.")
+}

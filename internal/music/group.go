@@ -15,8 +15,10 @@ import (
 // (docs/spec/music-players.md, part 3).
 const ToolGroup = "music_group"
 
-// everywhere are the words for every Music Assistant player in add.
-var everywhere = map[string]bool{"alle": true, "überall": true, "all": true, "everywhere": true}
+// everywhere is the identifier for every Music Assistant player in add: a
+// tool's argument is an identifier, no word of a language (docs/spec/i18n.md,
+// decision 18).
+var everywhere = map[string]bool{"all": true}
 
 type groupTexts struct {
 	desc, addDesc, removeDesc                    string

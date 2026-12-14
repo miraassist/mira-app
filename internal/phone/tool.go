@@ -61,7 +61,7 @@ var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
 		desc:          "Ruft jemanden an, vom Satelliten, an dem gerade gesprochen wird: einen Kontakt aus dem Telefonbuch („Ruf Oma an“), ein Gerät oder einen Raum im Haus über die Gegensprechanlage („Ruf die Küche an“) oder eine Nummer. Nur im Sprachgespräch. Wählt sofort, wenn das Ziel eindeutig ist; sonst bekommst du die Auswahl zum Nachfragen. Das Werkzeug liefert Fakten, keine fertigen Sätze: Antworte kurz, in deinen eigenen Worten und in deinem Ton, nie wörtlich und nie mit der Nummer.",
 		targetDesc:    "Wen der Nutzer anrufen will, wie er es sagt: ein Name, ein Raum oder Gerät im Haus, oder eine Nummer.",
-		kindDesc:      "Welche Nummer, nur wenn der Nutzer es sagt: Handy, privat, geschäftlich oder intern.",
+		kindDesc:      "Welche Nummer, nur wenn der Nutzer es sagt: mobile (Handy), home (privat), work (geschäftlich) oder intern.",
 		notVoice:      "Ergebnis: nicht gewählt. Grund: Anrufen geht nur im Sprachgespräch an einem Satelliten mit Telefon.",
 		noPhone:       "Ergebnis: nicht gewählt. Grund: Dieser Satellit kann nicht telefonieren.",
 		noIntercom:    "Ergebnis: nicht gewählt. Grund: Dieser Satellit kann keine Geräte im Haus anrufen.",
@@ -92,7 +92,7 @@ var catalog = map[i18n.Lang]texts{
 	i18n.EN: {
 		desc:          "Calls someone from the satellite being spoken at: a contact of the phone book (\"call Grandma\"), a device or room in the house over the intercom (\"call the kitchen\"), or a number. Only in a voice conversation. Dials at once when the target is clear; otherwise you get the choice to ask back. The tool returns facts, not sentences: answer briefly, in your own words and your own tone, never word for word and never with the number.",
 		targetDesc:    "Whom the user wants to call, as they say it: a name, a room or device in the house, or a number.",
-		kindDesc:      "Which number, only when the user says: mobile, home, work or intern.",
+		kindDesc:      "Which number, only when the user says: mobile, home, work or intern (identifiers, no other words).",
 		notVoice:      "Result: not dialed. Reason: calls go only in a voice conversation at a satellite with a phone.",
 		noPhone:       "Result: not dialed. Reason: this satellite cannot make phone calls.",
 		noIntercom:    "Result: not dialed. Reason: this satellite cannot call devices in the house.",
@@ -358,22 +358,22 @@ const (
 	kindIntern kind = "intern"
 )
 
+// kindOf reads the kind of number the model gives: an identifier, no word of
+// a language (docs/spec/i18n.md, decision 18).
 func kindOf(said string) kind {
-	s := fold.Replace(strings.ToLower(strings.TrimSpace(said)))
-	switch {
-	case s == "":
+	switch strings.ToLower(strings.TrimSpace(said)) {
+	case "":
 		return kindNone
-	case strings.Contains(s, "handy") || strings.Contains(s, "mobil") || strings.Contains(s, "cell"):
+	case "mobile":
 		return kindMobile
-	case strings.Contains(s, "privat") || strings.Contains(s, "zuhause") || strings.Contains(s, "zu hause") ||
-		strings.Contains(s, "festnetz") || strings.Contains(s, "home") || strings.Contains(s, "landline"):
+	case "home":
 		return kindHome
-	case strings.Contains(s, "arbeit") || strings.Contains(s, "geschaft") || strings.Contains(s, "buro") || strings.Contains(s, "work"):
+	case "work":
 		return kindWork
-	case strings.Contains(s, "intern"):
+	case "intern":
 		return kindIntern
 	}
-	return kind(s)
+	return kind(strings.ToLower(strings.TrimSpace(said)))
 }
 
 // kindOfType is the kind of a FRITZ!Box number type.
@@ -454,6 +454,10 @@ func kindList(t texts, ns []Number) string {
 		k := kindName(t, n.Type)
 		if k == "" {
 			k = fmt.Sprintf("#%d", i+1)
+		} else if id := kindOfType(n.Type); id != kindNone {
+			// The kind's name, and the identifier the model gives back
+			// (docs/spec/i18n.md, decision 18).
+			k += " (" + string(id) + ")"
 		}
 		out = append(out, k)
 	}

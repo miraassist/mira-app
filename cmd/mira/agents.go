@@ -107,10 +107,7 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 		if len(spec.Input) > 0 {
 			return string(spec.Input)
 		}
-		what := "Was der Agent tun soll"
-		if l == i18n.EN {
-			what = "What the agent should do"
-		}
+		what := i18n.Pick(agentInputDesc, l)
 		return fmt.Sprintf(`{"type":"object","properties":{"input":{"type":"string","description":%q}},"required":["input"]}`, what)
 	}
 	schema := schemaIn(a.lang)
@@ -547,4 +544,11 @@ func agentTexts(sk skills.Skill, name string) func(l i18n.Lang) (string, string)
 		d, _ := sk.AgentIn(l, name)
 		return d.Description, d.Instructions
 	}
+}
+
+// agentInputDesc describes a YAML agent's plain input to the calling model.
+var agentInputDesc = map[i18n.Lang]string{
+	i18n.DE: "Was der Agent tun soll",
+	i18n.EN: "What the agent should do",
+	i18n.IT: "Cosa deve fare l'agente",
 }

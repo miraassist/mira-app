@@ -133,12 +133,11 @@ func dayLabel(tx texts, l i18n.Lang, day, today time.Time) string {
 
 // shortDate: "Mittwoch 12.11." or "Wednesday 12 Nov".
 func shortDate(l i18n.Lang, d time.Time) string {
-	full := i18n.FormatDate(l, d)
-	wd, _, _ := strings.Cut(full, ",")
+	wd := i18n.Weekday(l, d)
 	if l == i18n.EN {
 		return fmt.Sprintf("%s %d %s", wd, d.Day(), d.Month().String()[:3])
 	}
-	return fmt.Sprintf("%s %d.%d.", wd, d.Day(), int(d.Month()))
+	return wd + " " + i18n.DayMonth(l, d)
 }
 
 // DueTool is todo_due, the tool on Due for the skill briefing and its

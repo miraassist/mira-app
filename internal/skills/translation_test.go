@@ -354,11 +354,22 @@ func bundled(t *testing.T) []Skill {
 	return out
 }
 
-// LG-09 Every bundled skill is complete in English.
+// LG-09 Every bundled skill is complete in English, and in every other
+// language Mira speaks (docs/spec/i18n.md, step 10). The guide's chapter is
+// needed only where the guide has the language (German and English).
 func TestLG09_EveryBundledSkillIsCompleteInEnglish(t *testing.T) {
 	for _, sk := range bundled(t) {
-		if missing := sk.MissingIn(i18n.EN); len(missing) > 0 {
-			t.Errorf("%s: SKILL.en.md lacks %s", sk.Name, strings.Join(missing, ", "))
+		for _, l := range i18n.All {
+			var missing []string
+			for _, k := range sk.MissingIn(l) {
+				if k == "chapter" && l != i18n.DE && l != i18n.EN {
+					continue
+				}
+				missing = append(missing, k)
+			}
+			if len(missing) > 0 {
+				t.Errorf("%s: SKILL.%s.md lacks %s", sk.Name, l, strings.Join(missing, ", "))
+			}
 		}
 	}
 }
