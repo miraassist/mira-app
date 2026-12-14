@@ -410,3 +410,16 @@ Feature: IN Mira's inbox in Paperless
     Given a skill whose inbox section names a field its target does not have, or leaves out a field required in a reading
     When the skills are loaded
     Then the skill has a problem naming the field
+
+  @step16
+  Scenario: IN-71 A private finding whose draft an agent writes waits for the draft
+    Given a switched-on skill takes a kind whose target asks privately, and an agent writes its field body
+    When a document gives Anna a finding of that kind
+    Then the agent starts with the thread, and nothing is asked yet
+
+  @step16
+  Scenario: IN-72 The draft is asked privately once, and nothing runs before the yes
+    When the agent's draft arrives
+    Then Anna is asked privately once, with the whole draft and the buttons Ja and Nein
+    And it is not told a second time as a message, and the finishing tool has not run
+    And without a private channel the draft comes as the thread's message, once

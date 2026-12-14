@@ -296,6 +296,12 @@ func (m *Manager) finishInBackground(ctx context.Context, th store.Thread) {
 		return
 	}
 	if said := m.apply(ctx, cur, res, false); !m.handOver(th.ID, said) {
+		// A proposal sent privately with its buttons is the question; told
+		// again as a message it would come twice (docs/spec/inbox.md,
+		// decision 47).
+		if said == m.textsIn(ctx).askedPrivately {
+			return
+		}
 		if say := spoken(res); say != "" {
 			m.tell(ctx, cur, say)
 		}

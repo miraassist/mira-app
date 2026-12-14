@@ -1044,10 +1044,10 @@ func (m *Manager) AskFinding(ctx context.Context, th store.Thread) bool {
 		m.log.Info("a private finding is announced: no person known", "thread", th.ID, "target", th.Target)
 		return false
 	}
-	// Its proposals still to come from an agent: asked when they arrive
-	// (docs/spec/inbox.md, decision 44).
-	if sk.Target.Chosen != "" && strings.TrimSpace(th.Fields["proposals"]) == "" && th.Calls["proposals"] != "" {
-		m.log.Info("a private finding is asked once its proposals are there", "thread", th.ID, "person", th.Person)
+	// A field still to come from an agent (its proposals, or a draft):
+	// asked when it arrives (docs/spec/inbox.md, decisions 44 and 47).
+	if f := agentPending(sk, th); f != "" {
+		m.log.Info("a private finding is asked once its agent's field is there", "thread", th.ID, "person", th.Person, "field", f)
 		return true
 	}
 	if err := m.opts.AskPrivately(ctx, th, privateText(sk, th)); err != nil {
@@ -1056,6 +1056,17 @@ func (m *Manager) AskFinding(ctx context.Context, th store.Thread) bool {
 	}
 	m.log.Info("a finding asked privately", "thread", th.ID, "person", th.Person, "source", th.Source)
 	return true
+}
+
+// agentPending names a field of the thread that is still empty while an
+// agent is writing it; "" when none is.
+func agentPending(sk skills.Skill, th store.Thread) string {
+	for _, f := range sk.Target.Fields {
+		if f.Agent != "" && strings.TrimSpace(th.Fields[f.Name]) == "" && th.Calls[f.Name] != "" {
+			return f.Name
+		}
+	}
+	return ""
 }
 
 // choiceMade: the thread's chosen field holds one of its proposals, so the

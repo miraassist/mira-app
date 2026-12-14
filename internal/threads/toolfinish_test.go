@@ -406,3 +406,95 @@ func TestIN66_TheFindingIsAskedPrivatelyWhenItsProposalsArrive(t *testing.T) {
 		t.Errorf("told %q", *told3)
 	}
 }
+
+// draftEnv: a target that asks privately whose one draft an agent writes
+// into an ordinary field, without proposals (docs/spec/inbox.md, decision 47).
+func draftEnv(t *testing.T, askErr error) (*env, *[]string, *[]string, *[]string, *[]string) {
+	t.Helper()
+	e := setup(t)
+	var asked, dispatched, told, called []string
+	sk := skills.Skill{Name: "antwort", Description: "Antwortet", Target: &skills.Target{
+		Fields: []skills.TargetField{{Name: "repo"}, {Name: "question", Optional: true},
+			{Name: "body", Agent: "antwort.schreiben", Input: map[string]any{"input": "{{ question }}"}}},
+		Private: true, Confirm: true,
+		Finish: skills.Finish{Name: skills.FinishTool, Tool: "antwort__send"},
+	}}
+	e.m = New(Options{Lang: i18n.DE, Store: e.st, Targets: []skills.Skill{sk}, Clock: e.clk,
+		RunTool: func(_ context.Context, tool string, _ json.RawMessage, _ bool, _ string) (string, bool, error) {
+			called = append(called, tool)
+			return "ok", false, nil
+		},
+		Dispatch: func(_ context.Context, th store.Thread, into, agent, callID string, input json.RawMessage) error {
+			dispatched = append(dispatched, into+" "+agent+" "+callID+" "+string(input))
+			return nil
+		},
+		Deliver: func(_ context.Context, n store.Message, _ string) error {
+			told = append(told, n.Receiver+": "+n.Spoken)
+			return nil
+		},
+		AskPrivately: func(_ context.Context, th store.Thread, text string) error {
+			if askErr != nil {
+				return askErr
+			}
+			asked = append(asked, th.Person+": "+text)
+			return nil
+		}})
+	return e, &asked, &dispatched, &told, &called
+}
+
+func (e *env) draftFinding(t *testing.T) store.Thread {
+	t.Helper()
+	th, err := e.m.StartAt(context.Background(), Begin{Target: "antwort", Person: "anna", Request: "mira #42: Wie verbinde ich Telegram?",
+		Fields:   map[string]string{"repo": "mira", "question": "Wie verbinde ich Telegram?"},
+		Deadline: e.clk.Now().Add(48 * time.Hour), Source: "mail:x:2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return th
+}
+
+// IN-71 A private finding whose draft an agent writes waits for the draft
+func TestIN71_APrivateFindingWaitsForItsDraft(t *testing.T) {
+	e, asked, dispatched, _, _ := draftEnv(t, nil)
+	// When a document gives Anna a finding whose body an agent writes
+	th := e.draftFinding(t)
+	// Then the agent starts with the thread, and nothing is asked yet
+	if len(*dispatched) != 1 || !strings.HasPrefix((*dispatched)[0], "body antwort.schreiben ") {
+		t.Fatalf("dispatched %q", *dispatched)
+	}
+	if !e.m.AskFinding(context.Background(), th) || len(*asked) != 0 {
+		t.Errorf("AskFinding asked %q", *asked)
+	}
+}
+
+// IN-72 The draft is asked privately once, with yes and no, and nothing runs before the yes
+func TestIN72_TheDraftIsAskedPrivatelyOnce(t *testing.T) {
+	e, asked, dispatched, told, called := draftEnv(t, nil)
+	ctx := context.Background()
+	th := e.draftFinding(t)
+	e.m.AskFinding(ctx, th)
+	call := strings.Fields((*dispatched)[0])[2]
+	draft := "Danke für die Frage!\n\nDas steht in der Anleitung unter Telegram."
+	// When the agent's draft arrives
+	e.m.AgentResult(ctx, th.ID, "body", store.AgentRun{CallID: call, Agent: "antwort.schreiben", Status: "done", Output: draft})
+	// Then Anna is asked privately once, with the whole draft
+	if len(*asked) != 1 || !strings.Contains((*asked)[0], draft) {
+		t.Fatalf("asked %q", *asked)
+	}
+	// And it is not told a second time as a message, and the tool has not run
+	if len(*told) != 0 || len(*called) != 0 {
+		t.Errorf("told %q, called %q", *told, *called)
+	}
+	cur, err := e.st.GetThread(ctx, th.ID)
+	if err != nil || cur.State != store.ThreadProposed {
+		t.Errorf("state %q, %v", cur.State, err)
+	}
+	// Without a private channel, the draft comes as the thread's message, once.
+	e2, _, dispatched2, told2, called2 := draftEnv(t, errors.New("anna has no private channel"))
+	th2 := e2.draftFinding(t)
+	call2 := strings.Fields((*dispatched2)[0])[2]
+	e2.m.AgentResult(ctx, th2.ID, "body", store.AgentRun{CallID: call2, Agent: "antwort.schreiben", Status: "done", Output: draft})
+	if len(*told2) != 1 || !strings.Contains((*told2)[0], "Telegram") || len(*called2) != 0 {
+		t.Errorf("told %q, called %q", *told2, *called2)
+	}
+}
