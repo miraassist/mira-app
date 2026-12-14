@@ -557,10 +557,13 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 // integration gave the test Mira, finds the satellites' devices, and warms
 // the model: a turn per channel that does not count.
 func (r *evalRun) prepare(ctx context.Context) error {
+	// Through the integration's page proxy, as the test HA's admin: the
+	// integration signs the call, which the test Mira wants once the
+	// integration's key is pinned (docs/spec/permissions.md); the
+	// integration's token alone is refused then.
 	var managed json.RawMessage
-	testMira := "http://127.0.0.1:8788"
-	if err := r.call(ctx, "GET", testMira+"/v1/ui/ha", r.token, nil, &managed); err != nil {
-		return fmt.Errorf("read the test Mira's settings from Home Assistant: %w", err)
+	if err := r.ha(ctx, "GET", "/api/mira/proxy/v1/ui/ha", nil, &managed); err != nil {
+		return fmt.Errorf("read the test Mira's settings from Home Assistant through the integration's page proxy: %w", err)
 	}
 	// The test Mira's settings do not carry what Assist sees (the integration
 	// sends that list itself); without it the eval service switches nothing.
