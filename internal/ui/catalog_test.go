@@ -62,7 +62,7 @@ func TestCheckModel(t *testing.T) {
 // the catalog then has each skill's own texts.
 func TestLG18_ThePagesLanguageGoesIntoTheContext(t *testing.T) {
 	for query, want := range map[string]string{"?lang=en": "en", "?lang=de-AT": "de", "?lang=fr": "", "": ""} {
-		r := httptest.NewRequest("GET", "/v1/ui/catalog"+query, nil)
+		r := httptest.NewRequest(http.MethodGet, "/v1/ui/catalog"+query, nil)
 		l, ok := i18n.FromContext(pageLang(r))
 		if string(l) != want || ok != (want != "") {
 			t.Errorf("%q: %q %v", query, l, ok)
