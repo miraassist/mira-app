@@ -149,6 +149,9 @@ type app struct {
 	// for what only the model reads.
 	langs *language.Resolver
 	lang  i18n.Lang
+	// serverLang is Home Assistant's server language at the start
+	// (docs/spec/i18n.md, decisions 13 and 14); empty in tests.
+	serverLang i18n.Lang
 	// agents is the runtime of Mira's agents (docs/spec/agents.md).
 	agents *agent.Runtime
 	// calendar reads and changes Home Assistant's calendars.
@@ -355,6 +358,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// (docs/spec/language.md).
 	a.langs = newLanguages(cfg, a.store, a.log)
 	a.lang = a.langs.Last(ctx)
+	// Home Assistant's server language, read once at the start: what Mira
+	// writes into Home Assistant and her repairs (docs/spec/i18n.md,
+	// decisions 13 and 14).
+	a.serverLang = a.langs.Server(ctx)
 
 	// The hooks decide on the model's tool calls (docs/spec/hooks.md); the
 	// household's own are in hooks/ next to mira.yaml, read at the start.
@@ -956,7 +963,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Judging, deciding and drafting are isolated agents (agents.go), bound
 	// late: the agent runtime is built after this registry.
 	a.watch = watch.New(watch.Options{HA: a.ha, Templates: a.ha, Lang: a.lang, Logger: a.log})
-	a.skillHA = skillha.New(skillha.Options{HA: a.ha, Own: a.store, Lang: a.lang, Logger: a.log})
+	// What Mira makes in Home Assistant is in its server language
+	// (docs/spec/i18n.md, decision 13).
+	a.skillHA = skillha.New(skillha.Options{HA: a.ha, Own: a.store, Lang: a.haLang(), Logger: a.log})
 	a.removal = removal.New(removal.Options{HA: a.ha, Own: a.store, Scripts: a.skillScripts, Logger: a.log})
 	profiler := watch.NewProfiler(watch.ProfilerOptions{Recorder: a.ha, Lang: a.lang, Logger: a.log})
 	a.tasks = tasks.New(tasks.Options{
@@ -2046,7 +2055,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -2424,7 +2433,7 @@ func otlpEndpoint(s string) string {
 func (a *app) setProblems(list []skills.Problem) {
 	a.problems = nil
 	for _, p := range list {
-		text := p.Text(a.lang)
+		text := p.Text(a.haLang())
 		a.log.Warn("skill not started", "skill", p.Skill, "problem", text)
 		a.problems = append(a.problems, haconv.Problem{Source: "skill", Name: p.Skill, Text: text})
 	}
@@ -2611,14 +2620,14 @@ func (a *app) allProblems() []haconv.Problem {
 	// A skill's program that could not be got (docs/spec/skill-programs.md).
 	if a.programs != nil {
 		for _, p := range a.programs.Problems() {
-			out = append(out, haconv.Problem{Source: "skill", Name: p.Skill, Text: p.Text(a.lang)})
+			out = append(out, haconv.Problem{Source: "skill", Name: p.Skill, Text: p.Text(a.haLang())})
 		}
 	}
 	// A skill's blueprint or automation that did not reach Home Assistant
 	// (docs/spec/skill-files.md, Errors): the skill runs without it.
 	if a.skillHA != nil {
-		for _, p := range a.skillHA.Problems(a.lang) {
-			out = append(out, haconv.Problem{Source: "skill", Name: p.Skill, Text: p.Text(a.lang)})
+		for _, p := range a.skillHA.Problems(a.haLang()) {
+			out = append(out, haconv.Problem{Source: "skill", Name: p.Skill, Text: p.Text(a.haLang())})
 		}
 	}
 	for _, p := range a.hooks.Problems() {
@@ -2630,7 +2639,7 @@ func (a *app) allProblems() []haconv.Problem {
 	}
 	// The skill telefon without Mira FRITZ!Box: goes away once it is there.
 	if a.phonebook != nil && a.phonebook.IsOn() && a.phonebook.Status().Missing {
-		out = append(out, haconv.Problem{Source: "skill", Name: phoneSkill, Text: phone.MissingText(a.lang)})
+		out = append(out, haconv.Problem{Source: "skill", Name: phoneSkill, Text: phone.MissingText(a.haLang())})
 	}
 	// A connection the service refused to renew (docs/spec/oauth.md,
 	// Problems); one that was never made is no problem.
@@ -2638,7 +2647,7 @@ func (a *app) allProblems() []haconv.Problem {
 		for _, name := range a.oauth.Skills() {
 			if a.oauth.State(name) == oauth.StateExpired {
 				p := skills.NewProblem(name, skills.KindOAuthExpired, a.oauth.OAuth(name).Name)
-				out = append(out, haconv.Problem{Source: "skill", Name: name, Text: p.Text(a.lang)})
+				out = append(out, haconv.Problem{Source: "skill", Name: name, Text: p.Text(a.haLang())})
 			}
 		}
 	}
@@ -2648,7 +2657,7 @@ func (a *app) allProblems() []haconv.Problem {
 		if _, err := a.kindInstruction(context.Background(), kind); errors.Is(err, errNoAnnounce) {
 			skill := store.KindSkill(kind)
 			p := skills.NewProblem(skill, skills.KindNoAnnounce, skills.SectionAnnounce)
-			out = append(out, haconv.Problem{Source: "skill", Name: skill, Text: p.Text(a.lang)})
+			out = append(out, haconv.Problem{Source: "skill", Name: skill, Text: p.Text(a.haLang())})
 		}
 	}
 	// The setup's model of before still in the database, because mira.yaml
@@ -2658,7 +2667,7 @@ func (a *app) allProblems() []haconv.Problem {
 	}
 	// A model that failed for its key or its address (docs/spec/models.md, When a model fails).
 	if a.engine != nil {
-		for _, p := range a.engine.ModelProblems(a.lang) {
+		for _, p := range a.engine.ModelProblems(a.haLang()) {
 			out = append(out, haconv.Problem{Source: "model", Name: p.Model, Text: p.Text})
 		}
 	}
@@ -2668,13 +2677,13 @@ func (a *app) allProblems() []haconv.Problem {
 		if left := a.ha.LeftOut(); len(left) > 0 {
 			slices.Sort(left)
 			out = append(out, haconv.Problem{Source: "registry", Name: "registry",
-				Text: fmt.Sprintf(i18n.Pick(registryProblem, a.lang), strings.Join(left, ", "))})
+				Text: fmt.Sprintf(i18n.Pick(registryProblem, a.haLang()), strings.Join(left, ", "))})
 		}
 	}
 	// Without Home Assistant's prompt Mira does not answer (docs/spec/context.md, 1.2).
 	if a.assist != nil {
 		if err := a.assist.Problem(); err != nil {
-			out = append(out, haconv.Problem{Source: "ha", Name: "prompt", Text: fmt.Sprintf(i18n.Pick(promptProblem, a.lang), err)})
+			out = append(out, haconv.Problem{Source: "ha", Name: "prompt", Text: fmt.Sprintf(i18n.Pick(promptProblem, a.haLang()), err)})
 		}
 	}
 	// A remote agent whose card cannot be read or asks what Mira cannot do
@@ -2683,7 +2692,7 @@ func (a *app) allProblems() []haconv.Problem {
 	if a.remote != nil {
 		for _, st := range a.remote.Status() {
 			if st.Problem != nil {
-				out = append(out, haconv.Problem{Source: "skill", Name: st.Skill, Text: st.Problem.Text(a.lang)})
+				out = append(out, haconv.Problem{Source: "skill", Name: st.Skill, Text: st.Problem.Text(a.haLang())})
 			}
 		}
 	}
@@ -2703,7 +2712,7 @@ func (a *app) allProblems() []haconv.Problem {
 		default:
 			continue
 		}
-		out = append(out, haconv.Problem{Source: "skill", Name: st.Skill, Text: p.Text(a.lang)})
+		out = append(out, haconv.Problem{Source: "skill", Name: st.Skill, Text: p.Text(a.haLang())})
 	}
 	return out
 }
@@ -2840,4 +2849,14 @@ func (a *app) jobLang(ctx context.Context, person string) i18n.Lang {
 		return a.langs.Last(ctx)
 	}
 	return a.langs.ForPerson(ctx, person)
+}
+
+// haLang is Home Assistant's server language (docs/spec/i18n.md, decisions
+// 13 and 14): what Mira writes into Home Assistant and her repairs; the
+// language at the start where it was not read (tests).
+func (a *app) haLang() i18n.Lang {
+	if a.serverLang == "" {
+		return a.lang
+	}
+	return a.serverLang
 }

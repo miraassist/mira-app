@@ -3140,6 +3140,10 @@ paths:
                           type: object
                           additionalProperties:
                             type: string
+                        title:
+                          type: string
+                        description:
+                          type: string
                       required:
                         - source
                         - name

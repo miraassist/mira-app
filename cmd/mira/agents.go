@@ -67,7 +67,7 @@ func (a *app) registerAgents(registry *tools.Registry) {
 	problems := a.agents.RegisterDefined(defs, a.cfg.Model)
 	failed := map[string]bool{}
 	for _, p := range problems {
-		text := p.Text(a.lang)
+		text := p.Text(a.haLang())
 		failed[p.Skill+"/"+p.Agent] = true
 		a.log.Warn("agent not started", "agent", p.Agent, "skill", p.Skill, "problem", text)
 		a.problems = append(a.problems, haconv.Problem{Source: "agent", Name: p.Agent, Text: text})

@@ -87,6 +87,12 @@ func (r *Resolver) Last(ctx context.Context) i18n.Lang {
 	return r.start(ctx)
 }
 
+// Server is Home Assistant's server language (Settings → System →
+// General): what Mira writes into Home Assistant and her repairs are in it
+// (docs/spec/i18n.md, decisions 13 and 14). German while it cannot be read,
+// with the log line of start.
+func (r *Resolver) Server(ctx context.Context) i18n.Lang { return r.start(ctx) }
+
 // start is the language before anyone spoke.
 func (r *Resolver) start(ctx context.Context) i18n.Lang {
 	r.mu.Lock()

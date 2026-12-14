@@ -24,6 +24,7 @@ import (
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/updates"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/store"
@@ -86,6 +87,10 @@ type Options struct {
 	// Problems are what did not start and why, in plain words; the
 	// integration shows them as repairs.
 	Problems func() []Problem
+	// RepairLang is Home Assistant's server language, the repairs' (decision
+	// 14 of docs/spec/i18n.md); nil: the problems come without title and
+	// description.
+	RepairLang func() i18n.Lang
 	// CallNote is what a turn of an urgent call's conversation gets in its
 	// extra context (docs/spec/urgent-calls.md, decision 10); "" for any
 	// other. Nil: nothing.
@@ -175,6 +180,11 @@ type Problem struct {
 	// and the words it names besides Name. Optional both ways.
 	Kind string            `json:"kind,omitempty"`
 	Args map[string]string `json:"args,omitempty"`
+	// Title and Description are the whole repair in Home Assistant's
+	// server language (docs/spec/i18n.md, decision 14), which a newer
+	// integration shows as they come; optional both ways.
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
 }
 
 // Tasks judges for automations (package tasks).
@@ -658,6 +668,12 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	problems := []Problem{}
 	if s.opts.Problems != nil {
 		problems = append(problems, s.opts.Problems()...)
+	}
+	if s.opts.RepairLang != nil {
+		l := s.opts.RepairLang()
+		for i := range problems {
+			problems[i] = problems[i].Whole(l)
+		}
 	}
 	// version lets the integration say when it and the service do not match
 	// (docs/spec/versions.md).
