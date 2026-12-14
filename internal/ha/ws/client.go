@@ -260,7 +260,7 @@ func (c *Client) authenticate(ctx context.Context, conn *websocket.Conn) error {
 	}
 	if err := writeJSON(authCtx, conn, map[string]any{
 		"type": typeAuth, "access_token": c.token,
-	}); err != nil {
+	}, 15*time.Second); err != nil {
 		return fmt.Errorf("send auth: %w", err)
 	}
 	var result incoming
@@ -388,7 +388,7 @@ func (c *Client) callNow(ctx context.Context, command map[string]any, timeout ti
 	}
 	frame["id"] = id
 
-	err := writeJSON(ctx, conn, frame)
+	err := writeJSON(ctx, conn, frame, timeout)
 	c.sendMu.Unlock()
 	if err != nil {
 		c.mu.Lock()
@@ -505,7 +505,7 @@ func (c *Client) issueSubscribe(ctx context.Context, sub *subscription) (int, er
 	}
 	frame["id"] = id
 
-	err := writeJSON(ctx, conn, frame)
+	err := writeJSON(ctx, conn, frame, c.callTimeout)
 	c.sendMu.Unlock()
 	if err != nil {
 		c.mu.Lock()
@@ -844,12 +844,19 @@ func readJSON(ctx context.Context, conn *websocket.Conn, v any) error {
 	return json.Unmarshal(data, v)
 }
 
-func writeJSON(ctx context.Context, conn *websocket.Conn, v any) error {
+// writeJSON writes one frame, bounded by limit. The library closes the whole
+// connection when the context of a write ends while it runs, so the write
+// takes ctx's values but not its end: a caller giving up must not close the
+// connection every caller shares (docs/spec/endings.md, EN-10).
+func writeJSON(ctx context.Context, conn *websocket.Conn, v any, limit time.Duration) error {
 	data, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
-	return conn.Write(ctx, websocket.MessageText, data)
+	// real time: a bound of a write on the socket to Home Assistant; no test waits for it
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), limit)
+	defer cancel()
+	return conn.Write(wctx, websocket.MessageText, data)
 }
 
 // Endpoint is the resolved WebSocket URL, exposed for diagnostics and tests.

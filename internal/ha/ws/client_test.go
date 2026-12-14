@@ -591,6 +591,28 @@ func TestEN05_ASubscriptionMadeAfterMiraGaveUpIsUnsubscribed(t *testing.T) {
 	<-subscriptions(srv, 0)
 }
 
+// EN-10 A caller giving up does not close the connection
+// (docs/spec/endings.md): the library closes the connection when a write's
+// context ends while it runs; a caller that gave up already is the surest
+// case of it.
+func TestEN10_ACallerGivingUpDoesNotCloseTheConnection(t *testing.T) {
+	// Given Mira is connected to Home Assistant
+	srv := fakeha.New()
+	defer srv.Close()
+	c, ctx := startClient(t, srv, "test-token")
+	// When a caller subscribes and has given up already
+	gone, giveUp := context.WithCancel(ctx)
+	giveUp()
+	_, _ = c.Subscribe(gone, "state_changed", func(haws.Event) {})
+	// Then the connection stays, and the next call is answered on it
+	if err := c.Ping(ctx); err != nil {
+		t.Fatalf("ping after a caller gave up: %v", err)
+	}
+	if n := srv.ConnectCount(); n != 1 {
+		t.Fatalf("connected %d times", n)
+	}
+}
+
 // PA-01 Entries of Home Assistant Mira cannot read are a repair
 // (docs/spec/parsing.md): the client names what its last reads left out,
 // and nothing once they read again.

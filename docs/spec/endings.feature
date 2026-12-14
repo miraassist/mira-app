@@ -56,3 +56,9 @@ Feature: EN When something ends while others still use it
     Given a thread's work is about to begin as a job, its cancel not yet held by the runtime
     When the thread is cancelled
     Then the work reads the end when it begins and does not run, and nothing logs a failure
+
+  @step1
+  Scenario: EN-10 A caller giving up does not close the connection
+    Given Mira is connected to Home Assistant
+    When a caller subscribes and has given up already
+    Then the connection stays, and the next call is answered on it

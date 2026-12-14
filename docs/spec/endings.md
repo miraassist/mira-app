@@ -1,7 +1,7 @@
 # When something ends while others still use it – Spec
 
 Status 2026-11-23: decided (the rule by the maintainer, the places following from it); built. Scenarios:
-[endings.feature](endings.feature) (EN-01 to EN-08).
+[endings.feature](endings.feature) (EN-01 to EN-10).
 
 ## Goal
 
@@ -26,6 +26,7 @@ the remaining places.
 | EN-07 | A Starlark tool's run (`internal/startools`, [API tools](api-tools.md)) | A tool whose caller ended was cancelled with "the tool took longer than 30s" | Its own limit and its caller's end say each its own reason |
 | EN-08 | The agents' cancels (`agent.Runtime`) | Two runs under one id: the first to end removed the second's cancel, so the second could not be cancelled any more | A run removes only its own cancel |
 | EN-09 | A thread's work and its end ([Threads](threads.md); found 2026-12-02 by the release run of 0.45.0 on GitHub's runner) | A thread ended before its work began as a job: the runtime held no cancel for it yet, so the cancel found nothing, and the work then ran to its end; only its result was dropped. What a work does on its way happened all the same | The end is saved before the work is cancelled, and a work reads its thread when it begins: ended, it does not run (a log line `thread work not started: its thread ended before`). Ended after that read, the job is registered already and the cancel reaches it |
+| EN-10 | A write on the connection to Home Assistant (`ha/ws`, `writeJSON`; found 2026-12-14 by the release run of 0.51.1 on GitHub's runner) | The library (coder/websocket) closes the whole connection when the context of a write ends while it runs, and it watches that context until just after the frame went out: a caller giving up right then (a subscribe whose caller left, EN-05) closed the connection all callers share, and Mira connected anew | A write takes the caller's values but not its end, bounded by the call's own time (`callTimeout`); a caller giving up still ends its own wait at once |
 
 **Fails:** nothing new fails; each place logs as before, now only for its own reasons. **Cost:** nothing new: no call,
 no wait in a turn; the stop of the service waits for its turns at most 10 s.
