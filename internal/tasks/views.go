@@ -40,7 +40,7 @@ func (m *Manager) render(ctx context.Context, data []DataRequest) string {
 	if len(data) == 0 {
 		return ""
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	ids := make([]string, 0, len(data))
 	for _, d := range data {
 		ids = append(ids, d.EntityID)
@@ -73,7 +73,7 @@ func (m *Manager) render(ctx context.Context, data []DataRequest) string {
 		case ViewUpcoming:
 			line = m.upcoming(ctx, t, e)
 		default:
-			line = m.stateLine(t, e, byID[e.ID])
+			line = m.stateLine(i18n.In(ctx, m.opts.Lang), t, e, byID[e.ID])
 		}
 		fmt.Fprintf(&b, "- %s (%s%s): %s\n", e.Name, e.ID, areaSuffix(e), line)
 	}
@@ -101,13 +101,13 @@ func areaSuffix(e Entity) string {
 	return ", " + e.Area
 }
 
-func (m *Manager) stateLine(t texts, e Entity, s haws.State) string {
+func (m *Manager) stateLine(l i18n.Lang, t texts, e Entity, s haws.State) string {
 	value := strings.TrimSpace(s.State + " " + e.Unit)
 	since, err := time.Parse(time.RFC3339Nano, s.LastChanged)
 	if err != nil {
 		return value
 	}
-	return fmt.Sprintf(t.viewState, value, i18n.FormatTime(m.opts.Lang, since.In(m.opts.Location)))
+	return fmt.Sprintf(t.viewState, value, i18n.FormatTime(l, since.In(m.opts.Location)))
 }
 
 // sameHour compares the hour that ended with the same hour on earlier days.

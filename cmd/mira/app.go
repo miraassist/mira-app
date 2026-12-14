@@ -960,7 +960,8 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.removal = removal.New(removal.Options{HA: a.ha, Own: a.store, Scripts: a.skillScripts, Logger: a.log})
 	profiler := watch.NewProfiler(watch.ProfilerOptions{Recorder: a.ha, Lang: a.lang, Logger: a.log})
 	a.tasks = tasks.New(tasks.Options{
-		Lang: a.lang, Store: a.store, Source: a.ha, HA: a.ha, Snapshot: snapshot, Watch: a.watch,
+		HouseLang: func(ctx context.Context) i18n.Lang { return a.jobLang(ctx, "") },
+		Lang:      a.lang, Store: a.store, Source: a.ha, HA: a.ha, Snapshot: snapshot, Watch: a.watch,
 		Profiler:   profiler,
 		Model:      a.tasksAssess(),
 		Decider:    a.tasksDecide(),

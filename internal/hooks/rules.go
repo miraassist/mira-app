@@ -18,6 +18,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/excerpt"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/tools"
 )
@@ -74,7 +75,10 @@ func (e *Engine) protected(name string) bool {
 
 // Try checks a rule's code as the agent writes it: it loads, and its
 // pre_tool does not fail on a first call.
-func (e *Engine) Try(name, code string) error {
+func (e *Engine) Try(name, code string) error { return e.try(e.texts, name, code) }
+
+// try is Try with its error in t.
+func (e *Engine) try(t texts, name, code string) error {
 	h, err := e.compile(Household, fileName(name), []byte(code))
 	if err != nil {
 		return err
@@ -92,7 +96,7 @@ func (e *Engine) Try(name, code string) error {
 			_, err = asVerdict(res)
 		}
 		if err != nil {
-			return fmt.Errorf(e.texts.smokeFailed, describeErr(err))
+			return fmt.Errorf(t.smokeFailed, describeErr(err))
 		}
 	}
 	return nil
@@ -193,8 +197,11 @@ func setActive(code string, on bool) string {
 }
 
 // Switch switches a household rule on or off: only its line ACTIVE changes.
-func (e *Engine) Switch(name string, on bool) error {
-	path, err := e.household1(name)
+func (e *Engine) Switch(name string, on bool) error { return e.switchRule(e.texts, name, on) }
+
+// switchRule is Switch with its errors in t.
+func (e *Engine) switchRule(t texts, name string, on bool) error {
+	path, err := e.household1(t, name)
 	if err != nil {
 		return err
 	}
@@ -211,8 +218,11 @@ func (e *Engine) Switch(name string, on bool) error {
 }
 
 // Delete deletes a household rule.
-func (e *Engine) Delete(name string) error {
-	path, err := e.household1(name)
+func (e *Engine) Delete(name string) error { return e.deleteRule(e.texts, name) }
+
+// deleteRule is Delete with its errors in t.
+func (e *Engine) deleteRule(t texts, name string) error {
+	path, err := e.household1(t, name)
 	if err != nil {
 		return err
 	}
@@ -224,24 +234,25 @@ func (e *Engine) Delete(name string) error {
 	return nil
 }
 
-// household1 is the path of one of the household's rules.
-func (e *Engine) household1(name string) (string, error) {
+// household1 is the path of one of the household's rules; its errors are
+// in t.
+func (e *Engine) household1(t texts, name string) (string, error) {
 	name = fileName(name)
 	if e.protected(name) {
-		return "", fmt.Errorf(e.texts.protected, name)
+		return "", fmt.Errorf(t.protected, name)
 	}
 	path := filepath.Join(e.dir, name)
 	if e.dir == "" || !safeName.MatchString(name) {
-		return "", fmt.Errorf(e.texts.notFound, name)
+		return "", fmt.Errorf(t.notFound, name)
 	}
 	if _, err := os.Stat(path); err != nil {
-		return "", fmt.Errorf(e.texts.notFound, name)
+		return "", fmt.Errorf(t.notFound, name)
 	}
 	return path, nil
 }
 
-// list is hook_list's answer.
-func (e *Engine) list() string {
+// list is hook_list's answer, in t.
+func (e *Engine) list(t texts) string {
 	var lines []string
 	for _, i := range e.Infos() {
 		if i.Level != Household {
@@ -250,19 +261,19 @@ func (e *Engine) list() string {
 		var line string
 		switch {
 		case i.Problem != "":
-			line = fmt.Sprintf(e.texts.ruleBroken, i.Name, i.Problem)
+			line = fmt.Sprintf(t.ruleBroken, i.Name, i.Problem)
 		case i.Off:
-			line = fmt.Sprintf(e.texts.ruleOff, i.Name, i.Description)
+			line = fmt.Sprintf(t.ruleOff, i.Name, i.Description)
 		default:
-			line = fmt.Sprintf(e.texts.ruleOn, i.Name, i.Description)
+			line = fmt.Sprintf(t.ruleOn, i.Name, i.Description)
 		}
 		if m := headRe.FindStringSubmatch(i.Source); m != nil {
-			line += fmt.Sprintf(e.texts.askedBy, m[2], m[1], m[3])
+			line += fmt.Sprintf(t.askedBy, m[2], m[1], m[3])
 		}
 		lines = append(lines, line)
 	}
 	if len(lines) == 0 {
-		return e.texts.noRules
+		return t.noRules
 	}
 	return strings.Join(lines, "\n")
 }
@@ -270,8 +281,8 @@ func (e *Engine) list() string {
 // Tools are the tools the skill named skill brings: listing, switching and
 // deleting rules for the conversation, trying a rule and its reference for
 // the agent that writes it. house describes the house for the reference.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
-	t := e.texts
 	type nameArgs struct {
 		Name string `json:"name"`
 		On   bool   `json:"on"`
@@ -292,15 +303,35 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 		req, _ := json.Marshal(required)
 		return `{"type":"object","properties":{` + props + `},"required":` + string(req) + `}`
 	}
-	name := `"name":{"type":"string","description":` + jsonString(t.argName) + `}`
+	name := func(l i18n.Lang) string {
+		return `"name":{"type":"string","description":` + jsonString(textsFor(l).argName) + `}`
+	}
+	describe := func(desc func(texts) string) func(i18n.Lang) string {
+		return func(l i18n.Lang) string { return desc(textsFor(l)) }
+	}
+	listDesc := describe(func(t texts) string { return t.listDesc })
+	switchDesc := describe(func(t texts) string { return t.switchDesc })
+	deleteDesc := describe(func(t texts) string { return t.deleteDesc })
+	tryDesc := describe(func(t texts) string { return t.tryDesc })
+	referenceDesc := describe(func(t texts) string { return t.referenceDesc })
+	empty := func(i18n.Lang) string { return schema("") }
+	switchSchema := func(l i18n.Lang) string {
+		return schema(name(l)+`,"on":{"type":"boolean","description":`+jsonString(textsFor(l).argOn)+`}`, "name", "on")
+	}
+	deleteSchema := func(l i18n.Lang) string { return schema(name(l), "name") }
+	trySchema := func(l i18n.Lang) string {
+		return schema(name(l)+`,"code":{"type":"string","description":`+jsonString(textsFor(l).argCode)+`}`, "code")
+	}
+	l := e.lang
 	return []tools.InternalTool{
-		{Name: ToolList, Description: t.listDesc, Schema: schema(""), ReadOnly: true, Skill: skill,
-			Run: func(context.Context, tools.Invocation) (string, error) { return e.list(), nil }},
-		{Name: ToolSwitch, Description: t.switchDesc, Skill: skill,
-			Schema: schema(name+`,"on":{"type":"boolean","description":`+jsonString(t.argOn)+`}`, "name", "on"),
-			Run: func(_ context.Context, inv tools.Invocation) (string, error) {
+		{Name: ToolList, Description: listDesc(l), DescribeIn: listDesc, Schema: empty(l), SchemaIn: empty, ReadOnly: true, Skill: skill,
+			Run: func(ctx context.Context, _ tools.Invocation) (string, error) { return e.list(e.textsIn(ctx)), nil }},
+		{Name: ToolSwitch, Description: switchDesc(l), DescribeIn: switchDesc, Skill: skill,
+			Schema: switchSchema(l), SchemaIn: switchSchema,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := e.textsIn(ctx)
 				a := parse(string(inv.Args))
-				if err := e.Switch(a.Name, a.On); err != nil {
+				if err := e.switchRule(t, a.Name, a.On); err != nil {
 					return "", err
 				}
 				if a.On {
@@ -308,27 +339,29 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 				}
 				return fmt.Sprintf(t.switchedOff, fileName(a.Name)), nil
 			}},
-		{Name: ToolDelete, Description: t.deleteDesc, Skill: skill, Schema: schema(name, "name"),
-			Run: func(_ context.Context, inv tools.Invocation) (string, error) {
+		{Name: ToolDelete, Description: deleteDesc(l), DescribeIn: deleteDesc, Skill: skill, Schema: deleteSchema(l), SchemaIn: deleteSchema,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := e.textsIn(ctx)
 				a := parse(string(inv.Args))
-				if err := e.Delete(a.Name); err != nil {
+				if err := e.deleteRule(t, a.Name); err != nil {
 					return "", err
 				}
 				return fmt.Sprintf(t.deleted, fileName(a.Name)), nil
 			}},
-		{Name: ToolTry, Description: t.tryDesc, ReadOnly: true, Skill: skill,
-			Schema: schema(name+`,"code":{"type":"string","description":`+jsonString(t.argCode)+`}`, "code"),
-			Run: func(_ context.Context, inv tools.Invocation) (string, error) {
+		{Name: ToolTry, Description: tryDesc(l), DescribeIn: tryDesc, ReadOnly: true, Skill: skill,
+			Schema: trySchema(l), SchemaIn: trySchema,
+			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := e.textsIn(ctx)
 				a := parse(string(inv.Args))
 				if a.Name == "" {
 					a.Name = "rule.star"
 				}
-				if err := e.Try(a.Name, a.Code); err != nil {
+				if err := e.try(t, a.Name, a.Code); err != nil {
 					return "", tools.Say(err.Error(), nil)
 				}
 				return t.tryOK, nil
 			}},
-		{Name: ToolReference, Description: t.referenceDesc, ReadOnly: true, Skill: skill, Schema: schema(""),
+		{Name: ToolReference, Description: referenceDesc(l), DescribeIn: referenceDesc, ReadOnly: true, Skill: skill, Schema: empty(l), SchemaIn: empty,
 			Run: func(context.Context, tools.Invocation) (string, error) {
 				out := reference
 				if house != nil {

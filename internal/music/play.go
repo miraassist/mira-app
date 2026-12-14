@@ -76,19 +76,24 @@ var playCatalog = map[i18n.Lang]playTexts{
 }
 
 // PlayTool is music_play, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func PlayTool(o Options) tools.InternalTool {
-	t := i18n.Pick(playCatalog, o.Lang)
-	props := itemProperties(o.Lang)
-	props["player"] = map[string]any{"type": "string", "description": t.playerDesc}
-	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
+	describe := func(l i18n.Lang) string { return i18n.Pick(playCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		props := itemProperties(l)
+		props["player"] = map[string]any{"type": "string", "description": i18n.Pick(playCatalog, l).playerDesc}
+		b, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolPlay, Description: t.desc, Schema: string(schema),
+		Name: ToolPlay, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, playCatalog, o.Lang)
 			it, err := parseItem(ToolPlay, inv.Args, true)
 			if err != nil {
 				return "", err

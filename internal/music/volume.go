@@ -304,19 +304,24 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 
 // VolumeTool is the tool volume; the ducker does the work in its
 // goroutine.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func VolumeTool(lang i18n.Lang, d *Ducker) tools.InternalTool {
-	t := i18n.Pick(volumeCatalog, lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"step":  map[string]any{"type": "integer", "description": t.stepDesc},
-			"level": map[string]any{"type": "number", "description": t.levelDesc},
-			"name":  map[string]any{"type": "string", "description": t.nameDesc},
-			"area":  map[string]any{"type": "string", "description": t.areaDesc},
-		},
-	})
+	describe := func(l i18n.Lang) string { return i18n.Pick(volumeCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(volumeCatalog, l)
+		b, _ := json.Marshal(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"step":  map[string]any{"type": "integer", "description": t.stepDesc},
+				"level": map[string]any{"type": "number", "description": t.levelDesc},
+				"name":  map[string]any{"type": "string", "description": t.nameDesc},
+				"area":  map[string]any{"type": "string", "description": t.areaDesc},
+			},
+		})
+		return string(b)
+	}
 	return tools.InternalTool{
-		Name: ToolVolume, Description: t.desc, Schema: string(schema),
+		Name: ToolVolume, Description: describe(lang), Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct {
 				Step  *int     `json:"step"`
@@ -339,7 +344,7 @@ func VolumeTool(lang i18n.Lang, d *Ducker) tools.InternalTool {
 			if err != nil {
 				return "", fmt.Errorf("%s: %w", ToolVolume, err)
 			}
-			return VolumeAnswer(lang, res), nil
+			return VolumeAnswer(i18n.In(ctx, lang), res), nil
 		},
 	}
 }

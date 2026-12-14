@@ -15,7 +15,12 @@ type MessageLister func(ctx context.Context, inv Invocation) ([]store.Message, e
 
 // MessagesList is the tool for "Welche Nachrichten sind offen?": what the
 // asker may hear, with ids for message_ack.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func MessagesList(l i18n.Lang, list MessageLister) InternalTool {
+	return PerLang(l, func(l i18n.Lang) []InternalTool { return []InternalTool{messagesList(l, list)} })[0]
+}
+
+func messagesList(l i18n.Lang, list MessageLister) InternalTool {
 	t := textsFor(l)
 	return InternalTool{
 		Name:        ToolMessagesList,

@@ -171,6 +171,11 @@ var waitCatalog = map[i18n.Lang]waitTexts{
 
 func (w *Waiter) texts() waitTexts { return i18n.Pick(waitCatalog, w.o.Lang) }
 
+// textsIn are the texts in the language ctx carries, else in the start's.
+func (w *Waiter) textsIn(ctx context.Context) waitTexts {
+	return i18n.PickIn(ctx, waitCatalog, w.o.Lang)
+}
+
 // runEnd is how long the power stays below OnAbove before a run of a kind
 // counts as ended: a device run's programme pauses (runJoin), a minute for
 // the others.
@@ -187,14 +192,15 @@ func (w *Waiter) runEnd(kind Kind) time.Duration {
 // Wait is the promise (tool watch_wait): a candidate whose device profile
 // is not enough gets its offer's thread, and its power is followed. A
 // profile that is enough or no candidate is said instead; an offer that
-// waits already is said.
+// waits already is said. What it says follows the turn's language; the
+// offer's plan, kept in its thread, is in the start's.
 func (w *Waiter) Wait(ctx context.Context, s Sensor, pr Profile) (string, error) {
-	t := w.texts()
+	t, said := w.texts(), w.textsIn(ctx)
 	switch {
 	case pr.Kind == KindNone:
-		return fmt.Sprintf(t.none, s.Name, Describe(pr, StatsDays, w.o.Lang, w.o.Profiler.opts.Location)), nil
+		return fmt.Sprintf(said.none, s.Name, w.o.Profiler.DescribeIn(ctx, pr, StatsDays)), nil
 	case pr.Enough:
-		return fmt.Sprintf(t.enough, s.Name), nil
+		return fmt.Sprintf(said.enough, s.Name), nil
 	}
 	open, err := w.o.Offers.Open(ctx)
 	if err != nil {
@@ -202,7 +208,7 @@ func (w *Waiter) Wait(ctx context.Context, s Sensor, pr Profile) (string, error)
 	}
 	for _, o := range open {
 		if o.Entity == s.ID {
-			return fmt.Sprintf(t.already, o.Started.In(w.o.Profiler.opts.Location).Format("02.01."), s.Name), nil
+			return fmt.Sprintf(said.already, o.Started.In(w.o.Profiler.opts.Location).Format("02.01."), s.Name), nil
 		}
 	}
 	o := Offer{Entity: s.ID, Name: s.Name, Blueprint: pr.Kind.Blueprint()}
@@ -215,7 +221,7 @@ func (w *Waiter) Wait(ctx context.Context, s Sensor, pr Profile) (string, error)
 		w.log.Error("could not follow the power of a waiting watch offer; it waits, and is followed again at the next start",
 			"entity", s.ID, "thread", o.Thread, "error", err)
 	}
-	return fmt.Sprintf(t.waiting, s.Name, s.Name), nil
+	return fmt.Sprintf(said.waiting, s.Name, s.Name), nil
 }
 
 // subscribe follows the end of the device's runs: a numeric state trigger
@@ -388,10 +394,14 @@ func (w *Waiter) Ended(o Offer) {
 }
 
 // Tools are the offer's answers, with the skill of the offer: yes and no.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (w *Waiter) Tools() []tools.InternalTool {
-	t := w.texts()
-	schema := fmt.Sprintf(`{"type":"object","properties":{"device":{"type":"string","description":%q}}}`, t.device)
-	current := func(ctx context.Context, inv tools.Invocation) (Offer, error) {
+	schema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"device":{"type":"string","description":%q}}}`, i18n.Pick(waitCatalog, l).device)
+	}
+	descAccept := func(l i18n.Lang) string { return i18n.Pick(waitCatalog, l).descAccept }
+	descDecline := func(l i18n.Lang) string { return i18n.Pick(waitCatalog, l).descDecline }
+	current := func(ctx context.Context, t waitTexts, inv tools.Invocation) (Offer, error) {
 		var a struct {
 			Device string `json:"device"`
 		}
@@ -411,9 +421,11 @@ func (w *Waiter) Tools() []tools.InternalTool {
 	}
 	return []tools.InternalTool{
 		{
-			Name: ToolAccept, Description: t.descAccept, Skill: OfferSkill, Schema: schema,
+			Name: ToolAccept, Description: descAccept(w.o.Lang), DescribeIn: descAccept, Skill: OfferSkill,
+			Schema: schema(w.o.Lang), SchemaIn: schema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
-				o, err := current(ctx, inv)
+				t := w.textsIn(ctx)
+				o, err := current(ctx, t, inv)
 				if err != nil {
 					return "", err
 				}
@@ -426,9 +438,11 @@ func (w *Waiter) Tools() []tools.InternalTool {
 			},
 		},
 		{
-			Name: ToolDecline, Description: t.descDecline, Skill: OfferSkill, Schema: schema,
+			Name: ToolDecline, Description: descDecline(w.o.Lang), DescribeIn: descDecline, Skill: OfferSkill,
+			Schema: schema(w.o.Lang), SchemaIn: schema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
-				o, err := current(ctx, inv)
+				t := w.textsIn(ctx)
+				o, err := current(ctx, t, inv)
 				if err != nil {
 					return "", err
 				}
@@ -446,11 +460,13 @@ func (w *Waiter) Tools() []tools.InternalTool {
 
 // WaitTool is watch_wait, with the skill that makes tasks: find looks up the
 // power sensor Mira may see (as for device_profile).
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (w *Waiter) WaitTool(find func(ctx context.Context, id string) (Sensor, error)) tools.InternalTool {
-	t := w.texts()
+	describe := func(l i18n.Lang) string { return i18n.Pick(waitCatalog, l).descWait }
+	schema := func(l i18n.Lang) string { return entitySchema(i18n.Pick(waitCatalog, l).entity) }
 	return tools.InternalTool{
-		Name: ToolWait, Description: t.descWait, Skill: Skill,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"entity":{"type":"string","description":%q}},"required":["entity"]}`, t.entity),
+		Name: ToolWait, Description: describe(w.o.Lang), DescribeIn: describe, Skill: Skill,
+		Schema: schema(w.o.Lang), SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct {
 				Entity string `json:"entity"`
@@ -463,7 +479,7 @@ func (w *Waiter) WaitTool(find func(ctx context.Context, id string) (Sensor, err
 				return "", err
 			}
 			if !s.Power() {
-				return "", fmt.Errorf(i18n.Pick(toolCatalog, w.o.Lang).notPower, s.Name, s.ID, s.DeviceClass, s.Unit)
+				return "", fmt.Errorf(i18n.PickIn(ctx, toolCatalog, w.o.Lang).notPower, s.Name, s.ID, s.DeviceClass, s.Unit)
 			}
 			pr, err := w.o.Profiler.Profile(ctx, s.ID)
 			if err != nil {

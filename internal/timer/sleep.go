@@ -53,16 +53,16 @@ func (c *controller) sleepTimer(ctx context.Context, inv tools.Invocation) (stri
 	case "cancel":
 		return c.sleepCancel(ctx, inv, a.ID)
 	}
-	return c.t.badAction, nil
+	return c.texts(ctx).badAction, nil
 }
 
 func (c *controller) sleepSet(ctx context.Context, inv tools.Invocation, minutes int, room string, lightsOff bool) (string, error) {
 	if minutes < 1 {
-		return c.t.badMinutes, nil
+		return c.texts(ctx).badMinutes, nil
 	}
 	area, ok := c.area(inv, room)
 	if !ok {
-		return c.t.noRoom, nil
+		return c.texts(ctx).noRoom, nil
 	}
 	name := c.o.AreaName(area)
 	var actions []map[string]any
@@ -74,7 +74,7 @@ func (c *controller) sleepSet(ctx context.Context, inv tools.Invocation, minutes
 		actions = append(actions, map[string]any{"action": "light.turn_off", "target": map[string]any{"entity_id": c.o.Lights(area)}})
 	}
 	if len(actions) == 0 {
-		return fmt.Sprintf(c.t.nothingToStop, name), nil
+		return fmt.Sprintf(c.texts(ctx).nothingToStop, name), nil
 	}
 	due := c.o.Clock().Add(time.Duration(minutes) * time.Minute)
 	o := once{Title: fmt.Sprintf(c.t.title, name), Due: due, Owner: inv.Person, Area: area, Kind: kindSleep, Actions: actions}
@@ -88,11 +88,11 @@ func (c *controller) sleepSet(ctx context.Context, inv tools.Invocation, minutes
 		}
 	}
 	if err := c.save(ctx, o, replace); err != nil {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
-	format := c.t.set
+	format := c.texts(ctx).set
 	if lights {
-		format = c.t.setLights
+		format = c.texts(ctx).setLights
 	}
 	return fmt.Sprintf(format, c.clock(due), minutes, name), nil
 }
@@ -103,19 +103,19 @@ func (c *controller) sleepList(ctx context.Context, inv tools.Invocation) (strin
 		return "", err
 	}
 	if len(mine) == 0 {
-		return c.t.none, nil
+		return c.texts(ctx).none, nil
 	}
 	var b strings.Builder
 	for _, tm := range mine {
 		due, _ := time.Parse(time.RFC3339, tm.Due)
-		fmt.Fprintf(&b, "- "+c.t.listLine+"\n", tm.ID, tm.Title, c.clock(due), c.minutesLeft(due), c.o.AreaName(tm.Area))
+		fmt.Fprintf(&b, "- "+c.texts(ctx).listLine+"\n", tm.ID, tm.Title, c.clock(due), c.minutesLeft(due), c.o.AreaName(tm.Area))
 	}
 	return strings.TrimRight(b.String(), "\n"), nil
 }
 
 func (c *controller) sleepExtend(ctx context.Context, inv tools.Invocation, add int, id string) (string, error) {
 	if add < 1 {
-		return c.t.badMinutes, nil
+		return c.texts(ctx).badMinutes, nil
 	}
 	tm, answer, err := c.pick(ctx, inv, id)
 	if tm == nil {
@@ -128,9 +128,9 @@ func (c *controller) sleepExtend(ctx context.Context, inv tools.Invocation, add 
 	due = due.Add(time.Duration(add) * time.Minute)
 	if err := c.save(ctx, once{Title: tm.Title, Due: due, Owner: tm.Owner, Area: tm.Area, Kind: tm.Kind,
 		Actions: tm.Actions}, tm.ID); err != nil {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
-	return fmt.Sprintf(c.t.extended, c.clock(due), c.minutesLeft(due)), nil
+	return fmt.Sprintf(c.texts(ctx).extended, c.clock(due), c.minutesLeft(due)), nil
 }
 
 func (c *controller) sleepCancel(ctx context.Context, inv tools.Invocation, id string) (string, error) {
@@ -139,10 +139,10 @@ func (c *controller) sleepCancel(ctx context.Context, inv tools.Invocation, id s
 		return answer, err
 	}
 	if err := automation.Delete(ctx, c.o.HA, c.o.Own, c.log, tm.ID); err != nil {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
 	c.Poke()
-	return c.t.cancelled, nil
+	return c.texts(ctx).cancelled, nil
 }
 
 // save builds the timer's automation, has the integration check it
@@ -206,12 +206,12 @@ func (c *controller) save(ctx context.Context, o once, replace string) error {
 
 // failed is the tool's answer when Home Assistant refused: without an
 // admin's token, where to give Mira an access again.
-func (c *controller) failed(err error) string {
+func (c *controller) failed(ctx context.Context, err error) string {
 	if errors.Is(err, haws.ErrNotAdmin) {
 		c.log.Warn("home assistant refused mira's token for a timer; the repair for an access is open", "error", err)
-		return c.t.needAccess
+		return c.texts(ctx).needAccess
 	}
-	return fmt.Sprintf(c.t.failed, err)
+	return fmt.Sprintf(c.texts(ctx).failed, err)
 }
 
 // pick chooses the timer meant: the given id, else the only one of the
@@ -227,11 +227,11 @@ func (c *controller) pick(ctx context.Context, inv tools.Invocation, id string) 
 				return &mine[i], "", nil
 			}
 		}
-		return nil, c.t.noMatch, nil
+		return nil, c.texts(ctx).noMatch, nil
 	}
 	switch len(mine) {
 	case 0:
-		return nil, c.t.noMatch, nil
+		return nil, c.texts(ctx).noMatch, nil
 	case 1:
 		return &mine[0], "", nil
 	}
@@ -240,7 +240,7 @@ func (c *controller) pick(ctx context.Context, inv tools.Invocation, id string) 
 		due, _ := time.Parse(time.RFC3339, tm.Due)
 		names = append(names, fmt.Sprintf("%s (%s, %s)", tm.ID, tm.Title, c.clock(due)))
 	}
-	return nil, fmt.Sprintf(c.t.several, strings.Join(names, "; ")), nil
+	return nil, fmt.Sprintf(c.texts(ctx).several, strings.Join(names, "; ")), nil
 }
 
 // mine are the open sleep timers of the person (anonymous: of the room).
@@ -326,7 +326,7 @@ func (c *controller) area(inv tools.Invocation, room string) (string, bool) {
 func (s *Timers) Supplement(ctx context.Context, inv tools.Invocation, isError bool) string {
 	c := s.c
 	if strings.HasSuffix(inv.Name, "__HassCancelTimer") && !isError {
-		return c.t.countdownCancelled
+		return c.texts(ctx).countdownCancelled
 	}
 	if !strings.HasSuffix(inv.Name, "__HassTimerStatus") {
 		return ""
@@ -334,12 +334,12 @@ func (s *Timers) Supplement(ctx context.Context, inv tools.Invocation, isError b
 	mine, err := c.mine(ctx, inv)
 	if err != nil {
 		c.log.Warn("could not read the sleep timers to add them to HassTimerStatus", "error", err)
-		return fmt.Sprintf(c.t.alsoFailed, err)
+		return fmt.Sprintf(c.texts(ctx).alsoFailed, err)
 	}
 	var lines []string
 	for _, tm := range mine {
 		due, _ := time.Parse(time.RFC3339, tm.Due)
-		lines = append(lines, fmt.Sprintf(c.t.also, c.clock(due), c.minutesLeft(due), c.o.AreaName(tm.Area)))
+		lines = append(lines, fmt.Sprintf(c.texts(ctx).also, c.clock(due), c.minutesLeft(due), c.o.AreaName(tm.Area)))
 	}
 	return strings.Join(lines, "\n")
 }

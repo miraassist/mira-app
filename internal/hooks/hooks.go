@@ -90,6 +90,7 @@ type Problem struct {
 // state, which replaces the old one in one step.
 type Engine struct {
 	texts    texts
+	lang     i18n.Lang // the language at the start, for texts without a turn
 	log      *slog.Logger
 	dir      string
 	defaults []*hook
@@ -118,7 +119,7 @@ func Load(dir string, lang i18n.Lang, log *slog.Logger) *Engine {
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	e := &Engine{texts: textsFor(lang), log: log, dir: dir}
+	e := &Engine{texts: textsFor(lang), lang: lang, log: log, dir: dir}
 	e.defaults = e.builtinLevel(Default, nil)
 	e.system = e.builtinLevel(System, systemOrder)
 	e.Reload()
@@ -370,13 +371,20 @@ func (e *Engine) thread(h *hook) *starlark.Thread {
 	return t
 }
 
+// textsIn are the texts in the language ctx carries, else in the start's.
+func (e *Engine) textsIn(ctx context.Context) texts { return textsFor(i18n.In(ctx, e.lang)) }
+
 // Decide runs the chain on a call (tools.Policy).
+// Its texts (text(key) in a hook, the failure's reason) follow the turn's
+// language (docs/spec/i18n.md, step 5).
 func (e *Engine) Decide(ctx context.Context, c tools.Call) tools.Decision {
+	t := e.textsIn(ctx)
 	call := callValue(c)
 	cur := &verdictValue{kind: kindAllow}
 	for _, h := range e.cur.Load().chain {
 		thread := e.thread(h)
 		thread.SetLocal("call", c)
+		thread.SetLocal("texts", t)
 		res, err := starlark.Call(thread, h.pre, starlark.Tuple{call, cur}, nil)
 		var v *verdictValue
 		if err == nil {
@@ -384,7 +392,7 @@ func (e *Engine) Decide(ctx context.Context, c tools.Call) tools.Decision {
 		}
 		if err != nil {
 			e.log.Warn("hook failed", "hook", h.id(), "tool", c.Spec.QualifiedName(), "error", describeErr(err))
-			return tools.Decision{Outcome: tools.Deny, By: h.id(), Reason: fmt.Sprintf(e.texts.failed, h.id())}
+			return tools.Decision{Outcome: tools.Deny, By: h.id(), Reason: fmt.Sprintf(t.failed, h.id())}
 		}
 		switch v.kind {
 		case kindDeny:

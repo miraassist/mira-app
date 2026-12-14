@@ -50,12 +50,17 @@ type walkArgs struct {
 }
 
 // WalkTool is list_walk, offered with the skill liste-durchgehen.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (t *Todo) WalkTool(lang i18n.Lang, w WalkOptions) tools.InternalTool {
-	tx := i18n.Pick(walkCatalog, lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(walkCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		tx := i18n.Pick(walkCatalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["start","status","check","uncheck","reset"],"description":%q},"list":{"type":"string","description":%q},"items":{"type":"array","items":{"type":"string"},"description":%q}},"required":["action"]}`,
+			tx.actionDesc, tx.listDesc, tx.itemsDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolWalk, Description: tx.desc, Skill: WalkSkill,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["start","status","check","uncheck","reset"],"description":%q},"list":{"type":"string","description":%q},"items":{"type":"array","items":{"type":"string"},"description":%q}},"required":["action"]}`,
-			tx.actionDesc, tx.listDesc, tx.itemsDesc),
+		Name: ToolWalk, Description: describe(lang), Skill: WalkSkill,
+		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a walkArgs
 			if err := json.Unmarshal(inv.Args, &a); err != nil {

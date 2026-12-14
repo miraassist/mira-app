@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/excerpt"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/tools"
 )
@@ -22,9 +23,23 @@ const (
 // Tools manage Mira's tasks. Creating one is a thread with the target
 // "aufgabe" (package threads), which uses DraftAutomation and
 // SaveAutomation.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) Tools() []tools.InternalTool {
-	t := m.texts()
-	idSchema := fmt.Sprintf(`{"type":"object","properties":{"id":{"type":"string","description":%q}},"required":["id"]}`, t.idDesc)
+	l := m.opts.Lang
+	idSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"id":{"type":"string","description":%q}},"required":["id"]}`, i18n.Pick(catalog, l).idDesc)
+	}
+	enableSchema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"id":{"type":"string","description":%q},"on":{"type":"boolean","description":%q}},"required":["id","on"]}`, t.idDesc, t.enableOn)
+	}
+	describe := func(desc func(texts) string) func(i18n.Lang) string {
+		return func(l i18n.Lang) string { return desc(i18n.Pick(catalog, l)) }
+	}
+	listDesc := describe(func(t texts) string { return t.listDesc })
+	deleteDesc := describe(func(t texts) string { return t.deleteDesc })
+	enableDesc := describe(func(t texts) string { return t.enableDesc })
+	tryDesc := describe(func(t texts) string { return t.tryDesc })
 	var idArg struct {
 		ID string `json:"id"`
 	}
@@ -35,7 +50,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 		}
 		return strings.TrimSpace(idArg.ID), nil
 	}
-	notFound := func(err error) error {
+	notFound := func(t texts, err error) error {
 		if errors.Is(err, store.ErrNotFound) {
 			return errors.New(t.notFound)
 		}
@@ -43,8 +58,9 @@ func (m *Manager) Tools() []tools.InternalTool {
 	}
 	return append([]tools.InternalTool{
 		{
-			Name: ToolTaskList, Description: t.listDesc, Schema: `{"type":"object","properties":{}}`, ReadOnly: true,
+			Name: ToolTaskList, Description: listDesc(l), DescribeIn: listDesc, Schema: `{"type":"object","properties":{}}`, ReadOnly: true,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := m.textsIn(ctx)
 				items, err := m.List(ctx)
 				if err != nil && len(items) == 0 {
 					return "", err
@@ -60,22 +76,24 @@ func (m *Manager) Tools() []tools.InternalTool {
 			},
 		},
 		{
-			Name: ToolTaskDelete, Description: t.deleteDesc, Schema: idSchema,
+			Name: ToolTaskDelete, Description: deleteDesc(l), DescribeIn: deleteDesc, Schema: idSchema(l), SchemaIn: idSchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := m.textsIn(ctx)
 				id, err := readID(inv.Args)
 				if err != nil {
 					return "", err
 				}
 				if err := m.Delete(ctx, id); err != nil {
-					return "", notFound(err)
+					return "", notFound(t, err)
 				}
 				return t.deleted, nil
 			},
 		},
 		{
-			Name: ToolTaskEnable, Description: t.enableDesc,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"id":{"type":"string","description":%q},"on":{"type":"boolean","description":%q}},"required":["id","on"]}`, t.idDesc, t.enableOn),
+			Name: ToolTaskEnable, Description: enableDesc(l), DescribeIn: enableDesc,
+			Schema: enableSchema(l), SchemaIn: enableSchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := m.textsIn(ctx)
 				var a struct {
 					ID string `json:"id"`
 					On bool   `json:"on"`
@@ -84,7 +102,7 @@ func (m *Manager) Tools() []tools.InternalTool {
 					return "", err
 				}
 				if err := m.SetEnabled(ctx, strings.TrimSpace(a.ID), a.On); err != nil {
-					return "", notFound(err)
+					return "", notFound(t, err)
 				}
 				if a.On {
 					return t.enabledOn, nil
@@ -93,25 +111,28 @@ func (m *Manager) Tools() []tools.InternalTool {
 			},
 		},
 		{
-			Name: ToolTaskTry, Description: t.tryDesc, Schema: idSchema, ReadOnly: true,
+			Name: ToolTaskTry, Description: tryDesc(l), DescribeIn: tryDesc, Schema: idSchema(l), SchemaIn: idSchema, ReadOnly: true,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := m.textsIn(ctx)
 				id, err := readID(inv.Args)
 				if err != nil {
 					return "", err
 				}
 				res, err := m.Try(ctx, id)
 				if err != nil {
-					return "", notFound(err)
+					return "", notFound(t, err)
 				}
-				return m.DescribeTry(res), nil
+				return describeTry(t, res), nil
 			},
 		},
 	}, append(append(m.watchTools(), m.exceptionTool()...), m.checkTool()...)...)
 }
 
 // DescribeTry says what a dry run found.
-func (m *Manager) DescribeTry(res TryResult) string {
-	t := m.texts()
+func (m *Manager) DescribeTry(res TryResult) string { return describeTry(m.texts(), res) }
+
+// describeTry is DescribeTry in t.
+func describeTry(t texts, res TryResult) string {
 	var parts []string
 	for _, v := range res.Verdicts {
 		said := v.Spoken

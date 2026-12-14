@@ -17,7 +17,7 @@ import (
 // turn's places (its room, its chat); another one is refused with what is
 // open for the asker.
 func (m *Manager) Take(ctx context.Context, inv tools.Invocation, id string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	places := append(m.turnPlaces(ctx, inv), store.PlaceHouse)
 	th, err := m.opts.Store.GetThread(ctx, id)
 	switch {
@@ -74,7 +74,7 @@ func (m *Manager) stillOpen(ctx context.Context, th store.Thread) string {
 	if len(lines) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(m.texts().stillOpen, strings.Join(lines, "; "))
+	return fmt.Sprintf(m.textsIn(ctx).stillOpen, strings.Join(lines, "; "))
 }
 
 // waitingLine is the one line of what waits for the turn's place: per kind how
@@ -101,5 +101,5 @@ func (m *Manager) waitingLine(ctx context.Context, place string) string {
 	for i, k := range kinds {
 		parts[i] = fmt.Sprintf("%d × %s", count[k], k)
 	}
-	return fmt.Sprintf(m.texts().waitingLine, strings.Join(parts, ", "))
+	return fmt.Sprintf(m.textsIn(ctx).waitingLine, strings.Join(parts, ", "))
 }

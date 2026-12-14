@@ -82,7 +82,10 @@ const decisionSchema = `{"type":"object","properties":{"answer":{"type":"boolean
 
 // Assess judges an observation against a goal and, if it is worth it and
 // notifying is on, queues a message: mira.assess.
+// Its texts follow the language ctx carries, a caller's for whom the task is
+// (docs/spec/i18n.md, step 5); without one, the start's.
 func (m *Manager) Assess(ctx context.Context, r Request) (Verdict, error) {
+	ctx = m.withHouseLang(ctx)
 	if strings.TrimSpace(r.Goal) == "" {
 		return Verdict{}, errors.New("goal is required")
 	}
@@ -96,7 +99,7 @@ func (m *Manager) Assess(ctx context.Context, r Request) (Verdict, error) {
 	} else if d > 0 {
 		expiry = d
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	key := taskKey(r.Task, r.Goal)
 	data := m.render(ctx, r.Data)
 	judgement, err := m.judgement(ctx, key, r, data)
@@ -157,11 +160,13 @@ func (m *Manager) Assess(ctx context.Context, r Request) (Verdict, error) {
 
 // Decide answers a yes/no question about the house: mira.decide. It never
 // makes a message; the automation acts on the answer.
+// Its texts follow the language ctx carries (docs/spec/i18n.md, step 5).
 func (m *Manager) Decide(ctx context.Context, r Request) (Decision, error) {
+	ctx = m.withHouseLang(ctx)
 	if strings.TrimSpace(r.Question) == "" {
 		return Decision{}, errors.New("question is required")
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	key := taskKey(r.Task, r.Question)
 	data := m.render(ctx, r.Data)
 	judgement, err := m.judgement(ctx, key, r, data)
@@ -188,7 +193,7 @@ func (m *Manager) Decide(ctx context.Context, r Request) (Decision, error) {
 // data and the context. No house prompt: the model sees what the task asks
 // for and nothing else.
 func (m *Manager) judgement(ctx context.Context, key string, r Request, data string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	var b strings.Builder
 	if r.Goal != "" {
 		fmt.Fprintf(&b, t.secGoal, strings.TrimSpace(r.Goal))
@@ -219,7 +224,7 @@ func (m *Manager) judgement(ctx context.Context, key string, r Request, data str
 // situation is the time, quiet hours and who is home: cheap, and often
 // what decides ("nobody is home and water runs").
 func (m *Manager) situation(ctx context.Context) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	now := m.opts.Clock().In(m.opts.Location)
 	quiet := t.no
 	if inQuietHours(m.opts.QuietHours, now) {
@@ -229,7 +234,7 @@ func (m *Manager) situation(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(t.secSituation, i18n.FormatDate(m.opts.Lang, now), now.Format("15:04"), quiet,
+	return fmt.Sprintf(t.secSituation, i18n.FormatDate(i18n.In(ctx, m.opts.Lang), now), now.Format("15:04"), quiet,
 		list(t, home), list(t, away)), nil
 }
 
@@ -318,7 +323,7 @@ func (m *Manager) memory(ctx context.Context, r Request) string {
 			if err == nil {
 				for _, f := range facts {
 					if f.Presumed() {
-						parts = append(parts, "- "+i18n.Pick(presumedMark, m.opts.Lang)+f.Text)
+						parts = append(parts, "- "+i18n.PickIn(ctx, presumedMark, m.opts.Lang)+f.Text)
 						continue
 					}
 					parts = append(parts, "- "+f.Text)
@@ -340,7 +345,7 @@ func (m *Manager) earlier(ctx context.Context, key string) string {
 	if len(list) == 0 {
 		return ""
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	var b strings.Builder
 	for _, a := range list {
 		when := a.CreatedAt.In(m.opts.Location).Format("02.01. 15:04")

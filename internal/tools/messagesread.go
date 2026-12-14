@@ -33,7 +33,12 @@ type MessageReader func(ctx context.Context, inv Invocation) (Reading, error)
 // MessagesRead is the tool for "Hab ich neue Nachrichten?". With only
 // messages to read out, the model says them; with entries that go on in a
 // skill, it says what waits and asks what to start with (decision 8).
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func MessagesRead(l i18n.Lang, read MessageReader) InternalTool {
+	return PerLang(l, func(l i18n.Lang) []InternalTool { return []InternalTool{messagesRead(l, read)} })[0]
+}
+
+func messagesRead(l i18n.Lang, read MessageReader) InternalTool {
 	t := textsFor(l)
 	return InternalTool{
 		Name:        ToolMessagesRead,

@@ -37,12 +37,17 @@ func New(opts Options) *Calc {
 }
 
 // Tool is calculate. It only reads.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (c *Calc) Tool() tools.InternalTool {
-	t := i18n.Pick(catalog, c.opts.Lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"kind":{"type":"string","enum":["expression","days"],"description":%q},"expression":{"type":"string","description":%q},"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"add":{"type":"integer","description":%q}},"required":["kind"]}`,
+			t.pKind, t.pExpr, t.pFrom, t.pTo, t.pAdd)
+	}
 	return tools.InternalTool{
-		Name: Tool, Description: t.desc, ReadOnly: true,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"kind":{"type":"string","enum":["expression","days"],"description":%q},"expression":{"type":"string","description":%q},"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"add":{"type":"integer","description":%q}},"required":["kind"]}`,
-			t.pKind, t.pExpr, t.pFrom, t.pTo, t.pAdd),
+		Name: Tool, Description: describe(c.opts.Lang), ReadOnly: true,
+		Schema: schema(c.opts.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: c.run,
 	}
 }
@@ -56,10 +61,7 @@ type input struct {
 }
 
 func (c *Calc) run(ctx context.Context, inv tools.Invocation) (string, error) {
-	l := c.opts.Lang
-	if tl, ok := i18n.FromContext(ctx); ok {
-		l = tl
-	}
+	l := i18n.In(ctx, c.opts.Lang)
 	t := i18n.Pick(catalog, l)
 	var in input
 	if err := tools.ParseArgs(inv, &in); err != nil {

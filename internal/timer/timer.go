@@ -153,13 +153,19 @@ func New(o Options) *Timers {
 func Tools(o Options) []tools.InternalTool { return New(o).Tools() }
 
 // Tools is the sleep timer's tool.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (s *Timers) Tools() []tools.InternalTool {
-	c, t := s.c, s.c.t
+	c := s.c
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).sleepDesc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["set","list","extend","cancel"],"description":%q},"minutes":{"type":"integer","description":%q},"room":{"type":"string","description":%q},"lights_off":{"type":"boolean","description":%q},"id":{"type":"string","description":%q}}}`,
+			t.actionDesc, t.minutesDesc, t.roomDesc, t.lightsDesc, t.idDesc)
+	}
 	return []tools.InternalTool{
 		{
-			Name: ToolSleep, Description: t.sleepDesc,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["set","list","extend","cancel"],"description":%q},"minutes":{"type":"integer","description":%q},"room":{"type":"string","description":%q},"lights_off":{"type":"boolean","description":%q},"id":{"type":"string","description":%q}}}`,
-				t.actionDesc, t.minutesDesc, t.roomDesc, t.lightsDesc, t.idDesc),
+			Name: ToolSleep, Description: describe(c.o.Lang), DescribeIn: describe,
+			Schema: schema(c.o.Lang), SchemaIn: schema,
 			Run: c.sleepTimer,
 		},
 	}
@@ -176,6 +182,10 @@ type controller struct {
 	takenOver bool
 	leftAlone map[string]bool
 }
+
+// texts are the texts for the model in the turn's language, else in the
+// language Mira started in.
+func (c *controller) texts(ctx context.Context) texts { return i18n.PickIn(ctx, catalog, c.o.Lang) }
 
 func (c *controller) clock(t time.Time) string { return t.In(c.o.Location).Format("15:04") }
 

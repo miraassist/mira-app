@@ -72,8 +72,9 @@ func watchedEntities(items []Item) map[string]bool {
 // all of them, and their numbers from the states of each candidate. A
 // sensor that cannot be read is logged and named in the answer; the others
 // are listed.
+// Its texts follow the language ctx carries (docs/spec/i18n.md, step 5).
 func (m *Manager) Candidates(ctx context.Context) (string, error) {
-	t := m.candidateTexts()
+	t := i18n.PickIn(ctx, candidateCatalog, m.opts.Lang)
 	if m.opts.Watch == nil || m.opts.Profiler == nil {
 		return t.none, nil
 	}
@@ -144,7 +145,7 @@ func (m *Manager) Candidates(ctx context.Context) (string, error) {
 			if domain, _, _ := strings.Cut(s.EntityID, "."); domain != in.Domain || sensor.DeviceClass != in.DeviceClass || !open(s.EntityID, b.Name) {
 				continue
 			}
-			add(sensor, b.Name+": "+m.opts.Watch.About(b.Name))
+			add(sensor, b.Name+": "+m.opts.Watch.AboutIn(ctx, b.Name))
 		}
 	}
 	if len(powerBlueprints) > 0 {
@@ -188,7 +189,7 @@ func (m *Manager) Candidates(ctx context.Context) (string, error) {
 				unreadable = append(unreadable, fmt.Sprintf("%s (%s): %v", s.Name, s.ID, err))
 				continue
 			}
-			add(s, m.opts.Profiler.Describe(pr, watch.RequestDays))
+			add(s, m.opts.Profiler.DescribeIn(ctx, pr, watch.RequestDays))
 		}
 	}
 	var b strings.Builder

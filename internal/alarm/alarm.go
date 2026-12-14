@@ -162,15 +162,25 @@ func New(o Options) *Alarms {
 }
 
 // Tools is the alarm's tool.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (s *Alarms) Tools() []tools.InternalTool {
-	c, t := s.c, s.c.t
+	c := s.c
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["list","delete"],"description":%q},"id":{"type":"string","description":%q}}}`,
+			t.actionDesc, t.idDesc)
+	}
 	return []tools.InternalTool{{
-		Name: Tool, Description: t.desc,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["list","delete"],"description":%q},"id":{"type":"string","description":%q}}}`,
-			t.actionDesc, t.idDesc),
+		Name: Tool, Description: describe(c.o.Lang), DescribeIn: describe,
+		Schema: schema(c.o.Lang), SchemaIn: schema,
 		Run: c.run,
 	}}
 }
+
+// texts are the texts for the model in the turn's language, else in the
+// language Mira started in.
+func (c *controller) texts(ctx context.Context) texts { return i18n.PickIn(ctx, catalog, c.o.Lang) }
 
 func (c *controller) run(ctx context.Context, inv tools.Invocation) (string, error) {
 	var a struct{ Action, ID string }
@@ -185,7 +195,7 @@ func (c *controller) run(ctx context.Context, inv tools.Invocation) (string, err
 	case "delete":
 		return c.delete(ctx, inv, a.ID)
 	}
-	return c.t.badAction, nil
+	return c.texts(ctx).badAction, nil
 }
 
 var hhmm = regexp.MustCompile(`^([01]?\d|2[0-3]):([0-5]\d)$`)
@@ -270,30 +280,33 @@ func wants(s string) bool {
 }
 
 func (c *controller) set(ctx context.Context, r request) error {
+	// A refusal is for the model, in the turn's language; the alarm's title
+	// and the text sent when it cannot ring stay in the start language.
+	t := c.texts(ctx)
 	person, area, satellite := r.person, r.area, r.satellite
 	if satellite == "" {
-		return &Refusal{c.t.noSatellite}
+		return &Refusal{t.noSatellite}
 	}
 	at, ok := clockOf(r.time)
 	if !ok {
-		return &Refusal{fmt.Sprintf(c.t.badTime, r.time)}
+		return &Refusal{fmt.Sprintf(t.badTime, r.time)}
 	}
 	on, ok := parseDays(r.days)
 	if !ok {
-		return &Refusal{fmt.Sprintf(c.t.badDays, r.days)}
+		return &Refusal{fmt.Sprintf(t.badDays, r.days)}
 	}
 	speaker := c.o.Speaker(satellite)
 	if speaker == "" {
-		return &Refusal{c.t.cannot}
+		return &Refusal{t.cannot}
 	}
 	features, err := c.o.Features(ctx, speaker)
 	if err != nil {
 		c.log.Warn("could not read what the satellite's speaker can; no alarm set", "speaker", speaker, "error", err)
-		return &Refusal{fmt.Sprintf(c.t.failed, err)}
+		return &Refusal{fmt.Sprintf(t.failed, err)}
 	}
 	if features&featureVolumeSet == 0 || features&featureMediaAnnounce == 0 {
 		c.log.Info("the satellite's speaker cannot set its volume or announce; no alarm", "speaker", speaker, "features", features)
-		return &Refusal{c.t.cannot}
+		return &Refusal{t.cannot}
 	}
 	room := c.o.AreaName(area)
 	if room == "" {
@@ -302,7 +315,7 @@ func (c *controller) set(ctx context.Context, r request) error {
 	mine, err := c.mine(ctx, tools.Invocation{Person: person, Area: area})
 	if err != nil {
 		c.log.Warn("could not read the alarms before setting one; no alarm set", "error", err)
-		return &Refusal{c.failed(err)}
+		return &Refusal{c.failed(ctx, err)}
 	}
 	// The same alarm again is no second one (decision 18), as a TECHO5's
 	// alarm_set turns on the one it has: a model that starts the thread
@@ -314,7 +327,7 @@ func (c *controller) set(ctx context.Context, r request) error {
 		}
 	}
 	if len(mine) >= maxPerOwnerArea {
-		return &Refusal{fmt.Sprintf(c.t.tooMany, maxPerOwnerArea)}
+		return &Refusal{fmt.Sprintf(t.tooMany, maxPerOwnerArea)}
 	}
 	sp := spec{
 		ID: c.o.NewID(), Title: fmt.Sprintf(c.t.title, room), Time: at, Days: on, Owner: person, Area: area,
@@ -328,7 +341,7 @@ func (c *controller) set(ctx context.Context, r request) error {
 	}
 	if r.light {
 		if sp.Lights = c.o.Lights(area); len(sp.Lights) == 0 {
-			return &Refusal{fmt.Sprintf(c.t.noLight, room)}
+			return &Refusal{fmt.Sprintf(t.noLight, room)}
 		}
 		sp.LightAt = lightAt(at)
 	}
@@ -340,14 +353,14 @@ func (c *controller) set(ctx context.Context, r request) error {
 		m, titles, err := c.o.Music(ctx, area, speaker, name, kind)
 		switch {
 		case errors.Is(err, ErrNeedsMusicAssistant):
-			return &Refusal{fmt.Sprintf(c.t.needsMusicAssistant, name, room)}
+			return &Refusal{fmt.Sprintf(t.needsMusicAssistant, name, room)}
 		case err != nil:
 			c.log.Warn("could not search the music for an alarm; no alarm set", "music", name, "kind", kind, "error", err)
-			return &Refusal{fmt.Sprintf(c.t.musicUnavailable, name, err)}
+			return &Refusal{fmt.Sprintf(t.musicUnavailable, name, err)}
 		case m == nil && len(titles) == 0:
-			return &Refusal{fmt.Sprintf(c.t.noMusic, name)}
+			return &Refusal{fmt.Sprintf(t.noMusic, name)}
 		case m == nil:
-			return &Refusal{fmt.Sprintf(c.t.severalMusic, name, strings.Join(titles, "; "))}
+			return &Refusal{fmt.Sprintf(t.severalMusic, name, strings.Join(titles, "; "))}
 		}
 		sp.Music = m
 	}
@@ -356,7 +369,7 @@ func (c *controller) set(ctx context.Context, r request) error {
 	answer, err := c.o.HA.Call(ctx, map[string]any{"type": "mira/automation/validate", "config": config, "forbidden": c.forbidden()})
 	if err != nil {
 		c.log.Warn("the integration did not check the alarm; no alarm set", "time", at, "days", on, "error", err)
-		return &Refusal{c.failed(err)}
+		return &Refusal{c.failed(ctx, err)}
 	}
 	var checked struct {
 		Valid bool   `json:"valid"`
@@ -364,10 +377,10 @@ func (c *controller) set(ctx context.Context, r request) error {
 	}
 	if err := json.Unmarshal(answer, &checked); err != nil || !checked.Valid {
 		c.log.Warn("the integration refused the alarm's automation; no alarm set", "answer", excerpt.Bytes(answer), "error", err)
-		return &Refusal{fmt.Sprintf(c.t.failed, cmp.Or(checked.Error, "unexpected answer of the integration"))}
+		return &Refusal{fmt.Sprintf(t.failed, cmp.Or(checked.Error, "unexpected answer of the integration"))}
 	}
 	if err := automation.Save(ctx, c.o.HA, c.o.Own, c.log, id, config, automation.LabelAlarm); err != nil {
-		return &Refusal{c.failed(err)}
+		return &Refusal{c.failed(ctx, err)}
 	}
 	c.log.Info("alarm set", "automation", id, "time", at, "days", on, "date", sp.Date, "area", area, "satellite", satellite,
 		"music", sp.Music != nil, "light", len(sp.Lights) > 0)
@@ -376,25 +389,28 @@ func (c *controller) set(ctx context.Context, r request) error {
 }
 
 // when says when an alarm rings: "morgen (Mo., 23.11.) um 06:00" for a
-// once-alarm, "Mo, Di um 06:00" for one that repeats.
-func (c *controller) when(at string, on []string) string {
+// once-alarm, "Mo, Di um 06:00" for one that repeats; in the start language.
+func (c *controller) when(at string, on []string) string { return c.whenIn(c.t, at, on) }
+
+// whenIn is when in the language of t.
+func (c *controller) whenIn(t texts, at string, on []string) string {
 	if len(on) > 0 {
 		names := make([]string, len(on))
 		for i, d := range on {
-			names[i] = c.dayName(slices.Index(days, d))
+			names[i] = c.dayName(t, slices.Index(days, d))
 		}
 		if len(on) == 7 {
-			return fmt.Sprintf(c.t.daily, at)
+			return fmt.Sprintf(t.daily, at)
 		}
-		return fmt.Sprintf(c.t.repeats, strings.Join(names, ", "), at)
+		return fmt.Sprintf(t.repeats, strings.Join(names, ", "), at)
 	}
 	next := c.next(at)
-	day := c.t.today
+	day := t.today
 	if now := c.o.Clock().In(c.o.Location); next.Day() != now.Day() {
-		day = c.t.tomorrow
+		day = t.tomorrow
 	}
 	wd := (int(next.Weekday()) + 6) % 7
-	return fmt.Sprintf(c.t.once, day, c.dayName(wd), next.Day(), int(next.Month()), at)
+	return fmt.Sprintf(t.once, day, c.dayName(t, wd), next.Day(), int(next.Month()), at)
 }
 
 // next is the next time the clock shows at: today, or tomorrow when it has
@@ -460,24 +476,26 @@ var dayLong = map[string]string{"mon": "monday", "tue": "tuesday", "wed": "wedne
 	"fri": "friday", "sat": "saturday", "sun": "sunday"}
 
 func (c *controller) list(ctx context.Context, inv tools.Invocation) (string, error) {
+	t := c.texts(ctx)
 	mine, err := c.mine(ctx, inv)
 	if err != nil {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
 	if len(mine) == 0 {
-		return c.t.none, nil
+		return t.none, nil
 	}
 	var b strings.Builder
 	for _, al := range mine {
-		fmt.Fprintf(&b, "- "+c.t.listLine+"%s\n", al.ID, c.when(al.Time, al.Days), c.o.AreaName(al.Area), c.with(al))
+		fmt.Fprintf(&b, "- "+t.listLine+"%s\n", al.ID, c.whenIn(t, al.Time, al.Days), c.o.AreaName(al.Area), c.with(t, al))
 	}
 	return strings.TrimRight(b.String(), "\n"), nil
 }
 
 func (c *controller) delete(ctx context.Context, inv tools.Invocation, id string) (string, error) {
+	t := c.texts(ctx)
 	mine, err := c.mine(ctx, inv)
 	if err != nil {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
 	var al *Alarm
 	switch {
@@ -492,21 +510,21 @@ func (c *controller) delete(ctx context.Context, inv tools.Invocation, id string
 	case len(mine) > 1:
 		var names []string
 		for _, a := range mine {
-			names = append(names, fmt.Sprintf("%s (%s, %s)", a.ID, c.when(a.Time, a.Days), c.o.AreaName(a.Area)))
+			names = append(names, fmt.Sprintf("%s (%s, %s)", a.ID, c.whenIn(t, a.Time, a.Days), c.o.AreaName(a.Area)))
 		}
-		return fmt.Sprintf(c.t.several, strings.Join(names, "; ")), nil
+		return fmt.Sprintf(t.several, strings.Join(names, "; ")), nil
 	}
 	if al == nil {
-		return c.t.noMatch, nil
+		return t.noMatch, nil
 	}
 	if al.Running > 0 {
 		c.cancel(ctx, *al)
 	}
 	if err := automation.Delete(ctx, c.o.HA, c.o.Own, c.log, al.ID); err != nil && c.still(ctx, al.ID) {
-		return c.failed(err), nil
+		return c.failed(ctx, err), nil
 	}
 	c.Poke()
-	return c.t.deleted, nil
+	return t.deleted, nil
 }
 
 // cancel ends a ringing alarm's run, which stops the sound and sets the
@@ -563,13 +581,13 @@ func (c *controller) cancel(ctx context.Context, al Alarm) {
 }
 
 // with names what an alarm wakes with besides the wake sound: ", mit SWR3, mit Licht".
-func (c *controller) with(al Alarm) string {
+func (c *controller) with(t texts, al Alarm) string {
 	out := ""
 	if al.Music != "" {
-		out += ", " + fmt.Sprintf(c.t.withMusic, al.Music)
+		out += ", " + fmt.Sprintf(t.withMusic, al.Music)
 	}
 	if al.Light {
-		out += ", " + c.t.withLight
+		out += ", " + t.withLight
 	}
 	return out
 }
@@ -690,10 +708,11 @@ func (c *controller) forbidden() map[string]any {
 }
 
 // failed is the tool's answer when Home Assistant or the integration refused.
-func (c *controller) failed(err error) string {
+func (c *controller) failed(ctx context.Context, err error) string {
+	t := c.texts(ctx)
 	if errors.Is(err, haws.ErrNotAdmin) {
 		c.log.Warn("home assistant refused mira's token for an alarm; the repair for an access is open", "error", err)
-		return c.t.needAccess
+		return t.needAccess
 	}
-	return fmt.Sprintf(c.t.failed, err)
+	return fmt.Sprintf(t.failed, err)
 }

@@ -78,8 +78,8 @@ func (p *Pairing) zhaLoaded(ctx context.Context) (bool, error) {
 }
 
 func (p *Pairing) startZHA(ctx context.Context, inv tools.Invocation) (string, error) {
-	t := p.t
-	thread, err := p.o.Start(ctx, inv, t.plan)
+	t := p.textsIn(ctx)
+	thread, err := p.o.Start(ctx, inv, p.t.plan)
 	if err != nil {
 		return "", err
 	}

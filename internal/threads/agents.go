@@ -128,7 +128,7 @@ var errStale = errors.New("stale result")
 // finish runs in the background and its answer comes as a message of the
 // thread.
 func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.AgentRun) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	var say, named string
 	var asking *skills.TargetField
 	var complete bool
@@ -238,7 +238,7 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 // not fill, worded by the composer; the fixed sentence with the request
 // when it cannot be (docs/spec/agents.md, Decided 52).
 func (m *Manager) askFor(ctx context.Context, th store.Thread, f skills.TargetField) string {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	fixed := fmt.Sprintf(t.askForFixed, th.Request)
 	if m.opts.Compose == nil {
 		m.log.Warn("no composer to word the question for a field; the fixed sentence is said", "thread", th.ID, "field", f.Name)

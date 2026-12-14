@@ -47,11 +47,15 @@ type Model interface {
 }
 
 type Options struct {
-	Lang     i18n.Lang
-	Store    *store.Store
-	Source   Source
-	HA       HA
-	Snapshot func() structure.Snapshot
+	// HouseLang is the language last spoken in the house, for an
+	// assessment or a decision that comes without a turn
+	// (docs/spec/i18n.md, decision 12); nil: the language at the start.
+	HouseLang func(ctx context.Context) i18n.Lang
+	Lang      i18n.Lang
+	Store     *store.Store
+	Source    Source
+	HA        HA
+	Snapshot  func() structure.Snapshot
 	// Model judges (assess), Decider decides, Planner drafts automations.
 	// Decider and Planner default to Model.
 	Model, Decider, Planner Model
@@ -112,6 +116,19 @@ func New(opts Options) *Manager {
 }
 
 func (m *Manager) texts() texts { return i18n.Pick(catalog, m.opts.Lang) }
+
+// textsIn are the texts in the language ctx carries (a turn's, or the one a
+// caller put in for a judgment), else in the start's.
+// withHouseLang gives ctx the house's language when it carries none: an
+// assessment from Home Assistant has no turn.
+func (m *Manager) withHouseLang(ctx context.Context) context.Context {
+	if _, ok := i18n.FromContext(ctx); ok || m.opts.HouseLang == nil {
+		return ctx
+	}
+	return i18n.WithLang(ctx, m.opts.HouseLang(ctx))
+}
+
+func (m *Manager) textsIn(ctx context.Context) texts { return i18n.PickIn(ctx, catalog, m.opts.Lang) }
 
 // automationID is the id a confirmed proposal gets in Home Assistant.
 func automationID(taskID string) string { return "mira_" + taskID }
@@ -479,13 +496,16 @@ func (m *Manager) validate(ctx context.Context, config map[string]any, automatio
 // haError is what the user hears of Home Assistant refusing: without an
 // admin's token, where to give Mira an access again; a task saved without
 // its label, that it is not among Mira's.
-func (m *Manager) haError(err error) error {
+func (m *Manager) haError(err error) error { return m.haErrorIn(m.texts(), err) }
+
+// haErrorIn is haError in t.
+func (m *Manager) haErrorIn(t texts, err error) error {
 	switch {
 	case errors.Is(err, haws.ErrNotAdmin):
 		m.log.Warn("home assistant refused mira's token for a task; the repair for an access is open", "error", err)
-		return errors.New(m.texts().needAccess)
+		return errors.New(t.needAccess)
 	case errors.Is(err, automation.ErrNotLabelled):
-		return errors.New(m.texts().notLabelled)
+		return errors.New(t.notLabelled)
 	}
 	return err
 }
@@ -962,13 +982,15 @@ func (m *Manager) homeURL(ctx context.Context) string {
 
 // Delete deletes one of Mira's automations: only one she created, by her
 // own note of it, never by its label (docs/spec/hacs-default.md, decision 7).
+// Its errors follow the language ctx carries (docs/spec/i18n.md, step 5).
 func (m *Manager) Delete(ctx context.Context, id string) error {
+	t := m.textsIn(ctx)
 	err := automation.Delete(ctx, m.opts.HA, m.opts.Store, m.log, id)
 	if errors.Is(err, automation.ErrNotOwn) {
-		return errors.New(m.texts().notMira)
+		return errors.New(t.notMira)
 	}
 	if err != nil {
-		return m.haError(err)
+		return m.haErrorIn(t, err)
 	}
 	m.log.Info("task deleted", "automation", id)
 	return nil
@@ -1000,7 +1022,8 @@ type TryResult struct {
 
 // Try runs the Mira actions of a task now, without messages: what would
 // Mira say with the data as it is? Text that needs a trigger's templates
-// is replaced.
+// is replaced. Its texts follow the language ctx carries (docs/spec/i18n.md,
+// step 5).
 func (m *Manager) Try(ctx context.Context, id string) (TryResult, error) {
 	items, err := m.List(ctx)
 	if err != nil && len(items) == 0 {
@@ -1019,7 +1042,7 @@ func (m *Manager) Try(ctx context.Context, id string) (TryResult, error) {
 	if automation == nil {
 		return TryResult{}, store.ErrNotFound
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	var res TryResult
 	for _, call := range miraCalls(automation["actions"]) {
 		raw, _ := json.Marshal(call.data)

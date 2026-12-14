@@ -98,19 +98,26 @@ func (d *Deadlines) lang(ctx context.Context) i18n.Lang {
 func (d *Deadlines) texts(ctx context.Context) texts { return textsFor(d.lang(ctx)) }
 
 // Tools are frist_anlegen and fristen, of the skill fristen.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (d *Deadlines) Tools() []tools.InternalTool {
-	tx := textsFor(d.opts.Lang)
+	setUpDesc := func(l i18n.Lang) string { return textsFor(l).setUpDesc }
+	setUpSchema := func(l i18n.Lang) string {
+		tx := textsFor(l)
+		return fmt.Sprintf(`{"type":"object","properties":{"what":{"type":"string","description":%q},"end":{"type":"string","description":%q},"notice":{"type":"string","description":%q},"month_end":{"type":"boolean","description":%q},"last_day":{"type":"string","description":%q},"lead":{"type":"string","description":%q},"list":{"type":"string","description":%q}},"required":["what"]}`,
+			tx.pWhat, tx.pEnd, tx.pNotice, tx.pMonthEnd, tx.pLastDay, tx.pLead, tx.pList)
+	}
+	listDesc := func(l i18n.Lang) string { return textsFor(l).listDesc }
+	l := d.opts.Lang
 	return []tools.InternalTool{
 		{
-			Name: ToolSetUp, Description: tx.setUpDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"what":{"type":"string","description":%q},"end":{"type":"string","description":%q},"notice":{"type":"string","description":%q},"month_end":{"type":"boolean","description":%q},"last_day":{"type":"string","description":%q},"lead":{"type":"string","description":%q},"list":{"type":"string","description":%q}},"required":["what"]}`,
-				tx.pWhat, tx.pEnd, tx.pNotice, tx.pMonthEnd, tx.pLastDay, tx.pLead, tx.pList),
+			Name: ToolSetUp, Description: setUpDesc(l), Skill: Skill,
+			Schema: setUpSchema(l), DescribeIn: setUpDesc, SchemaIn: setUpSchema,
 			Run: d.setUp,
 		},
 		{
-			Name: ToolList, Description: tx.listDesc, Skill: Skill, ReadOnly: true,
-			Schema: `{"type":"object","properties":{}}`,
-			Run:    d.list,
+			Name: ToolList, Description: listDesc(l), Skill: Skill, ReadOnly: true,
+			Schema: `{"type":"object","properties":{}}`, DescribeIn: listDesc,
+			Run: d.list,
 		},
 	}
 }

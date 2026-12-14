@@ -48,12 +48,15 @@ var toolCatalog = map[i18n.Lang]toolTexts{
 // Tool is device_profile: find looks up an entity Mira may see (exposed to
 // Assist) by its id or name and fails with why it cannot. Its error names
 // the sensor and Home Assistant's answer (the spec's error table).
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (p *Profiler) Tool(find func(ctx context.Context, id string) (Sensor, error)) tools.InternalTool {
-	t := i18n.Pick(toolCatalog, p.opts.Lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(toolCatalog, l).desc }
+	schema := func(l i18n.Lang) string { return entitySchema(i18n.Pick(toolCatalog, l).entity) }
 	return tools.InternalTool{
-		Name: ToolDeviceProfile, Description: t.desc, ReadOnly: true, Skill: Skill,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"entity":{"type":"string","description":%q}},"required":["entity"]}`, t.entity),
+		Name: ToolDeviceProfile, Description: describe(p.opts.Lang), DescribeIn: describe, ReadOnly: true, Skill: Skill,
+		Schema: schema(p.opts.Lang), SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, toolCatalog, p.opts.Lang)
 			var a struct {
 				Entity string `json:"entity"`
 			}
@@ -71,7 +74,13 @@ func (p *Profiler) Tool(find func(ctx context.Context, id string) (Sensor, error
 			if err != nil {
 				return "", err
 			}
-			return fmt.Sprintf("%s (%s): %s", s.Name, s.ID, p.Describe(pr, StatsDays)), nil
+			return fmt.Sprintf("%s (%s): %s", s.Name, s.ID, p.DescribeIn(ctx, pr, StatsDays)), nil
 		},
 	}
+}
+
+// entitySchema is the schema of a tool whose one argument is a power
+// sensor, described by desc.
+func entitySchema(desc string) string {
+	return fmt.Sprintf(`{"type":"object","properties":{"entity":{"type":"string","description":%q}},"required":["entity"]}`, desc)
 }

@@ -74,7 +74,6 @@ type CoreOptions struct {
 // Core holds each thread's device and has the tools for its room and name.
 type Core struct {
 	o   CoreOptions
-	t   coreTexts
 	log *slog.Logger
 
 	mu       sync.Mutex
@@ -90,7 +89,7 @@ func NewCore(o CoreOptions) *Core {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Core{o: o, t: i18n.Pick(coreCatalog, o.Lang), log: o.Logger.With("component", "devices"), byThread: map[string]*held{}}
+	return &Core{o: o, log: o.Logger.With("component", "devices"), byThread: map[string]*held{}}
 }
 
 // Hold makes d the thread's device: the room and the name are next.
@@ -120,16 +119,29 @@ func (c *Core) Holds(deviceID string) bool {
 }
 
 // Tools are device_assign and device_finish.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (c *Core) Tools() []tools.InternalTool {
-	t := c.t
-	return []tools.InternalTool{
-		{Name: ToolAssign, Description: t.assignDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"room":{"type":"string","description":%q}},"required":["room"]}`, t.argRoom),
-			Run:    c.assign},
-		{Name: ToolFinish, Description: t.finishDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q}},"required":["name"]}`, t.argName),
-			Run:    c.finish},
+	assignDesc := func(l i18n.Lang) string { return i18n.Pick(coreCatalog, l).assignDesc }
+	assignSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"room":{"type":"string","description":%q}},"required":["room"]}`, i18n.Pick(coreCatalog, l).argRoom)
 	}
+	finishDesc := func(l i18n.Lang) string { return i18n.Pick(coreCatalog, l).finishDesc }
+	finishSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q}},"required":["name"]}`, i18n.Pick(coreCatalog, l).argName)
+	}
+	l := c.o.Lang
+	return []tools.InternalTool{
+		{Name: ToolAssign, Description: assignDesc(l), Skill: Skill, Schema: assignSchema(l),
+			DescribeIn: assignDesc, SchemaIn: assignSchema, Run: c.assign},
+		{Name: ToolFinish, Description: finishDesc(l), Skill: Skill, Schema: finishSchema(l),
+			DescribeIn: finishDesc, SchemaIn: finishSchema, Run: c.finish},
+	}
+}
+
+// textsIn are the core's texts in the language of ctx (a turn's), else in
+// the start language.
+func (c *Core) textsIn(ctx context.Context) coreTexts {
+	return i18n.PickIn(ctx, coreCatalog, c.o.Lang)
 }
 
 func (c *Core) current(ctx context.Context, inv tools.Invocation) (string, *held) {
@@ -157,7 +169,7 @@ func (c *Core) assign(ctx context.Context, inv tools.Invocation) (string, error)
 	if err := json.Unmarshal(inv.Args, &args); err != nil || strings.TrimSpace(args.Room) == "" {
 		return "", errors.New("room is required")
 	}
-	t := c.t
+	t := c.textsIn(ctx)
 	thread, h := c.current(ctx, inv)
 	if h == nil {
 		return t.noDevice, nil
@@ -196,7 +208,7 @@ func (c *Core) finish(ctx context.Context, inv tools.Invocation) (string, error)
 		return "", errors.New("name is required")
 	}
 	name := strings.TrimSpace(args.Name)
-	t := c.t
+	t := c.textsIn(ctx)
 	thread, h := c.current(ctx, inv)
 	if h == nil {
 		return t.noDevice, nil

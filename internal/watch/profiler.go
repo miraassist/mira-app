@@ -208,6 +208,11 @@ func (p *Profiler) Describe(pr Profile, statsDays int) string {
 	return Describe(pr, statsDays, p.opts.Lang, p.opts.Location)
 }
 
+// DescribeIn is Describe in the language ctx carries, else in the start's.
+func (p *Profiler) DescribeIn(ctx context.Context, pr Profile, statsDays int) string {
+	return Describe(pr, statsDays, i18n.In(ctx, p.opts.Lang), p.opts.Location)
+}
+
 // Describe says a device profile in l (see Profiler.Describe).
 func Describe(pr Profile, statsDays int, l i18n.Lang, loc *time.Location) string {
 	t := i18n.Pick(profileCatalog, l)

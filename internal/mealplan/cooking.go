@@ -67,12 +67,17 @@ var cookCatalog = map[i18n.Lang]cookTexts{
 func (p *Plan) cookTexts(ctx context.Context) cookTexts { return i18n.Pick(cookCatalog, p.lang(ctx)) }
 
 // cookTool is rezept: it only reads, and its answer is third-party text.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (p *Plan) cookTool() tools.InternalTool {
-	tx := i18n.Pick(cookCatalog, p.opts.Lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(cookCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		tx := i18n.Pick(cookCatalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"adresse":{"type":"string","description":%q},"portionen":{"type":"integer","description":%q}},"required":["adresse"]}`,
+			tx.pAddress, tx.pPortions)
+	}
 	return tools.InternalTool{
-		Name: ToolRecipe, Description: tx.desc, Skill: CookSkill, ReadOnly: true, WebContent: true,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"adresse":{"type":"string","description":%q},"portionen":{"type":"integer","description":%q}},"required":["adresse"]}`,
-			tx.pAddress, tx.pPortions),
+		Name: ToolRecipe, Description: describe(p.opts.Lang), Skill: CookSkill, ReadOnly: true, WebContent: true,
+		Schema: schema(p.opts.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: p.recipe,
 	}
 }

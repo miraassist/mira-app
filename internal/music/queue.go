@@ -69,20 +69,26 @@ var queueCatalog = map[i18n.Lang]queueTexts{
 }
 
 // QueueTool is music_queue, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func QueueTool(o Options) tools.InternalTool {
-	q := i18n.Pick(queueCatalog, o.Lang)
-	props := itemProperties(o.Lang)
-	props["when"] = map[string]any{"type": "string", "enum": []string{"next", "end"}, "description": q.whenDesc}
-	props["player"] = map[string]any{"type": "string", "description": q.playerDesc}
-	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
+	describe := func(l i18n.Lang) string { return i18n.Pick(queueCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		q := i18n.Pick(queueCatalog, l)
+		props := itemProperties(l)
+		props["when"] = map[string]any{"type": "string", "enum": []string{"next", "end"}, "description": q.whenDesc}
+		props["player"] = map[string]any{"type": "string", "description": q.playerDesc}
+		b, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolQueue, Description: q.desc, Schema: string(schema),
+		Name: ToolQueue, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			q := i18n.PickIn(ctx, queueCatalog, o.Lang)
 			it, err := parseItem(ToolQueue, inv.Args, true)
 			if err != nil {
 				return "", err
@@ -150,5 +156,5 @@ func queue(ctx context.Context, o Options, q queueTexts, log *slog.Logger, turnA
 	if radio {
 		answer += q.afterStation
 	}
-	return answer + " " + i18n.Pick(groupCatalog, o.Lang).header, nil
+	return answer + " " + i18n.PickIn(ctx, groupCatalog, o.Lang).header, nil
 }

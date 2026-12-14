@@ -81,8 +81,9 @@ var checkSchema = json.RawMessage(`{"type":"object","properties":{"raised":{"typ
 // Check asks talking_point.check whether the answer brought the talking point
 // up and, when it did, marks it (decision 28). A failed check leaves the
 // talking point open, with a warning: at worst it is asked a second time.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (t *Talk) Check(ctx context.Context, id, line, answer string) error {
-	tx := i18n.Pick(checkCatalog, t.Lang)
+	tx := i18n.PickIn(ctx, checkCatalog, t.Lang)
 	raw, err := t.Judge.Ask(ctx, tx.system, fmt.Sprintf(tx.instruction, line, answer), checkSchema)
 	if err != nil {
 		t.Log.Warn("talking point check failed; it stays open and stands in the next turn", "talking_point", id, "error", err)

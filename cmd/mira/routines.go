@@ -82,8 +82,14 @@ func (n *routineNight) get(id int) (routines.Dossier, bool) {
 // routine_dossiers runs the search, routine_found keeps a routine after
 // checking its draft against the dossier (RO-15). Both come with the skill
 // routine-anbieten, to its job too.
+//
+// Their texts follow the job's language (docs/spec/i18n.md, step 5).
 func (a *app) routineTools() []tools.InternalTool {
-	t := i18n.Pick(routineToolTexts, a.lang)
+	return tools.PerLang(a.lang, a.routineToolsIn)
+}
+
+func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
+	t := i18n.Pick(routineToolTexts, l)
 	out := []tools.InternalTool{
 		{
 			Name: "routine_dossiers", Description: t.dossiers, Skill: RoutineSkill, Background: true, ReadOnly: true,

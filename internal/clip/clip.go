@@ -100,15 +100,24 @@ func New(o Options) *Player {
 }
 
 // Tools is clip_play.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (p *Player) Tools() []tools.InternalTool {
-	t := p.t
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"url":{"type":"string","description":%q},"title":{"type":"string","description":%q},"subtitle":{"type":"string","description":%q}},"required":["url","title"]}`,
+			t.argURL, t.argTitle, t.argSubtitle)
+	}
 	return []tools.InternalTool{{
-		Name: Tool, Description: t.desc, PlaysAfter: true,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"url":{"type":"string","description":%q},"title":{"type":"string","description":%q},"subtitle":{"type":"string","description":%q}},"required":["url","title"]}`,
-			t.argURL, t.argTitle, t.argSubtitle),
+		Name: Tool, Description: describe(p.o.Lang), PlaysAfter: true,
+		Schema: schema(p.o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: p.play,
 	}}
 }
+
+// texts are the texts for the model in the turn's language, else in the
+// language Mira started in.
+func (p *Player) texts(ctx context.Context) texts { return i18n.PickIn(ctx, catalog, p.o.Lang) }
 
 func (p *Player) play(ctx context.Context, inv tools.Invocation) (string, error) {
 	var args struct{ URL, Title, Subtitle string }
@@ -118,7 +127,7 @@ func (p *Player) play(ctx context.Context, inv tools.Invocation) (string, error)
 	if u, err := url.Parse(strings.TrimSpace(args.URL)); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return "", errors.New("url must be an http or https address")
 	}
-	t := p.t
+	t := p.texts(ctx)
 	if inv.Channel != config.ChannelVoice || inv.DeviceID == "" {
 		return t.notVoice, nil
 	}
@@ -141,7 +150,7 @@ func (p *Player) play(ctx context.Context, inv tools.Invocation) (string, error)
 		}
 		defer p.release(device, this)
 		if sat.TitleAction != "" && p.o.Title != nil {
-			if err := p.o.Title(ctx, sat.TitleAction, args.Title, args.Subtitle, t.source); err != nil {
+			if err := p.o.Title(ctx, sat.TitleAction, args.Title, args.Subtitle, p.t.source); err != nil {
 				p.log.Warn("could not title the player", "error", err) // it plays all the same, untitled
 			}
 		}

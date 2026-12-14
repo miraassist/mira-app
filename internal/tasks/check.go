@@ -72,6 +72,11 @@ var checkCatalog = map[i18n.Lang]checkTexts{
 
 func (m *Manager) checkTexts() checkTexts { return i18n.Pick(checkCatalog, m.opts.Lang) }
 
+// checkTextsIn are the texts in the language ctx carries, else in the start's.
+func (m *Manager) checkTextsIn(ctx context.Context) checkTexts {
+	return i18n.PickIn(ctx, checkCatalog, m.opts.Lang)
+}
+
 // ErrNoWatch is a check without Mira's blueprints (no way to render).
 var ErrNoWatch = errors.New("checks need mira's watch, which is not set up")
 
@@ -153,7 +158,11 @@ func memberNames(members []watch.Member) string {
 
 // DescribeCheck is the check as the model hears it.
 func (m *Manager) DescribeCheck(res watch.CheckResult) string {
-	t := m.checkTexts()
+	return describeCheck(m.checkTexts(), res)
+}
+
+// describeCheck is DescribeCheck in t.
+func describeCheck(t checkTexts, res watch.CheckResult) string {
 	kind := t.kinds[res.Scope]
 	var parts []string
 	if len(res.Open) == 0 {
@@ -170,13 +179,15 @@ func (m *Manager) DescribeCheck(res watch.CheckResult) string {
 
 // checkTool is house_check: offered in every turn, without a skill, as
 // "Ist alles zu?" is asked at any time. None without Mira's blueprints.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) checkTool() []tools.InternalTool {
 	if m.opts.Watch == nil {
 		return nil
 	}
 	return []tools.InternalTool{{
 		Name: ToolHouseCheck, Description: m.checkTexts().desc, ReadOnly: true,
-		Schema: `{"type":"object","properties":{"scope":{"type":"string","enum":["openings","lights","motion"]},"areas":{"type":"array","items":{"type":"string"}},"floors":{"type":"array","items":{"type":"string"}}}}`,
+		DescribeIn: func(l i18n.Lang) string { return i18n.Pick(checkCatalog, l).desc },
+		Schema:     `{"type":"object","properties":{"scope":{"type":"string","enum":["openings","lights","motion"]},"areas":{"type":"array","items":{"type":"string"}},"floors":{"type":"array","items":{"type":"string"}}}}`,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var req watch.CheckRequest
 			if len(inv.Args) > 0 {
@@ -188,7 +199,7 @@ func (m *Manager) checkTool() []tools.InternalTool {
 			if err != nil {
 				return "", err
 			}
-			return m.DescribeCheck(res), nil
+			return describeCheck(m.checkTextsIn(ctx), res), nil
 		},
 	}}
 }

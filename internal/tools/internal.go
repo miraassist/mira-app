@@ -25,7 +25,12 @@ const (
 
 // Internal returns the service's own tools. The set is the same for every
 // channel, so prompt layer 3 is too.
+// Internal: its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Internal(l i18n.Lang, st *store.Store) []InternalTool {
+	return PerLang(l, func(l i18n.Lang) []InternalTool { return internal(l, st) })
+}
+
+func internal(l i18n.Lang, st *store.Store) []InternalTool {
 	t := textsFor(l)
 	decode := func(raw json.RawMessage, v any) error { return decodeArgs(t, raw, v) }
 	list := []InternalTool{

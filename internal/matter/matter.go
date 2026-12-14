@@ -165,23 +165,35 @@ func New(o Options) *Onboarding {
 }
 
 // Tools are the skill's Matter tools.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Onboarding) Tools() []tools.InternalTool {
-	t := m.t
+	startDesc := func(l i18n.Lang) string { return i18n.Pick(catalog, l).startDesc }
+	codeDesc := func(l i18n.Lang) string { return i18n.Pick(catalog, l).codeDesc }
+	codeSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"code":{"type":"string","description":%q}},"required":["code"]}`, i18n.Pick(catalog, l).argCode)
+	}
+	l := m.o.Lang
 	return []tools.InternalTool{
-		{Name: ToolStart, Description: t.startDesc, Skill: Skill,
+		{Name: ToolStart, Description: startDesc(l), DescribeIn: startDesc, Skill: Skill,
 			Schema: `{"type":"object","properties":{},"required":[]}`,
 			Run:    m.start},
-		{Name: ToolCode, Description: t.codeDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"code":{"type":"string","description":%q}},"required":["code"]}`, t.argCode),
-			Run:    m.code},
+		{Name: ToolCode, Description: codeDesc(l), DescribeIn: codeDesc, Skill: Skill,
+			Schema: codeSchema(l), SchemaIn: codeSchema, Run: m.code},
 	}
+}
+
+// textsIn are the texts in the language of ctx (a turn's), else in the start
+// language: for what a tool returns to the model. What is said later at the
+// satellite or stored (the plan, the note, what was missing) keeps m.t.
+func (m *Onboarding) textsIn(ctx context.Context) texts {
+	return i18n.PickIn(ctx, catalog, m.o.Lang)
 }
 
 // start begins the dialog: Matter must be there, the Wi-Fi must be known,
 // and then the code comes, scanned at a satellite with a camera or read out
 // everywhere else.
 func (m *Onboarding) start(ctx context.Context, inv tools.Invocation) (string, error) {
-	t := m.t
+	t := m.textsIn(ctx)
 	if inv.DeviceID == "" {
 		return t.onlyAtSatellite, nil
 	}
@@ -203,7 +215,7 @@ func (m *Onboarding) start(ctx context.Context, inv tools.Invocation) (string, e
 		m.log.Error("matter onboarding without a network", "thread_networks", nets.count)
 		return nets.with(t, t.noNetwork), nil
 	}
-	thread, err := m.o.Start(ctx, inv, t.plan)
+	thread, err := m.o.Start(ctx, inv, m.t.plan)
 	if err != nil {
 		return "", err
 	}
@@ -226,7 +238,7 @@ func (m *Onboarding) start(ctx context.Context, inv tools.Invocation) (string, e
 // code takes the code the user read out (or a QR code's content the model
 // passes on), checks it and starts the commissioning.
 func (m *Onboarding) code(ctx context.Context, inv tools.Invocation) (string, error) {
-	t := m.t
+	t := m.textsIn(ctx)
 	var args struct {
 		Code string `json:"code"`
 	}
@@ -282,7 +294,7 @@ func (m *Onboarding) scan(ctx context.Context, node string) (string, error) {
 // before the first attempt, and starts the commissioning in the background:
 // the turn only says that the device may be put into pairing mode now.
 func (m *Onboarding) commission(ctx context.Context, thread, code string, nets networks) (string, error) {
-	t := m.t
+	t := m.textsIn(ctx)
 	if nets.wifi {
 		ssid, password := m.wifi()
 		if _, err := m.o.HA.Call(ctx, map[string]any{"type": "matter/set_wifi_credentials",
@@ -299,7 +311,7 @@ func (m *Onboarding) commission(ctx context.Context, thread, code string, nets n
 	m.endRun(context.WithoutCancel(ctx), thread)
 	runCtx, stop := context.WithCancel(context.WithoutCancel(ctx))
 	r := &run{thread: thread, stop: stop, known: map[string]bool{}, created: make(chan string, 64),
-		missing: nets.missing(t)}
+		missing: nets.missing(m.t)} // said later at the satellite
 	for id := range m.o.Devices() {
 		r.known[id] = true
 	}

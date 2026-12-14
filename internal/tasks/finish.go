@@ -46,7 +46,7 @@ func (m *Manager) CheckEntities(ctx context.Context, value string) (string, erro
 		}
 	}
 	if len(unknown) > 0 {
-		return "", fmt.Errorf(m.texts().unknownEntities, strings.Join(unknown, ", "))
+		return "", fmt.Errorf(m.textsIn(ctx).unknownEntities, strings.Join(unknown, ", "))
 	}
 	if len(ids) > 0 {
 		return value, nil
@@ -67,7 +67,7 @@ func (m *Manager) CheckEntities(ctx context.Context, value string) (string, erro
 		}
 	}
 	if len(found) == 0 {
-		return "", errors.New(m.texts().noEntityNamed)
+		return "", errors.New(m.textsIn(ctx).noEntityNamed)
 	}
 	sort.Strings(found)
 	return value + " (" + strings.Join(found, ", ") + ")", nil
@@ -94,7 +94,7 @@ func (f automationFinisher) Work(ctx context.Context, th store.Thread) (threads.
 	case errors.As(err, &question):
 		return threads.Result{Question: question.Question}, nil
 	case errors.As(err, &cannot):
-		return threads.Result{Cancel: fmt.Sprintf(f.m.texts().cannot, th.Request, cannot.Reason)}, nil
+		return threads.Result{Cancel: fmt.Sprintf(f.m.textsIn(ctx).cannot, th.Request, cannot.Reason)}, nil
 	case err != nil:
 		return threads.Result{}, err
 	}
@@ -110,7 +110,7 @@ func (f automationFinisher) Commit(ctx context.Context, th store.Thread) (string
 	if err := f.m.SaveDraft(ctx, NewAutomationID(), d); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(f.m.texts().confirmed, d.Title), nil
+	return fmt.Sprintf(f.m.textsIn(ctx).confirmed, d.Title), nil
 }
 
 // IsWatchGroup says whether a value of the field "watch" names a watch group

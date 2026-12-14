@@ -112,7 +112,10 @@ type Entity struct {
 // asks the hooks, keeps the question for the user's yes and matches the yes
 // to it. What is allowed is the hooks' decision, not the guard's.
 type Guard struct {
+	// texts are the start language's; Check takes the turn's
+	// (docs/spec/i18n.md, step 5).
 	texts     texts
+	lang      i18n.Lang
 	ttl       time.Duration
 	store     ConfirmationStore
 	structure func() structure.Snapshot
@@ -133,6 +136,7 @@ func WithClock(f func() time.Time) GuardOption { return func(g *Guard) { g.clock
 func NewGuard(l i18n.Lang, sec config.Security, st ConfirmationStore, snapshot func() structure.Snapshot, policy Policy, opts ...GuardOption) *Guard {
 	g := &Guard{
 		texts:     textsFor(l),
+		lang:      l,
 		ttl:       sec.ConfirmTTL.Duration(),
 		store:     st,
 		structure: snapshot,
@@ -335,6 +339,7 @@ func (t *TurnState) Foreign() bool { return t.webContentSeen || t.ForeignContext
 // A call that needs confirmation is stored as pending for the session before
 // Check returns.
 func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.RawMessage) Verdict {
+	t := textsFor(i18n.In(ctx, g.lang))
 	name := spec.QualifiedName()
 	call := g.call(ts, spec, args)
 	// All ids for matching a yes; the verdict carries a short list for the
@@ -364,7 +369,7 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 		}, g.ttl)
 		if err != nil {
 			return Verdict{Outcome: Deny, Reason: "confirmation_store_failed", Targets: targets,
-				Message: g.texts.denyStoreFailed}
+				Message: t.denyStoreFailed}
 		}
 	}
 	ts.confirmationRequested = true
@@ -373,7 +378,7 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 		reason += " "
 	}
 	return Verdict{Outcome: NeedsConfirmation, Reason: d.By, Targets: targets,
-		Message: fmt.Sprintf(g.texts.needsConfirmation, call.Summary, reason)}
+		Message: fmt.Sprintf(t.needsConfirmation, call.Summary, reason)}
 }
 
 // Decide asks the hooks about a call without the question mechanism: for

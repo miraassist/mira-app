@@ -136,13 +136,18 @@ func (p place) String() string {
 }
 
 // Tool is draw_picture.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (d *Drawer) Tool() tools.InternalTool {
-	t := d.t
-	schema := fmt.Sprintf(`{"type":"object","properties":{"description":{"type":"string","description":%q},"title":{"type":"string","description":%q},"line":{"type":"string","description":%q}},"required":["description","title","line"]}`,
-		t.descDesc, t.titleDesc, t.lineDesc)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"description":{"type":"string","description":%q},"title":{"type":"string","description":%q},"line":{"type":"string","description":%q}},"required":["description","title","line"]}`,
+			t.descDesc, t.titleDesc, t.lineDesc)
+	}
 	return tools.InternalTool{
-		Name: Tool, Description: t.desc, Schema: schema,
+		Name: Tool, Description: describe(d.o.Lang), Schema: schema(d.o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, d.o.Lang)
 			var a args
 			if err := json.Unmarshal(inv.Args, &a); err != nil || strings.TrimSpace(a.Description) == "" {
 				return "", errors.New("description, title and line are required")

@@ -50,11 +50,14 @@ var toolCatalog = map[i18n.Lang]toolTexts{
 }
 
 // Tools are the two switches as tools of the conversation.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Tools(lang i18n.Lang, st *store.Store) []tools.InternalTool {
-	t := i18n.Pick(toolCatalog, lang)
-	schema := fmt.Sprintf(`{"type":"object","properties":{"on":{"type":"boolean","description":%q}},"required":["on"]}`, t.onArg)
-	run := func(set func(ctx context.Context, person string, on bool) error, said func(on bool) string) func(context.Context, tools.Invocation) (string, error) {
+	schema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"on":{"type":"boolean","description":%q}},"required":["on"]}`, i18n.Pick(toolCatalog, l).onArg)
+	}
+	run := func(set func(ctx context.Context, person string, on bool) error, said func(t toolTexts, on bool) string) func(context.Context, tools.Invocation) (string, error) {
 		return func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, toolCatalog, lang)
 			var a struct {
 				On *bool `json:"on"`
 			}
@@ -67,19 +70,21 @@ func Tools(lang i18n.Lang, st *store.Store) []tools.InternalTool {
 			if err := set(ctx, inv.Person, *a.On); err != nil {
 				return "", err
 			}
-			return fmt.Sprintf(said(*a.On), inv.Person), nil
+			return fmt.Sprintf(said(t, *a.On), inv.Person), nil
 		}
 	}
 	return []tools.InternalTool{
-		{Name: ToolTalkingPointsQuiet, Description: t.quietDesc, Schema: schema,
-			Run: run(st.SetQuiet, func(on bool) string {
+		{Name: ToolTalkingPointsQuiet, Description: i18n.Pick(toolCatalog, lang).quietDesc, Schema: schema(lang),
+			DescribeIn: func(l i18n.Lang) string { return i18n.Pick(toolCatalog, l).quietDesc }, SchemaIn: schema,
+			Run: run(st.SetQuiet, func(t toolTexts, on bool) string {
 				if on {
 					return t.quietOn
 				}
 				return t.quietOff
 			})},
-		{Name: ToolLearningOff, Description: t.offDesc, Schema: schema,
-			Run: run(st.SetLearningOff, func(on bool) string {
+		{Name: ToolLearningOff, Description: i18n.Pick(toolCatalog, lang).offDesc, Schema: schema(lang),
+			DescribeIn: func(l i18n.Lang) string { return i18n.Pick(toolCatalog, l).offDesc }, SchemaIn: schema,
+			Run: run(st.SetLearningOff, func(t toolTexts, on bool) string {
 				if on {
 					return t.learnOff
 				}

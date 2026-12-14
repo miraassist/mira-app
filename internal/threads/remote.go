@@ -9,6 +9,7 @@ import (
 	"github.com/oklog/ulid/v2"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/tools"
@@ -32,7 +33,7 @@ func agentRequestKey(callID string) string { return "agent:" + callID }
 // kind agent_request. An error when the thread no longer waits for that
 // call, or the message cannot be put.
 func (m *Manager) AgentRequest(ctx context.Context, id, into, callID, label, question string) error {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	say := fmt.Sprintf(t.agentAsks, label, strings.TrimSpace(question))
 	th, err := m.change(ctx, id, func(th *store.Thread) error {
 		if !store.ThreadOpen(th.State) || th.Calls[into] != callID {
@@ -110,7 +111,7 @@ func (m *Manager) asking(th store.Thread) (into, callID, label, question string,
 // up to AgentWait for the remote agent, as a thread's start does: its result
 // or a second question comes in the same answer (decision 52).
 func (m *Manager) AgentAnswer(ctx context.Context, inv tools.Invocation, id, text string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	var th store.Thread
 	var err error
 	if id == "" {
@@ -202,8 +203,15 @@ func (m *Manager) ackRequest(ctx context.Context, callID string) {
 }
 
 // agentAnswerTool is the tool agent_answer.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) agentAnswerTool() tools.InternalTool {
-	t := m.texts()
+	return tools.PerLang(m.opts.Lang, func(l i18n.Lang) []tools.InternalTool {
+		return []tools.InternalTool{m.agentAnswerToolIn(l)}
+	})[0]
+}
+
+func (m *Manager) agentAnswerToolIn(l i18n.Lang) tools.InternalTool {
+	t := i18n.Pick(catalog, l)
 	return tools.InternalTool{
 		Name: ToolAgentAnswer, Description: t.answerDesc, AskAfterWeb: true,
 		Schema: fmt.Sprintf(`{"type":"object","properties":{"thread":{"type":"string","description":%q},"text":{"type":"string","description":%q}},"required":["text"]}`,
@@ -232,10 +240,10 @@ var ErrOwner = errors.New("the receiver does not fit the skill's threads")
 func (m *Manager) StartFromHA(ctx context.Context, target, request, person, area string) (store.Thread, error) {
 	sk, ok := m.targets[target]
 	if !ok {
-		return store.Thread{}, fmt.Errorf(m.texts().noTarget, target)
+		return store.Thread{}, fmt.Errorf(m.textsIn(ctx).noTarget, target)
 	}
 	if contains(m.opts.CodeStarted, target) {
-		return store.Thread{}, fmt.Errorf(m.texts().codeStarted, target)
+		return store.Thread{}, fmt.Errorf(m.textsIn(ctx).codeStarted, target)
 	}
 	inv := tools.Invocation{Channel: config.ChannelBackground, Person: person, Area: area}
 	switch bound := sk.Target.Bound; {

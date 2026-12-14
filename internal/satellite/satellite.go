@@ -177,20 +177,23 @@ var catalog = map[i18n.Lang]texts{
 }
 
 // Tools are sound_play and display_card.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Tools(o Options) []tools.InternalTool {
-	t := i18n.Pick(catalog, o.Lang)
 	if o.Wait == nil {
 		o.Wait = wait
 	}
-	return []tools.InternalTool{soundTool(o, t), cardTool(o, t), listenTool(t), silentTool(t)}
+	return []tools.InternalTool{soundTool(o), cardTool(o), listenTool(o.Lang), silentTool(o.Lang)}
 }
 
 // listenTool is keep_listening; the conversation engine sees the call and
 // keeps the satellite listening after the answer.
-func listenTool(t texts) tools.InternalTool {
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func listenTool(lang i18n.Lang) tools.InternalTool {
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).listenDesc }
 	return tools.InternalTool{
-		Name: tools.ToolKeepListening, Description: t.listenDesc, Schema: `{"type":"object","properties":{}}`,
+		Name: tools.ToolKeepListening, Description: describe(lang), DescribeIn: describe, Schema: `{"type":"object","properties":{}}`,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, lang)
 			if inv.DeviceID == "" {
 				return t.noSatellite, nil
 			}
@@ -202,10 +205,13 @@ func listenTool(t texts) tools.InternalTool {
 // silentTool is stay_silent; the conversation engine sees the call at a
 // satellite and ends the turn without an answer (docs/spec/streaming.md,
 // Silence when asked for it).
-func silentTool(t texts) tools.InternalTool {
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func silentTool(lang i18n.Lang) tools.InternalTool {
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).silentDesc }
 	return tools.InternalTool{
-		Name: tools.ToolStaySilent, Description: t.silentDesc, Schema: `{"type":"object","properties":{}}`,
+		Name: tools.ToolStaySilent, Description: describe(lang), DescribeIn: describe, Schema: `{"type":"object","properties":{}}`,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, lang)
 			if inv.DeviceID == "" {
 				return t.silentNoSatellite, nil
 			}
@@ -214,11 +220,19 @@ func silentTool(t texts) tools.InternalTool {
 	}
 }
 
-func soundTool(o Options, t texts) tools.InternalTool {
-	schema := fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q}},"required":["name"]}`, t.nameDesc)
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func soundTool(o Options) tools.InternalTool {
+	describe := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(t.soundDesc, t.sounds)
+	}
+	schema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q}},"required":["name"]}`, i18n.Pick(catalog, l).nameDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolSound, Description: fmt.Sprintf(t.soundDesc, t.sounds), Schema: schema,
+		Name: ToolSound, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var args struct{ Name string }
 			if err := json.Unmarshal(inv.Args, &args); err != nil {
 				return "", errors.New("name is required")
@@ -257,12 +271,18 @@ func soundTool(o Options, t texts) tools.InternalTool {
 	}
 }
 
-func cardTool(o Options, t texts) tools.InternalTool {
-	schema := fmt.Sprintf(`{"type":"object","properties":{"title":{"type":"string","description":%q},"line":{"type":"string","description":%q},"picture":{"type":"string","description":%q},"seconds":{"type":"integer","description":%q}},"required":["title","line","picture"]}`,
-		t.titleDesc, t.lineDesc, t.picDesc, t.secDesc)
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func cardTool(o Options) tools.InternalTool {
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).cardDesc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"title":{"type":"string","description":%q},"line":{"type":"string","description":%q},"picture":{"type":"string","description":%q},"seconds":{"type":"integer","description":%q}},"required":["title","line","picture"]}`,
+			t.titleDesc, t.lineDesc, t.picDesc, t.secDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolCard, Description: t.cardDesc, Schema: schema,
+		Name: ToolCard, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var c Card
 			if err := json.Unmarshal(inv.Args, &c); err != nil {
 				return "", errors.New("title, line and picture are required")

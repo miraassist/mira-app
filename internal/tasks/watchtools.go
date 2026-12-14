@@ -36,6 +36,7 @@ func sensorOf(s haws.State) watch.Sensor {
 // Mira may see (exposed to Assist): by its id, else by a name Home
 // Assistant knows for a power sensor in W (display name, alias, device
 // name), as the field check "entities" finds one; the longest name wins.
+// Its errors follow the language ctx carries (docs/spec/i18n.md, step 5).
 func (m *Manager) Sensor(ctx context.Context, given string) (watch.Sensor, error) {
 	states, err := m.exposedStates(ctx)
 	if err != nil {
@@ -69,7 +70,7 @@ func (m *Manager) Sensor(ctx context.Context, given string) (watch.Sensor, error
 	}
 	switch len(found) {
 	case 0:
-		return watch.Sensor{}, fmt.Errorf(i18n.Pick(notSeen, m.opts.Lang), given)
+		return watch.Sensor{}, fmt.Errorf(i18n.PickIn(ctx, notSeen, m.opts.Lang), given)
 	case 1:
 		return found[0], nil
 	}
@@ -77,22 +78,23 @@ func (m *Manager) Sensor(ctx context.Context, given string) (watch.Sensor, error
 	for _, f := range found {
 		list = append(list, f.Name+" ("+f.ID+")")
 	}
-	return watch.Sensor{}, fmt.Errorf(i18n.Pick(severalSeen, m.opts.Lang), given, strings.Join(list, ", "))
+	return watch.Sensor{}, fmt.Errorf(i18n.PickIn(ctx, severalSeen, m.opts.Lang), given, strings.Join(list, ", "))
 }
 
 // watchTools are the watch's tools, with the skill that makes tasks:
 // device_profile and watch_candidates. None without blueprints or a
 // profiler.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) watchTools() []tools.InternalTool {
 	if m.opts.Watch == nil || m.opts.Profiler == nil {
 		return nil
 	}
-	t := m.candidateTexts()
 	return []tools.InternalTool{
 		m.opts.Profiler.Tool(m.Sensor),
 		{
-			Name: ToolWatchCandidates, Description: t.desc, ReadOnly: true, Skill: watch.Skill,
-			Schema: `{"type":"object","properties":{}}`,
+			Name: ToolWatchCandidates, Description: m.candidateTexts().desc, ReadOnly: true, Skill: watch.Skill,
+			DescribeIn: func(l i18n.Lang) string { return i18n.Pick(candidateCatalog, l).desc },
+			Schema:     `{"type":"object","properties":{}}`,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				return m.Candidates(ctx)
 			},
@@ -150,14 +152,15 @@ var exceptionTexts = map[i18n.Lang]struct{ desc, set, removed, notFound, several
 }
 
 // exceptionTool is watch_exception; none without blueprints.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) exceptionTool() []tools.InternalTool {
 	if m.opts.Watch == nil {
 		return nil
 	}
-	t := i18n.Pick(exceptionTexts, m.opts.Lang)
 	return []tools.InternalTool{{
-		Name: ToolWatchException, Description: t.desc, Skill: watch.Skill,
-		Schema: `{"type":"object","properties":{"entity":{"type":"string"},"watch":{"type":"boolean"}},"required":["entity","watch"]}`,
+		Name: ToolWatchException, Description: i18n.Pick(exceptionTexts, m.opts.Lang).desc, Skill: watch.Skill,
+		DescribeIn: func(l i18n.Lang) string { return i18n.Pick(exceptionTexts, l).desc },
+		Schema:     `{"type":"object","properties":{"entity":{"type":"string"},"watch":{"type":"boolean"}},"required":["entity","watch"]}`,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var args struct {
 				Entity string `json:"entity"`
@@ -166,12 +169,13 @@ func (m *Manager) exceptionTool() []tools.InternalTool {
 			if err := json.Unmarshal(inv.Args, &args); err != nil {
 				return "", fmt.Errorf("%s: %w", ToolWatchException, err)
 			}
+			t := i18n.PickIn(ctx, exceptionTexts, m.opts.Lang)
 			id, name, err := m.watchedMember(ctx, strings.TrimSpace(args.Entity))
 			if err != nil {
 				return "", err
 			}
 			if err := m.opts.Watch.SetLabel(ctx, id, !args.Watch); err != nil {
-				return "", fmt.Errorf("%s (%s): %w", name, id, m.haError(err))
+				return "", fmt.Errorf("%s (%s): %w", name, id, m.haErrorIn(m.textsIn(ctx), err))
 			}
 			if args.Watch {
 				return fmt.Sprintf(t.removed, name), nil
@@ -186,7 +190,7 @@ func (m *Manager) exceptionTool() []tools.InternalTool {
 // Assistant, one render per scope); the one whose name's words the user said
 // most of wins.
 func (m *Manager) watchedMember(ctx context.Context, given string) (id, name string, err error) {
-	t := i18n.Pick(exceptionTexts, m.opts.Lang)
+	t := i18n.PickIn(ctx, exceptionTexts, m.opts.Lang)
 	text := strings.ToLower(strings.ReplaceAll(given, "_", " "))
 	var found []watch.Member
 	longest := 0

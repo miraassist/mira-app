@@ -123,13 +123,18 @@ var catalog = map[i18n.Lang]texts{
 }
 
 // Tool is phone_call.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Tool(o Options) tools.InternalTool {
-	t := i18n.Pick(catalog, o.Lang)
-	schema := fmt.Sprintf(`{"type":"object","properties":{"target":{"type":"string","description":%q},"kind":{"type":"string","description":%q}},"required":["target"]}`,
-		t.targetDesc, t.kindDesc)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"target":{"type":"string","description":%q},"kind":{"type":"string","description":%q}},"required":["target"]}`,
+			t.targetDesc, t.kindDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolCall, Description: t.desc, Schema: schema,
+		Name: ToolCall, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var args struct{ Target, Kind string }
 			if err := json.Unmarshal(inv.Args, &args); err != nil || strings.TrimSpace(args.Target) == "" {
 				return "", errors.New("target is required")

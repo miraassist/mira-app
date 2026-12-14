@@ -91,13 +91,17 @@ func (w *Weather) lang(ctx context.Context) i18n.Lang {
 }
 
 // Tool is weather_forecast: it only reads, and comes with the skill wetter.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (w *Weather) Tool() tools.InternalTool {
-	tx := i18n.Pick(catalog, w.opts.Lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		tx := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"hourly":{"type":"boolean","description":%q},"weather":{"type":"string","description":%q}}}`,
+			tx.pFrom, tx.pTo, tx.pHourly, tx.pWeather)
+	}
 	return tools.InternalTool{
-		Name: ToolName, Description: tx.desc, Skill: Skill, ReadOnly: true,
-		DescribeIn: func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc },
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"hourly":{"type":"boolean","description":%q},"weather":{"type":"string","description":%q}}}`,
-			tx.pFrom, tx.pTo, tx.pHourly, tx.pWeather),
+		Name: ToolName, Description: describe(w.opts.Lang), Skill: Skill, ReadOnly: true,
+		DescribeIn: describe, Schema: schema(w.opts.Lang), SchemaIn: schema,
 		Run: w.run,
 	}
 }

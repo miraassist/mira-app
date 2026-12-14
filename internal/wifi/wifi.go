@@ -138,15 +138,27 @@ func (w *Onboarding) on() bool {
 }
 
 // Tools are wifi_devices and wifi_handover, offered only with a radio.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (w *Onboarding) Tools() []tools.InternalTool {
-	t := w.t
-	return []tools.InternalTool{
-		{Name: ToolDevices, Description: t.devicesDesc, Skill: Skill, ReadOnly: true, Enabled: w.on,
-			Schema: `{"type":"object","properties":{},"required":[]}`, Run: w.devices},
-		{Name: ToolHandover, Description: t.handoverDesc, Skill: Skill, Enabled: w.on,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"device":{"type":"string","description":%q}},"required":["device"]}`, t.argDevice),
-			Run:    w.handover},
+	devicesDesc := func(l i18n.Lang) string { return i18n.Pick(catalog, l).devicesDesc }
+	handoverDesc := func(l i18n.Lang) string { return i18n.Pick(catalog, l).handoverDesc }
+	handoverSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"device":{"type":"string","description":%q}},"required":["device"]}`, i18n.Pick(catalog, l).argDevice)
 	}
+	l := w.o.Lang
+	return []tools.InternalTool{
+		{Name: ToolDevices, Description: devicesDesc(l), DescribeIn: devicesDesc, Skill: Skill, ReadOnly: true, Enabled: w.on,
+			Schema: `{"type":"object","properties":{},"required":[]}`, Run: w.devices},
+		{Name: ToolHandover, Description: handoverDesc(l), DescribeIn: handoverDesc, Skill: Skill, Enabled: w.on,
+			Schema: handoverSchema(l), SchemaIn: handoverSchema, Run: w.handover},
+	}
+}
+
+// textsIn are the texts in the language of ctx (a turn's), else in the start
+// language: for what a tool returns to the model. What is said later at the
+// satellite or stored (the plan, the facts) keeps w.t.
+func (w *Onboarding) textsIn(ctx context.Context) texts {
+	return i18n.PickIn(ctx, catalog, w.o.Lang)
 }
 
 func (w *Onboarding) scan(ctx context.Context) ([]AP, error) {
@@ -165,7 +177,7 @@ func (w *Onboarding) scan(ctx context.Context) ([]AP, error) {
 
 // homeSeen says whether the home Wi-Fi is in the scan on 2.4 GHz: "" when
 // it is, else why not.
-func (w *Onboarding) homeSeen(aps []AP, ssid string) string {
+func (w *Onboarding) homeSeen(t texts, aps []AP, ssid string) string {
 	seen, low := false, false
 	for _, ap := range aps {
 		if ap.SSID == ssid {
@@ -177,15 +189,15 @@ func (w *Onboarding) homeSeen(aps []AP, ssid string) string {
 	}
 	switch {
 	case !seen:
-		return fmt.Sprintf(w.t.homeNotSeen, ssid)
+		return fmt.Sprintf(t.homeNotSeen, ssid)
 	case !low:
-		return fmt.Sprintf(w.t.home5GHz, ssid)
+		return fmt.Sprintf(t.home5GHz, ssid)
 	}
 	return ""
 }
 
 func (w *Onboarding) devices(ctx context.Context, _ tools.Invocation) (string, error) {
-	t := w.t
+	t := w.textsIn(ctx)
 	home := w.o.Home()
 	if home.SSID == "" || home.Password == "" {
 		return t.noHome, nil
@@ -205,7 +217,7 @@ func (w *Onboarding) devices(ctx context.Context, _ tools.Invocation) (string, e
 	}
 	sort.Strings(lines)
 	note := ""
-	if why := w.homeSeen(aps, home.SSID); why != "" {
+	if why := w.homeSeen(t, aps, home.SSID); why != "" {
 		note = " " + why
 	}
 	if len(lines) == 0 {
@@ -238,7 +250,7 @@ func (w *Onboarding) handover(ctx context.Context, inv tools.Invocation) (string
 	if err := json.Unmarshal(inv.Args, &args); err != nil || strings.TrimSpace(args.Device) == "" {
 		return "", errors.New("device is required")
 	}
-	t := w.t
+	t := w.textsIn(ctx)
 	ssid := strings.TrimSpace(args.Device)
 	f, ok := Recognize(ssid)
 	if !ok {
@@ -265,7 +277,7 @@ func (w *Onboarding) handover(ctx context.Context, inv tools.Invocation) (string
 			return fmt.Sprintf(t.scanFailed, err), nil
 		}
 	}
-	if why := w.homeSeen(aps, home.SSID); why != "" {
+	if why := w.homeSeen(t, aps, home.SSID); why != "" {
 		return why, nil
 	}
 	w.mu.Lock()
@@ -275,14 +287,14 @@ func (w *Onboarding) handover(ctx context.Context, inv tools.Invocation) (string
 	}
 	w.busy = true
 	w.mu.Unlock()
-	thread, err := w.o.Start(ctx, inv, t.plan)
+	thread, err := w.o.Start(ctx, inv, w.t.plan)
 	if err != nil {
 		w.mu.Lock()
 		w.busy = false
 		w.mu.Unlock()
 		return "", err
 	}
-	if err := w.o.Note(ctx, thread, fmt.Sprintf(t.facts, f.Name, ssid)); err != nil {
+	if err := w.o.Note(ctx, thread, fmt.Sprintf(w.t.facts, f.Name, ssid)); err != nil {
 		w.log.Warn("could not note the wifi device in its thread", "thread", thread, "error", err)
 	}
 	// The turn does not wait: its answer is said, the rest runs in the

@@ -136,23 +136,34 @@ func (p *Plan) texts(ctx context.Context) texts { return textsFor(p.lang(ctx)) }
 
 // Tools are essensplan, essensplan_eintragen, the shopping tool, and the
 // skill kochen's rezept (docs/spec/cooking.md).
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (p *Plan) Tools() []tools.InternalTool {
-	tx := textsFor(p.opts.Lang)
+	readSchema := func(l i18n.Lang) string {
+		tx := textsFor(l)
+		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"known":{"type":"boolean","description":%q},"schritte":{"type":"boolean","description":%q}}}`,
+			tx.pFrom, tx.pTo, tx.pKnown, tx.pSteps)
+	}
+	enterSchema := func(l i18n.Lang) string {
+		tx := textsFor(l)
+		return fmt.Sprintf(`{"type":"object","properties":{"tage":{"type":"array","items":{"type":"object","properties":{"datum":{"type":"string","description":%q},"gericht":{"type":"string","description":%q},"rezept":{"type":"string","description":%q},"portionen":{"type":"integer","description":%q}},"required":["datum"]}}},"required":["tage"]}`,
+			tx.pDate, tx.pDish, tx.pRecipe, tx.pPortions)
+	}
+	readDesc := func(l i18n.Lang) string { return textsFor(l).readDesc }
+	enterDesc := func(l i18n.Lang) string { return textsFor(l).enterDesc }
+	lang := p.opts.Lang
 	return []tools.InternalTool{
 		{
 			// Background: the job template vorbereitung reads with it too.
-			Name: ToolRead, Description: tx.readDesc, Skill: Skill, ReadOnly: true, Background: true,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"known":{"type":"boolean","description":%q},"schritte":{"type":"boolean","description":%q}}}`,
-				tx.pFrom, tx.pTo, tx.pKnown, tx.pSteps),
+			Name: ToolRead, Description: readDesc(lang), Skill: Skill, ReadOnly: true, Background: true,
+			Schema: readSchema(lang), DescribeIn: readDesc, SchemaIn: readSchema,
 			Run: p.read,
 		},
 		{
-			Name: ToolEnter, Description: tx.enterDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"tage":{"type":"array","items":{"type":"object","properties":{"datum":{"type":"string","description":%q},"gericht":{"type":"string","description":%q},"rezept":{"type":"string","description":%q},"portionen":{"type":"integer","description":%q}},"required":["datum"]}}},"required":["tage"]}`,
-				tx.pDate, tx.pDish, tx.pRecipe, tx.pPortions),
+			Name: ToolEnter, Description: enterDesc(lang), Skill: Skill,
+			Schema: enterSchema(lang), DescribeIn: enterDesc, SchemaIn: enterSchema,
 			Run: p.enter,
 		},
-		p.shopTool(tx),
+		p.shopTool(),
 		p.cookTool(),
 	}
 }

@@ -209,7 +209,7 @@ func (m *Manager) finished(c *planContent) {
 func (m *Manager) SetPlan(ctx context.Context, inv tools.Invocation, target, request, text string) (string, error) {
 	sk, ok := m.targets[target]
 	if !ok || !sk.Target.Plan {
-		return "", fmt.Errorf(m.texts().noTarget, target)
+		return "", fmt.Errorf(m.textsIn(ctx).noTarget, target)
 	}
 	place, _ := m.startPlace(ctx, inv, target)
 	var th store.Thread
@@ -283,7 +283,7 @@ func (m *Manager) StartAt(ctx context.Context, b Begin) (store.Thread, error) {
 	target, person, request, plan, fields := b.Target, b.Person, b.Request, b.Plan, b.Fields
 	sk, ok := m.targets[target]
 	if !ok {
-		return store.Thread{}, fmt.Errorf(m.texts().noTarget, target)
+		return store.Thread{}, fmt.Errorf(m.textsIn(ctx).noTarget, target)
 	}
 	place := store.PlaceHouse
 	if person != "" {
@@ -571,7 +571,7 @@ const maxNote = 200
 // line after " → ", how the step went ("1 Punkt"; docs/spec/threads.md,
 // Tool thread_plan). A note with another action is an error.
 func (m *Manager) PlanNote(ctx context.Context, inv tools.Invocation, action, text string, step int, note string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	note = strings.Join(strings.Fields(note), " ")
 	if note != "" && action != "check" {
 		return "", errors.New(t.noteOnlyCheck)

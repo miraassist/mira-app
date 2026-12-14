@@ -214,6 +214,10 @@ func (m *Manager) HasTarget(name string) bool {
 
 func (m *Manager) texts() texts { return i18n.Pick(catalog, m.opts.Lang) }
 
+// textsIn are the texts in the language of the turn or job in ctx, the
+// start language's without one (docs/spec/i18n.md, step 5).
+func (m *Manager) textsIn(ctx context.Context) texts { return i18n.PickIn(ctx, catalog, m.opts.Lang) }
+
 // lang is the turn's language, for the skill's texts (docs/spec/skill-languages.md);
 // without a turn the language at the start.
 func (m *Manager) lang(ctx context.Context) i18n.Lang {
@@ -519,7 +523,7 @@ func (m *Manager) logEntry(th *store.Thread, who, text string) {
 func (m *Manager) Start(ctx context.Context, inv tools.Invocation, target, request string) (string, error) {
 	if contains(m.opts.CodeStarted, target) {
 		m.log.Info("thread_start refused: Mira's code starts this target", "target", target)
-		return "", fmt.Errorf(m.texts().codeStarted, target)
+		return "", fmt.Errorf(m.textsIn(ctx).codeStarted, target)
 	}
 	out, _, err := m.begin(ctx, inv, target, request)
 	return out, err
@@ -530,7 +534,7 @@ func (m *Manager) Start(ctx context.Context, inv tools.Invocation, target, reque
 func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, request string) (string, store.Thread, error) {
 	sk, ok := m.targets[target]
 	if !ok {
-		return "", store.Thread{}, fmt.Errorf(m.texts().noTarget, target)
+		return "", store.Thread{}, fmt.Errorf(m.textsIn(ctx).noTarget, target)
 	}
 	place, _ := m.startPlace(ctx, inv, target)
 	if open, err := m.openAt(ctx, m.turnPlaces(ctx, inv)); err == nil {
@@ -542,7 +546,7 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 				if inv.SessionKey != "" {
 					m.link(ctx, inv.SessionKey, old)
 				}
-				return fmt.Sprintf(m.texts().planRunning, old.Request, m.planStatus(old)), old, nil
+				return fmt.Sprintf(m.textsIn(ctx).planRunning, old.Request, m.planStatus(old)), old, nil
 			}
 			m.end(ctx, old, store.ThreadCancelled)
 		}
@@ -584,7 +588,7 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 			tools.TurnOf(ctx).AgentAsked(th.ID)
 		}
 	}
-	out := m.texts().started + "\n\n" + sk.BodyIn(m.lang(ctx)) + "\n\n" + m.status(th, m.lang(ctx))
+	out := m.textsIn(ctx).started + "\n\n" + sk.BodyIn(m.lang(ctx)) + "\n\n" + m.status(th, m.lang(ctx))
 	if said != "" {
 		out += "\n\n" + said
 	}
@@ -679,7 +683,7 @@ func (m *Manager) handOver(id, said string) bool {
 func (m *Manager) Fill(ctx context.Context, inv tools.Invocation, values map[string]string) (string, error) {
 	th, err := m.current(ctx, inv)
 	if err != nil {
-		return "", errors.New(m.texts().noThread)
+		return "", errors.New(m.textsIn(ctx).noThread)
 	}
 	return m.fill(ctx, inv, th, values)
 }
@@ -717,7 +721,7 @@ func (m *Manager) ConfirmWith(ctx context.Context, inv tools.Invocation, id stri
 	th, err := m.opts.Store.GetThread(ctx, id)
 	if err != nil || !store.ThreadOpen(th.State) || !contains(append(m.turnPlaces(ctx, inv), store.PlaceHouse), th.Place) {
 		m.log.Info("thread_confirm refused: not open, or not the asker's", "thread", id, "error", err)
-		return "", errors.New(m.texts().noThread)
+		return "", errors.New(m.textsIn(ctx).noThread)
 	}
 	if err := m.opts.Store.SetSessionThread(ctx, inv.SessionKey, th.ID); err != nil {
 		m.log.Warn("could not link the turn to its thread", "thread", th.ID, "error", err)
@@ -742,7 +746,7 @@ func (m *Manager) ConfirmWith(ctx context.Context, inv tools.Invocation, id stri
 
 func (m *Manager) fill(ctx context.Context, inv tools.Invocation, th store.Thread, values map[string]string) (string, error) {
 	sk := m.targets[th.Target]
-	t := m.texts()
+	t := m.textsIn(ctx)
 	if sk.Target.Plan {
 		return "", errors.New(t.planNoFields)
 	}
@@ -812,7 +816,7 @@ func (m *Manager) work(ctx context.Context, inv tools.Invocation, th store.Threa
 	if err != nil {
 		return "", err
 	}
-	t := m.texts()
+	t := m.textsIn(ctx)
 	if !fin.Async() {
 		res, err := fin.Work(ctx, th)
 		if err != nil {
@@ -916,7 +920,7 @@ func (m *Manager) runWork(ctx context.Context, fin Finisher, th store.Thread) Re
 		return Result{cancelled: true}
 	case err != nil:
 		m.log.Error("thread work failed", "thread", th.ID, "error", err)
-		res = Result{Cancel: fmt.Sprintf(m.texts().workFailed, th.Request)}
+		res = Result{Cancel: fmt.Sprintf(m.textsIn(ctx).workFailed, th.Request)}
 	}
 	return res
 }
@@ -956,7 +960,7 @@ func (m *Manager) Resume(ctx context.Context) {
 // apply records a work result and, for background work, tells the user.
 // It returns what the model should say for foreground work.
 func (m *Manager) apply(ctx context.Context, th store.Thread, res Result, tell bool) string {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	say := spoken(res)
 	if res.Content != nil {
 		th.Content = res.Content
@@ -1133,7 +1137,7 @@ func (m *Manager) tell(ctx context.Context, th store.Thread, text string) {
 func (m *Manager) Confirm(ctx context.Context, inv tools.Invocation) (string, error) {
 	th, err := m.current(ctx, inv)
 	if err != nil {
-		return "", errors.New(m.texts().noThread)
+		return "", errors.New(m.textsIn(ctx).noThread)
 	}
 	return m.confirm(m.withTurnArea(ctx, inv), th)
 }
@@ -1148,7 +1152,7 @@ func (m *Manager) ConfirmThread(ctx context.Context, id string) (string, error) 
 }
 
 func (m *Manager) confirm(ctx context.Context, th store.Thread) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	if th.State != store.ThreadProposed {
 		return "", errors.New(t.nothingToConfirm)
 	}
@@ -1192,13 +1196,13 @@ func (m *Manager) finisher(target string) (Finisher, error) {
 func (m *Manager) Cancel(ctx context.Context, inv tools.Invocation) (string, error) {
 	th, err := m.current(ctx, inv)
 	if err != nil {
-		return "", errors.New(m.texts().noThread)
+		return "", errors.New(m.textsIn(ctx).noThread)
 	}
 	m.end(ctx, th, store.ThreadCancelled)
 	if open := m.stillOpen(ctx, th); open != "" {
-		return m.texts().cancelled + " " + open, nil
+		return m.textsIn(ctx).cancelled + " " + open, nil
 	}
-	return m.texts().cancelled, nil
+	return m.textsIn(ctx).cancelled, nil
 }
 
 // end closes a thread and withdraws its open messages.

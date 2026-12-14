@@ -163,11 +163,17 @@ func (rs *reads) run(r *read) {
 }
 
 // shopTool is essensplan_einkauf.
-func (p *Plan) shopTool(tx texts) tools.InternalTool {
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func (p *Plan) shopTool() tools.InternalTool {
+	describe := func(l i18n.Lang) string { return textsFor(l).shopDesc }
+	schema := func(l i18n.Lang) string {
+		tx := textsFor(l)
+		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q}}}`,
+			tx.pFrom, tx.pTo)
+	}
 	return tools.InternalTool{
-		Name: ToolShop, Description: tx.shopDesc, Skill: Skill,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q}}}`,
-			tx.pFrom, tx.pTo),
+		Name: ToolShop, Description: describe(p.opts.Lang), Skill: Skill,
+		Schema: schema(p.opts.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: p.shop,
 	}
 }

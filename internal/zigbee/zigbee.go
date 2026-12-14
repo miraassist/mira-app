@@ -130,13 +130,23 @@ func New(o Options) *Pairing {
 }
 
 // Tools are the skill's tools.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (p *Pairing) Tools() []tools.InternalTool {
-	t := p.t
-	return []tools.InternalTool{
-		{Name: ToolStart, Description: t.startDesc, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"network":{"type":"string","enum":["zigbee2mqtt","zha"],"description":%q}},"required":[]}`, t.argNetwork),
-			Run:    p.start},
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).startDesc }
+	schema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"network":{"type":"string","enum":["zigbee2mqtt","zha"],"description":%q}},"required":[]}`, i18n.Pick(catalog, l).argNetwork)
 	}
+	return []tools.InternalTool{
+		{Name: ToolStart, Description: describe(p.o.Lang), Skill: Skill, Schema: schema(p.o.Lang),
+			DescribeIn: describe, SchemaIn: schema, Run: p.start},
+	}
+}
+
+// textsIn are the texts in the language of ctx (a turn's), else in the start
+// language: for what a tool returns to the model. What is said later at the
+// satellite or stored (the plan, the facts) keeps p.t.
+func (p *Pairing) textsIn(ctx context.Context) texts {
+	return i18n.PickIn(ctx, catalog, p.o.Lang)
 }
 
 // definition is what Zigbee2MQTT says of a device after its interview.
@@ -411,7 +421,7 @@ func (r *run) unsubscribe(all bool) {
 }
 
 func (p *Pairing) start(ctx context.Context, inv tools.Invocation) (string, error) {
-	t := p.t
+	t := p.textsIn(ctx)
 	if inv.Channel != config.ChannelVoice || inv.DeviceID == "" {
 		return t.notVoice, nil
 	}
@@ -441,7 +451,7 @@ func (p *Pairing) start(ctx context.Context, inv tools.Invocation) (string, erro
 		p.log.Error("zigbee pairing failed: the bridge could not be read", "error", err)
 		return fmt.Sprintf(t.pairingFailed, err), nil
 	}
-	thread, err := p.o.Start(ctx, inv, t.plan)
+	thread, err := p.o.Start(ctx, inv, p.t.plan)
 	if err != nil {
 		return "", err
 	}

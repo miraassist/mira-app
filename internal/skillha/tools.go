@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/tools"
 )
@@ -57,18 +58,29 @@ func (s *Sync) Tools(ctx context.Context, list []skills.Skill) []tools.InternalT
 				problems = append(problems, found{skill: sk.Name, kind: skills.KindScriptTool, args: []any{a.ID, "script." + id}})
 				continue
 			}
-			out = append(out, s.tool(sk.Name, id, a, action.Fields))
+			out = append(out, s.tool(sk, id, a, action.Fields))
 		}
 	}
 	return out
 }
 
 // tool is one script's tool: offered with its skill, to its schedules and
-// agents too (Background), never in the shared prefix.
-func (s *Sync) tool(skill, id string, a skills.Automation, fields map[string]haws.ServiceField) tools.InternalTool {
+// agents too (Background), never in the shared prefix. The parameters'
+// texts are Home Assistant's fields and stay as they are.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+func (s *Sync) tool(sk skills.Skill, id string, a skills.Automation, fields map[string]haws.ServiceField) tools.InternalTool {
+	skill := sk.Name
+	describe := func(l i18n.Lang) string {
+		for _, x := range sk.ScriptsIn(l) {
+			if x.ID == a.ID {
+				return x.Description
+			}
+		}
+		return a.Description
+	}
 	return tools.InternalTool{
 		Name: ToolName(skill, a.ID), Description: a.Description, Schema: schemaOf(fields),
-		Skill: skill, Background: true,
+		DescribeIn: describe, Skill: skill, Background: true,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var args map[string]any
 			if len(inv.Args) > 0 {

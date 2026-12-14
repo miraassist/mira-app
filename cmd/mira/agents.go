@@ -102,14 +102,18 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 	if !ok {
 		return tools.InternalTool{}, false
 	}
-	schema := string(spec.Input)
-	if schema == "" {
+	// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
+	schemaIn := func(l i18n.Lang) string {
+		if len(spec.Input) > 0 {
+			return string(spec.Input)
+		}
 		what := "Was der Agent tun soll"
-		if a.lang == i18n.EN {
+		if l == i18n.EN {
 			what = "What the agent should do"
 		}
-		schema = fmt.Sprintf(`{"type":"object","properties":{"input":{"type":"string","description":%q}},"required":["input"]}`, what)
+		return fmt.Sprintf(`{"type":"object","properties":{"input":{"type":"string","description":%q}},"required":["input"]}`, what)
 	}
+	schema := schemaIn(a.lang)
 	webContent := spec.Rights.Has(agent.Web)
 	for _, sk := range a.skillsWithAgents() {
 		if sk.Name == d.Skill && sk.MCP != nil && sk.MCP.WebContent {
@@ -121,6 +125,7 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 		Description: spec.Description,
 		DescribeIn:  spec.DescriptionIn,
 		Schema:      schema,
+		SchemaIn:    schemaIn,
 		// It changes nothing when the agent may only read.
 		ReadOnly:   !spec.Rights.Has(agent.ActOnHouse) && !spec.Rights.Has(agent.Remember) && !spec.Rights.Has(agent.Messages),
 		WebContent: webContent,

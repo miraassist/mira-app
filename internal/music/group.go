@@ -65,23 +65,29 @@ var groupCatalog = map[i18n.Lang]groupTexts{
 }
 
 // GroupTool is music_group, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func GroupTool(o Options) tools.InternalTool {
-	g := i18n.Pick(groupCatalog, o.Lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"add":    map[string]any{"type": "string", "description": g.addDesc},
-			"remove": map[string]any{"type": "string", "description": g.removeDesc},
-		},
-	})
+	describe := func(l i18n.Lang) string { return i18n.Pick(groupCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		g := i18n.Pick(groupCatalog, l)
+		b, _ := json.Marshal(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"add":    map[string]any{"type": "string", "description": g.addDesc},
+				"remove": map[string]any{"type": "string", "description": g.removeDesc},
+			},
+		})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolGroup, Description: g.desc, Schema: string(schema),
+		Name: ToolGroup, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			g := i18n.PickIn(ctx, groupCatalog, o.Lang)
 			var a struct{ Add, Remove string }
 			if err := json.Unmarshal(inv.Args, &a); err != nil {
 				return "", fmt.Errorf("the arguments of %s are no JSON object: %.200q", ToolGroup, string(inv.Args))

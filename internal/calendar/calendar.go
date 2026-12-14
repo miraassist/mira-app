@@ -306,12 +306,17 @@ func (w when) time(loc *time.Location) (time.Time, bool, error) {
 }
 
 // Tool is calendar_events. It only reads.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
-	t := i18n.Pick(catalog, lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).toolDesc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"calendar":{"type":"string","description":%q},"query":{"type":"string","description":%q},"details":{"type":"boolean","description":%q}}}`,
+			t.fromDesc, t.toDesc, t.calendarDesc, t.queryDesc, t.detailsDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolEvents, Description: t.toolDesc, ReadOnly: true,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"calendar":{"type":"string","description":%q},"query":{"type":"string","description":%q},"details":{"type":"boolean","description":%q}}}`,
-			t.fromDesc, t.toDesc, t.calendarDesc, t.queryDesc, t.detailsDesc),
+		Name: ToolEvents, Description: describe(lang), ReadOnly: true,
+		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct {
 				From, To, Calendar, Query string

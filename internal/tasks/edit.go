@@ -56,7 +56,7 @@ func unsupported(err error) bool {
 // with the task's entity id. Several that fit equally well are named, so the
 // thread asks which one.
 func (m *Manager) CheckTask(ctx context.Context, value string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	raw, err := m.opts.HA.Call(ctx, map[string]any{"type": "mira/automation/list", "all": true})
 	if unsupported(err) {
 		return "", errors.New(t.needsUpdate)
@@ -140,7 +140,7 @@ type edit struct {
 func (editFinisher) Async() bool { return true }
 
 func (f editFinisher) Work(ctx context.Context, th store.Thread) (threads.Result, error) {
-	m, t := f.m, f.m.texts()
+	m, t := f.m, f.m.textsIn(ctx)
 	entity := automationPattern.FindString(th.Fields["aufgabe"])
 	if entity == "" {
 		return threads.Result{}, errors.New("the thread names no task")
@@ -240,7 +240,7 @@ func (f editFinisher) Commit(ctx context.Context, th store.Thread) (string, erro
 		return "", m.haError(err)
 	}
 	m.log.Info("task edited", "automation", e.ID, "person", th.Person, "change", e.Summary)
-	return fmt.Sprintf(m.texts().edited, e.Title), nil
+	return fmt.Sprintf(m.textsIn(ctx).edited, e.Title), nil
 }
 
 // editProposal says the change: the drafting model's sentence, and what the

@@ -85,7 +85,7 @@ func (e *Engine) predeclared() starlark.StringDict {
 			}
 			return &verdictValue{kind: kindDeny, reason: reason}, nil
 		}),
-		"text": starlark.NewBuiltin("text", func(_ *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+		"text": starlark.NewBuiltin("text", func(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
 			if len(kwargs) > 0 || len(args) == 0 {
 				return nil, fmt.Errorf("%s: wants a key and its values", b.Name())
 			}
@@ -93,7 +93,12 @@ func (e *Engine) predeclared() starlark.StringDict {
 			if !ok {
 				return nil, fmt.Errorf("%s: the key must be a string", b.Name())
 			}
-			t, ok := e.texts.keys[key]
+			// The texts of the call's turn (Decide), else the start's.
+			tx, ok := thread.Local("texts").(texts)
+			if !ok {
+				tx = e.texts
+			}
+			t, ok := tx.keys[key]
 			if !ok {
 				return nil, fmt.Errorf("%s: no text %q", b.Name(), key)
 			}

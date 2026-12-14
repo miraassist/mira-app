@@ -668,22 +668,41 @@ func (f *Found) integrationName(ctx context.Context, domain string) string {
 }
 
 // Tools are devices_found, device_adopt, device_confirm, device_ignore.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (f *Found) Tools() []tools.InternalTool {
-	t := f.t
-	itemArg := fmt.Sprintf(`{"type":"object","properties":{"item":{"type":"string","description":%q}},"required":["item"]}`, t.argItem)
-	return []tools.InternalTool{
-		{Name: ToolFound, Description: t.foundDesc, Skill: Skill, ReadOnly: true,
-			Schema: `{"type":"object","properties":{},"required":[]}`, Run: f.list},
-		{Name: ToolAdopt, Description: t.adoptDesc, Skill: Skill, Schema: itemArg, Run: f.adopt},
-		{Name: ToolConfirm, Description: t.confirmDesc, Skill: Skill,
-			Schema: `{"type":"object","properties":{},"required":[]}`, Run: f.confirm},
-		{Name: ToolIgnore, Description: t.ignoreDesc, Skill: Skill, Schema: itemArg, Run: f.ignore},
+	desc := func(pick func(foundTexts) string) func(i18n.Lang) string {
+		return func(l i18n.Lang) string { return pick(i18n.Pick(foundCatalog, l)) }
 	}
+	foundDesc := desc(func(t foundTexts) string { return t.foundDesc })
+	adoptDesc := desc(func(t foundTexts) string { return t.adoptDesc })
+	confirmDesc := desc(func(t foundTexts) string { return t.confirmDesc })
+	ignoreDesc := desc(func(t foundTexts) string { return t.ignoreDesc })
+	itemArg := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"item":{"type":"string","description":%q}},"required":["item"]}`, i18n.Pick(foundCatalog, l).argItem)
+	}
+	const noArgs = `{"type":"object","properties":{},"required":[]}`
+	l := f.o.Lang
+	return []tools.InternalTool{
+		{Name: ToolFound, Description: foundDesc(l), DescribeIn: foundDesc, Skill: Skill, ReadOnly: true,
+			Schema: noArgs, Run: f.list},
+		{Name: ToolAdopt, Description: adoptDesc(l), DescribeIn: adoptDesc, Skill: Skill, Schema: itemArg(l), SchemaIn: itemArg, Run: f.adopt},
+		{Name: ToolConfirm, Description: confirmDesc(l), DescribeIn: confirmDesc, Skill: Skill,
+			Schema: noArgs, Run: f.confirm},
+		{Name: ToolIgnore, Description: ignoreDesc(l), DescribeIn: ignoreDesc, Skill: Skill, Schema: itemArg(l), SchemaIn: itemArg, Run: f.ignore},
+	}
+}
+
+// textsIn are the texts in the language of ctx (a turn's), else in the start
+// language: for what a tool returns to the model. What is stored or said
+// (the plan, the notes, the entries) keeps f.t.
+func (f *Found) textsIn(ctx context.Context) foundTexts {
+	return i18n.PickIn(ctx, foundCatalog, f.o.Lang)
 }
 
 // open lists what is open: counted flows and the said devices still
 // without a room.
 func (f *Found) open(ctx context.Context) ([]item, error) {
+	t := f.textsIn(ctx)
 	var items []item
 	f.mu.Lock()
 	flows := make([]haws.Flow, 0, len(f.flows))
@@ -701,7 +720,7 @@ func (f *Found) open(ctx context.Context) ([]item, error) {
 	f.mu.Unlock()
 	slices.SortFunc(flows, func(a, b haws.Flow) int { return strings.Compare(a.FlowID, b.FlowID) })
 	for _, fl := range flows {
-		items = append(items, item{ref: "flow:" + fl.FlowID, name: f.flowName(ctx, fl), facts: f.t.waitsForYes})
+		items = append(items, item{ref: "flow:" + fl.FlowID, name: f.flowName(ctx, fl), facts: t.waitsForYes})
 	}
 	if len(deviceIDs) > 0 {
 		h, err := f.readHouse(ctx)
@@ -718,23 +737,24 @@ func (f *Found) open(ctx context.Context) ([]item, error) {
 				continue
 			}
 			items = append(items, item{ref: "device:" + id, name: d.name(),
-				facts: strings.TrimSpace(d.Manufacturer + " " + d.Model + ", " + f.t.noRoom)})
+				facts: strings.TrimSpace(d.Manufacturer + " " + d.Model + ", " + t.noRoom)})
 		}
 	}
 	return items, nil
 }
 
 func (f *Found) list(ctx context.Context, _ tools.Invocation) (string, error) {
+	t := f.textsIn(ctx)
 	items, err := f.open(ctx)
 	if err != nil {
 		f.log.Error("could not list the found devices", "error", err)
-		return fmt.Sprintf(f.t.listFailed, err), nil
+		return fmt.Sprintf(t.listFailed, err), nil
 	}
 	if len(items) == 0 {
-		return f.t.nothingOpen, nil
+		return t.nothingOpen, nil
 	}
 	var b strings.Builder
-	b.WriteString(f.t.openList)
+	b.WriteString(t.openList)
 	for _, it := range items {
 		fmt.Fprintf(&b, "\n- %s: %s (%s)", it.ref, it.name, it.facts)
 	}
@@ -810,7 +830,7 @@ func (f *Found) adopt(ctx context.Context, inv tools.Invocation) (string, error)
 	if err != nil {
 		return "", err
 	}
-	t := f.t
+	t := f.textsIn(ctx)
 	if kind == "device" {
 		h, err := f.readHouse(ctx)
 		if err != nil {
@@ -828,11 +848,10 @@ func (f *Found) adopt(ctx context.Context, inv tools.Invocation) (string, error)
 			return "", err
 		}
 		f.o.Core.Hold(thread, Device{ID: id, RenameEntities: true})
-		facts := fmt.Sprintf(t.facts, d.name(), d.Manufacturer, d.Model)
-		f.note(ctx, thread, facts)
+		f.note(ctx, thread, fmt.Sprintf(f.t.facts, d.name(), d.Manufacturer, d.Model))
 		f.tick(ctx, thread)
 		f.markSaid(ctx, deviceKey(id), d.name())
-		return fmt.Sprintf(t.askRoom, facts), nil
+		return fmt.Sprintf(t.askRoom, fmt.Sprintf(t.facts, d.name(), d.Manufacturer, d.Model)), nil
 	}
 	f.mu.Lock()
 	fl, open := f.flows[id]
@@ -848,7 +867,7 @@ func (f *Found) adopt(ctx context.Context, inv tools.Invocation) (string, error)
 	f.flowOf[thread] = id
 	f.mu.Unlock()
 	f.markSaid(ctx, flowKey(fl), f.flowName(ctx, fl))
-	f.note(ctx, thread, fmt.Sprintf(t.flowFacts, f.flowName(ctx, fl), f.integrationName(ctx, fl.Handler)))
+	f.note(ctx, thread, fmt.Sprintf(f.t.flowFacts, f.flowName(ctx, fl), f.integrationName(ctx, fl.Handler)))
 	step, err := f.o.HA.GetFlow(ctx, id)
 	if err != nil {
 		f.log.Error("could not confirm the discovered device: its step cannot be read", "flow", id, "error", err)
@@ -876,7 +895,7 @@ func wifiFields(step haws.FlowStep) (ssidField, passField string, ok bool) {
 // describe says what a flow's step needs, for the model; a step Mira cannot
 // do ends the thread.
 func (f *Found) describe(ctx context.Context, thread string, step haws.FlowStep) string {
-	t := f.t
+	t := f.textsIn(ctx)
 	switch step.Type {
 	case "abort":
 		f.finishFlow(ctx, thread)
@@ -921,9 +940,9 @@ func (f *Found) stepText(ctx context.Context, step haws.FlowStep) string {
 	}
 	for _, key := range step.Errors {
 		if s := fill(res[prefix+"error."+key]); s != "" {
-			parts = append(parts, f.t.stepError+s)
+			parts = append(parts, f.textsIn(ctx).stepError+s)
 		} else {
-			parts = append(parts, f.t.stepError+key)
+			parts = append(parts, f.textsIn(ctx).stepError+key)
 		}
 	}
 	if len(parts) == 0 {
@@ -967,7 +986,7 @@ func (f *Found) finishFlow(ctx context.Context, thread string) {
 }
 
 func (f *Found) confirm(ctx context.Context, inv tools.Invocation) (string, error) {
-	t := f.t
+	t := f.textsIn(ctx)
 	thread := f.o.Thread(ctx, inv)
 	f.mu.Lock()
 	id := f.flowOf[thread]
@@ -1018,11 +1037,10 @@ func (f *Found) confirm(ctx context.Context, inv tools.Invocation) (string, erro
 	case 1:
 		d := list[0]
 		f.o.Core.Hold(thread, Device{ID: d.ID, RenameEntities: true})
-		facts := fmt.Sprintf(t.facts, d.name(), d.Manufacturer, d.Model)
-		f.note(ctx, thread, facts)
+		f.note(ctx, thread, fmt.Sprintf(f.t.facts, d.name(), d.Manufacturer, d.Model))
 		f.tick(ctx, thread)
 		f.markSaid(ctx, deviceKey(d.ID), d.name())
-		return fmt.Sprintf(t.askRoom, facts), nil
+		return fmt.Sprintf(t.askRoom, fmt.Sprintf(t.facts, d.name(), d.Manufacturer, d.Model)), nil
 	}
 	// Several: in the list, one by one (they were not said, now they are
 	// open for "Gibt's neue Geräte?").
@@ -1073,7 +1091,7 @@ func (f *Found) ignore(ctx context.Context, inv tools.Invocation) (string, error
 	if err != nil {
 		return "", err
 	}
-	t := f.t
+	t := f.textsIn(ctx)
 	thread := f.o.Thread(ctx, inv)
 	if kind == "flow" {
 		f.mu.Lock()

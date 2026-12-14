@@ -53,7 +53,7 @@ func (f saveFinisher) Work(_ context.Context, th store.Thread) (threads.Result, 
 func (f saveFinisher) Commit(ctx context.Context, th store.Thread) (string, error) {
 	var r Rule
 	if err := json.Unmarshal(th.Content, &r); err != nil || r.File == "" {
-		return "", errors.New(f.e.texts.noRule)
+		return "", errors.New(f.e.textsIn(ctx).noRule)
 	}
 	// The yes is said; what the hooks refuse stays refused (an unknown
 	// voice, third-party text in the turn).
@@ -76,5 +76,5 @@ func (f saveFinisher) Commit(ctx context.Context, th store.Thread) (string, erro
 	if err := f.e.Save(r, who, th.Fields[WishField], f.clock()); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(f.e.texts.saved, r.File), nil
+	return fmt.Sprintf(f.e.textsIn(ctx).saved, r.File), nil
 }

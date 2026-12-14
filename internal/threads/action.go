@@ -68,7 +68,7 @@ type actionFinish struct {
 func (actionFinish) Async() bool { return false }
 
 func (f actionFinish) Work(ctx context.Context, th store.Thread) (Result, error) {
-	t := f.m.texts()
+	t := f.m.textsIn(ctx)
 	d, err := f.render(ctx, th)
 	if err != nil {
 		return Result{Cancel: err.Error()}, nil //nolint:nilerr // the thread ends with the error as its reason, said to its owner
@@ -136,7 +136,7 @@ func (f actionFinish) Commit(ctx context.Context, th store.Thread) (string, erro
 		if ok, err := f.m.opts.Actions.Has(ctx, r.Action); err != nil {
 			return "", err
 		} else if !ok {
-			return "", fmt.Errorf(f.m.texts().noAction, r.Action)
+			return "", fmt.Errorf(f.m.textsIn(ctx).noAction, r.Action)
 		}
 		d = r
 	}
@@ -148,7 +148,7 @@ func (f actionFinish) Commit(ctx context.Context, th store.Thread) (string, erro
 	if err := f.call(ctx, th, d); err != nil {
 		return "", err
 	}
-	return fmt.Sprintf(f.m.texts().actionDone, d.Action, describeData(d.Data)), nil
+	return fmt.Sprintf(f.m.textsIn(ctx).actionDone, d.Action, describeData(d.Data)), nil
 }
 
 func (f actionFinish) call(ctx context.Context, th store.Thread, d done) error {
@@ -184,7 +184,7 @@ func (f actionFinish) render(ctx context.Context, th store.Thread) (done, error)
 	}
 	d, err := renderAction(*f.sk.Target.Finish.Action, vars)
 	if err != nil {
-		return done{}, fmt.Errorf(f.m.texts().notHere, err)
+		return done{}, fmt.Errorf(f.m.textsIn(ctx).notHere, err)
 	}
 	if u := f.sk.Target.Undo; u != nil {
 		if undo, err := renderAction(*u, vars); err == nil {
@@ -266,7 +266,7 @@ func describeData(data map[string]any) string {
 // Undo takes back the newest action a thread did at this place in the last
 // minutes, for a correction; the model then starts the thread anew.
 func (m *Manager) Undo(ctx context.Context, place string) (string, error) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	recent, err := m.opts.Store.RecentThreads(ctx, place, m.opts.Clock.Now().Add(-undoWindow))
 	if err != nil {
 		return "", err

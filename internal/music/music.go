@@ -229,23 +229,29 @@ type State struct {
 }
 
 // Tool is music_move, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Tool(o Options) tools.InternalTool {
-	t := i18n.Pick(catalog, o.Lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"to":   map[string]any{"type": "string", "description": t.toDesc},
-			"from": map[string]any{"type": "string", "description": t.fromDesc},
-		},
-	})
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		b, _ := json.Marshal(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"to":   map[string]any{"type": "string", "description": t.toDesc},
+				"from": map[string]any{"type": "string", "description": t.fromDesc},
+			},
+		})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolMove, Description: t.desc, Schema: string(schema),
+		Name: ToolMove, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var a struct{ To, From string }
 			if err := json.Unmarshal(inv.Args, &a); err != nil {
 				return "", fmt.Errorf("the arguments of %s are no JSON object: %.200q", ToolMove, string(inv.Args))

@@ -39,7 +39,7 @@ func (m *Manager) Context(ctx context.Context, sess store.Session, place string,
 }
 
 func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, place string, followedUp []string, announced string) (text string, foreign bool) {
-	t := m.texts()
+	t := m.textsIn(ctx)
 	threadIDs := []string{announced}
 	for _, id := range followedUp {
 		if n, err := m.opts.Store.GetMessage(ctx, id); err == nil {
@@ -88,7 +88,7 @@ func (m *Manager) showWaiting(ctx context.Context, sess store.Session, threads [
 	var parts []string
 	for _, th := range threads {
 		m.openSkill(ctx, sess.Key, th.Target)
-		parts = append(parts, m.texts().headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
+		parts = append(parts, m.textsIn(ctx).headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
 		foreign = foreign || (m.isPlan(th) && planOf(th).Foreign)
 	}
 	return strings.Join(parts, "\n\n"), foreign
@@ -100,7 +100,7 @@ const maxWaiting = 3
 // describe renders a thread for the model: target, request, fields, log
 // and what it waits for; the skill's texts in l.
 func (m *Manager) describe(th store.Thread, l i18n.Lang) string {
-	t := m.texts()
+	t := i18n.Pick(catalog, l)
 	sk := m.targets[th.Target]
 	var b strings.Builder
 	fmt.Fprintf(&b, t.lineTarget, th.Target, sk.DescriptionIn(l))
@@ -136,7 +136,7 @@ func (m *Manager) describe(th store.Thread, l i18n.Lang) string {
 // status lists the fields: filled, missing; for a plan, where it stands. The
 // fields' descriptions are in l (docs/spec/i18n.md, step 4).
 func (m *Manager) status(th store.Thread, l i18n.Lang) string {
-	t := m.texts()
+	t := i18n.Pick(catalog, l)
 	sk := m.targets[th.Target]
 	if sk.Target.Plan {
 		if call := th.Calls[PlanField]; call != "" {

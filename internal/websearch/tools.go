@@ -45,20 +45,26 @@ var allTexts = map[i18n.Lang]texts{
 
 // Tools are web_search and web_page: read-only, web content, offered only
 // while the search is switched on.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (s *Search) Tools() []tools.InternalTool {
-	t, ok := allTexts[s.opts.Lang]
-	if !ok {
-		t = allTexts[i18n.Default]
+	searchSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"query":{"type":"string","description":%q}},"required":["query"]}`, i18n.Pick(allTexts, l).queryDesc)
+	}
+	pageSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"url":{"type":"string","description":%q}},"required":["url"]}`, i18n.Pick(allTexts, l).urlDesc)
 	}
 	return []tools.InternalTool{
 		{
 			Name:        ToolSearch,
-			Description: t.searchDesc,
-			Schema:      fmt.Sprintf(`{"type":"object","properties":{"query":{"type":"string","description":%q}},"required":["query"]}`, t.queryDesc),
+			Description: i18n.Pick(allTexts, s.opts.Lang).searchDesc,
+			DescribeIn:  func(l i18n.Lang) string { return i18n.Pick(allTexts, l).searchDesc },
+			Schema:      searchSchema(s.opts.Lang),
+			SchemaIn:    searchSchema,
 			ReadOnly:    true,
 			WebContent:  true,
 			Enabled:     s.enabled,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := i18n.PickIn(ctx, allTexts, s.opts.Lang)
 				var args struct {
 					Query string `json:"query"`
 				}
@@ -91,12 +97,15 @@ func (s *Search) Tools() []tools.InternalTool {
 		},
 		{
 			Name:        ToolPage,
-			Description: t.pageDesc,
-			Schema:      fmt.Sprintf(`{"type":"object","properties":{"url":{"type":"string","description":%q}},"required":["url"]}`, t.urlDesc),
+			Description: i18n.Pick(allTexts, s.opts.Lang).pageDesc,
+			DescribeIn:  func(l i18n.Lang) string { return i18n.Pick(allTexts, l).pageDesc },
+			Schema:      pageSchema(s.opts.Lang),
+			SchemaIn:    pageSchema,
 			ReadOnly:    true,
 			WebContent:  true,
 			Enabled:     s.enabled,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				t := i18n.PickIn(ctx, allTexts, s.opts.Lang)
 				var args struct {
 					URL string `json:"url"`
 				}

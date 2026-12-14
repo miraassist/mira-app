@@ -670,8 +670,9 @@ func (e ErrBadCheck) Error() string { return e.Reason }
 // members as the blueprints compute them (one render), split into what is
 // on (open) and what cannot be read; the label counts as in every watch
 // (decision 13). Temperatures have no "open" and are no scope of a check.
+// Its errors follow the language ctx carries (docs/spec/i18n.md, step 5).
 func (w *Blueprints) HouseCheck(ctx context.Context, req CheckRequest) (CheckResult, error) {
-	t := i18n.Pick(checkCatalog, w.opts.Lang)
+	t := i18n.PickIn(ctx, checkCatalog, w.opts.Lang)
 	name := req.Scope
 	if name == "" {
 		name = "openings"

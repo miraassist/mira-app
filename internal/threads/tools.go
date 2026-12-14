@@ -25,11 +25,16 @@ const (
 // so the cached prompt prefix does not change; only a remote agent's name
 // read from its card later changes it once (decision 63 of
 // docs/spec/remote-agents.md).
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Manager) Tools() []tools.InternalTool {
 	if !m.HasTargets() {
 		return nil
 	}
-	t := m.texts()
+	return tools.PerLang(m.opts.Lang, m.toolsIn)
+}
+
+func (m *Manager) toolsIn(l i18n.Lang) []tools.InternalTool {
+	t := i18n.Pick(catalog, l)
 	names := make([]string, 0, len(m.targets))
 	for name := range m.targets {
 		names = append(names, name)

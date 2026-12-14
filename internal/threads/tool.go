@@ -46,7 +46,7 @@ func (f toolFinish) args(th store.Thread) map[string]any {
 func (f toolFinish) Work(ctx context.Context, th store.Thread) (Result, error) {
 	c := toolCall{Tool: f.sk.Target.Finish.Tool, Args: f.args(th)}
 	content, _ := json.Marshal(c)
-	t := f.m.texts()
+	t := f.m.textsIn(ctx)
 	if f.sk.Target.Confirm || th.Source != "" {
 		proposal := fmt.Sprintf(t.actionProposal, th.Request, describeData(c.Args))
 		if th.Source != "" {

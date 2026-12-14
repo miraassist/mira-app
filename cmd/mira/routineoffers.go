@@ -350,8 +350,14 @@ func (a *app) currentOffer(ctx context.Context, inv tools.Invocation, key string
 // routineAnswerTools are the answers to an offer (RO-10): routine_accept
 // switches the task on and ends the offer as done; routine_decline deletes
 // it, keeps the no and ends the offer.
+//
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (a *app) routineAnswerTools() []tools.InternalTool {
-	t := i18n.Pick(routineOfferTexts, a.lang)
+	return tools.PerLang(a.lang, a.routineAnswerToolsIn)
+}
+
+func (a *app) routineAnswerToolsIn(l i18n.Lang) []tools.InternalTool {
+	t := i18n.Pick(routineOfferTexts, l)
 	schema := `{"type":"object","properties":{"key":{"type":"string","description":"The routine's key; only when the turn has no offer of its own."}}}`
 	answer := func(yes bool) func(context.Context, tools.Invocation) (string, error) {
 		return func(ctx context.Context, inv tools.Invocation) (string, error) {

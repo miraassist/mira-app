@@ -143,12 +143,17 @@ func shortDate(l i18n.Lang, d time.Time) string {
 
 // DueTool is todo_due, the tool on Due for the skill briefing and its
 // schedules (docs/spec/todo-due.md, Reading).
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (t *Todo) DueTool(lang i18n.Lang, skill string) tools.InternalTool {
-	tx := i18n.Pick(catalog, lang)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).dueDesc }
+	schema := func(l i18n.Lang) string {
+		tx := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"list":{"type":"string","description":%q},"until":{"type":"string","description":%q}},"required":["list"]}`,
+			tx.dueListDesc, tx.dueUntilDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolDue, Description: tx.dueDesc, ReadOnly: true, Skill: skill, Background: true,
-		Schema: fmt.Sprintf(`{"type":"object","properties":{"list":{"type":"string","description":%q},"until":{"type":"string","description":%q}},"required":["list"]}`,
-			tx.dueListDesc, tx.dueUntilDesc),
+		Name: ToolDue, Description: describe(lang), ReadOnly: true, Skill: skill, Background: true,
+		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct{ List, Until string }
 			if err := json.Unmarshal(inv.Args, &a); err != nil {

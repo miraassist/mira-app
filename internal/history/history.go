@@ -48,6 +48,7 @@ type Options struct {
 }
 
 // New is the tool.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func New(o Options) tools.InternalTool {
 	if o.Clock == nil {
 		o.Clock = time.Now
@@ -55,14 +56,18 @@ func New(o Options) tools.InternalTool {
 	if o.Location == nil {
 		o.Location = time.Local
 	}
-	t := textsFor(o.Lang)
-	schema := fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q},"area":{"type":"string","description":%q},`+
-		`"period":{"type":"string","enum":["today","yesterday","last_24h","last_7_days","last_31_days"],"description":%q},`+
-		`"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},`+
-		`"above":{"type":"number","description":%q}},"required":["name"]}`,
-		t.argName, t.argArea, t.argPeriod, t.argFrom, t.argTo, t.argAbove)
-	h := &tool{o: o, t: t}
-	return tools.InternalTool{Name: Tool, Description: t.desc, Schema: schema, ReadOnly: true, Run: h.run}
+	describe := func(l i18n.Lang) string { return textsFor(l).desc }
+	schema := func(l i18n.Lang) string {
+		t := textsFor(l)
+		return fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q},"area":{"type":"string","description":%q},`+
+			`"period":{"type":"string","enum":["today","yesterday","last_24h","last_7_days","last_31_days"],"description":%q},`+
+			`"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},`+
+			`"above":{"type":"number","description":%q}},"required":["name"]}`,
+			t.argName, t.argArea, t.argPeriod, t.argFrom, t.argTo, t.argAbove)
+	}
+	h := &tool{o: o, t: textsFor(o.Lang)}
+	return tools.InternalTool{Name: Tool, Description: describe(o.Lang), Schema: schema(o.Lang),
+		DescribeIn: describe, SchemaIn: schema, ReadOnly: true, Run: h.run}
 }
 
 type tool struct {
@@ -80,6 +85,8 @@ type args struct {
 }
 
 func (h *tool) run(ctx context.Context, inv tools.Invocation) (string, error) {
+	// This call's copy carries the texts in the turn's language.
+	h = &tool{o: h.o, t: textsFor(i18n.In(ctx, h.o.Lang))}
 	var a args
 	if err := json.Unmarshal(inv.Args, &a); err != nil {
 		return "", tools.Say(h.t.badTime, fmt.Errorf("the arguments are no JSON object: %w (%.200q)", err, string(inv.Args)))

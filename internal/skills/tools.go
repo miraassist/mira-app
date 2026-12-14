@@ -115,14 +115,19 @@ func (s *Set) describe(l i18n.Lang) string {
 
 // Tools returns skill_open, which only reads. With no skill enabled there
 // is none, and the prompt stays as it was.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (s *Set) Tools() []tools.InternalTool {
 	if len(s.Skills) == 0 {
 		return nil
 	}
-	t := i18n.Pick(catalog, s.Lang)
+	return tools.PerLang(s.Lang, s.toolsIn)
+}
+
+func (s *Set) toolsIn(l i18n.Lang) []tools.InternalTool {
+	t := i18n.Pick(catalog, l)
 	out := []tools.InternalTool{{
 		Name:        ToolSkillOpen,
-		Description: s.describe(s.Lang),
+		Description: s.describe(l),
 		DescribeIn:  s.describe,
 		Schema:      fmt.Sprintf(`{"type":"object","properties":{"name":{"type":"string","description":%q}},"required":["name"]}`, t.openName),
 		ReadOnly:    true,

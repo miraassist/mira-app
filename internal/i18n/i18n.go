@@ -137,3 +137,18 @@ func FromContext(ctx context.Context) (Lang, bool) {
 	l, ok := ctx.Value(ctxKey{}).(Lang)
 	return l, ok
 }
+
+// In is the language ctx carries (a turn's, a job's), else fallback: the
+// language Mira started in. What the model reads in a turn follows the turn
+// (docs/spec/i18n.md, decision 12); without one nothing changes.
+func In(ctx context.Context, fallback Lang) Lang {
+	if l, ok := FromContext(ctx); ok && l != "" {
+		return l
+	}
+	return fallback
+}
+
+// PickIn is Pick in the language In gives.
+func PickIn[T any](ctx context.Context, table map[Lang]T, fallback Lang) T {
+	return Pick(table, In(ctx, fallback))
+}

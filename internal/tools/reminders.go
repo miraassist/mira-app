@@ -42,7 +42,16 @@ type ReminderOptions struct {
 // adding minutes to a clock time, so a timer is "in_minutes". A reminder
 // asked for by voice is spoken in that room; one asked for on Telegram goes
 // to that person.
+// Their texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Reminders(o ReminderOptions) []InternalTool {
+	return PerLang(o.Lang, func(l i18n.Lang) []InternalTool {
+		o := o
+		o.Lang = l
+		return reminders(o)
+	})
+}
+
+func reminders(o ReminderOptions) []InternalTool {
 	if o.Clock == nil {
 		o.Clock = time.Now
 	}

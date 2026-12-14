@@ -95,13 +95,18 @@ var catalog = map[i18n.Lang]texts{
 }
 
 // Tool is radio_play.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func Tool(o Options) tools.InternalTool {
-	t := i18n.Pick(catalog, o.Lang)
-	schema := fmt.Sprintf(`{"type":"object","properties":{"station":{"type":"string","description":%q},"room":{"type":"string","description":%q},"player":{"type":"string","description":%q}},"required":["station"]}`,
-		t.stationDesc, t.roomDesc, t.playerDesc)
+	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		t := i18n.Pick(catalog, l)
+		return fmt.Sprintf(`{"type":"object","properties":{"station":{"type":"string","description":%q},"room":{"type":"string","description":%q},"player":{"type":"string","description":%q}},"required":["station"]}`,
+			t.stationDesc, t.roomDesc, t.playerDesc)
+	}
 	return tools.InternalTool{
-		Name: ToolPlay, Description: t.desc, Schema: schema,
+		Name: ToolPlay, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var args struct{ Station, Room, Player string }
 			if err := json.Unmarshal(inv.Args, &args); err != nil || strings.TrimSpace(args.Station) == "" {
 				return "", errors.New("station is required")

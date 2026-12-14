@@ -206,7 +206,10 @@ func (m *Machine) Probe(ctx context.Context) error {
 }
 
 // when is a date as Mira says it: "heute 14:12", "gestern 9:05", "27.10. 18:30".
-func (m *Machine) when(date string) string {
+func (m *Machine) when(date string) string { return m.whenIn(m.t, date) }
+
+// whenIn is when with the words of t.
+func (m *Machine) whenIn(t texts, date string) string {
 	d, err := time.Parse(time.RFC3339, date)
 	if err != nil {
 		return date
@@ -216,27 +219,49 @@ func (m *Machine) when(date string) string {
 	day := func(t time.Time) string { return t.Format("2006-01-02") }
 	switch day(d) {
 	case day(now):
-		return fmt.Sprintf(m.t.today, d.Format("15:04"))
+		return fmt.Sprintf(t.today, d.Format("15:04"))
 	case day(now.AddDate(0, 0, -1)):
-		return fmt.Sprintf(m.t.yesterday, d.Format("15:04"))
+		return fmt.Sprintf(t.yesterday, d.Format("15:04"))
 	}
 	return d.Format("02.01. 15:04")
 }
 
 // Tools are the skill's tools.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func (m *Machine) Tools() []tools.InternalTool {
-	t := m.t
-	id := fmt.Sprintf(`"id":{"type":"string","description":%q}`, t.argID)
-	return []tools.InternalTool{
-		{Name: ToolList, Description: t.listDesc, ReadOnly: true, Skill: Skill,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"new_only":{"type":"boolean","description":%q}},"required":[]}`, t.argNew),
-			Run:    m.list},
-		{Name: ToolPlay, Description: t.playDesc, Skill: Skill, PlaysAfter: true,
-			Schema: fmt.Sprintf(`{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"},"description":%q}},"required":["ids"]}`, t.argIDs),
-			Run:    m.play},
-		{Name: ToolDelete, Description: t.deleteDesc, Skill: Skill,
-			Schema: `{"type":"object","properties":{` + id + `},"required":["id"]}`, Run: m.delete},
+	desc := func(pick func(texts) string) func(i18n.Lang) string {
+		return func(l i18n.Lang) string { return pick(i18n.Pick(catalog, l)) }
 	}
+	listDesc := desc(func(t texts) string { return t.listDesc })
+	playDesc := desc(func(t texts) string { return t.playDesc })
+	deleteDesc := desc(func(t texts) string { return t.deleteDesc })
+	listSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"new_only":{"type":"boolean","description":%q}},"required":[]}`, i18n.Pick(catalog, l).argNew)
+	}
+	playSchema := func(l i18n.Lang) string {
+		return fmt.Sprintf(`{"type":"object","properties":{"ids":{"type":"array","items":{"type":"string"},"description":%q}},"required":["ids"]}`, i18n.Pick(catalog, l).argIDs)
+	}
+	deleteSchema := func(l i18n.Lang) string {
+		id := fmt.Sprintf(`"id":{"type":"string","description":%q}`, i18n.Pick(catalog, l).argID)
+		return `{"type":"object","properties":{` + id + `},"required":["id"]}`
+	}
+	l := m.o.Lang
+	return []tools.InternalTool{
+		{Name: ToolList, Description: listDesc(l), DescribeIn: listDesc, ReadOnly: true, Skill: Skill,
+			Schema: listSchema(l), SchemaIn: listSchema, Run: m.list},
+		{Name: ToolPlay, Description: playDesc(l), DescribeIn: playDesc, Skill: Skill, PlaysAfter: true,
+			Schema: playSchema(l), SchemaIn: playSchema, Run: m.play},
+		{Name: ToolDelete, Description: deleteDesc(l), DescribeIn: deleteDesc, Skill: Skill,
+			Schema: deleteSchema(l), SchemaIn: deleteSchema, Run: m.delete},
+	}
+}
+
+// textsIn are the texts in the language of ctx (a turn's), else in the start
+// language: for what a tool returns to the model. What is stored, shown or
+// said later (the plan, the player's title, the satellite's "next") keeps
+// m.t.
+func (m *Machine) textsIn(ctx context.Context) texts {
+	return i18n.PickIn(ctx, catalog, m.o.Lang)
 }
 
 func (m *Machine) list(ctx context.Context, inv tools.Invocation) (string, error) {
@@ -246,9 +271,10 @@ func (m *Machine) list(ctx context.Context, inv tools.Invocation) (string, error
 	if err := json.Unmarshal(inv.Args, &args); err != nil {
 		return "", fmt.Errorf("the arguments %s do not fit: %w", excerpt.Bytes(inv.Args), err)
 	}
+	t := m.textsIn(ctx)
 	all, err := m.messages(ctx, false)
 	if err != nil {
-		return m.failed(err), nil
+		return m.failedIn(t, err), nil
 	}
 	msgs := all
 	if args.NewOnly {
@@ -256,9 +282,8 @@ func (m *Machine) list(ctx context.Context, inv tools.Invocation) (string, error
 	}
 	calls, err := m.missed(ctx)
 	if err != nil {
-		return m.failed(err), nil
+		return m.failedIn(t, err), nil
 	}
-	t := m.t
 	if m.o.Plan != nil {
 		if planned := m.planned(ctx, inv, all); len(planned) > 0 {
 			if _, err := m.o.Plan(ctx, inv, m.plan(planned)); err != nil {
@@ -284,7 +309,7 @@ func (m *Machine) list(ctx context.Context, inv tools.Invocation) (string, error
 			if x.New {
 				state = t.isNew
 			}
-			fmt.Fprintf(&b, "\n- id %s: %s, %s, %s, %s", x.ID, x.Name, m.when(x.Date), fmt.Sprintf(t.minutes, max(x.Minutes, 1)), state)
+			fmt.Fprintf(&b, "\n- id %s: %s, %s, %s, %s", x.ID, x.Name, m.whenIn(t, x.Date), fmt.Sprintf(t.minutes, max(x.Minutes, 1)), state)
 			if len(machines) > 1 && x.Machine != "" {
 				fmt.Fprintf(&b, ", %s", x.Machine)
 			}
@@ -310,7 +335,7 @@ func (m *Machine) list(ctx context.Context, inv tools.Invocation) (string, error
 		}
 		b.WriteString(t.missedHead)
 		for _, name := range order {
-			fmt.Fprintf(&b, "\n- "+t.missedLine, name, by[name].count, m.when(by[name].last))
+			fmt.Fprintf(&b, "\n- "+t.missedLine, name, by[name].count, m.whenIn(t, by[name].last))
 		}
 		// Said now: seen.
 		if err := m.o.Do(ctx, "mark_calls_seen", nil); err != nil {
@@ -387,7 +412,7 @@ func (m *Machine) play(ctx context.Context, inv tools.Invocation) (string, error
 	if err := json.Unmarshal(inv.Args, &args); err != nil || len(args.IDs) == 0 {
 		return "", errors.New("ids is required")
 	}
-	t := m.t
+	t := m.textsIn(ctx)
 	if inv.Channel != config.ChannelVoice || inv.DeviceID == "" {
 		return t.notVoice, nil
 	}
@@ -397,7 +422,7 @@ func (m *Machine) play(ctx context.Context, inv tools.Invocation) (string, error
 	}
 	msgs, err := m.messages(ctx, false)
 	if err != nil {
-		return m.failed(err), nil
+		return m.failedIn(t, err), nil
 	}
 	// One after the other, in the order asked for.
 	type playing struct {
@@ -449,7 +474,7 @@ func (m *Machine) play(ctx context.Context, inv tools.Invocation) (string, error
 				if m.o.Announced != nil {
 					m.o.Announced(ctx, device, threadID)
 				}
-				if !m.o.Announce(ctx, sat.Entity, fmt.Sprintf(t.next, p.who, p.when)) || ctx.Err() != nil {
+				if !m.o.Announce(ctx, sat.Entity, fmt.Sprintf(m.t.next, p.who, p.when)) || ctx.Err() != nil {
 					return
 				}
 			}
@@ -457,9 +482,9 @@ func (m *Machine) play(ctx context.Context, inv tools.Invocation) (string, error
 				// Its player screen names it, not "Radio"; it goes when it ends.
 				source := p.msg.Machine
 				if source == "" {
-					source = t.source
+					source = m.t.source
 				}
-				if err := m.o.Title(ctx, sat.TitleAction, fmt.Sprintf(t.title, p.who), p.when, source); err != nil {
+				if err := m.o.Title(ctx, sat.TitleAction, fmt.Sprintf(m.t.title, p.who), p.when, source); err != nil {
 					m.log.Warn("could not title the player", "error", err) // it plays all the same
 				}
 			}
@@ -498,10 +523,11 @@ func (m *Machine) play(ctx context.Context, inv tools.Invocation) (string, error
 		}
 	})
 	first := queue[0]
+	when := m.whenIn(t, first.msg.Date)
 	if len(queue) == 1 {
-		return fmt.Sprintf(t.playing, first.who, first.when), nil
+		return fmt.Sprintf(t.playing, first.who, when), nil
 	}
-	return fmt.Sprintf(t.playingMany, len(queue), first.who, first.when), nil
+	return fmt.Sprintf(t.playingMany, len(queue), first.who, when), nil
 }
 
 // takeOver ends the run playing at the device, if any, stopping its
@@ -624,14 +650,15 @@ func (m *Machine) delete(ctx context.Context, inv tools.Invocation) (string, err
 	if err := json.Unmarshal(inv.Args, &args); err != nil || strings.TrimSpace(args.ID) == "" {
 		return "", errors.New("id is required")
 	}
+	t := m.textsIn(ctx)
 	if err := m.o.Do(ctx, "delete_messages", map[string]any{"message_ids": []string{args.ID}}); err != nil {
-		return m.failed(err), nil
+		return m.failedIn(t, err), nil
 	}
 	m.deletedNow(ctx, args.ID)
 	if m.o.PlanThread != nil {
 		m.tick(ctx, m.o.PlanThread(ctx, inv), args.ID)
 	}
-	return m.t.deleted, nil
+	return t.deleted, nil
 }
 
 // News is what is new now, for the indicators.
@@ -667,11 +694,12 @@ func (m *Machine) NewsLine(ctx context.Context) string {
 	return fmt.Sprintf(m.t.newsLine, news.Missed)
 }
 
-func (m *Machine) failed(err error) string {
+// failedIn is a tool's result when the box cannot be read, in the words of t.
+func (m *Machine) failedIn(t texts, err error) string {
 	if errors.Is(err, ErrNoIntegration) {
-		return m.t.missing
+		return t.missing
 	}
-	return fmt.Sprintf(m.t.boxFailed, err)
+	return fmt.Sprintf(t.boxFailed, err)
 }
 
 // Recording is a new recording as the house's message names it.

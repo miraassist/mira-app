@@ -69,24 +69,30 @@ var seekCatalog = map[i18n.Lang]seekTexts{
 }
 
 // SeekTool is music_seek, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func SeekTool(o Options) tools.InternalTool {
-	s := i18n.Pick(seekCatalog, o.Lang)
-	schema, _ := json.Marshal(map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"seconds":  map[string]any{"type": "number", "description": s.secondsDesc},
-			"position": map[string]any{"type": "number", "description": s.positionDesc},
-			"player":   map[string]any{"type": "string", "description": s.playerDesc},
-		},
-	})
+	describe := func(l i18n.Lang) string { return i18n.Pick(seekCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		s := i18n.Pick(seekCatalog, l)
+		b, _ := json.Marshal(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"seconds":  map[string]any{"type": "number", "description": s.secondsDesc},
+				"position": map[string]any{"type": "number", "description": s.positionDesc},
+				"player":   map[string]any{"type": "string", "description": s.playerDesc},
+			},
+		})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolSeek, Description: s.desc, Schema: string(schema),
+		Name: ToolSeek, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			s := i18n.PickIn(ctx, seekCatalog, o.Lang)
 			var a struct {
 				Seconds  *float64 `json:"seconds"`
 				Position *float64 `json:"position"`

@@ -71,19 +71,24 @@ var moreCatalog = map[i18n.Lang]moreTexts{
 }
 
 // MoreTool is music_more, offered while there is a Music Assistant player.
+// Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func MoreTool(o Options) tools.InternalTool {
-	m := i18n.Pick(moreCatalog, o.Lang)
-	props := itemProperties(o.Lang)
-	props["player"] = map[string]any{"type": "string", "description": m.playerDesc}
-	schema, _ := json.Marshal(map[string]any{"type": "object", "properties": props})
+	describe := func(l i18n.Lang) string { return i18n.Pick(moreCatalog, l).desc }
+	schema := func(l i18n.Lang) string {
+		props := itemProperties(l)
+		props["player"] = map[string]any{"type": "string", "description": i18n.Pick(moreCatalog, l).playerDesc}
+		b, _ := json.Marshal(map[string]any{"type": "object", "properties": props})
+		return string(b)
+	}
 	log := o.Logger
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolMore, Description: m.desc, Schema: string(schema),
+		Name: ToolMore, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+			m := i18n.PickIn(ctx, moreCatalog, o.Lang)
 			hit, err := parseItem(ToolMore, inv.Args, false)
 			if err != nil {
 				return "", err
@@ -152,5 +157,5 @@ func more(ctx context.Context, o Options, m moreTexts, log *slog.Logger, turnAre
 	if radio {
 		answer += m.afterStation
 	}
-	return answer + " " + i18n.Pick(groupCatalog, o.Lang).header, nil
+	return answer + " " + i18n.PickIn(ctx, groupCatalog, o.Lang).header, nil
 }

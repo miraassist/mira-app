@@ -362,3 +362,8 @@ func (w *Blueprints) Label(input string) string {
 // About says what a blueprint watches, in the house's language, as the
 // planner's catalog says it.
 func (w *Blueprints) About(name string) string { return w.texts().about[name] }
+
+// AboutIn is About in the language ctx carries, else in the start's.
+func (w *Blueprints) AboutIn(ctx context.Context, name string) string {
+	return i18n.PickIn(ctx, catalog, w.opts.Lang).about[name]
+}

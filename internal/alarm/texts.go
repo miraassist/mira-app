@@ -89,9 +89,9 @@ var catalog = map[i18n.Lang]texts{
 	},
 }
 
-// dayName is a weekday's short name (0 Monday) in the language.
-func (c *controller) dayName(i int) string {
-	names := strings.Split(c.t.days, ",")
+// dayName is a weekday's short name (0 Monday) in the language of t.
+func (c *controller) dayName(t texts, i int) string {
+	names := strings.Split(t.days, ",")
 	if i < 0 || i >= len(names) {
 		return ""
 	}
