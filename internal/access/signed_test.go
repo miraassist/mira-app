@@ -285,6 +285,28 @@ func TestPM32_OnceAKeyIsPinnedTheTokenAloneIsRefused(t *testing.T) {
 	}
 }
 
+// PM-36 The health is answered without a signature
+func TestPM36_TheHealthIsAnsweredWithoutASignature(t *testing.T) {
+	// Given a service with a pinned key
+	k, _, logs := pinnedKeeper(t)
+	// When GET /v1/health comes with only the integration's token
+	for range 2 {
+		rec, got := signedCall(k, http.MethodGet, "/v1/health", "", "")
+		// Then it is answered
+		if rec.Code != http.StatusOK || !got.called || !got.caller.Has(RoleIntegration) {
+			t.Fatalf("%d %s, caller %+v", rec.Code, rec.Body, got.caller)
+		}
+	}
+	// and one log line per start says the integration reads the health without signing
+	if n := strings.Count(logs.String(), "reads the health without signing"); n != 1 {
+		t.Fatalf("%d log lines:\n%s", n, logs)
+	}
+	// Every other call with only the token stays refused (PM-32).
+	if rec, got := signedCall(k, http.MethodPost, "/v1/health", "", ""); rec.Code != http.StatusUnauthorized || got.called {
+		t.Fatalf("POST /v1/health: %d %s", rec.Code, rec.Body)
+	}
+}
+
 // PM-60 The page's user comes from the JWT
 func TestPM60_ThePagesUserComesFromTheJWT(t *testing.T) {
 	// Given a signed page call for ben, who is no admin, with X-Mira-HA-Admin: 1

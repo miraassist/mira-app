@@ -136,6 +136,9 @@ type Keeper struct {
 	seen seenCalls
 	// unsigned says once per start that the integration does not sign yet.
 	unsigned sync.Once
+	// unsignedHealth says once per start that the integration reads the
+	// health without signing (docs/spec/permissions.md, decision 22).
+	unsignedHealth sync.Once
 
 	mu     sync.RWMutex
 	byHash map[string]store.AccessToken
@@ -523,6 +526,14 @@ func (k *Keeper) integrationCaller(r *http.Request) (Caller, error) {
 		// Stage 2: once the integration's key is pinned, its token alone is
 		// not enough (docs/spec/permissions.md, Backwards compatibility).
 		if k.HasIntegrationKey(r.Context()) {
+			// The setup of integration 0.51.0 asks the health unsigned
+			// right after the pairing pinned its key (decision 22).
+			if r.Method == http.MethodGet && r.URL.Path == "/v1/health" {
+				k.unsignedHealth.Do(func() {
+					k.log.Info("the integration reads the health without signing; only the health is answered so (update the integration)")
+				})
+				return Caller{Name: RoleIntegration, Roles: []string{RoleIntegration}}, nil
+			}
 			k.log.Warn("a call with only the integration's token refused: its key is pinned", "method", r.Method,
 				"path", r.URL.Path)
 			return Caller{}, refuse(http.StatusUnauthorized, "%s", errSignedCallsOnly)

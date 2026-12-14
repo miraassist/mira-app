@@ -1,5 +1,5 @@
 # Scenarios of docs/spec/permissions.md. Every scenario has a number (PM-01, …); the test that checks it carries the
-# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step9 say in which step it gets built.
+# number in its name (TestPM01_…, test_pm01_…). The tags @step1 … @step11 say in which step it gets built.
 #
 # Groups: PM-0x rights and roles · PM-1x the signed call · PM-2x who a call is for · PM-3x backwards compatibility ·
 # PM-4x companions · PM-5x the inbox · PM-6x stage 3
@@ -124,6 +124,18 @@ Feature: PM Rights and roles
     Given a service of the version before step 2
     When the new integration calls with its token and X-Mira-Call
     Then the call is answered as before; the header is not read
+
+  @step10
+  Scenario: PM-36 The health is answered without a signature
+    Given a service with a pinned key
+    When GET /v1/health comes with only the integration's token
+    Then it is answered, and one log line per start says the integration reads the health without signing
+
+  @step11
+  Scenario: PM-37 The setup dialog signs its calls after the pairing
+    Given a pairing that handed over the dialog's public key
+    When the dialog waits for the service to start
+    Then its calls carry a JWT signed with that key, and a service of stage 2 answers them
 
   @step2
   Scenario: PM-34 A key that does not read is refused at the pairing
