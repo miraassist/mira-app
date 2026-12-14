@@ -247,6 +247,17 @@ is used in a spec; a term that is not here is not a term yet.
 | routine | Routine | A user action that comes again in a pattern: at a time, after the sun, on an event, under conditions; judged by the nightly job's model from a dossier, until its offer is answered | table `routines`, kept by `routine_found` | habit, daily routine (that is a device profile's kind: Tagesablauf), Gewohnheit |
 | routine offer | Angebot einer Routine | Mira's offer to take a routine over: an entry of a message ("Mir ist aufgefallen …") with the routine's task, drafted and saved switched off; a yes switches it on, a no deletes it | a thread of the target `routine-anbieten`, its answer in the table `routines` | suggestion, proposal |
 
+## Languages and countries (new, [Languages and countries](spec/i18n.md))
+
+| English | German | Meaning | Code / database | Not |
+|---|---|---|---|---|
+| skill translation | Übersetzung eines Skills | A skill's texts in another language than its own: every text of `SKILL.md` under the same keys, its guide as the body; never metadata | `SKILL.<lang>.md` beside `SKILL.md` | variant, localization file |
+| identifier | Bezeichner | A word code reads or compares: a skill's name, a setting's or field's name, a job's name, a value a tool returns; never translated | names in `SKILL.md`, `mira.yaml`, tool arguments | key (for this) |
+| display name | Anzeigename | The short name the page shows for an identifier, in a language: a skill's, a setting's, a job template's | `label` in `SKILL.md` and its translation | title, caption |
+| server language | Server-Sprache | Home Assistant's language for the whole installation (Settings → System → General), set when it is set up | `get_config` → `language` | HA language (alone) |
+| profile language | Profilsprache | The language a user chose in their Home Assistant profile; Mira's page follows it | `hass.language` on the page | |
+| country | Land | Home Assistant's country of the installation (Settings → System → General); what a skill bound to a country is for | `get_config` → `country`; `metadata.mira.countries` | region, locale |
+
 ## Decided (2026-11-13)
 
 1. A device's usual behaviour is its **device profile** (Geräteprofil); the memory's is the **memory profile** (Gedächtnisprofil); "profile" alone is not used (changed the same day: first "habit").
