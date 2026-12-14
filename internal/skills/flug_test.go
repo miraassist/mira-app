@@ -86,7 +86,7 @@ func TestFS02_ALandingIsAMessageAndTheFlightIsNoLongerTracked(t *testing.T) {
 
 func TestFS03_TheModelIsToldTheScriptAndItsAnswer(t *testing.T) {
 	sk := flugSkill(t)
-	for _, want := range []string{"flug__abfrage", "verspaetung_minuten", "aktion: verfolgen", "aktion: stand", "aktion: vergessen",
+	for _, want := range []string{"flug__abfrage", "verspaetung_minuten", "aktion: track", "aktion: status", "aktion: forget",
 		"verfolgt", "ankunft_erwartet", "ankunft_geplant", "noch keine Daten", "Gate", "Datum"} {
 		if !strings.Contains(sk.Body, want) {
 			t.Errorf("the skill does not say %q", want)

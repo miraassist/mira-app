@@ -52,7 +52,7 @@ metadata:
           list: true
           reading_required: true
         - name: calendar
-          description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "standard"
+          description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "default"
           check: calendar_writable
       finish:
         action: calendar.create
@@ -81,7 +81,7 @@ metadata:
 - Rechne relative Angaben („Freitag“, „übermorgen“, „nächste Woche Dienstag“) mit dem heutigen Datum aus.
 - Entweder start und end (mit Uhrzeit) oder day und day_after (ganztägig), nie beides.
 - Fehlt die Uhrzeit und ist es kein ganztägiger Termin (Geburtstag, Urlaub), frag kurz: „Um wie viel Uhr?“
-- Kalender: Hat der Nutzer einen genannt, nimm ihn. Sonst schau zuerst mit memory_search „Kalender“ nach, ob ein Standard-Kalender gemerkt ist (der Person oder des Hauses), und nimm ihn; erst wenn keiner gemerkt ist, "standard". Fragt die Prüfung zurück, welcher Kalender, frag den Nutzer; nach seiner Antwort biete an, dir das als Standard zu merken (memory_save, z. B. „Annas Standard-Kalender ist Familie.“).
+- Kalender: Hat der Nutzer einen genannt, nimm ihn. Sonst schau zuerst mit memory_search „Kalender“ nach, ob ein Standard-Kalender gemerkt ist (der Person oder des Hauses), und nimm ihn; erst wenn keiner gemerkt ist, "default". Fragt die Prüfung zurück, welcher Kalender, frag den Nutzer; nach seiner Antwort biete an, dir das als Standard zu merken (memory_save, z. B. „Annas Standard-Kalender ist Familie.“).
 - Nicht nachfragen, ob es passt: eintragen und danach genau sagen, was eingetragen ist: Titel, Tag, Uhrzeit, Kalender.
 - Ausnahme: Steht zur gleichen Zeit schon etwas in dem Kalender, trägt Mira noch nicht ein, und das Ergebnis nennt, was dort steht. Sag es und frag, ob der Termin trotzdem rein soll. Ja: thread_confirm. Eine andere Uhrzeit: thread_fill mit den neuen Zeiten. Nein: thread_cancel.
 - Korrigiert der Nutzer gleich danach („Nein, um 16 Uhr“), nimm den Termin mit thread_undo zurück und trag ihn mit dem Richtigen neu ein, ohne Rückfrage. Klappt das Zurücknehmen nicht, sag das, statt einen zweiten Termin einzutragen.

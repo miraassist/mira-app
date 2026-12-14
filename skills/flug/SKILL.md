@@ -19,7 +19,7 @@ metadata:
         alias: "Mira Flug"
         description: >-
           Verfolgt einen Flug mit Flightradar24, sagt seinen Stand oder hört damit auf.
-          Felder: aktion (verfolgen, stand, vergessen) und flugnummer.
+          Felder: aktion (track, status, forget) und flugnummer.
 ---
 # Flug
 
@@ -36,7 +36,7 @@ wird, und `schon_gelandet`: ob der Flug beim Verfolgen schon gelandet war.
 Die Flugnummer gibst du ohne Leerzeichen und groß („LH 123“ → LH123).
 
 - **Verfolgen** („Behalt Omas Flug LH 123 im Auge“, und auch bei „Wann landet
-  LH 123?“, wenn er noch nicht verfolgt wird): `aktion: verfolgen`. Ist danach
+  LH 123?“, wenn er noch nicht verfolgt wird): `aktion: track`. Ist danach
   `schon_gelandet` wahr, ist der Flug schon gelandet und wird nicht verfolgt: Sag
   das immer mit der tatsächlichen Ankunft (ankunft), dem Terminal und der
   Verspätung oder wie viel früher er kam (verspaetung_minuten), und dass du dazu
@@ -45,14 +45,14 @@ Die Flugnummer gibst du ohne Leerzeichen und groß („LH 123“ → LH123).
   Nummer gerade nicht: Sag das und frag, ob die Nummer stimmt. Ist `verfolgt` wahr, sag, dass du Bescheid gibst,
   wenn er gelandet ist, und nenn den Stand.
 - **Stand** („Wann landet er?“, „Hat der Flug Verspätung?“, „Welche Flüge
-  verfolgst du?“): `aktion: stand`, mit der Flugnummer oder leer für alle. Nenn,
+  verfolgst du?“): `aktion: status`, mit der Flugnummer oder leer für alle. Nenn,
   was die Antwort sagt: von wo nach wo, den Stand und die erwartete Ankunft
   (ankunft_erwartet). Ist verspaetung_minuten größer als 5, sag die Verspätung
   immer dazu, auch ungefragt („16 Minuten später als geplant“); ist sie kleiner
   als -5, dass er früher kommt. Nach der Landung die tatsächliche Ankunft (ankunft)
   und das Terminal.
 - **Vergessen** („Du kannst den Flug vergessen“, auch kurz „Und LH 456 auch“
-  nach einem Vergessen): `aktion: vergessen`. Sag danach klar, dass du den Flug
+  nach einem Vergessen): `aktion: forget`. Sag danach klar, dass du den Flug
   nicht mehr im Auge behältst („LH 123 verfolge ich nicht mehr.“), nie, dass du ihn
   im Auge behältst.
 

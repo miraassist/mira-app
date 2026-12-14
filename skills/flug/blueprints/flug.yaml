@@ -3,32 +3,33 @@ blueprint:
   description: >-
     Tracks a flight with the Flightradar24 integration (HACS), stops tracking it,
     or tells its status; Mira makes this script for the skill flug. It returns
-    identifiers, no sentences (docs/spec/i18n.md, decision 8).
-    mira-version: 5
+    identifiers, no sentences, and takes identifiers (docs/spec/i18n.md, decisions 8
+    and 18).
+    mira-version: 6
   domain: script
   source_url: https://github.com/miraassist/mira-app/blob/main/skills/flug/blueprints/flug.yaml
 
 mode: queued
 fields:
   aktion:
-    description: "verfolgen (track), stand (status) or vergessen (stop tracking)"
+    description: "track, status or forget (stop tracking)"
     required: true
     selector:
       select:
-        options: [verfolgen, stand, vergessen]
+        options: [track, status, forget]
   flugnummer:
-    description: "The flight number without spaces, e.g. LH123; empty with stand for all"
+    description: "The flight number without spaces, e.g. LH123; empty with status for all"
     selector:
       text: {}
 sequence:
   - variables:
       nummer: "{{ (flugnummer | default('') | string | upper | replace(' ', '')) }}"
-  - if: "{{ aktion == 'verfolgen' and nummer != '' }}"
+  - if: "{{ aktion == 'track' and nummer != '' }}"
     then:
       - action: text.set_value
         target: { entity_id: text.flightradar24_add_to_track }
         data: { value: "{{ nummer }}" }
-  - if: "{{ aktion == 'vergessen' and nummer != '' }}"
+  - if: "{{ aktion == 'forget' and nummer != '' }}"
     then:
       - action: text.set_value
         target: { entity_id: text.flightradar24_remove_from_track }
@@ -65,7 +66,7 @@ sequence:
   # end its tracking (docs/spec/flight-status.md, decision 7).
   - variables:
       schon_gelandet: >-
-        {{ aktion == 'verfolgen' and nummer != ''
+        {{ aktion == 'track' and nummer != ''
            and (info.fluege | selectattr('flugnummer', 'eq', nummer) | selectattr('stand', 'eq', 'landed') | list | count) > 0 }}
   - if: "{{ schon_gelandet }}"
     then:

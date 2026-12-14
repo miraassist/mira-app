@@ -241,11 +241,11 @@ func TestSV06_TheWeekAndTheMonthAreCountedByTheTool(t *testing.T) {
 	// Given activities on Wednesday and Monday of this week, earlier this month and last month
 	fake := stravaFake{"athlete/activities": activities}
 	// When the week and the month are asked for
-	week, err := runStrava(t, fake, "zeitraum", `{"zeitraum":"woche"}`)
+	week, err := runStrava(t, fake, "zeitraum", `{"zeitraum":"week"}`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	month, _ := runStrava(t, fake, "zeitraum", `{"zeitraum":"monat"}`)
+	month, _ := runStrava(t, fake, "zeitraum", `{"zeitraum":"month"}`)
 	// Then the week from Monday has the ride and the run, the month also the ride of the 8th
 	ws := week["je_sportart"].(map[string]any)
 	if week["ab"] != "2026-11-16" || ws["Ride"].(map[string]any)["km"] != 21.5 || ws["Run"].(map[string]any)["anzahl"] != 1.0 {
@@ -255,8 +255,8 @@ func TestSV06_TheWeekAndTheMonthAreCountedByTheTool(t *testing.T) {
 	if month["ab"] != "2026-11-01" || mr["anzahl"] != 2.0 || mr["km"] != 85.5 || mr["hoehenmeter"] != 1390.0 || mr["minuten"] != 245.0 {
 		t.Errorf("month %v", month)
 	}
-	if _, err := runStrava(t, fake, "zeitraum", `{"zeitraum":"jahr"}`); err == nil || !strings.Contains(err.Error(), "woche") {
-		t.Errorf("jahr: %v", err)
+	if _, err := runStrava(t, fake, "zeitraum", `{"zeitraum":"woche"}`); err == nil || !strings.Contains(err.Error(), "week") {
+		t.Errorf("a word (i18n decision 18): %v", err)
 	}
 }
 

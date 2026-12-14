@@ -63,7 +63,7 @@ remind: so the personal briefing names the to-dos that are due today or overdue.
 | `item` | required, at most 80 characters: "Rechnung Stadtwerke bezahlen" |
 | `due` | optional, `YYYY-MM-DD`; a day, not a time (a deadline is a day) |
 | `description` | optional, at most 1,000 characters: the amount, the number to call, and where it comes from ("aus Paperless 5444: Rechnung der Stadtwerke") |
-| `list` | a list's name or entity, `standard`, or empty |
+| `list` | a list's name or entity, `default`, or empty |
 | the person | from the turn or the thread, not a field the model fills |
 
 Step by step:
@@ -113,7 +113,7 @@ For it, the skill `todo` gets:
   from what source, and offer "Soll ich das auf deine Liste setzen?"; several: name them and offer to put them all on
   the list;
 - in its prose, for a thread started from a message: the fields are there; on the yes fill the list (named, the
-  memory's default, else "standard") and confirm; a change goes through `thread_fill` first.
+  memory's default, else "default") and confirm; a change goes through `thread_fill` first.
 
 ### Reading: the tool `todo_due`
 

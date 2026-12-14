@@ -17,3 +17,13 @@ func TestShortDateInItalian(t *testing.T) {
 		}
 	}
 }
+
+// The placeholder for "no list named" is the identifier "default", no word
+// of a language (i18n decision 18): "Standard" is a list's name.
+func TestIsDefaultTakesTheIdentifierOnly(t *testing.T) {
+	for in, want := range map[string]bool{"": true, "default": true, " Default ": true, "standard": false, "Einkauf": false} {
+		if got := IsDefault(in); got != want {
+			t.Errorf("IsDefault(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

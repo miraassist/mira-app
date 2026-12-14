@@ -36,7 +36,7 @@ tools:
       thema: Alcuni termini di ricerca nella lingua probabile dei video.
       tage: Limita agli ultimi 1–30 giorni.
       anzahl: Numero di video, 1–10.
-      sortierung: '"relevanz" (pertinenza), "aufrufe" (prima i più visti) o "neu" (i più recenti).'
+      sortierung: '"relevance" (pertinenza), "views" (prima i più visti) o "date" (i più recenti).'
       seit: Al posto di tage, i video dal momento indicato nel compito (2026-11-20 07:00).
   kanal:
     description: I video più recenti di un canale per handle (@heise). Costa 3 unità, nessuna ricerca.
@@ -58,7 +58,7 @@ Usa i tool della skill per cercare contenuti su YouTube. Forniscono titolo, cana
 **Ogni ricerca consuma quota.** YouTube consente circa cento ricerche `youtube__suche` al giorno; le altre operazioni non costano quasi nulla. Cerca una volta per argomento e non riprendere mai informazioni già presenti in questa conversazione.
 
 - **Classifiche/tendenze:** `youtube__charts`. Dal 2025 YouTube non ha più una lista generale delle tendenze, solo classifiche di musica, film e videogiochi; se ti chiedono le tendenze, spiegalo in breve. Per un argomento nominato, cerca invece l'argomento.
-- **Video nuovi su un argomento:** `youtube__suche` con pochi termini pertinenti nella lingua probabile dei video (per la tecnologia di solito l'inglese), `tage: 7`, `sortierung: aufrufe`.
+- **Video nuovi su un argomento:** `youtube__suche` con pochi termini pertinenti nella lingua probabile dei video (per la tecnologia di solito l'inglese), `tage: 7`, `sortierung: views`.
 - **Un canale:** `youtube__kanal` con il suo handle. Se conosci solo un nome, provalo senza spazi come handle. Se non esiste, dillo e chiedi l'handle. Non usare mai una ricerca per questo.
 - **Dettagli di un video** ("Quanto dura il secondo?"): i numeri ci sono già; usa `youtube__details` solo per la descrizione.
 
@@ -70,7 +70,7 @@ Se all'apertura risulta che il collegamento manca o è scaduto, dillo in una fra
 
 ## Elenco giornaliero
 
-Il compito indica gli argomenti e un momento di inizio. Fai esattamente una `youtube__suche` per argomento, al massimo cinque argomenti: `seit` esattamente come fornito, `anzahl: 10`, `sortierung: relevanz`, con termini ben mirati nella lingua probabile dei video (per la tecnologia di solito l'inglese).
+Il compito indica gli argomenti e un momento di inizio. Fai esattamente una `youtube__suche` per argomento, al massimo cinque argomenti: `seit` esattamente come fornito, `anzahl: 10`, `sortierung: relevance`, con termini ben mirati nella lingua probabile dei video (per la tecnologia di solito l'inglese).
 
 Tieni solo tutorial, progetti, recensioni, notizie ed esperienze davvero pertinenti. Lascia fuori pubblicità, giveaway, criptovalute, video che nominano l'argomento solo nel titolo e i doppioni tra le ricerche.
 

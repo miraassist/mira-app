@@ -13,7 +13,7 @@ scripts:
   abfrage:
     alias: Mira Flight
     description: Tracks a flight through Flightradar24, reports its status, or stops tracking. Fields are aktion
-      (verfolgen, stand, vergessen) and flugnummer.
+      (track, status, forget) and flugnummer.
 ---
 # Flights
 
@@ -21,9 +21,9 @@ Track flights with `flug__abfrage` (the "Mira Flug" script in Home Assistant, cr
 
 Use uppercase flight numbers without spaces: "LH 123" → `LH123`.
 
-- **Track** ("Keep an eye on Grandma's flight LH 123", or "When does LH 123 land?" if not already tracked): `aktion: verfolgen`. If `schon_gelandet` is true, the flight has already landed and is not tracked. Always give its actual arrival (`ankunft`), terminal, and delay or early-arrival difference (`verspaetung_minuten`), and say no further arrival message will be sent ("LH 1962 already landed at 19:49, five minutes early, Terminal 1."). Otherwise, if `verfolgt` is false, Flightradar24 does not currently recognize the number: say so and ask whether it is correct. If true, say you will notify them when it lands, and give its status.
-- **Status** ("When does it land?", "Is it delayed?", "Which flights are you tracking?"): `aktion: stand`, with the flight number or empty for all. Give the returned route, status, and expected arrival (`ankunft_erwartet`). Always mention a delay greater than five minutes, even unprompted ("16 minutes late"); below -5, say it is early. After landing, give actual arrival (`ankunft`) and terminal.
-- **Forget** ("You can forget that flight", including "And LH 456 too" after forgetting another): `aktion: vergessen`. Clearly say tracking has stopped ("I'm no longer tracking LH 123"), never that you are tracking it.
+- **Track** ("Keep an eye on Grandma's flight LH 123", or "When does LH 123 land?" if not already tracked): `aktion: track`. If `schon_gelandet` is true, the flight has already landed and is not tracked. Always give its actual arrival (`ankunft`), terminal, and delay or early-arrival difference (`verspaetung_minuten`), and say no further arrival message will be sent ("LH 1962 already landed at 19:49, five minutes early, Terminal 1."). Otherwise, if `verfolgt` is false, Flightradar24 does not currently recognize the number: say so and ask whether it is correct. If true, say you will notify them when it lands, and give its status.
+- **Status** ("When does it land?", "Is it delayed?", "Which flights are you tracking?"): `aktion: status`, with the flight number or empty for all. Give the returned route, status, and expected arrival (`ankunft_erwartet`). Always mention a delay greater than five minutes, even unprompted ("16 minutes late"); below -5, say it is early. After landing, give actual arrival (`ankunft`) and terminal.
+- **Forget** ("You can forget that flight", including "And LH 456 too" after forgetting another): `aktion: forget`. Clearly say tracking has stopped ("I'm no longer tracking LH 123"), never that you are tracking it.
 
 Flightradar24 identifies the currently flying or next scheduled flight for a number; a date cannot be specified. "No data yet" means times are not available yet; say they will appear closer to departure. It provides terminals, not gates.
 

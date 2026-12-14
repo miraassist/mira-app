@@ -14,7 +14,7 @@ tools:
 
       Counts the latest 100 activities; nur_letzte_100 indicates if they do not reach the period''s start.'
     args:
-      zeitraum: '"woche" (week) or "monat" (month).'
+      zeitraum: '"week" or "month".'
   serie:
     description: 'Streak: consecutive Monday–Sunday weeks with at least one activity, up to this week.
 
@@ -38,7 +38,7 @@ Read activity data using the skill's tools. They already calculate kilometres, e
 Answer in two or three spoken sentences using kilometres, elevation metres, hours/minutes, and km/h. No IDs or lists. Use ordinary English activity names: Ride → cycling, Run → running, Hike → hiking, Walk → walking.
 
 - **Latest activity** ("How was my last ride?"): `strava__letzte_tour`. Give type, when, distance, duration, elevation gain, and average speed.
-- **Week/month** ("How far have I cycled this week?"): `strava__zeitraum` with `woche` or `monat`. Give count, distance, elevation, and time for each sport. If `nur_letzte_100` appears, say only the latest hundred activities were counted.
+- **Week/month** ("How far have I cycled this week?"): `strava__zeitraum` with `week` or `month`. Give count, distance, elevation, and time for each sport. If `nur_letzte_100` appears, say only the latest hundred activities were counted.
 - **Streak:** `strava__serie`, the number of consecutive weeks.
 - **Bike/shoes** ("How far has my bike done?", "When does the chain need replacing?"): `strava__ausruestung`. Give distance. Strava does not know individual parts such as chains; say so and give only bike distance, without estimating replacement dates.
 - **Personal bests:** `strava__bestleistungen`. Give longest ride and greatest climb with their dates, then this year's totals (`ytd_…`) and all-time totals (`all_…`). Totals are not personal bests.

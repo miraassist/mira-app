@@ -25,7 +25,7 @@ type NewEvent struct {
 	Title, Location, Description string
 	Start, End                   time.Time
 	Day, DayAfter                time.Time
-	// Calendar is a calendar's name or entity, "standard", or empty.
+	// Calendar is a calendar's name or entity, "default", or empty.
 	Calendar string
 	// Person is whose turn or thread it is; empty for Mira's own code (the
 	// mail calendar), which may name any writable calendar.

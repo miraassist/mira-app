@@ -24,7 +24,7 @@ var entityPattern = regexp.MustCompile(`\b[a-z_]+\.[a-z0-9_]+\b`)
 // entities found, so the planner works with ids.
 func (m *Manager) CheckEntities(ctx context.Context, value string) (string, error) {
 	// A watch group (docs/spec/group-watch.md) is a selection, not entities:
-	// "Gruppe: alle Fenster im Dachgeschoss". The drafting checks it against
+	// "group: alle Fenster im Dachgeschoss". The drafting checks it against
 	// Home Assistant's floors, areas and group helpers.
 	if IsWatchGroup(value) {
 		return value, nil
@@ -114,12 +114,13 @@ func (f automationFinisher) Commit(ctx context.Context, th store.Thread) (string
 }
 
 // IsWatchGroup says whether a value of the field "watch" names a watch group
-// ("Gruppe: …", "Group: …") instead of entities.
+// ("group: …", the identifier in every language: docs/spec/i18n.md,
+// decision 18) instead of entities; the selection after it is words.
 func IsWatchGroup(value string) bool {
 	head, _, ok := strings.Cut(strings.TrimSpace(value), ":")
 	if !ok {
 		return false
 	}
 	head = strings.ToLower(strings.TrimSpace(head))
-	return head == "gruppe" || head == "group"
+	return head == "group"
 }

@@ -91,7 +91,7 @@ func TestIN46_AnAppointmentStartsAThreadOfTerminWaitingForAYes(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := e.m.Fill(ctx, inv, map[string]string{"start": "2026-10-17 19:30", "end": "2026-10-17 20:30", "location": "Aula",
-		"calendar": "standard"}); err != nil {
+		"calendar": "default"}); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := e.st.GetThread(ctx, th.ID)
@@ -130,7 +130,7 @@ func TestIN50_TheYesRunsTheFinishOfTermin(t *testing.T) {
 	inv := e.annasTurn(t)
 	e.m.Take(ctx, inv, th.ID)
 	if _, err := e.m.Fill(ctx, inv, map[string]string{"start": "2026-12-03 19:30", "end": "2026-12-03 20:30", "location": "Aula",
-		"calendar": "standard"}); err != nil {
+		"calendar": "default"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.m.Confirm(ctx, inv); err != nil {
@@ -153,7 +153,7 @@ func TestIN51_TheYesRunsTheFinishOfTodo(t *testing.T) {
 		map[string]string{"item": "Steuererklärung abgeben", "due": "2026-11-16"}, e.clk.Now().Add(48*time.Hour))
 	inv := e.annasTurn(t)
 	e.m.Take(ctx, inv, th.ID)
-	if _, err := e.m.Fill(ctx, inv, map[string]string{"list": "standard"}); err != nil {
+	if _, err := e.m.Fill(ctx, inv, map[string]string{"list": "default"}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.m.Confirm(ctx, inv); err != nil {
@@ -194,8 +194,8 @@ func TestIN58_JaConfirmsAnAppointmentAndAToDoOneAfterAnother(t *testing.T) {
 		id     string
 		fields map[string]string
 	}{
-		{appt.ID, map[string]string{"start": "2026-12-03 19:30", "end": "2026-12-03 20:30", "location": "Aula", "calendar": "standard"}},
-		{todo.ID, map[string]string{"list": "standard"}},
+		{appt.ID, map[string]string{"start": "2026-12-03 19:30", "end": "2026-12-03 20:30", "location": "Aula", "calendar": "default"}},
+		{todo.ID, map[string]string{"list": "default"}},
 	} {
 		if _, err := e.m.Take(ctx, inv, step.id); err != nil {
 			t.Fatal(err)
@@ -222,7 +222,7 @@ func TestAnItemsThreadFilledWithoutTakingItUp(t *testing.T) {
 		map[string]string{"title": "Elternabend", "proposals": "2026-12-03 19:30–20:30 · Aula"}, e.clk.Now().Add(48*time.Hour))
 	inv := e.annasTurn(t)
 	if _, err := e.m.Fill(ctx, inv, map[string]string{"start": "2026-12-03 19:30", "end": "2026-12-03 20:30",
-		"calendar": "standard"}); err != nil {
+		"calendar": "default"}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := e.st.GetThread(ctx, th.ID); got.State != store.ThreadProposed {
@@ -244,10 +244,10 @@ func TestThreadConfirmWithIDAndFieldsInOneCall(t *testing.T) {
 		map[string]string{"item": "Rückmeldung Ausflug", "due": "2026-11-28"}, e.clk.Now().Add(48*time.Hour))
 	inv := e.annasTurn(t)
 	if _, err := e.m.ConfirmWith(ctx, inv, appt.ID, map[string]string{"start": "2026-12-03 19:30", "end": "2026-12-03 20:30",
-		"calendar": "standard"}); err != nil {
+		"calendar": "default"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.m.ConfirmWith(ctx, inv, todo.ID, map[string]string{"list": "standard"}); err != nil {
+	if _, err := e.m.ConfirmWith(ctx, inv, todo.ID, map[string]string{"list": "default"}); err != nil {
 		t.Fatal(err)
 	}
 	if len(acts.calls) != 2 || acts.calls[0].action != "calendar.create" || acts.calls[1].action != "todo.create" {
@@ -260,7 +260,7 @@ func TestThreadConfirmWithIDAndFieldsInOneCall(t *testing.T) {
 	}
 	other := e.annasTurn(t)
 	other.Person, other.Place = "ben", "person:ben"
-	if _, err := e.m.ConfirmWith(ctx, other, ben.ID, map[string]string{"list": "standard"}); err == nil {
+	if _, err := e.m.ConfirmWith(ctx, other, ben.ID, map[string]string{"list": "default"}); err == nil {
 		t.Fatal("another person's thread was confirmed")
 	}
 }

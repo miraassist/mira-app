@@ -563,12 +563,12 @@ func TestLG33_TheFlightScriptReturnsIdentifiersAndTimes(t *testing.T) {
 	}
 	text := string(raw)
 	for _, want := range []string{"'landed'", "'airborne'", "'no_data'", "'scheduled'", "selectattr('stand', 'eq', 'landed')",
-		"(d.date() - now().date()).days", "mira-version: 5"} {
+		"(d.date() - now().date()).days", "options: [track, status, forget]", "mira-version: 6"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("flug.yaml lacks %s", want)
 		}
 	}
-	for _, word := range []string{"'gelandet'", "in der Luft", "noch keine Daten", "noch nicht gestartet", "heute ", "'Mo'"} {
+	for _, word := range []string{"'gelandet'", "in der Luft", "noch keine Daten", "noch nicht gestartet", "heute ", "'Mo'", "verfolgen", "vergessen"} {
 		if strings.Contains(text, word) {
 			t.Errorf("flug.yaml still has %q", word)
 		}

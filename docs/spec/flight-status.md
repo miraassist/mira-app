@@ -28,14 +28,14 @@ attribute `flights`. A script exposed to Assist is a tool of Home Assistant's MC
 | # | Question | Decision |
 |---|---|---|
 | 1 | The source | The HACS integration Flightradar24: no account, no key; flights tracked by number; events on take-off, landing and the gate (decided by the maintainer: check what Home Assistant offers first) |
-| 2 | How the model reads and tracks | One script "Mira Flug" with `aktion` (verfolgen, stand, vergessen) and `flugnummer`; it calls the integration's text entities and returns the tracked flights in a compact form with local times. Since step 3 (2026-11-18, by the maintainer): the skill's script blueprint `flug.yaml` and the declared script `abfrage`, so `script.mira_skill_flug_abfrage`; Mira makes it, does not expose it, and it reaches the model as the skill's tool `flug__abfrage` once the skill is opened ([Skill files](skill-files.md), decision 27; before: `script.mira_flug` from the guide, exposed) |
+| 2 | How the model reads and tracks | One script "Mira Flug" with `aktion` (`track`, `status`, `forget`; identifiers since 2026-12-14, [Languages](i18n.md), decision 18) and `flugnummer`; it calls the integration's text entities and returns the tracked flights in a compact form with local times. Since step 3 (2026-11-18, by the maintainer): the skill's script blueprint `flug.yaml` and the declared script `abfrage`, so `script.mira_skill_flug_abfrage`; Mira makes it, does not expose it, and it reaches the model as the skill's tool `flug__abfrage` once the skill is opened ([Skill files](skill-files.md), decision 27; before: `script.mira_flug` from the guide, exposed) |
 | 3 | The notice | A skill automation on the event `flightradar24_tracked_landed`: `mira.send_message`, importance 2, dedupe per flight |
 | 4 | After the landing | The automation ends the tracking (`text.flightradar24_remove_from_track`): tracked by its number, the flight would be tracked again on its next day |
 | 5 | Delays | No notice of its own (no event exists; the estimate changes every few minutes): Mira names a delay when asked |
 | 6 | Naming the delay (by the maintainer, 2026-11-18, 3A) | The script's answer has `verspaetung_minuten` (the real arrival once landed, else the expected one, minus the scheduled, rounded; checked: after the landing the integration has no expected arrival any more); the skill tells the model to say a delay of more than 5 minutes, or an arrival more than 5 minutes early, always, also unasked |
 | 7 | A flight that has landed already (by the maintainer, 2026-11-18, 2B) | When tracking finds the flight landed, the script takes it out of tracking at once and answers `schon_gelandet: true`, `verfolgt: false`; the model says it landed (arrival, terminal, delay) and that no message comes. Reason: the integration fires no landing event for a flight added after its landing, so its tracking would never end (seen with A3822) |
-| 8 | Forgetting (by the maintainer, 2026-11-18, 3A) | After `vergessen` the model says clearly that it no longer keeps an eye on the flight, also after a short follow-up ("Und LH 456 auch"); seen before: "Behalte ich im Auge." while the flight was forgotten |
-| 9 | Times in the answer (by the maintainer, 2026-11-18, 4A; changed 2026-12-14 by [Languages and countries](i18n.md), decisions 4 and 8) | A time is the days from today and the time, "+0 20:15" today, "+1 06:40" tomorrow, as Mira's tools read a time; `stand` is an identifier (`no_data`, `scheduled`, `airborne`, `landed`); the guide says how to say them (blueprint `mira-version: 5`). Reason: with "18.11. 20:15" the model said "gestern" for a landing that evening (FS-05), so the day stays explicit; "heute" and "Do" were German words in a script's answer |
+| 8 | Forgetting (by the maintainer, 2026-11-18, 3A) | After `forget` the model says clearly that it no longer keeps an eye on the flight, also after a short follow-up ("Und LH 456 auch"); seen before: "Behalte ich im Auge." while the flight was forgotten |
+| 9 | Times in the answer (by the maintainer, 2026-11-18, 4A; changed 2026-12-14 by [Languages and countries](i18n.md), decisions 4 and 8) | A time is the days from today and the time, "+0 20:15" today, "+1 06:40" tomorrow, as Mira's tools read a time; `stand` is an identifier (`no_data`, `scheduled`, `airborne`, `landed`); the guide says how to say them (blueprint `mira-version: 5`; 6 since `aktion` takes identifiers). Reason: with "18.11. 20:15" the model said "gestern" for a landing that evening (FS-05), so the day stays explicit; "heute" and "Do" were German words in a script's answer |
 
 ## What the integration gives (checked on the test HA, 2026-11-18)
 
@@ -56,16 +56,16 @@ attribute `flights`. A script exposed to Assist is a tool of Home Assistant's MC
 **Asking or tracking** (a voice turn waits for it):
 
 1. The model opens the skill `flug` and calls the script with `aktion` and `flugnummer` (no spaces, upper case).
-2. The script: for `verfolgen` `text.set_value` on the add entity, for `vergessen` on the remove entity (1 call to
+2. The script: for `track` `text.set_value` on the add entity, for `forget` on the remove entity (1 call to
    the integration, which asks Flightradar24 once: a search, and for a live flight its details); then one template
    over the sensor's attribute. `stand` makes no call to Flightradar24.
-3. For `verfolgen`, a flight the answer shows landed is removed from tracking again (1 more call to the integration;
+3. For `track`, a flight the answer shows landed is removed from tracking again (1 more call to the integration;
    decision 7).
 4. The answer: `flugnummer`, `verfolgt` (whether that number is tracked now), `schon_gelandet`, `fluege` (each: von, nach, stand,
    abflug_geplant, abflug, ankunft_geplant, ankunft_erwartet, verspaetung_minuten, ankunft, terminal). It grows with the number of tracked
    flights, which is a handful.
 5. The model says it; `schon_gelandet` true means it landed already and is not tracked; otherwise `verfolgt` false
-   after `verfolgen` means the number is not known now.
+   after `track` means the number is not known now.
 
 **The landing** (no turn waits):
 

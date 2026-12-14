@@ -131,7 +131,7 @@ func TestCA04_TheCalendarByTheOneRule(t *testing.T) {
 	c, calls, _, _ := createSetup(t)
 	create(t, c, "anna", `{"title":"A","day":"2026-12-03"}`)
 	create(t, c, "anna", `{"title":"B","day":"2026-12-03","calendar":"Familie"}`)
-	create(t, c, "anna", `{"title":"C","day":"2026-12-03","calendar":"standard"}`)
+	create(t, c, "anna", `{"title":"C","day":"2026-12-03","calendar":"default"}`)
 	if len(*calls) != 3 || (*calls)[0].data["entity_id"] != "calendar.anna" || (*calls)[1].data["entity_id"] != "calendar.familie" ||
 		(*calls)[2].data["entity_id"] != "calendar.anna" {
 		t.Fatalf("calls = %+v", *calls)
@@ -197,18 +197,18 @@ func TestCreateActionOfTheSkillTermin(t *testing.T) {
 }
 
 // The skill termin's check calendar_writable follows the one rule when its
-// thread has a person: "standard" is the person's own calendar.
+// thread has a person: "default" is the person's own calendar.
 func TestCheckWritableTakesThePersonsOwnCalendar(t *testing.T) {
 	c, _, _, _ := createSetup(t)
 	ctx := tools.WithPerson(context.Background(), "anna")
-	if got, err := c.CheckWritable(ctx, "standard"); err != nil || got != "calendar.anna" {
+	if got, err := c.CheckWritable(ctx, "default"); err != nil || got != "calendar.anna" {
 		t.Fatalf("got %q, %v", got, err)
 	}
 	if _, err := c.CheckWritable(ctx, "Ben"); err == nil {
 		t.Fatal("another person's calendar passed the check")
 	}
 	// Without a person, several writable calendars ask which.
-	if _, err := c.CheckWritable(context.Background(), "standard"); err == nil {
+	if _, err := c.CheckWritable(context.Background(), "default"); err == nil {
 		t.Fatal("no question without a person")
 	}
 }

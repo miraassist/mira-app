@@ -13,7 +13,7 @@ tools:
 
       Conta le ultime 100 attività; nur_letzte_100 indica se non arrivano fino all''inizio del periodo.'
     args:
-      zeitraum: '"woche" (settimana) o "monat" (mese).'
+      zeitraum: '"week" (settimana) o "month" (mese).'
   serie:
     description: 'Serie: settimane consecutive da lunedì a domenica con almeno un''attività, fino a questa settimana.
 
@@ -37,7 +37,7 @@ Leggi i dati delle attività con i tool della skill. Calcolano già chilometri, 
 Rispondi in due o tre frasi parlate, con chilometri, metri di dislivello, ore e minuti e km/h. Niente ID né elenchi. Usa i nomi italiani comuni delle attività: Ride → bici, Run → corsa, Hike → escursione, Walk → camminata.
 
 - **Ultima attività** ("Com'è andata la mia ultima uscita in bici?"): `strava__letzte_tour`. Di' tipo, quando, distanza, durata, dislivello e velocità media.
-- **Settimana/mese** ("Quanta strada ho fatto in bici questa settimana?"): `strava__zeitraum` con `woche` o `monat`. Di' per ogni sport numero, distanza, dislivello e tempo. Se compare `nur_letzte_100`, di' che sono state contate solo le ultime cento attività.
+- **Settimana/mese** ("Quanta strada ho fatto in bici questa settimana?"): `strava__zeitraum` con `week` o `month`. Di' per ogni sport numero, distanza, dislivello e tempo. Se compare `nur_letzte_100`, di' che sono state contate solo le ultime cento attività.
 - **Serie:** `strava__serie`, il numero di settimane consecutive.
 - **Bici/scarpe** ("Quanta strada ha fatto la mia bici?", "Quando va cambiata la catena?"): `strava__ausruestung`. Di' la distanza. Strava non conosce i singoli componenti come le catene; dillo e dai solo la distanza della bici, senza stimare quando cambiarli.
 - **Record personali:** `strava__bestleistungen`. Di' l'uscita più lunga e la salita maggiore con le loro date, poi i totali di quest'anno (`ytd_…`) e di sempre (`all_…`). I totali non sono record personali.

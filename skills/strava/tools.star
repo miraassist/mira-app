@@ -14,19 +14,20 @@ def letzte_tour():
         return {"hinweis": "Auf Strava ist noch keine Aktivität."}
     return _aktivitaet(liste[0])
 
-def zeitraum(zeitraum = "woche"):
+def zeitraum(zeitraum = "week"):
     """Was in dieser Woche (ab Montag) oder diesem Monat zusammenkam, je Sportart: Anzahl, Kilometer, Höhenmeter, Zeit.
 
     Gezählt werden die letzten 100 Aktivitäten; reichen sie nicht bis zum Anfang des Zeitraums, steht das in
     nur_letzte_100.
 
     Args:
-      zeitraum (str): "woche" oder "monat".
+      zeitraum (str): "week" (diese Woche) oder "month" (dieser Monat); Bezeichner, kein Wort einer Sprache
+        (docs/spec/i18n.md, Entscheidung 18).
     """
-    if zeitraum not in ("woche", "monat"):
-        fail("zeitraum ist \"woche\" oder \"monat\", nicht %r" % zeitraum)
+    if zeitraum not in ("week", "month"):
+        fail("zeitraum ist \"week\" oder \"month\", nicht %r" % zeitraum)
     heute = time.now()
-    if zeitraum == "woche":
+    if zeitraum == "week":
         ab = _montag(heute)
     else:
         ab = heute.format("2006-01") + "-01"

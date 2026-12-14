@@ -22,7 +22,7 @@ target:
     proposals:
       description: Solo per appuntamenti presi dalla posta; lo compila Mira, non impostarlo mai tu. Una proposta per riga.
     calendar:
-      description: Nome del calendario. Usa il calendario predefinito della persona che hai in memoria; altrimenti "standard".
+      description: Nome del calendario. Usa il calendario predefinito della persona che hai in memoria; altrimenti "default".
 inbox:
   extract: Un appuntamento avviene a un'ora, spesso in un luogo (riunione dei genitori, festa, gita, medico; vacanze
     e giorni senza scuola sono di tutto il giorno, uno per periodo). termin lo aggiunge a un calendario solo dopo un
@@ -40,7 +40,7 @@ inbox:
 - Risolvi le date relative ("venerdì", "dopodomani", "martedì prossimo") con la data di oggi.
 - Usa o `start`/`end` con l'ora, o `day`/`day_after` per tutto il giorno, mai entrambi.
 - Se manca l'ora e non è un evento di tutto il giorno come un compleanno o una vacanza, chiedi in breve "A che ora?"
-- Usa un calendario nominato esplicitamente. Altrimenti cerca prima in memoria "calendario" e usa un calendario predefinito personale o di casa che hai in memoria; solo se non ce n'è nessuno usa `"standard"`. Se la verifica chiede quale calendario, chiedilo all'utente, poi offri di ricordare la risposta come predefinito (`memory_save`, per esempio "Il calendario predefinito di Anna è Famiglia").
+- Usa un calendario nominato esplicitamente. Altrimenti cerca prima in memoria "calendario" e usa un calendario predefinito personale o di casa che hai in memoria; solo se non ce n'è nessuno usa `"default"`. Se la verifica chiede quale calendario, chiedilo all'utente, poi offri di ricordare la risposta come predefinito (`memory_save`, per esempio "Il calendario predefinito di Anna è Famiglia").
 - Non chiedere se va bene: aggiungilo, poi di' esattamente che cosa hai inserito: titolo, giorno, ora, calendario.
 - Eccezione: se il calendario ha già qualcosa a quell'ora, Mira non lo aggiunge ancora; il risultato nomina la sovrapposizione. Spiegala e chiedi se aggiungerlo lo stesso. Sì → `thread_confirm`; un'altra ora → `thread_fill` con i nuovi orari; no → `thread_cancel`.
 - Per una correzione immediata ("No, alle 16") annulla con `thread_undo` e ricrealo giusto senza chiedere. Se l'annullamento non riesce, dillo invece di creare un doppione.

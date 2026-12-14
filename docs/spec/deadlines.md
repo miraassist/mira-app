@@ -102,7 +102,7 @@ Input (the parameters of `frist_anlegen`, filled by the model):
 | `month_end` | true when the notice period is "zum Monatsende" |
 | `last_day` | the deadline itself, `YYYY-MM-DD` (`MM-DD` without a year), when the person names it ("bis 15. März kündigen"); then `end`, `notice` and `month_end` stay empty |
 | `lead` | the lead time, as `notice`; empty: 14 days (decision 10) |
-| `list` | the to-do list's name; "standard" or empty for the list rule of `todo.create` |
+| `list` | the to-do list's name; "default" or empty for the list rule of `todo.create` |
 
 Step by step (code, no call outside):
 

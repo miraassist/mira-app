@@ -23,7 +23,7 @@ target:
     proposals:
       description: Mail-derived appointments only; Mira fills this, never set it yourself—one proposal per line.
     calendar:
-      description: Calendar name. Use the person's remembered default calendar; otherwise "standard".
+      description: Calendar name. Use the person's remembered default calendar; otherwise "default".
 inbox:
   extract: An appointment occurs at a time, often a place (parent meeting, celebration, outing, doctor; holidays
     and school-free days are all-day, one per period). termin adds it to a calendar only after yes. Multiple proposals
@@ -40,7 +40,7 @@ inbox:
 - Resolve relative dates ("Friday", "the day after tomorrow", "next Tuesday") using today's date.
 - Use either `start`/`end` with times, or all-day `day`/`day_after`, never both.
 - If time is missing and it is not an all-day event such as a birthday or holiday, briefly ask "What time?"
-- Use an explicitly named calendar. Otherwise first search memory for "calendar" and use a remembered personal/household default; only if none is remembered use `"standard"`. If validation asks which calendar, ask the user, then offer to remember their answer as the default (`memory_save`, for example "Anna's default calendar is Family").
+- Use an explicitly named calendar. Otherwise first search memory for "calendar" and use a remembered personal/household default; only if none is remembered use `"default"`. If validation asks which calendar, ask the user, then offer to remember their answer as the default (`memory_save`, for example "Anna's default calendar is Family").
 - Do not ask whether it suits them: add it, then state exactly what was entered—title, day, time, calendar.
 - Exception: if the calendar already contains something at that time, Mira does not add it yet; the result names the conflict. Explain and ask whether to add it anyway. Yes → `thread_confirm`; another time → `thread_fill` with new times; no → `thread_cancel`.
 - For an immediate correction ("No, at 4 pm"), undo with `thread_undo` and recreate correctly without asking. If undo fails, report it rather than creating a duplicate.

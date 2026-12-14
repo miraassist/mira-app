@@ -106,7 +106,7 @@ func TestYT03_ASearchIsOneSearchAndOneLookAtTheDetails(t *testing.T) {
 	// Given the tool youtube__suche with a topic and 7 days
 	fake := &youtubeFake{answers: map[string]string{"search": `{"items":[{"id":{"videoId":"abc"}},{"id":{"videoId":"def"}}]}`, "videos": ytVideos}}
 	// When it runs
-	out, err := runYouTube(t, fake, "suche", `{"thema":"echo voice satellite","tage":7,"sortierung":"aufrufe"}`)
+	out, err := runYouTube(t, fake, "suche", `{"thema":"echo voice satellite","tage":7,"sortierung":"views"}`)
 	if err != nil {
 		t.Fatal(err)
 	}

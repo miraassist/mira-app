@@ -479,10 +479,12 @@ func (f deleteFinish) Commit(ctx context.Context, th store.Thread) (string, erro
 }
 
 // IsDefault reports the placeholder a skill uses when no calendar or list
-// was named and none is known as the person's default.
+// was named and none is known as the person's default: empty or the
+// identifier "default", no word of a language (docs/spec/i18n.md, decision
+// 18), so a calendar named "Standard" is chosen by its name.
 func IsDefault(s string) bool {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case "", "standard", "default":
+	case "", "default":
 		return true
 	}
 	return false

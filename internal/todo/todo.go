@@ -88,7 +88,7 @@ type NewItem struct {
 	Item, Description string
 	// Due is the day it must be done by; zero for none.
 	Due time.Time
-	// List is a list's name or entity, "standard", or empty.
+	// List is a list's name or entity, "default", or empty.
 	List string
 	// Person is whose turn or thread it is.
 	Person string
@@ -149,10 +149,11 @@ func checkItem(tx texts, n *NewItem) error {
 	return nil
 }
 
-// IsDefault: no list named, the person's or the only one.
+// IsDefault: no list named, the person's or the only one; empty or the
+// identifier "default" (docs/spec/i18n.md, decision 18).
 func IsDefault(name string) bool {
 	name = strings.TrimSpace(name)
-	return name == "" || strings.EqualFold(name, "standard") || strings.EqualFold(name, "default")
+	return name == "" || strings.EqualFold(name, "default")
 }
 
 // listFor is the list by the one rule (docs/spec/todo-due.md): the one
