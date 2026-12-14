@@ -202,3 +202,9 @@ Feature: SL API tools in Starlark
     Then the call gets the answer over https
     And a redirect to https at another path outside the prefixes ends the call
 
+  @step10
+  Scenario: SL-30 A target's finish tool in tools.star is there
+    Given a skill of the conversation and a target that is never opened, each with a tools.star
+    When Mira builds her tools
+    Then the thread's finish runs the target's tool
+    And the conversation's skill keeps its tool, once

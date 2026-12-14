@@ -698,7 +698,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// mira.turn() finds the speaker's own calendar and list
 	// (docs/spec/day-overview.md, decision 1).
 	a.reader.speaker = a.turnSpeaker
-	internal = append(internal, skills.StarlarkTools(loaded, a.oauth, &a.reader, a.log)...)
+	internal = append(internal, skills.StarlarkTools(starlarkSkills(loaded, targets), a.oauth, &a.reader, a.log)...)
 	for _, sk := range loaded {
 		a.log.Info("skill enabled", "skill", sk.Name, "schedules", len(sk.Schedules))
 		// A scheduled job that is wrong does not run; the skill does
@@ -2804,6 +2804,19 @@ func (a *app) companionModels() map[string]companions.Model {
 			continue
 		}
 		out[name] = companions.Model{Settings: m, Client: c}
+	}
+	return out
+}
+
+// starlarkSkills are the skills whose tools.star becomes tools: those of the
+// conversation, and every target's too, whose finish tool may be one of them
+// though the skill is never opened (docs/spec/api-tools.md, decision 23).
+func starlarkSkills(loaded, targets []skills.Skill) []skills.Skill {
+	out := slices.Clone(loaded)
+	for _, sk := range targets {
+		if !slices.ContainsFunc(loaded, func(l skills.Skill) bool { return l.Name == sk.Name }) {
+			out = append(out, sk)
+		}
 	}
 	return out
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/store/storetest"
 	"github.com/miraassist/mira-app/internal/testsupport/fakeoauth"
+	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/ui"
 )
 
@@ -114,5 +115,53 @@ func TestSL17_ThePageShowsASkillsStarlarkTools(t *testing.T) {
 	if len(info.Tools) != 2 || info.Tools[0].Name != "kaputt" || !info.Tools[0].Writes || info.Tools[1].Name != "suche" ||
 		info.Tools[1].Writes || info.Tools[1].Description != "Sucht beim Dienst." || !strings.Contains(string(info.Tools[1].Schema), `"thema"`) {
 		t.Errorf("tools %+v", info.Tools)
+	}
+}
+
+// SL-30 A target's finish tool in tools.star is there
+func TestSL30_ATargetsFinishToolInToolsStarIsThere(t *testing.T) {
+	// Given a skill of the conversation and a target that is never opened, each with a tools.star
+	load := func(skill, src string) *startools.File {
+		f, err := startools.Load(skill, []byte(src), nil, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	dienst := skills.Skill{Name: "dienst", Description: "Ein Dienst.", Starlark: load("dienst", `
+def suche(thema):
+    """Sucht.
+
+    Args:
+      thema (str): Das Thema.
+    """
+    return "gesucht: " + thema
+`)}
+	wache := skills.Skill{Name: "wache", Description: "Eine Wache.", Target: &skills.Target{}, Writes: []string{"posten"},
+		Confirm: []string{"posten"}, Starlark: load("wache", `
+def posten(antwort):
+    """Postet die Antwort.
+
+    Args:
+      antwort (str): Die Antwort.
+    """
+    return "gepostet: " + antwort
+`)}
+	// When Mira builds her tools
+	a := &app{log: slog.New(slog.DiscardHandler)}
+	built := skills.StarlarkTools(starlarkSkills([]skills.Skill{dienst}, []skills.Skill{wache}), nil, &a.reader, a.log)
+	a.reader.reg.Store(tools.NewRegistry(nil, built...))
+	// Then the thread's finish runs the target's tool
+	out, isErr, err := a.runThreadTool(context.Background(), "wache__posten", json.RawMessage(`{"antwort":"Danke!"}`), true, "th-1")
+	if err != nil || isErr || out != "gepostet: Danke!" {
+		t.Fatalf("finish: %q %v %v", out, isErr, err)
+	}
+	// And the conversation's skill keeps its tool, once
+	if len(built) != 2 || built[0].Name != "dienst__suche" || built[1].Name != "wache__posten" {
+		t.Errorf("tools %+v", built)
+	}
+	// And a target the conversation opens too (its tools bind it) gets its tools once
+	if got := starlarkSkills([]skills.Skill{wache}, []skills.Skill{wache}); len(got) != 1 {
+		t.Errorf("twice: %d", len(got))
 	}
 }
