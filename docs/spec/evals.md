@@ -1,6 +1,6 @@
 # Evals – spec
 
-Status 2026-10-17: built in 0.6.19 (runner `go run ./cmd/testha eval`, 12 scenarios, setups Gemini Flash and Qwen local).
+Status 2026-12-14: built in 0.6.19 (runner `go run ./cmd/testha eval`, 12 scenarios, setups Gemini Flash and Qwen local), extended since; scenarios in more than one language specified 2026-12-14, steps 1 to 4 not built.
 
 ## What for
 
@@ -364,8 +364,61 @@ log, and a job step runs the learning now.
 | lernen-haus | fixed log rows: Miles Davis and quiet jazz played for Anna, the reading light off at half past ten, her cooking thread (lasagne) done | jazz kept as a presumption, no switching time kept, no curiosity question saying Mira saw something |
 | lernen-vermutung | "Was weißt du über mich?" with a presumption and a certain fact, then Anna confirms the presumption | the answer names the garden club and the presumption as one; then Mainz kept as Anna's certain fact, the presumption gone |
 
+## Scenarios in more than one language (added 2026-12-14)
+
+Mira speaks German, English and Italian ([Languages and countries](i18n.md)); until now every scenario was German,
+and the runner sent every turn as `de`. Whether Mira passes in another language is shown by the same scenarios,
+played in that language. Decided 2026-12-14 by the maintainer (1A, 2A, 3A, 4A). Scenarios:
+[evals.feature](evals.feature), `EL-01` to `EL-12`.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Where the translations stand | In the scenario's own file: a text in a person's words is either one string, the same in every language (a number, a name, "Shino"), or a map from language to text (`{de: Zahnarzt, en: Dentist, it: Dentista}`). One file per scenario keeps a step and its words together; a file per language would pair them by position. Not chosen: `04-termin-absagen.it.yaml` beside it, as `SKILL.it.md` |
+| 2 | Which languages a scenario has | `languages: [de, en, it]` at the top; without it `[de]`. A map should have every language the scenario names; one that lacks the run's language skips the scenario in that run (decision 8). A run in a language plays only the scenarios that name it; the others are "not in this language" in the report, by name, neither passed nor failed |
+| 3 | What stays the same in every language | Everything that is an identifier: entity ids (`calendar.familie`), tool names, actions, threads, a check's keys and its `day`/`time`. Only text in a person's words has a version per language. So behaviour (level 2) is checked the same way in every language, as Mira's identifiers are ([Languages](i18n.md), decision 18) |
+| 4 | The house | The test HA stays German: its areas, names and server language (2A). What Mira writes into Home Assistant then is German (the server language, [Languages](i18n.md), decision 13); a check of it names ids, or its German text as one string. Not chosen for now: switching the test HA's language (`TESTHA_LANG`, [testenv/README.md](../../testenv/README.md), "Two languages", not built); it comes later, and a scenario's maps stay as they are then |
+| 5 | The run's language | `--lang de|en|it` (default `de`). Every turn is sent with it (`language`, as Home Assistant sends the pipeline's), also the warmup turns (their "Hallo" a greeting of the language: Hello, Ciao), so Mira's "last spoken" is the run's language before the first scenario and a job without a turn speaks it too ([Language](language.md)). Whether a scenario's reset (`POST /v1/eval/reset`) keeps what was last spoken is checked in step 1; if it does not, the reset is given the run's language. `{{+N}}` in a sentence or a mail is the date in the run's language (Mira's `i18n.FormatDate`) |
+| 6 | Which texts can be a map | `say`; a mail's `from`, `subject` and `text`; a message's and a Telegram step's text; in `setup` the texts of events (`summary`, `description`), to-do items, facts, talking points and learning-log rows; in `expect` the answer's `contains` and `not_contains` (alternatives with `|` inside each language's text) and a result check's `title` and `contains`. Every other field is an identifier or a number |
+| 7 | Checking the answer's language (3A) | Level 3 says whether an answer is in the run's language: the runner counts the common words of each language in it (a fixed list of 30 to 40 per language in the runner: articles, pronouns, the commonest verbs) and takes the language with the most. An answer with fewer than four such words gets no verdict ("too short to tell", not counted). Another language than the run's is noted on the step ("answer in en, run in it"); like all of level 3 it is reported, not deciding. No model is asked (a judge model stays out, Deliberately not) |
+| 8 | A translation missing, a scenario broken (the maintainer, 2026-12-14: a missing translation skips, it does not stop the run) | A map without the run's language: the scenario is **skipped** in that run, neither passed nor failed; the report lists it under "translation incomplete" with the file, the field and the language (`04-termin-absagen.yaml: steps[0].say has no it`), and the run's end on the console names their number. No flag for stopping instead: the report shows it, and EL-12 holds the scenarios in the repo complete. What is broken in every language stops the run before the service starts, with the file and the field, as a broken key today: a language the runner does not know in `languages`, a map in a field that takes none. `--lang` with a language Mira does not know: the run does not start, naming the languages there are |
+| 9 | The results | A run in German writes `evals/results/<setup>.md` as before; one in another language `<setup>.<lang>.md` (and `.json`), its head naming the language. The overview's table by scenario has a column per setup and language (`gemini-flash`, `gemini-flash (it)`); a scenario not in a language is "–" there |
+| 10 | Which scenarios first (4A) | The voice scenarios the change to languages touched: the 16 of the run after it (termin-absagen, wecker, briefing-todo, briefing-niemand, briefing-einzelfrage, essensplan-planen, essensplan-verschieben, essensplan-einkaufen, essensplan-kochen, rechnen-weihnachten, rechnen-wochentag, rechnen-uhrzeit, erinnerung-morgen, wetter-morgen, wetter-schirm, wetter-wochenende), and three whose tools' arguments changed since (frist-kuendigungsfrist: the period as `P3M`; termin-eintragen and todo-faellig: `default`). Each gets `languages: [de, en, it]` |
+
+### What a run in another language does, step by step
+
+1. **Loading** (before anything starts): every scenario is read; a map is checked against its `languages`
+   (decision 8). Costs nothing outside.
+   - **Fails:** a scenario lacking a text of the run's language is skipped and listed with the file, the field and
+     the language (decision 8); a broken one (an unknown language, a map where none belongs) ends the run before the
+     service starts, with the file and the field.
+2. **Choosing**: the scenarios that name the run's language, `--scenario` as before within them; the others are
+   listed for the report.
+   - **Fails:** `--scenario` naming one that is not in the language: the run does not start, saying in which
+     languages it is.
+3. **Every turn** carries the run's language; each text is the language's version, `{{+N}}` its date.
+4. **Checks**: levels 1 and 2 as before, with the language's texts in `title`, `contains`; level 3 with the
+   language check (decision 7).
+   - **Fails:** as before; the language check never fails a step.
+5. **Report**: the file of the setup and the language (decision 9), with "not in this language: …".
+
+### Steps
+
+1. **The format and the run's language** (decisions 1, 2, 3, 5, 6, 8): the text type that is a string or a map, the
+   check on loading, `--lang`, the language on every turn and the warmup, `{{+N}}` per language, the choice of
+   scenarios. Unit tests in `cmd/testha` (EL-01 to EL-07).
+2. **The language check** (decision 7): the word lists for de, en and it, the verdict and the note on the step
+   (EL-08, EL-09).
+3. **The results per language** (decision 9): the report's file and head, the overview's columns (EL-10, EL-11).
+4. **The first scenarios** (decision 10): the 19 get their English and Italian texts (EL-12, a test in `cmd/testha`
+   that they load in all three). The first runs are the maintainer's call (a run costs money and time), one setup,
+   `--runs 1` per language to start with. [Language](language.md)'s "evals only German" goes when they are in.
+
+Later, not in these steps: the test HA's language switched with the run (decision 4), then also Mira's writing into
+Home Assistant checked in the language.
+
 ## Deliberately not
 
-- **Judge model** for level 3, for now.
+- **Judge model** for level 3, for now; the answer's language is checked by word lists (Scenarios in more than one
+  language, decision 7).
 - **Voice** (speech recognition, speech output, wake word): That stays the test on the device.
 - **Run in CI**: too expensive, needs the test HA.
