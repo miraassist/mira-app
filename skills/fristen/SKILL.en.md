@@ -13,9 +13,9 @@ label: Deadlines
 
 - Call `frist_anlegen`. Enter only what was said; never calculate a date yourself—Mira does that.
   - `what`: a short description of the action ("Cancel mobile contract", "Appeal the decision").
-  - Either `end` (end date as YYYY-MM-DD; if only a month is given, "end of June", use YYYY-MM), with `notice` (notice period, "3 months", "2 weeks"; empty if none) and `month_end` if notice applies "at the end of the month";
+  - Either `end` (end date as YYYY-MM-DD; if only a month is given, "end of June", use YYYY-MM), with `notice` (notice period as an ISO 8601 duration of one unit: P3M for three months, P2W for two weeks, P30D, P1Y; empty if none) and `month_end` if notice applies "at the end of the month";
   - or `last_day` if the deadline itself was specified ("cancel by March 31").
-  - `lead`: how far in advance to remind ("2 weeks"); leave empty if unspecified, without asking.
+  - `lead`: how far in advance to remind, the same way (P2W for two weeks); leave empty if unspecified, without asking.
   - `list`: the specified list, otherwise the remembered default, otherwise empty.
 - Briefly ask if the action is missing or neither end date nor final day is given.
 - If no year is stated, omit it: MM-DD, or MM for a month alone. Mira chooses the next occurrence. Never insert an unstated year.

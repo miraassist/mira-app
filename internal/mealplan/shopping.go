@@ -378,11 +378,27 @@ func (p *Plan) shoppingList(ctx context.Context) (todo.List, string, error) {
 	return todo.List{}, fmt.Sprintf(tx.noList, name), nil
 }
 
-// units are what may stand after a leading amount of an item on the list.
-var units = map[string]bool{"g": true, "kg": true, "mg": true, "ml": true, "l": true, "cl": true, "el": true, "tl": true,
-	"stk": true, "stk.": true, "stück": true, "pck": true, "pck.": true, "packung": true, "päckchen": true, "dose": true,
-	"dosen": true, "bund": true, "becher": true, "glas": true, "prise": true, "zehe": true, "zehen": true, "x": true,
-	"tbsp": true, "tsp": true, "cup": true, "cups": true, "can": true, "pack": true}
+// units are what may stand after a leading amount of an item on the list:
+// the units of every language, as people write them on a list of their
+// own (docs/spec/i18n.md, step 10: words a person writes stay words). A
+// new language adds its own.
+var units = map[string]bool{
+	// every language
+	"g": true, "kg": true, "mg": true, "ml": true, "l": true, "cl": true, "x": true,
+	// German
+	"el": true, "tl": true, "stk": true, "stk.": true, "stück": true, "pck": true, "pck.": true, "packung": true,
+	"päckchen": true, "dose": true, "dosen": true, "bund": true, "becher": true, "glas": true, "prise": true,
+	"zehe": true, "zehen": true,
+	// English
+	"tbsp": true, "tsp": true, "cup": true, "cups": true, "can": true, "pack": true,
+	// Italian
+	"pz": true, "pz.": true, "pezzo": true, "pezzi": true, "confezione": true, "confezioni": true, "conf.": true,
+	"barattolo": true, "barattoli": true, "lattina": true, "lattine": true, "scatola": true, "scatole": true,
+	"mazzo": true, "mazzi": true, "mazzetto": true, "vasetto": true, "vasetti": true, "bicchiere": true,
+	"bicchieri": true, "tazza": true, "tazze": true, "cucchiaio": true, "cucchiai": true, "cucchiaino": true,
+	"cucchiaini": true, "pizzico": true, "spicchio": true, "spicchi": true, "busta": true, "bustine": true,
+	"bustina": true, "buste": true,
+}
 
 // bareName is an item's name without a leading amount and unit ("500 g
 // Hackfleisch" is Hackfleisch).

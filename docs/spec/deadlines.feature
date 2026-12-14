@@ -3,7 +3,7 @@ Feature: Deadlines and contracts
 
   @step1
   Scenario: DL-01 Three months back from the fifteenth
-    When the end is 2027-06-15 and the notice period "3 Monate"
+    When the end is 2027-06-15 and the notice period "P3M"
     Then the last day is 2027-03-15
 
   @step1
@@ -13,28 +13,28 @@ Feature: Deadlines and contracts
 
   @step1
   Scenario: DL-03 A day the month does not have counts earlier
-    When the end is 2027-05-30 and the notice period "3 Monate"
+    When the end is 2027-05-30 and the notice period "P3M"
     Then the last day is 2027-02-27, the earlier reading
 
   @step1
   Scenario: DL-04 Zum Monatsende counts from the last month's end
-    When the end is 2027-06-15, the notice period "3 Monate" zum Monatsende
+    When the end is 2027-06-15, the notice period "P3M" zum Monatsende
     Then the last day is 2027-02-28
     And with the end 2027-06-30 it is 2027-03-31
 
   @step1
   Scenario: DL-05 A month alone is its last day
-    When the end is "2027-06" with "1 Monat", or "2027-02" without a notice period
+    When the end is "2027-06" with "P1M", or "2027-02" without a notice period
     Then the last day is 2027-05-31, or 2027-02-28
 
   @step1
   Scenario: DL-06 Weeks, days, no notice period and the last day itself
-    When the notice period is "2 Wochen", "30 Tage", "3 months", empty or "-", or the last day is given
+    When the notice period is "P2W", "P30D", "p3m", empty or "-", or the last day is given
     Then the last day is counted in days and weeks, is the end, or is the day given
 
   @step1
   Scenario: DL-07 Three reminders at nine at most
-    When the last day is 2027-03-15 and the lead time is empty, "2 Wochen", "3 Tage", "1 Tag", "0 Tage" or "1 Monat"
+    When the last day is 2027-03-15 and the lead time is empty, "P2W", "P3D", "P1D", "P0D" or "P1M"
     Then the reminders are the first day, the day halfway when it is a day of its own, and the last day, each at 9:00 in Mira's time zone
 
   @step1
@@ -47,7 +47,7 @@ Feature: Deadlines and contracts
 
   @step1
   Scenario: DL-09 What does not fit is refused with its value
-    When the last day has passed, both or neither of the end and the last day are given, what is empty or too long, a date, a notice period or a lead time does not read, or a bound is crossed
+    When the last day has passed, both or neither of the end and the last day are given, what is empty or too long, a date, a notice period or a lead time does not read (words like "3 Monate", two units, a time), or a bound is crossed
     Then the refusal names the parameter and its value, the last day and how long ago, the end when it is still to come
 
   @step1
@@ -93,7 +93,7 @@ Feature: Deadlines and contracts
   @step3
   Scenario: DL-14 frist_anlegen sets up the to-do, the resting thread and three reminders
     Given it is 28 November 2026, and Anna speaks at the Show in the bedroom
-    When frist_anlegen gets "Handyvertrag kündigen", the end 2027-06-15 and "3 Monate"
+    When frist_anlegen gets "Handyvertrag kündigen", the end 2027-06-15 and "P3M"
     Then the to-do "Handyvertrag kündigen" is due 2027-03-15, its description names the end
     And Anna's deadline thread rests until 1 March 2027, 9:00, and expires at the start of 16 March 2027, its plan with the box "erledigt"
     And three reminders of kind deadline wait for 1, 8 and 15 March at 9:00, for the bedroom at the Show, with the days left, the next reminder or the last, and the question
@@ -117,7 +117,7 @@ Feature: Deadlines and contracts
 
   @step3
   Scenario: DL-17 A deadline passed sets up nothing
-    When frist_anlegen gets the end 2027-02-15 and "3 Monate" on 28 November 2026
+    When frist_anlegen gets the end 2027-02-15 and "P3M" on 28 November 2026
     Then there is no to-do, no thread and no reminder
     And the answer names the last day, 15 November 2026, and the end
 

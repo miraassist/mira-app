@@ -1,6 +1,6 @@
 # Deadlines and contracts – spec
 
-Status 2026-11-28: decided while building (decisions 2 to 23, to be confirmed by the maintainer; 1 is the
+Status 2026-12-14: decided while building (decisions 2 to 23, to be confirmed by the maintainer; 1 and 24 are the
 maintainer's); steps 1 to 5 built (not released). Scenarios: [deadlines.feature](deadlines.feature). Terms:
 [Glossary](../glossary.md), Calendars and lists (deadline, end, notice period, lead time, deadline thread, deadline
 reminder, resting thread).
@@ -85,6 +85,7 @@ follow-up) and left the rest to Claude; each decision below is to be confirmed.
 | 20 | Several deadlines | Each has its own thread, its own to-do and its own reminders | |
 | 22 | Always on or switched on | Switched on on the page like the other skills, not one of the built-in targets (`builtinTargets`) | Not every household needs it; it brings threads and messages of its own |
 | 23 | A date without a year ("läuft bis Ende September") | The model leaves the year out (`MM-DD`, `MM`); the code takes the next such day on or after today, for the end (not the last day: a contract ending in January whose notice period has passed is said to have passed, not moved a year) and for the last day. A passed date given with a year is refused with the hint to call again without one, if no year was said |  Seen on the test HA 2026-11-28: Flash Lite wrote 2026-09 for "Ende September" in November, and the deadline counted as passed. Choosing the year is date work, so code (decision 2) |
+| 24 | How the model writes a period (2026-12-14, maintainer) | `notice` and `lead` are ISO 8601 durations of one unit (`P3M`, `P2W`, `P30D`, `P1Y`); words ("3 Monate") are no longer read, and a combined duration (`P1Y3M`) or a time (`PT20M`) is the tool's error naming the forms | A tool's argument is no word of a language ([Languages](i18n.md), decision 18); the trial with Italian found the old German and English word list. ISO 8601 rather than `3m`: Mira's times already use `+20m` for minutes, and the models know the standard |
 | 21 | "Welche Fristen habe ich?" | The tool `fristen` lists the owner's open deadline threads with their ids, last days and next reminders | A resting thread is not in the context; the list is how the model finds one before its reminder ("Ich habe den Handyvertrag schon gekündigt") |
 
 ## What it does
@@ -97,7 +98,7 @@ Input (the parameters of `frist_anlegen`, filled by the model):
 |---|---|
 | `what` | required, at most 80 characters: what is to be done, "Handyvertrag kündigen"; the to-do's item |
 | `end` | the end, `YYYY-MM-DD`, or `YYYY-MM` for the last day of a month; without a year said, `MM-DD` or `MM` (decision 23) |
-| `notice` | the notice period, `<number> <unit>`: "3 Monate", "2 Wochen", "30 Tage", "1 Jahr" (also "months", "weeks", "days", "years"); empty when there is none (the last day is the end) |
+| `notice` | the notice period, an ISO 8601 duration of one unit: `P3M`, `P2W`, `P30D`, `P1Y` (case ignored; decision 24); empty or `-` when there is none (the last day is the end) |
 | `month_end` | true when the notice period is "zum Monatsende" |
 | `last_day` | the deadline itself, `YYYY-MM-DD` (`MM-DD` without a year), when the person names it ("bis 15. März kündigen"); then `end`, `notice` and `month_end` stay empty |
 | `lead` | the lead time, as `notice`; empty: 14 days (decision 10) |
@@ -118,7 +119,7 @@ Step by step (code, no call outside):
    or before now are dropped, the first replaced by the next 9:00 as decision 12 says.
 
 **Errors:** every one is the tool's error, in words for the model, naming the parameter and its value ("`notice`
-\"drei Monate\" passt nicht; erwartet ist eine Zahl und eine Einheit wie 3 Monate"); a log line with the person and
+\"3 Monate\" passt nicht; erwartet ist eine Dauer nach ISO 8601 mit einer Einheit: P3M …"); a log line with the person and
 the reason. Nothing is set up.
 
 ### Setting up: `frist_anlegen`

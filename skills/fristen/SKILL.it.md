@@ -12,9 +12,9 @@ label: Scadenze
 
 - Chiama `frist_anlegen`. Inserisci solo ciò che è stato detto; non calcolare mai tu una data: lo fa Mira.
   - `what`: una breve descrizione dell'azione ("Disdire il contratto del cellulare", "Fare ricorso contro la decisione").
-  - O `end` (data di fine come YYYY-MM-DD; se è indicato solo un mese, "fine giugno", usa YYYY-MM), con `notice` (preavviso, "3 months", "2 weeks"; vuoto se non c'è) e `month_end` se il preavviso vale "a fine mese";
+  - O `end` (data di fine come YYYY-MM-DD; se è indicato solo un mese, "fine giugno", usa YYYY-MM), con `notice` (preavviso come durata ISO 8601 con una sola unità: P3M per tre mesi, P2W per due settimane, P30D, P1Y; vuoto se non c'è) e `month_end` se il preavviso vale "a fine mese";
   - oppure `last_day` se è stata indicata la scadenza stessa ("disdire entro il 31 marzo").
-  - `lead`: con quanto anticipo ricordarlo ("2 weeks"); lascialo vuoto se non è indicato, senza chiedere.
+  - `lead`: con quanto anticipo ricordarlo, allo stesso modo (P2W per due settimane); lascialo vuoto se non è indicato, senza chiedere.
   - `list`: la lista indicata, altrimenti quella predefinita memorizzata, altrimenti vuoto.
 - Chiedi in breve se manca l'azione o se non c'è né una data di fine né un ultimo giorno.
 - Se non è detto l'anno, omettilo: MM-DD, o MM per un mese da solo. Mira sceglie la prossima occorrenza. Non inserire mai un anno non detto.

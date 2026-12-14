@@ -217,7 +217,8 @@ func TestShoppingWaitIsBounded(t *testing.T) {
 
 func TestBareName(t *testing.T) {
 	for in, want := range map[string]string{"500 g Hackfleisch": "Hackfleisch", "2 Zwiebeln": "Zwiebeln", "Milch": "Milch",
-		"1,5 kg Kartoffeln": "Kartoffeln", "3 x Joghurt": "Joghurt", "g": "g"} {
+		"1,5 kg Kartoffeln": "Kartoffeln", "3 x Joghurt": "Joghurt", "g": "g",
+		"200 g farina": "farina", "2 vasetti yogurt": "yogurt", "1 confezione panna": "panna", "3 pezzi zucchine": "zucchine"} {
 		if got := bareName(in); got != want {
 			t.Errorf("bareName(%q) = %q, want %q", in, got, want)
 		}
