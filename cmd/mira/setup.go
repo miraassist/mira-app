@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/ui"
 )
@@ -53,7 +54,7 @@ func (a *app) skillOn(name string) (skills.Skill, bool) {
 }
 
 // setupInfo is a skill's setup, program and folder as the page shows them.
-func (a *app) setupInfo(sk skills.Skill, info *ui.SkillInfo) {
+func (a *app) setupInfo(sk skills.Skill, info *ui.SkillInfo, l i18n.Lang) {
 	info.DataDir = sk.DataDir
 	if p := sk.Program; p != nil {
 		pi := &ui.ProgramInfo{Name: p.Name, Version: p.Version}
@@ -65,7 +66,7 @@ func (a *app) setupInfo(sk skills.Skill, info *ui.SkillInfo) {
 	if sk.MCP == nil {
 		return
 	}
-	for _, st := range sk.MCP.Setup {
+	for _, st := range sk.SetupIn(l) {
 		si := ui.SetupInfo{Tool: st.Tool, Label: st.Label, Description: st.Description}
 		if a.mcp != nil {
 			if def, ok := a.mcp.SetupTool(sk.MCP.Name, st.Tool); ok {

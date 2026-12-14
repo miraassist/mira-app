@@ -323,6 +323,9 @@ const buttonIcon = kind => svg`<svg class="button-icon" viewBox="0 0 24 24" aria
 // cardItem is an entry as a card: icon, name, a short line and tags in its
 // head; body when opened.
 // onToggle hears it opened or closed (a card renders its body only when open).
+// skillTitle is a skill's display name with its name small beside it
+// (docs/spec/i18n.md, decision 3); the name alone when it has none.
+const skillTitle = s => s.label ? html`${s.label} <code class="hint">${s.name}</code>` : s.name;
 const cardItem = ({ icon, name, short = "", tags = nothing, cls = "", onToggle = null, key = nothing }, body) => html`
   <details class=${"item card-item " + cls} data-key=${key} @toggle=${onToggle ? e => onToggle(e.target.open) : null}>
     <summary><span class="item-icon">${icon}</span><span class="lead"><h3>${name}</h3></span>
@@ -482,7 +485,7 @@ class MiraSkills extends EditPage {
       const labelOf = k => ((t && t.parameters) || []).find(p => p.name === k)?.label;
       const params = Object.entries(j.params || {}).map(([k, v]) => html` · ${labelOf(k) ? html`${labelOf(k)}:` : html`<code>${k}</code>`} ${v}`);
       return html`<div class="job-line">
-        <strong>${j.name}</strong> · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
+        <strong>${j.title || j.name}</strong>${j.title && j.title !== j.name ? html` <code class="hint">${j.name}</code>` : nothing} · ${cronWords(j.cron)}${j.enabled ? (j.next ? html` · ${T.cat_next} ${j.next}` : nothing) : html` · ${badge(T.sch_off, true)}`}
         ${t && t.description ? html`<span class="hint"> · ${t.description}</span>` : nothing}${t && (t.uses || []).length ? html`<span class="hint"> · ${T.job_uses} ${t.uses.join(", ")}</span>` : nothing}${j.model ? html` · ${T.job_model} <code>${j.model}</code>` : nothing}${params}
         ${j.problem ? html`<div class="msg err">${j.problem}</div>` : nothing}
         <div class="actions left">
@@ -514,7 +517,7 @@ class MiraSkills extends EditPage {
     return html`<div class="setup-entry">
       ${!f.old && (s.templates || []).length > 1 ? html`<label class="setup-field"><span>${T.job_template}</span>
         <select @change=${e => set({ template: e.target.value, params: {} })}>${s.templates.map(x =>
-          html`<option value=${x.key} .selected=${x.key === f.template}>${x.description || x.key}</option>`)}</select></label>` : nothing}
+          html`<option value=${x.key} .selected=${x.key === f.template}>${x.label || x.description || x.key}</option>`)}</select></label>` : nothing}
       <label class="setup-field"><span>${T.job_name}</span><input type="text" .value=${f.name} ?disabled=${!!f.old}
         placeholder=${T.job_name_hint} @input=${e => set({ name: e.target.value.trim().toLowerCase() })}></label>
       <label class="setup-field"><span>${T.job_model}</span><select @change=${e => set({ model: e.target.value })}>${opts(
@@ -686,13 +689,14 @@ class MiraSkills extends EditPage {
   byCategory(list) {
     if (!this.data.skills.some(x => x.category)) return html`<div class="card-list">${list.map(s => this.skill(s))}</div>`;
     const cats = [...new Set(list.map(s => s.category || ""))].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
-    return cats.map(c => html`<h3 class="skill-category">${c || T.cat_more}</h3>
+    const named = c => (list.find(s => (s.category || "") === c) || {}).category_name || c;
+    return cats.map(c => html`<h3 class="skill-category">${c ? named(c) : T.cat_more}</h3>
       <div class="card-list">${list.filter(s => (s.category || "") === c).map(s => this.skill(s))}</div>`);
   }
   skill(s) {
     const t = s.target, m = s.mcp;
     const edit = this.canEdit, open = this.isOpen(s.name);
-    return cardItem({ key: s.name, icon: itemIcon("skill"), name: s.name, short: s.description, onToggle: this.opener(s.name),
+    return cardItem({ key: s.name, icon: itemIcon("skill"), name: skillTitle(s), short: s.description, onToggle: this.opener(s.name),
       tags: html`${(s.kinds || []).map(k => badge(T["kind_" + k] || k))}${m && !m.connected && !s.connection ? badge(T.cat_mcp_down, true) : nothing}
         ${s.connection && s.connection !== "connected" ? badge(T["conn_state_" + s.connection], true) : nothing}
         ${s.state === "problem" ? html`<span class="badge warn">${T.cat_not_started}</span>` : nothing}
@@ -701,6 +705,8 @@ class MiraSkills extends EditPage {
       ${edit && this.hasForm(s) ? this.editor("skill", s.name) : nothing}
       <table class="facts">
         ${row(T.cat_description, s.description)}
+        ${(s.languages || []).length > 1 ? row(T.cat_languages, s.languages.map(c =>
+          (T["lang_" + c] || c) + ((s.partial || []).includes(c) ? ` (${T.cat_partial})` : "")).join(", ")) : nothing}
         ${s.connection ? row(T.conn_row, html`${T["conn_state_" + s.connection]} ·
           <a href="#connections" @click=${e => { e.preventDefault(); go("connections"); }}>${T.conn_open}</a>`) : nothing}
         ${(s.chapters || {})[lang] ? row(T.guide_link.replace(/:$/, ""), chapterOf(s)) : nothing}
@@ -862,8 +868,8 @@ class MiraSchedules extends Light {
         <button class="primary" ?disabled=${busy || !f.time || !f.days.length || (f.time === it.time && f.days.join() === (it.days || []).join())}
           @click=${() => this.change(it, { time: f.time, days: f.days })}>${buttonIcon("save")}${T.ed_save}</button></div>`
       : html`<div>${scheduleWords(it)}</div>${it.skill_off ? nothing : html`<div class="hint">${it.name ? T.sch_yaml_only : T.sch_no_name}</div>`}`;
-    return cardItem({ key: k, icon: clockIcon, name: it.description || it.name || T.sch_unnamed,
-      short: html`${scheduleWords(it)}${it.description && it.name ? html` · <code>${it.name}</code>` : nothing}`, tags }, html`
+    return cardItem({ key: k, icon: clockIcon, name: it.title || it.description || it.name || T.sch_unnamed,
+      short: html`${scheduleWords(it)}${(it.title || it.description) && it.name && it.title !== it.name ? html` · <code>${it.name}</code>` : nothing}`, tags }, html`
       ${this.failed && this.failed.key === k ? html`<p class="msg err">${this.failed.text}</p>` : nothing}
       ${it.own ? html`<p class="hint">${T.sch_own}</p>` : nothing}
       <table class="facts">

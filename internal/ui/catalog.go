@@ -5,7 +5,10 @@ import (
 	"embed"
 	"net/http"
 	"path"
+	"strings"
 	"time"
+
+	"github.com/miraassist/mira-app/internal/i18n"
 )
 
 // The skills and agents at a glance (docs/spec/overview.md): what Mira
@@ -85,7 +88,10 @@ type CatalogSource func(ctx context.Context) Catalog
 
 // SkillInfo is one skill.
 type SkillInfo struct {
-	Name        string `json:"name"`
+	Name string `json:"name"`
+	// Label is the skill's display name in the page's language
+	// (docs/spec/i18n.md, decision 3); empty for none: the name is shown.
+	Label       string `json:"label,omitempty"`
 	Description string `json:"description,omitempty"`
 	// State is active, problem (switched on, not started) or available
 	// (a folder, not switched on).
@@ -122,6 +128,14 @@ type SkillInfo struct {
 	// (metadata.mira.category, docs/spec/companions.md, decision 30); empty
 	// for none ("Weitere").
 	Category string `json:"category,omitempty"`
+	// CategoryName is the category's display name in the page's language,
+	// from Mira's list (decision 3); the category as written when the list
+	// does not know it.
+	CategoryName string `json:"category_name,omitempty"`
+	// Languages are the languages the skill has texts in, its own first;
+	// Partial those whose translation leaves texts out (decision 10).
+	Languages []string `json:"languages,omitempty"`
+	Partial   []string `json:"partial,omitempty"`
 }
 
 // PhonebookInfo is what the page shows of the phone book: the box to open,
@@ -212,7 +226,7 @@ type AgentInfo struct {
 func (h *Handler) catalog(w http.ResponseWriter, r *http.Request) {
 	c := Catalog{Skills: []SkillInfo{}, Agents: []AgentInfo{}, Models: []ModelInfo{}, Hooks: []HookInfo{}}
 	if h.opts.Catalog != nil {
-		c = h.opts.Catalog(r.Context())
+		c = h.opts.Catalog(pageLang(r))
 	}
 	writeJSON(w, http.StatusOK, c)
 }
@@ -247,4 +261,19 @@ func (h *Handler) script(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(data)
+}
+
+// pageLang is the request's context with the page's language (?lang=,
+// docs/spec/i18n.md, step 3) when Mira speaks it; without one, or with one
+// she does not speak, the texts are each skill's own.
+func pageLang(r *http.Request) context.Context {
+	code := strings.TrimSpace(r.URL.Query().Get("lang"))
+	if code == "" {
+		return r.Context()
+	}
+	l, err := i18n.Parse(code)
+	if err != nil {
+		return r.Context()
+	}
+	return i18n.WithLang(r.Context(), l)
 }

@@ -1,0 +1,197 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/skills"
+	"github.com/miraassist/mira-app/internal/ui"
+)
+
+// pageSkill is a skill with texts of every kind the page shows
+// (docs/spec/i18n.md, step 3).
+const pageSkill = `---
+name: abfall
+description: Abfuhrtermine.
+metadata:
+  mira:
+    label: Müllabfuhr
+    category: Haus und Geräte
+    settings:
+      calendar: { label: Kalender, description: Der Kalender }
+    jobs:
+      abfuhr:
+        label: Müllabfuhr
+        description: Erinnerung an die Abfuhr
+        parameters:
+          tag: { label: Tag, description: Welcher Tag }
+        task: Prüfe {{tag}}.
+        first:
+          - { name: abfuhr, cron: "0 18 * * *", parameters: { tag: morgen } }
+    target:
+      fields:
+        - { name: title, description: Der Titel }
+      finish: memory.save
+    mcp:
+      url: https://example.org/mcp
+      tools: [login_start]
+      setup:
+        - { tool: login_start, label: Anmelden, description: Meldet an. }
+---
+Die Anleitung.
+`
+
+const pageSkillEN = `---
+label: Waste collection
+description: Collection dates.
+settings:
+  calendar: { label: Calendar, description: The calendar }
+jobs:
+  abfuhr:
+    label: Waste collection
+    description: Reminder about the collection
+    task: Check {{tag}}.
+    parameters:
+      tag: { label: Day, description: Which day }
+target:
+  fields:
+    title: { description: The title }
+mcp:
+  setup:
+    login_start: { label: Log in, description: Logs in. }
+---
+The guide.
+`
+
+// pageApp is an app with the skill abfall loaded from a folder with its
+// translation (none when en is empty), and a job "abends" the user made.
+func pageApp(t *testing.T, en string, jobs map[string]any) (*app, skills.Skill) {
+	t.Helper()
+	a, _, _ := editApp(t)
+	dir := t.TempDir()
+	writeSkill(t, dir, "abfall", pageSkill)
+	if en != "" {
+		if err := os.WriteFile(filepath.Join(dir, "abfall", "SKILL.en.md"), []byte(en), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.cfg.Skills.Dirs = []string{dir}
+	values := map[string]any{}
+	if jobs != nil {
+		values["jobs"] = jobs
+	}
+	loaded, problems := skills.Load([]string{dir}, map[string]map[string]any{"abfall": values})
+	if len(problems) > 0 {
+		t.Fatal(problems)
+	}
+	a.skills = &skills.Set{Skills: loaded}
+	a.skillsOn = loaded
+	a.runner = &skills.Runner{Set: a.skills, Store: a.store, Logger: a.log}
+	return a, loaded[0]
+}
+
+// LG-12 The page reads the skills in its language.
+func TestLG12_ThePageReadsTheSkillsInItsLanguage(t *testing.T) {
+	a, sk := pageApp(t, pageSkillEN, nil)
+	card := a.skillInfo(sk, i18n.EN)
+	if card.Label != "Waste collection" || card.Description != "Collection dates." || card.Guide != "The guide." {
+		t.Errorf("head: %q %q %q", card.Label, card.Description, card.Guide)
+	}
+	if s := card.Settings[0]; s.Label != "Calendar" || s.Description != "The calendar" {
+		t.Errorf("setting: %+v", s)
+	}
+	if tpl := card.Templates[0]; tpl.Label != "Waste collection" || tpl.Description != "Reminder about the collection" ||
+		tpl.Parameters[0].Label != "Day" || tpl.Parameters[0].Description != "Which day" {
+		t.Errorf("template: %+v", tpl)
+	}
+	if f := card.Target.Fields[0]; f.Description != "The title" {
+		t.Errorf("field: %+v", f)
+	}
+	if st := card.Setup[0]; st.Label != "Log in" || st.Description != "Logs in." {
+		t.Errorf("setup: %+v", st)
+	}
+	if j := card.Jobs[0]; j.Description != "Reminder about the collection" {
+		t.Errorf("job: %+v", j)
+	}
+	// The whole catalog takes the page's language from the request's context.
+	c := a.catalog(i18n.WithLang(context.Background(), i18n.EN))
+	if len(c.Skills) != 1 || c.Skills[0].Label != "Waste collection" {
+		t.Errorf("catalog: %+v", c.Skills)
+	}
+}
+
+// LG-13 The skill's display name is the card's title.
+func TestLG13_TheSkillsDisplayNameIsTheCardsTitle(t *testing.T) {
+	a, sk := pageApp(t, pageSkillEN, nil)
+	card := a.skillInfo(sk, i18n.DE)
+	if card.Name != "abfall" || card.Label != "Müllabfuhr" {
+		t.Errorf("card: %q %q", card.Name, card.Label)
+	}
+}
+
+// LG-14 A job made from a template shows the template's display name.
+func TestLG14_AJobMadeFromATemplateShowsTheTemplatesDisplayName(t *testing.T) {
+	a, sk := pageApp(t, pageSkillEN, nil)
+	card := a.skillInfo(sk, i18n.EN)
+	if len(card.Jobs) != 1 || card.Jobs[0].Name != "abfuhr" || card.Jobs[0].Title != "Waste collection" {
+		t.Errorf("jobs: %+v", card.Jobs)
+	}
+	items, err := schedules{a}.List(i18n.WithLang(context.Background(), i18n.EN))
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(items, func(it ui.ScheduleItem) bool { return it.Skill == "abfall" })
+	if i < 0 || items[i].Title != "Waste collection" || items[i].Description != "Reminder about the collection" {
+		t.Errorf("schedules: %+v", items)
+	}
+}
+
+// LG-15 A job the user named shows that name.
+func TestLG15_AJobTheUserNamedShowsThatName(t *testing.T) {
+	a, sk := pageApp(t, pageSkillEN, map[string]any{"abends": map[string]any{"template": "abfuhr", "cron": "0 19 * * *", "tag": "heute"}})
+	card := a.skillInfo(sk, i18n.EN)
+	if len(card.Jobs) != 1 || card.Jobs[0].Title != "abends" {
+		t.Errorf("jobs: %+v", card.Jobs)
+	}
+}
+
+// LG-16 A category's heading comes from Mira's list.
+func TestLG16_ACategorysHeadingComesFromMirasList(t *testing.T) {
+	a, sk := pageApp(t, pageSkillEN, nil)
+	if got := a.skillInfo(sk, i18n.EN).CategoryName; got != "Home and devices" {
+		t.Errorf("known: %q", got)
+	}
+	sk.Category = "Garten"
+	if got := a.skillInfo(sk, i18n.EN).CategoryName; got != "Garten" {
+		t.Errorf("unknown: %q", got)
+	}
+}
+
+// LG-17 The card names the languages and a partial translation.
+func TestLG17_TheCardNamesTheLanguagesAndAPartialTranslation(t *testing.T) {
+	a, sk := pageApp(t, "---\ndescription: Collection dates.\n---\n", nil)
+	card := a.skillInfo(sk, i18n.DE)
+	if !slices.Equal(card.Languages, []string{"de", "en"}) || !slices.Equal(card.Partial, []string{"en"}) {
+		t.Errorf("languages %v, partial %v", card.Languages, card.Partial)
+	}
+	a, sk = pageApp(t, pageSkillEN, nil)
+	if card := a.skillInfo(sk, i18n.DE); len(card.Partial) != 0 {
+		t.Errorf("a complete translation is partial: %v", card.Partial)
+	}
+}
+
+// LG-18 A language Mira does not speak gives the skill's own texts.
+func TestLG18_ALanguageMiraDoesNotSpeakGivesTheSkillsOwnTexts(t *testing.T) {
+	a, _ := pageApp(t, pageSkillEN, nil)
+	// The page's handler puts no language into the context for "fr"
+	// (internal/ui, pageLang); the catalog then has the skill's own texts.
+	c := a.catalog(context.Background())
+	if len(c.Skills) != 1 || c.Skills[0].Label != "Müllabfuhr" || c.Skills[0].Description != "Abfuhrtermine." ||
+		c.Skills[0].CategoryName != "Haus und Geräte" {
+		t.Errorf("catalog: %+v", c.Skills)
+	}
+}

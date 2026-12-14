@@ -9,7 +9,9 @@ import (
 // TemplateInfo is a skill's job template as the page shows it
 // (docs/spec/scheduled-jobs.md).
 type TemplateInfo struct {
-	Key         string        `json:"key"`
+	Key string `json:"key"`
+	// Label is the template's display name (docs/spec/i18n.md, decision 11).
+	Label       string        `json:"label,omitempty"`
 	Description string        `json:"description,omitempty"`
 	PerPerson   bool          `json:"per_person,omitempty"`
 	Parameters  []SettingInfo `json:"parameters,omitempty"`
@@ -20,14 +22,17 @@ type TemplateInfo struct {
 // JobInfo is a scheduled job of a skill as the page shows it.
 type JobInfo struct {
 	// Name is empty for a schedule without a name: it is shown, not changed.
-	Name        string            `json:"name"`
-	Description string            `json:"description,omitempty"`
-	Template    string            `json:"template"`
-	Cron        string            `json:"cron"`
-	Time        string            `json:"time,omitempty"`
-	Days        []int             `json:"days,omitempty"`
-	Enabled     bool              `json:"enabled"`
-	Params      map[string]string `json:"params,omitempty"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	// Title is what the page shows as the job's title: its template's
+	// display name for a job made from its first entries, else its name.
+	Title    string            `json:"title,omitempty"`
+	Template string            `json:"template"`
+	Cron     string            `json:"cron"`
+	Time     string            `json:"time,omitempty"`
+	Days     []int             `json:"days,omitempty"`
+	Enabled  bool              `json:"enabled"`
+	Params   map[string]string `json:"params,omitempty"`
 	// Model is the job's own model, "" for skill.task's (docs/spec/scheduled-jobs.md, decision 15).
 	Model   string `json:"model,omitempty"`
 	Problem string `json:"problem,omitempty"`

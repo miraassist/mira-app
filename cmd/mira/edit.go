@@ -83,7 +83,7 @@ func (e *editor) State(ctx context.Context) ui.EditState {
 	top := doc.Content[0]
 	e.modelsState(ctx, top, &st)
 	e.agentsState(top, &st)
-	e.skillsState(top, &st)
+	e.skillsState(ctx, top, &st)
 	if on := config.MapGet(config.MapGet(top, "memory"), "getting_to_know"); on != nil {
 		st.GettingToKnow = on.Value == "true"
 	}
@@ -182,7 +182,7 @@ func (e *editor) agentsState(top *yaml.Node, st *ui.EditState) {
 	}
 }
 
-func (e *editor) skillsState(top *yaml.Node, st *ui.EditState) {
+func (e *editor) skillsState(ctx context.Context, top *yaml.Node, st *ui.EditState) {
 	entries := config.MapGet(top, "skills")
 	secrets, err := e.file.Secrets.Load()
 	if err != nil {
@@ -210,8 +210,11 @@ func (e *editor) skillsState(top *yaml.Node, st *ui.EditState) {
 		}
 		values := config.MapGet(entries, name)
 		s := ui.SkillEdit{Enabled: skillOn(values, name), Settings: map[string]string{}, Own: !bundled(dir)}
+		texts := skills.SettingTextsIn(dir, skills.LangOf(ctx))
 		for _, d := range f.SettingDecls() {
-			def := ui.SettingDef{Name: d.Name, Label: d.Label, Description: d.Description, Required: d.Required, Secret: d.Secret}
+			x := texts[d.Name]
+			def := ui.SettingDef{Name: d.Name, Label: pickText(d.Label, x.Label), Description: pickText(d.Description, x.Description),
+				Required: d.Required, Secret: d.Secret}
 			v := config.MapGet(values, d.Name)
 			if d.Secret {
 				def.SecretSet = v != nil && v.Value != "" && secretValue(v.Value, secrets) != ""
@@ -1168,4 +1171,13 @@ func (e *editor) checkDecision(ctx context.Context, c ui.ModelRequest, key strin
 		res.ContextTokens, _ = llm.ContextSize(ctx, nil, c.Endpoint, key, c.Model)
 	}
 	return res
+}
+
+// pickText is the translation's text when it has one (docs/spec/i18n.md,
+// step 3), else the skill's own.
+func pickText(own, translated string) string {
+	if translated != "" {
+		return translated
+	}
+	return own
 }

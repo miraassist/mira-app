@@ -3447,6 +3447,11 @@ paths:
         - admin
         - integration
       parameters:
+        - description: 'The page''s language: the skills'' texts come in it (docs/spec/i18n.md, step 3)'
+          in: query
+          name: lang
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":
@@ -3464,6 +3469,8 @@ paths:
                       type: object
                       properties:
                         name:
+                          type: string
+                        label:
                           type: string
                         description:
                           type: string
@@ -3612,6 +3619,8 @@ paths:
                             properties:
                               key:
                                 type: string
+                              label:
+                                type: string
                               description:
                                 type: string
                               per_person:
@@ -3658,6 +3667,8 @@ paths:
                               name:
                                 type: string
                               description:
+                                type: string
+                              title:
                                 type: string
                               template:
                                 type: string
@@ -3739,6 +3750,20 @@ paths:
                             - link
                         category:
                           type: string
+                        category_name:
+                          type: string
+                        languages:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        partial:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                       required:
                         - name
                         - state
@@ -5286,6 +5311,11 @@ paths:
         - admin
         - integration
       parameters:
+        - description: 'The page''s language: the skills'' texts come in it (docs/spec/i18n.md, step 3)'
+          in: query
+          name: lang
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":
@@ -8875,6 +8905,11 @@ paths:
         - admin
         - integration
       parameters:
+        - description: 'The page''s language: the skills'' texts come in it (docs/spec/i18n.md, step 3)'
+          in: query
+          name: lang
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":
@@ -8896,6 +8931,8 @@ paths:
                         name:
                           type: string
                         description:
+                          type: string
+                        title:
                           type: string
                         own:
                           type: boolean

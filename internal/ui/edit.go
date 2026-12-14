@@ -209,7 +209,7 @@ type MCPCheckResult struct {
 }
 
 func (h *Handler) editRoutes() {
-	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/edit", Right: api.PageView, Summary: "Models, agents and skills as the page edits them", Response: EditState{}, Errors: []int{403, 404}}), h.auth(h.editState))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/edit", Right: api.PageView, Query: []api.Param{{Name: "lang", Description: "The page's language: the skills' texts come in it (docs/spec/i18n.md, step 3)"}}, Summary: "Models, agents and skills as the page edits them", Response: EditState{}, Errors: []int{403, 404}}), h.auth(h.editState))
 	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/models/{name}", Right: api.ConfigEdit, Summary: "Save a model", Request: ModelEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, name string, raw json.RawMessage) error {
 		var m ModelEdit
 		if err := json.Unmarshal(raw, &m); err != nil {
@@ -257,7 +257,7 @@ func (h *Handler) editState(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "editing is not available")
 		return
 	}
-	writeJSON(w, http.StatusOK, h.opts.Editor.State(r.Context()))
+	writeJSON(w, http.StatusOK, h.opts.Editor.State(pageLang(r)))
 }
 
 // editSave runs a change and answers with the new state; a refused change
@@ -281,7 +281,7 @@ func (h *Handler) editSave(fn func(ctx context.Context, e Editor, name string, r
 			return
 		}
 		h.log.Info("changed on the page", "path", r.URL.Path, "method", r.Method)
-		writeJSON(w, http.StatusOK, h.opts.Editor.State(r.Context()))
+		writeJSON(w, http.StatusOK, h.opts.Editor.State(pageLang(r)))
 	}
 }
 

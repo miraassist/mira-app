@@ -1116,8 +1116,13 @@ func ExistsIn(roots []Root, name string) bool { return findIn(roots, name) != ni
 // Info is a skill folder's name, description and chapter of Mira's guide
 // by language (as Skill.Chapters), read without loading it.
 type Info struct {
-	Name        string
+	Name string
+	// Label is its display name in its own language (Lang); LabelIn and
+	// DescriptionIn give them in another, from its translations' heads.
+	Label       string
 	Description string
+	Lang        i18n.Lang
+	heads       map[i18n.Lang]head
 	Chapters    map[string]string
 	// Tier and Category as Skill's (docs/spec/companions.md, decisions 28,
 	// 30).
@@ -1166,6 +1171,18 @@ func AvailableIn(roots []Root, enabled map[string]map[string]any) []Info {
 				var fm frontmatter
 				if yaml.Unmarshal(front, &fm) == nil {
 					info.Description = strings.TrimSpace(fm.Description)
+					info.Label = strings.TrimSpace(fm.Metadata.Mira.Label)
+					info.Lang, _ = i18n.Parse(fm.Metadata.Mira.Language)
+					if sub, err := fs.Sub(r.FS, name); err == nil {
+						for _, l := range i18n.All {
+							if h, ok := readHead(sub, l); ok && l != info.Lang {
+								if info.heads == nil {
+									info.heads = map[i18n.Lang]head{}
+								}
+								info.heads[l] = h
+							}
+						}
+					}
 					info.Tier = strings.TrimSpace(fm.Metadata.Mira.Tier)
 					info.Category = strings.TrimSpace(fm.Metadata.Mira.Category)
 					if sub, err := fs.Sub(r.FS, name); err == nil {

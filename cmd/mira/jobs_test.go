@@ -116,7 +116,7 @@ func TestSJ10_TheSkillsEntryShowsItsTemplatesAndJobs(t *testing.T) {
       abends: { template: liste, cron: "0 18 * * 1-5", themen: B, enabled: false }
 `)
 	var info ui.SkillInfo
-	a.jobsInfo(a.skillsOn[0], a.runner.Schedules("liste"), &info)
+	a.jobsInfo(a.skillsOn[0], a.runner.Schedules("liste"), &info, "")
 	if len(info.Templates) != 1 || info.Templates[0].Key != "liste" || len(info.Templates[0].Parameters) != 2 ||
 		info.Templates[0].Parameters[1].Name != "themen" || !info.Templates[0].Parameters[1].Required {
 		t.Errorf("templates %+v", info.Templates)
@@ -236,7 +236,7 @@ Anleitung.
 	a.skills = &skills.Set{Skills: loaded}
 	a.runner = &skills.Runner{Set: a.skills, Store: a.store, Logger: a.log}
 	var info ui.SkillInfo
-	a.jobsInfo(loaded[0], a.runner.Schedules("ohne"), &info)
+	a.jobsInfo(loaded[0], a.runner.Schedules("ohne"), &info, "")
 	if len(info.Jobs) != 1 || info.Jobs[0].Name != "" || info.Jobs[0].Description != "Morgens etwas" ||
 		info.Jobs[0].Cron != "0 8 * * *" || !info.Jobs[0].Enabled || info.Jobs[0].Next == "" {
 		t.Errorf("jobs %+v", info.Jobs)

@@ -35,7 +35,7 @@ func TestPG10_ThePageBuildsTheFormFromTheToolsSchema(t *testing.T) {
 	t.Cleanup(a.mcp.Close)
 
 	var info ui.SkillInfo
-	a.setupInfo(a.skillsOn[0], &info)
+	a.setupInfo(a.skillsOn[0], &info, "")
 	if len(info.Setup) != 2 || info.Setup[0].Label != "Ausschalten" || len(info.Setup[0].Schema) == 0 || info.Setup[0].Description == "" {
 		t.Fatalf("setup %+v", info.Setup)
 	}

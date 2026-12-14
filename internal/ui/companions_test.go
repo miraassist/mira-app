@@ -73,7 +73,7 @@ func TestBS26_TheTabSkillsIsGroupedByCategory(t *testing.T) {
 		// Each state's skills by category: a heading per category, those without one last.
 		`${this.byCategory(of("active"))}`, `${this.byCategory(of("problem"))}`, `${this.byCategory(of("available"))}`,
 		`const cats = [...new Set(list.map(s => s.category || ""))].sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));`,
-		`<h3 class="skill-category">${c || T.cat_more}</h3>`,
+		`<h3 class="skill-category">${c ? named(c) : T.cat_more}</h3>`,
 		// No headings while no skill names a category.
 		`if (!this.data.skills.some(x => x.category)) return`,
 	} {

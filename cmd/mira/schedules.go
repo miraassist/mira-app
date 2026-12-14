@@ -44,8 +44,14 @@ func (s schedules) List(ctx context.Context) ([]ui.ScheduleItem, error) {
 	}
 	sort.Strings(names)
 	for _, name := range names {
+		sk, _ := a.skills.Get(name)
+		l := skills.LangOf(ctx)
 		for i, sc := range r.Schedules(name) {
 			it := scheduleItem(name, sc)
+			it.Title = sk.JobTitle(l, sc)
+			if t, ok := sk.TemplateIn(l, sc.Template); ok && !t.Legacy {
+				it.Description = t.Description
+			}
 			it.Enabled = !sc.Off
 			if next := r.NextRun(sc); !next.IsZero() {
 				it.Next = next.Format("2006-01-02 15:04")

@@ -1004,6 +1004,7 @@ const I18N = {
   "kind_mcp": "MCP-Server", "kind_agents": "Agenten", "kind_guide": "Anleitung", "kind_phonebook": "Telefonbuch",
   "cat_mcp_down": "nicht verbunden",
   "cat_description": "Beschreibung",
+  "cat_languages": "Sprachen", "cat_partial": "teilweise", "lang_de": "Deutsch", "lang_en": "Englisch",
   "cat_settings": "Einstellungen",
   "cat_secret_set": "geheim, gesetzt",
   "cat_secret_unset": "geheim, nicht gesetzt",
@@ -1635,6 +1636,7 @@ const I18N = {
   "kind_mcp": "MCP server", "kind_agents": "Agents", "kind_guide": "Guide", "kind_phonebook": "Phone book",
   "cat_mcp_down": "not connected",
   "cat_description": "Description",
+  "cat_languages": "Languages", "cat_partial": "partly", "lang_de": "German", "lang_en": "English",
   "cat_settings": "Settings",
   "cat_secret_set": "secret, set",
   "cat_secret_unset": "secret, not set",
@@ -1884,10 +1886,16 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 // When Mira cannot be reached (restarting, say), the page waits and tries
 // again for a while, with a note in her words instead of a network error.
 const RETRIES = 10, RETRY_WAIT = 3000;
+// withLang adds the page's language to the requests that bring texts of
+// skills: the skills, the schedules and the forms to edit them
+// (docs/spec/i18n.md, step 3).
+const langPaths = ["/v1/ui/catalog", "/v1/ui/schedules", "/v1/ui/edit"];
+const withLang = path => !langPaths.some(p => path === p || path.startsWith(p + "/") || path.startsWith(p + "?"))
+  ? path : path + (path.includes("?") ? "&" : "?") + "lang=" + encodeURIComponent(lang);
 async function api(method, path, body, tries = 0) {
   let res;
   try {
-    res = await fetch(url(path), {
+    res = await fetch(url(withLang(path)), {
       method, headers: { "Authorization": await authorization(), "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });

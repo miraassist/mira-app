@@ -12,6 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/ui"
 )
@@ -268,12 +269,13 @@ func jobNode(e skills.JobEntry) *yaml.Node {
 }
 
 // jobsInfo is a skill's templates and jobs as the page shows them.
-func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.SkillInfo) {
-	for _, t := range sk.Templates {
-		if t.Legacy {
+func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.SkillInfo, l i18n.Lang) {
+	for _, own := range sk.Templates {
+		if own.Legacy {
 			continue // a schedule of before: shown as its job only
 		}
-		ti := ui.TemplateInfo{Key: t.Key, Description: t.Description, PerPerson: t.PerPerson, Uses: t.Uses}
+		t, _ := sk.TemplateIn(l, own.Key)
+		ti := ui.TemplateInfo{Key: t.Key, Label: t.Label, Description: t.Description, PerPerson: t.PerPerson, Uses: t.Uses}
 		for _, k := range t.ParamNames() {
 			d := t.Parameters[k]
 			ti.Parameters = append(ti.Parameters, ui.SettingInfo{Name: k, Label: d.Label, Description: d.Description, Secret: d.Secret,
@@ -285,8 +287,11 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 	for _, s := range scheds {
 		// A schedule without a name is listed too, but cannot be changed
 		// here (docs/spec/scheduled-jobs.md, step 5).
-		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Template: s.Template, Cron: s.Cron, Enabled: !s.Off, Params: s.Params,
-			Model: s.Model}
+		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Title: sk.JobTitle(l, s), Template: s.Template, Cron: s.Cron,
+			Enabled: !s.Off, Params: s.Params, Model: s.Model}
+		if t, ok := sk.TemplateIn(l, s.Template); ok && !t.Legacy {
+			ji.Description = t.Description
+		}
 		ji.Time, ji.Days, _ = timeOfCron(s.Cron)
 		if s.Issue != nil {
 			ji.Problem = s.Issue.Text(a.lang)

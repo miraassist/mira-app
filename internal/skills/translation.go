@@ -1,8 +1,10 @@
 package skills
 
 import (
+	"context"
 	"errors"
 	"io/fs"
+	"os"
 	"sort"
 	"strings"
 
@@ -103,6 +105,8 @@ func readTranslation(files fs.FS, l i18n.Lang, s *Skill, vals map[string]string,
 // its display name, description and chapter.
 type head struct {
 	Label, Description, Chapter string
+	// Settings are the settings' texts, for the form that edits them.
+	Settings map[string]Texts
 }
 
 // readHead reads the head of SKILL.<lang>.md of a skill not switched on,
@@ -122,12 +126,33 @@ func readHead(files fs.FS, l i18n.Lang) (head, bool) {
 		Label       string `yaml:"label"`
 		Description string `yaml:"description"`
 		Chapter     string `yaml:"chapter"`
+		Settings    map[string]struct {
+			Label       string `yaml:"label"`
+			Description string `yaml:"description"`
+		} `yaml:"settings"`
 	}
 	if yaml.Unmarshal(fm, &meta) != nil {
 		return head{}, false
 	}
 	h.Label, h.Description, h.Chapter = strings.TrimSpace(meta.Label), strings.TrimSpace(meta.Description), strings.TrimSpace(meta.Chapter)
+	for name, x := range meta.Settings {
+		if h.Settings == nil {
+			h.Settings = map[string]Texts{}
+		}
+		h.Settings[name] = Texts{Label: strings.TrimSpace(x.Label), Description: strings.TrimSpace(x.Description)}
+	}
 	return h, true
+}
+
+// SettingTextsIn are the settings' texts of the skill in dir in l, from its
+// translation, for the form that edits them while the skill may not be
+// loaded; nil without a translation.
+func SettingTextsIn(dir string, l i18n.Lang) map[string]Texts {
+	if dir == "" || l == "" {
+		return nil
+	}
+	h, _ := readHead(os.DirFS(dir), l)
+	return h.Settings
 }
 
 // reader walks a translation's frontmatter against the skill it translates.
@@ -742,4 +767,34 @@ func (s Skill) MissingIn(l i18n.Lang) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// LabelIn and DescriptionIn are a skill's display name and description in l
+// while it is not switched on: its translation's head, else its own.
+func (i Info) LabelIn(l i18n.Lang) string { return pick(i.Label, i.heads[l].Label) }
+
+func (i Info) DescriptionIn(l i18n.Lang) string { return pick(i.Description, i.heads[l].Description) }
+
+// JobTitle is what the page shows as a scheduled job's title in l
+// (docs/spec/i18n.md, decision 11): for a job made from one of its
+// template's first entries the template's display name, for a job the user
+// named that name. Empty for a job without a name or a display name.
+func (s Skill) JobTitle(l i18n.Lang, sc Schedule) string {
+	tpl, ok := s.TemplateIn(l, sc.Template)
+	if !ok || sc.Name == "" {
+		return sc.Name
+	}
+	for _, f := range tpl.First {
+		if f.Name == sc.Name && tpl.Label != "" {
+			return tpl.Label
+		}
+	}
+	return sc.Name
+}
+
+// LangOf is the language of a page's request or a turn in ctx; ok false
+// when there is none, and the texts are the skill's own.
+func LangOf(ctx context.Context) i18n.Lang {
+	l, _ := i18n.FromContext(ctx)
+	return l
 }

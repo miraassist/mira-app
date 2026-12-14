@@ -39,7 +39,7 @@ func TestLB01_ThePageGetsASettingsLabel(t *testing.T) {
 	a.skills = &skills.Set{Skills: loaded}
 	a.runner = &skills.Runner{Set: a.skills, Store: a.store, Logger: a.log}
 
-	card := a.skillInfo(loaded[0])
+	card := a.skillInfo(loaded[0], "")
 	labels := map[string]string{}
 	for _, s := range card.Settings {
 		labels[s.Name] = s.Label
@@ -72,7 +72,7 @@ func TestLB03_ASettingWithoutALabelLoadsAsBefore(t *testing.T) {
 	if len(problems) > 0 || len(loaded) != 1 {
 		t.Fatalf("loaded %d, problems %v", len(loaded), problems)
 	}
-	for _, s := range a.skillInfo(loaded[0]).Settings {
+	for _, s := range a.skillInfo(loaded[0], "").Settings {
 		if s.Name == "ohne" && s.Label != "" {
 			t.Errorf("card %+v", s)
 		}

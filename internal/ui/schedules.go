@@ -25,6 +25,9 @@ type ScheduleItem struct {
 	Skill       string `json:"skill"`
 	Name        string `json:"name,omitempty"`
 	Description string `json:"description,omitempty"`
+	// Title is the job's title in the page's language (docs/spec/i18n.md,
+	// decision 11); empty: the description or the name.
+	Title string `json:"title,omitempty"`
 	// Own: one of Mira's own (never switched off).
 	Own bool `json:"own,omitempty"`
 	// SkillOff: the skill is off; the schedule is shown, it does not run.
@@ -77,7 +80,7 @@ func (h *Handler) schedules(w http.ResponseWriter, r *http.Request) {
 	if h.noSchedules(w) {
 		return
 	}
-	items, err := h.opts.Schedules.List(r.Context())
+	items, err := h.opts.Schedules.List(pageLang(r))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

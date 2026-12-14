@@ -12,6 +12,7 @@ import (
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/decide"
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/setup"
 	"github.com/miraassist/mira-app/internal/skills"
@@ -46,7 +47,7 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 		if sk.Tier != "" || tiered[sk.Name] {
 			continue
 		}
-		c.Skills = append(c.Skills, a.skillInfo(sk))
+		c.Skills = append(c.Skills, a.skillInfo(sk, skills.LangOf(ctx)))
 	}
 	for _, name := range sortedNames(a.cfg.Skills.Enabled) {
 		if !started[name] && !tiered[name] {
@@ -58,8 +59,9 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 	// A skill source's skills among them (docs/spec/skill-source.md, SQ-02).
 	for _, info := range skills.AvailableIn(a.skillRoots, a.cfg.Skills.Enabled) {
 		if _, problem := problems[info.Name]; !problem && !started[info.Name] && info.Tier == "" {
-			c.Skills = append(c.Skills, ui.SkillInfo{Name: info.Name, Description: info.Description, State: "available",
-				Chapters: info.Chapters, Category: info.Category})
+			l := skills.LangOf(ctx)
+			c.Skills = append(c.Skills, ui.SkillInfo{Name: info.Name, Label: info.LabelIn(l), Description: info.DescriptionIn(l),
+				State: "available", Chapters: info.Chapters, Category: info.Category, CategoryName: categoryName(info.Category, l)})
 		}
 	}
 	sort.SliceStable(c.Skills, func(i, j int) bool {
@@ -85,7 +87,7 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 		if d.Skill == "" && agent.Own(d.Name) {
 			continue
 		}
-		c.Agents = append(c.Agents, a.agentInfo(d, defs, active, agentProblems[d.Name]))
+		c.Agents = append(c.Agents, a.agentInfo(ctx, d, defs, active, agentProblems[d.Name]))
 	}
 	c.Models = a.modelInfos(ctx, c.Agents)
 	c.Hooks = []ui.HookInfo{}
@@ -198,12 +200,21 @@ func stateOrder(s string) int {
 }
 
 // skillInfo is what the view shows of a started skill.
-func (a *app) skillInfo(sk skills.Skill) ui.SkillInfo {
-	info := ui.SkillInfo{Name: sk.Name, Description: sk.Description, State: "active", Guide: strings.TrimSpace(sk.Body),
-		Chapters: sk.Chapters(), Category: sk.Category}
+// Its texts are in l, the page's language (docs/spec/i18n.md, step 3); with
+// none, the skill's own.
+func (a *app) skillInfo(sk skills.Skill, l i18n.Lang) ui.SkillInfo {
+	info := ui.SkillInfo{Name: sk.Name, Label: sk.LabelIn(l), Description: sk.DescriptionIn(l), State: "active",
+		Guide: strings.TrimSpace(sk.BodyIn(l)), Chapters: sk.Chapters(), Category: sk.Category,
+		CategoryName: categoryName(sk.Category, l)}
+	for _, lang := range sk.Languages() {
+		info.Languages = append(info.Languages, string(lang))
+		if len(sk.MissingIn(lang)) > 0 {
+			info.Partial = append(info.Partial, string(lang))
+		}
+	}
 	values := a.cfg.Skills.Enabled[sk.Name]
 	for _, name := range sortedNames(sk.Settings) {
-		decl := sk.Settings[name]
+		decl := sk.SettingIn(l, name)
 		v, set := values[name]
 		s := ui.SettingInfo{Name: name, Label: decl.Label, Description: decl.Description, Secret: decl.Secret,
 			Set: set && strings.TrimSpace(fmt.Sprint(v)) != ""}
@@ -220,8 +231,8 @@ func (a *app) skillInfo(sk skills.Skill) ui.SkillInfo {
 	}
 	// The jobs show only in the section "Geplante Aufträge"
 	// (docs/spec/scheduled-jobs.md, decision 13).
-	a.jobsInfo(sk, scheds, &info)
-	if t := sk.Target; t != nil {
+	a.jobsInfo(sk, scheds, &info, l)
+	if t := sk.TargetIn(l); t != nil {
 		ti := &ui.TargetInfo{Plan: t.Plan, Agent: t.Agent, Confirm: t.Confirm, Timeout: t.TimeoutDuration().String()}
 		switch {
 		case t.Finish.Action != nil:
@@ -253,7 +264,7 @@ func (a *app) skillInfo(sk skills.Skill) ui.SkillInfo {
 	if sk.OAuth != nil && a.oauth != nil {
 		info.Connection = a.oauth.State(sk.Name)
 	}
-	a.setupInfo(sk, &info)
+	a.setupInfo(sk, &info, l)
 	starlarkInfo(sk, &info)
 	info.Agents = sortedNames(sk.Agents)
 	info.Kinds = skillKinds(sk)
@@ -313,11 +324,17 @@ func (a *app) modelInfo(info *ui.AgentInfo, name string) {
 
 // agentInfo is what the view shows of a YAML agent: from its registered
 // description, or its problem if it did not start.
-func (a *app) agentInfo(d agent.Defined, defs []agent.Defined, active []skills.Skill, problem string) ui.AgentInfo {
+func (a *app) agentInfo(ctx context.Context, d agent.Defined, defs []agent.Defined, active []skills.Skill, problem string) ui.AgentInfo {
 	info := ui.AgentInfo{Name: d.Name, Description: strings.TrimSpace(d.Def.Description), Origin: "config", Skill: d.Skill,
 		Conversation: d.Def.Conversation, Privacy: d.Def.Privacy, Problem: problem}
 	if d.Skill != "" {
 		info.Origin = "skill"
+		// The skill's agent in the page's language (docs/spec/i18n.md, step 3).
+		for _, sk := range active {
+			if def, ok := sk.AgentIn(skills.LangOf(ctx), d.Name); ok && sk.Name == d.Skill {
+				info.Description = strings.TrimSpace(def.Description)
+			}
+		}
 	}
 	// A remote agent: what its card says (docs/spec/remote-agents.md).
 	if d.Def.Remote != nil && a.remote != nil {
@@ -366,4 +383,13 @@ func (a *app) agentInfo(d agent.Defined, defs []agent.Defined, active []skills.S
 		}
 	}
 	return info
+}
+
+// categoryName is a category's display name in l, the category as written
+// without a language.
+func categoryName(category string, l i18n.Lang) string {
+	if l == "" {
+		return category
+	}
+	return skills.CategoryName(category, l)
 }

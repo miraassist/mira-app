@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/miraassist/mira-app/internal/i18n"
 )
 
 // The catalog is for admins; the page's scripts are files without data.
@@ -53,4 +55,17 @@ func TestCheckModel(t *testing.T) {
 		t.Errorf("not an admin: %d", code)
 	}
 	_ = srv
+}
+
+// LG-18 (the handler's part): the page's language goes into the context of
+// the catalog only when Mira speaks it; "fr" or none gives no language, and
+// the catalog then has each skill's own texts.
+func TestLG18_ThePagesLanguageGoesIntoTheContext(t *testing.T) {
+	for query, want := range map[string]string{"?lang=en": "en", "?lang=de-AT": "de", "?lang=fr": "", "": ""} {
+		r := httptest.NewRequest("GET", "/v1/ui/catalog"+query, nil)
+		l, ok := i18n.FromContext(pageLang(r))
+		if string(l) != want || ok != (want != "") {
+			t.Errorf("%q: %q %v", query, l, ok)
+		}
+	}
 }
