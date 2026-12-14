@@ -108,7 +108,7 @@ func (m *Manager) describe(th store.Thread, l i18n.Lang) string {
 	if th.Source != "" && !sk.Target.Plan {
 		b.WriteString(t.fieldsForeign + "\n")
 	}
-	b.WriteString(m.status(th))
+	b.WriteString(m.status(th, l))
 	log := th.Log
 	if len(log) > maxLog {
 		log = log[len(log)-maxLog:]
@@ -133,8 +133,9 @@ func (m *Manager) describe(th store.Thread, l i18n.Lang) string {
 	return b.String()
 }
 
-// status lists the fields: filled, missing; for a plan, where it stands.
-func (m *Manager) status(th store.Thread) string {
+// status lists the fields: filled, missing; for a plan, where it stands. The
+// fields' descriptions are in l (docs/spec/i18n.md, step 4).
+func (m *Manager) status(th store.Thread, l i18n.Lang) string {
 	t := m.texts()
 	sk := m.targets[th.Target]
 	if sk.Target.Plan {
@@ -150,7 +151,7 @@ func (m *Manager) status(th store.Thread) string {
 	}
 	var b strings.Builder
 	b.WriteString(t.lineFields)
-	for _, f := range sk.Target.Fields {
+	for _, f := range sk.TargetIn(l).Fields {
 		v := strings.TrimSpace(th.Fields[f.Name])
 		switch {
 		case v == "" && th.Calls[f.Name] != "":

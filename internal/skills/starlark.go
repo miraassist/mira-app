@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/startools"
 	"github.com/miraassist/mira-app/internal/tools"
 )
@@ -133,7 +134,10 @@ func StarlarkTools(list []Skill, conn Connector, reader startools.Reader, log *s
 			web := len(sk.APIPrefixes()) > 0
 			out = append(out, tools.InternalTool{
 				Name: skill + "__" + name, Description: t.Description, Schema: t.Schema,
-				ReadOnly: !writes, WebContent: web, AskAfterWeb: writes, Confirm: sk.ConfirmsTool(name),
+				// In a turn's language (docs/spec/i18n.md, decision 7).
+				DescribeIn: func(l i18n.Lang) string { x, _ := sk.ToolIn(l, name); return x.Description },
+				SchemaIn:   func(l i18n.Lang) string { x, _ := sk.ToolIn(l, name); return x.Schema },
+				ReadOnly:   !writes, WebContent: web, AskAfterWeb: writes, Confirm: sk.ConfirmsTool(name),
 				Skill: skill, Background: true,
 				Enabled: func() bool { return sk.StarlarkUsable(conn) },
 				Run: func(ctx context.Context, inv tools.Invocation) (string, error) {

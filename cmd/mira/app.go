@@ -1523,7 +1523,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// A job that starts while Home Assistant's prompt is missing waits for
 	// it instead of failing (docs/spec/context.md, 1.2).
 	a.runner = &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople,
-		Ready: a.assist.Ready, AfterJob: a.afterJob}
+		Ready: a.assist.Ready, AfterJob: a.afterJob, LangOf: a.jobLang}
 	if cfg.Memory.ProfileSchedule != "" {
 		compactor := a.profileCompactor()
 		job, err := skills.NewSystemJob(profileJob, "Profile aus den Erinnerungen neu bauen", cfg.Memory.ProfileSchedule,
@@ -2368,7 +2368,7 @@ func runSkill(parent context.Context, cfg config.Config, name string, index int)
 	if _, err := a.people.refresh(ctx, a.ha); err != nil {
 		a.log.Warn("could not read the persons from home assistant", "error", err)
 	}
-	runner := &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople}
+	runner := &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople, LangOf: a.jobLang}
 	queued, err := runner.RunJob(ctx, sk, index)
 	if err != nil {
 		return err
@@ -2826,4 +2826,17 @@ func aiTaskModels(cfg config.Config) []haconv.StatusModel {
 func (a *app) generate(ctx context.Context, name, instructions string, schema json.RawMessage) (any, error) {
 	data, _, err := a.agents.GenerateOn(ctx, name, instructions, schema, agent.CallContext{Origin: agent.FromAutomation})
 	return data, err
+}
+
+// jobLang is the language a job runs in (docs/spec/i18n.md, step 4): the
+// person's last for a job for one person, else the language last spoken in
+// the house.
+func (a *app) jobLang(ctx context.Context, person string) i18n.Lang {
+	if a.langs == nil {
+		return a.lang
+	}
+	if person == "" {
+		return a.langs.Last(ctx)
+	}
+	return a.langs.ForPerson(ctx, person)
 }

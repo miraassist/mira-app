@@ -66,6 +66,9 @@ type Runner struct {
 	// (the routines' offer after the nightly search, docs/spec/routines.md,
 	// step 4).
 	AfterJob func(ctx context.Context, skill string)
+	// LangOf is the language a person last spoke, the house's for ""
+	// (docs/spec/i18n.md, step 4); nil: the language at the start.
+	LangOf func(ctx context.Context, person string) i18n.Lang
 
 	mu      sync.Mutex
 	changed map[string]bool // jobs whose next run is to be taken anew
@@ -560,13 +563,6 @@ func (r *Runner) runFor(ctx context.Context, sk Skill, index int, p Person) (boo
 // task runs one task and queues its message; it returns what is to be
 // spoken.
 func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool, string, error) {
-	t := i18n.Pick(catalog, r.Set.Lang)
-	task := strings.TrimSpace(sk.Schedules[index].Task)
-	if strings.Contains(task, "{{since}}") || strings.Contains(task, "{{since_utc}}") {
-		at := r.since(ctx, sk, index, p.Key)
-		task = strings.NewReplacer("{{since}}", at.In(r.Set.loc()).Format("2006-01-02 15:04"),
-			"{{since_utc}}", at.UTC().Format(time.RFC3339)).Replace(task)
-	}
 	// A schedule for one person: found before the job runs, so a wrong name
 	// costs no model call and sends nothing to the house instead.
 	var to string
@@ -575,6 +571,17 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		if to, err = r.receiver(ctx, name); err != nil {
 			return false, "", err
 		}
+	}
+	// The job runs in the language of whom it is for (docs/spec/i18n.md,
+	// step 4): the person's, else the house's; its tools and agents too.
+	l := r.langOf(ctx, p.Key, to)
+	ctx = i18n.WithLang(ctx, l)
+	t := i18n.Pick(catalog, l)
+	task := strings.TrimSpace(sk.Schedules[index].TaskIn(l))
+	if strings.Contains(task, "{{since}}") || strings.Contains(task, "{{since_utc}}") {
+		at := r.since(ctx, sk, index, p.Key)
+		task = strings.NewReplacer("{{since}}", at.In(r.Set.loc()).Format("2006-01-02 15:04"),
+			"{{since_utc}}", at.UTC().Format(time.RFC3339)).Replace(task)
 	}
 	if p.Key != "" {
 		cal := p.Calendar
@@ -601,7 +608,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 	if sk.Schedules[index].Urgent {
 		limit, rules = urgentTaskImportance, t.taskRulesUrgent
 	}
-	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.Body+"\n\n---\n\n"+task+rules)
+	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.BodyIn(l)+"\n\n---\n\n"+task+rules+t.taskLanguage)
 	raw, err := r.Tasker.RunTask(ctx, sk.Name, p.Key, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
 	if err != nil {
 		return false, "", err
@@ -695,4 +702,17 @@ func (r *Runner) NextSystemRun(sj *SystemJob) time.Time {
 	c := sj.cron
 	r.mu.Unlock()
 	return c.Next(r.Set.clock().In(r.Set.loc()))
+}
+
+// langOf is the language a job runs in: the person's it runs for (per
+// person) or goes to (to), else the house's; the language at the start
+// without LangOf.
+func (r *Runner) langOf(ctx context.Context, person, to string) i18n.Lang {
+	if r.LangOf == nil {
+		return r.Set.Lang
+	}
+	if person == "" {
+		person = to
+	}
+	return r.LangOf(ctx, person)
 }

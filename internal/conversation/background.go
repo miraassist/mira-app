@@ -43,7 +43,7 @@ func (e *Engine) BackgroundContext(ctx context.Context, cc agent.CallContext, in
 	// So do the tools of the skills its job template uses
 	// (docs/spec/kurioses.md, decision 10).
 	if cc.Skill != "" {
-		more, err := prompt.BuildTools(e.tools.SkillDefs(append([]string{cc.Skill}, cc.Uses...)...))
+		more, err := prompt.BuildTools(e.tools.SkillDefs(e.lang(ctx), append([]string{cc.Skill}, cc.Uses...)...))
 		if err != nil {
 			return agent.Built{}, err
 		}

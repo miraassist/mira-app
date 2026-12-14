@@ -322,7 +322,7 @@ func TestAG103_ASkillsAgentForTheConversationComesWithTheSkill(t *testing.T) {
 	registry := tools.NewRegistry(nil)
 	a.registerAgents(registry)
 	defs := func(open ...string) (names []string) {
-		for _, d := range registry.ConversationSkillDefs(open...) {
+		for _, d := range registry.ConversationSkillDefs("", open...) {
 			names = append(names, d.Name)
 		}
 		return names

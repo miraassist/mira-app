@@ -53,7 +53,7 @@ func TestAG118_TheConversationHandsAQuestionOnThroughTheSkillNachdenken(t *testi
 	}
 	// And once the conversation opened the skill, its agent nachdenken is a tool
 	var names []string
-	for _, d := range registry.ConversationSkillDefs("nachdenken") {
+	for _, d := range registry.ConversationSkillDefs("", "nachdenken") {
 		names = append(names, d.Name)
 	}
 	if !slices.Contains(names, "nachdenken") {

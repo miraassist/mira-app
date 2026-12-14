@@ -675,13 +675,13 @@ func TestSB31_TheScriptsToolComesWithTheSkill(t *testing.T) {
 		}
 		return out
 	}
-	if n := names(reg.ConversationSkillDefs("flug")); !slices.Contains(n, "flug__abfrage") {
+	if n := names(reg.ConversationSkillDefs("", "flug")); !slices.Contains(n, "flug__abfrage") {
 		t.Errorf("the opened skill lacks it: %v", n)
 	}
-	if n := names(reg.SkillDefs("flug")); !slices.Contains(n, "flug__abfrage") {
+	if n := names(reg.SkillDefs("", "flug")); !slices.Contains(n, "flug__abfrage") {
 		t.Errorf("the skill's schedules and agents lack it: %v", n)
 	}
-	if n := names(reg.ConversationSkillDefs("kochen")); slices.Contains(n, "flug__abfrage") {
+	if n := names(reg.ConversationSkillDefs("", "kochen")); slices.Contains(n, "flug__abfrage") {
 		t.Errorf("another skill has it: %v", n)
 	}
 }

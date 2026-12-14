@@ -61,7 +61,7 @@ func (a *app) registerAgents(registry *tools.Registry) {
 	defs := agent.FromConfig(a.cfg.Agents.Defined)
 	for _, sk := range a.skillsWithAgents() {
 		for _, name := range sortedNames(sk.Agents) {
-			defs = append(defs, agent.Defined{Name: name, Skill: sk.Name, Def: sk.Agents[name]})
+			defs = append(defs, agent.Defined{Name: name, Skill: sk.Name, Def: sk.Agents[name], In: agentTexts(sk, name)})
 		}
 	}
 	problems := a.agents.RegisterDefined(defs, a.cfg.Model)
@@ -119,6 +119,7 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 	return tools.InternalTool{
 		Name:        strings.ReplaceAll(spec.Name, ".", "_"),
 		Description: spec.Description,
+		DescribeIn:  spec.DescriptionIn,
 		Schema:      schema,
 		// It changes nothing when the agent may only read.
 		ReadOnly:   !spec.Rights.Has(agent.ActOnHouse) && !spec.Rights.Has(agent.Remember) && !spec.Rights.Has(agent.Messages),
@@ -526,4 +527,13 @@ func (a *app) areaNames() map[string]string {
 		return nil
 	}
 	return a.structure.Snapshot().AreaNames
+}
+
+// agentTexts gives a skill's agent's description and instructions in a
+// language, from the skill's translation (docs/spec/i18n.md, step 4).
+func agentTexts(sk skills.Skill, name string) func(l i18n.Lang) (string, string) {
+	return func(l i18n.Lang) (string, string) {
+		d, _ := sk.AgentIn(l, name)
+		return d.Description, d.Instructions
+	}
 }

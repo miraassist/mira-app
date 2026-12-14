@@ -128,7 +128,12 @@ type InternalTool struct {
 	// (docs/spec/skill-languages.md). Description is then the one in the
 	// language at the start.
 	DescribeIn func(l i18n.Lang) string
-	Run        func(ctx context.Context, inv Invocation) (string, error)
+	// SchemaIn, when set, gives the schema in a turn's language: a skill's
+	// Starlark tool, whose arguments' texts come from the skill's
+	// translation (docs/spec/i18n.md, decision 7). Schema is then the one in
+	// the skill's own language.
+	SchemaIn func(l i18n.Lang) string
+	Run      func(ctx context.Context, inv Invocation) (string, error)
 }
 
 func (t InternalTool) on() bool { return t.Enabled == nil || t.Enabled() }
@@ -272,22 +277,37 @@ func (r *Registry) Specs(readOnly bool) []Spec {
 // ones from the start.
 func (r *Registry) Defs(lang i18n.Lang, readOnly bool) []prompt.ToolDef {
 	specs := r.Specs(readOnly)
-	per := map[string]func(i18n.Lang) string{}
+	byName := map[string]InternalTool{}
 	if lang != "" {
 		for _, t := range r.internalTools() {
-			if t.DescribeIn != nil {
-				per[t.Name] = t.DescribeIn
-			}
+			byName[t.Name] = t
 		}
 	}
 	out := make([]prompt.ToolDef, len(specs))
 	for i, s := range specs {
 		out[i] = s.ToolDef
-		if f, ok := per[s.Name]; ok && s.Internal {
-			out[i].Description = f(lang)
+		if t, ok := byName[s.Name]; ok && s.Internal {
+			out[i] = internalSpecIn(t, lang).ToolDef
 		}
 	}
 	return out
+}
+
+// internalSpecIn is internalSpec with the description and the schema in
+// lang where the tool has them per language; lang "" keeps the ones from
+// the start.
+func internalSpecIn(t InternalTool, lang i18n.Lang) Spec {
+	s := internalSpec(t)
+	if lang == "" {
+		return s
+	}
+	if t.DescribeIn != nil {
+		s.Description = t.DescribeIn(lang)
+	}
+	if t.SchemaIn != nil {
+		s.Schema = json.RawMessage(t.SchemaIn(lang))
+	}
+	return s
 }
 
 func internalSpec(t InternalTool) Spec {
@@ -307,7 +327,8 @@ func internalSpec(t InternalTool) Spec {
 // SkillDefs are the tools of the skills' MCP servers, and Mira's own tools
 // for them marked Background, in a fixed order: what the skills' agents and
 // schedules get besides the shared tools.
-func (r *Registry) SkillDefs(skills ...string) []prompt.ToolDef {
+// Their texts are in lang where a tool has them per language.
+func (r *Registry) SkillDefs(lang i18n.Lang, skills ...string) []prompt.ToolDef {
 	if len(skills) == 0 {
 		return nil
 	}
@@ -320,7 +341,7 @@ func (r *Registry) SkillDefs(skills ...string) []prompt.ToolDef {
 	}
 	sort.Slice(own, func(i, j int) bool { return own[i].Name < own[j].Name })
 	for _, t := range own {
-		out = append(out, internalSpec(t).ToolDef)
+		out = append(out, internalSpecIn(t, lang).ToolDef)
 	}
 	if r.mcp == nil {
 		return out
@@ -336,7 +357,8 @@ func (r *Registry) SkillDefs(skills ...string) []prompt.ToolDef {
 // ConversationSkillDefs are what a conversation that opened these skills gets
 // besides the shared tools: their agents for the conversation, by name, and
 // their MCP tools except those only for the skills' agents.
-func (r *Registry) ConversationSkillDefs(skills ...string) []prompt.ToolDef {
+// Their texts are in lang where a tool has them per language.
+func (r *Registry) ConversationSkillDefs(lang i18n.Lang, skills ...string) []prompt.ToolDef {
 	if len(skills) == 0 {
 		return nil
 	}
@@ -349,7 +371,7 @@ func (r *Registry) ConversationSkillDefs(skills ...string) []prompt.ToolDef {
 	}
 	sort.Slice(agents, func(i, j int) bool { return agents[i].Name < agents[j].Name })
 	for _, t := range agents {
-		out = append(out, internalSpec(t).ToolDef)
+		out = append(out, internalSpecIn(t, lang).ToolDef)
 	}
 	if r.mcp != nil {
 		for _, t := range r.mcp.Tools() {

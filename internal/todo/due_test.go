@@ -104,13 +104,13 @@ func TestTD15_TodoDueIsOfferedToBackgroundRuns(t *testing.T) {
 	td, _ := dueSetup(t, nil, nil)
 	r := tools.NewRegistry(nil, td.DueTool(i18n.DE, "briefing"))
 	found := false
-	for _, d := range r.SkillDefs("briefing") {
+	for _, d := range r.SkillDefs("", "briefing") {
 		found = found || d.Name == ToolDue
 	}
 	if !found {
 		t.Fatal("the briefing's schedules do not get todo_due")
 	}
-	for _, d := range r.SkillDefs("wecker") {
+	for _, d := range r.SkillDefs("", "wecker") {
 		if d.Name == ToolDue {
 			t.Fatal("another skill gets todo_due")
 		}

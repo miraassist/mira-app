@@ -146,7 +146,7 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 			th.State = store.ThreadWaiting
 			if into == PlanField {
 				say = fmt.Sprintf(t.agentPlanFailed, th.Request)
-			} else if f, ok := field(sk.Target, into); ok {
+			} else if f, ok := field(sk.TargetIn(m.lang(ctx)), into); ok {
 				say = fmt.Sprintf(t.agentAsk, f.Description)
 				asking = &f
 			}
@@ -174,7 +174,7 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 			say = fmt.Sprintf(t.agentPlanReady, planTitle(value, th.Request), len(boxes(value)))
 			return nil
 		}
-		f, _ := field(sk.Target, into)
+		f, _ := field(sk.TargetIn(m.lang(ctx)), into)
 		if strings.TrimSpace(th.Fields[into]) != "" {
 			// The user answered meanwhile: their answer stands.
 			return nil

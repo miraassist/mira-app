@@ -252,7 +252,7 @@ func TestAG48_WhileAnAgentWorksTheModelDoesNotAskForItsField(t *testing.T) {
 	// Given a field an agent is filling
 	_, th := e.birthday(t)
 	// When the model sees the thread
-	status := e.m.status(e.thread(t, th.ID))
+	status := e.m.status(e.thread(t, th.ID), "")
 	// Then the field shows that an agent fills it
 	if !strings.Contains(status, "spiele – Spielideen: (ermittelt gerade Agent spielideen") {
 		t.Errorf("status:\n%s", status)

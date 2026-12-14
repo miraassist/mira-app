@@ -1,7 +1,9 @@
 package skills
 
 import (
+	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,7 +11,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/store/storetest"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // everything is a skill with one of every text a translation can carry
@@ -395,5 +401,124 @@ func TestLG11_MiraKnowsTheCategoriesNames(t *testing.T) {
 	}
 	if CategoryName("Haus und Geräte", i18n.EN) != "Home and devices" || CategoryName("Garten", i18n.EN) != "Garten" {
 		t.Errorf("names: %q %q", CategoryName("Haus und Geräte", i18n.EN), CategoryName("Garten", i18n.EN))
+	}
+}
+
+// langTasker records each task's instruction and the language in its
+// context.
+type langTasker struct {
+	instructions []string
+	langs        []i18n.Lang
+	persons      []string
+}
+
+func (f *langTasker) RunTask(ctx context.Context, _, person, _ string, _ []string, instruction string) (string, error) {
+	l, _ := i18n.FromContext(ctx)
+	f.instructions = append(f.instructions, instruction)
+	f.langs = append(f.langs, l)
+	f.persons = append(f.persons, person)
+	return `{"importance":0}`, nil
+}
+
+// LG-21 A Starlark tool is described in the turn's language.
+func TestLG21_AStarlarkToolIsDescribedInTheTurnsLanguage(t *testing.T) {
+	sk, p := loadEverything(t, everythingEN)
+	if p != nil {
+		t.Fatalf("problem: %v", p)
+	}
+	reg := tools.NewRegistry(nil, StarlarkTools([]Skill{sk}, nil, nil, slog.Default())...)
+	for lang, want := range map[i18n.Lang][2]string{
+		i18n.EN: {"Searches the list.", "What to look for."},
+		i18n.DE: {"Sucht in der Liste.", "Wonach gesucht wird."},
+	} {
+		var found bool
+		for _, d := range reg.ConversationSkillDefs(lang, "alles") {
+			if d.Name != "alles__search" {
+				continue
+			}
+			found = true
+			if d.Description != want[0] || !strings.Contains(string(d.Schema), want[1]) {
+				t.Errorf("%s: %q %s", lang, d.Description, d.Schema)
+			}
+		}
+		if !found {
+			t.Errorf("%s: the tool is missing", lang)
+		}
+	}
+}
+
+// LG-22 A job runs in the house's language and names it.
+func TestLG22_AJobRunsInTheHousesLanguageAndNamesIt(t *testing.T) {
+	sk, p := loadEverything(t, everythingEN)
+	if p != nil {
+		t.Fatalf("problem: %v", p)
+	}
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: clock.Real().Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tasker := &langTasker{}
+	set := berlinSet(t, sk)
+	set.Lang = i18n.DE // Mira started in German; the house speaks English now.
+	r := &Runner{Set: set, Tasker: tasker, Store: st,
+		LangOf: func(_ context.Context, person string) i18n.Lang { return i18n.EN }}
+	if _, err := r.RunJob(context.Background(), sk, 0); err != nil {
+		t.Fatal(err)
+	}
+	in := tasker.instructions[0]
+	for _, want := range []string{"Scheduled task of the skill", "The guide for calendar.waste.",
+		"Check the calendar calendar.waste for morgen.", "Write spoken and details in English."} {
+		if !strings.Contains(in, want) {
+			t.Errorf("the instruction lacks %q:\n%s", want, in)
+		}
+	}
+	if strings.Contains(in, "Die Anleitung") || tasker.langs[0] != i18n.EN {
+		t.Errorf("German in it, or the context's language %q:\n%s", tasker.langs[0], in)
+	}
+}
+
+// LG-23 A job for a person runs in that person's language.
+func TestLG23_AJobForAPersonRunsInThatPersonsLanguage(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "tag")
+	writeFiles(t, dir, map[string]string{
+		"SKILL.md": "---\nname: tag\ndescription: Der Tag.\nmetadata:\n  mira:\n    jobs:\n      tag:\n" +
+			"        label: Tag\n        description: Der Tag\n        per_person: true\n        task: Der Tag von {{person}}.\n" +
+			"        first:\n          - { name: tag, cron: \"0 6 * * *\" }\n---\nAnleitung.\n",
+		"SKILL.en.md": "---\ndescription: The day.\njobs:\n  tag: { label: Day, description: The day, task: \"The day of {{person}}.\" }\n---\nGuide.\n",
+	})
+	sk, p := loadDir(dir, nil)
+	if p != nil {
+		t.Fatalf("problem: %v", p)
+	}
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: clock.Real().Now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tasker := &langTasker{}
+	last := map[string]i18n.Lang{"anna": i18n.DE, "ben": i18n.EN}
+	r := &Runner{Set: berlinSet(t, sk), Tasker: tasker, Store: st,
+		People: func(context.Context) []Person {
+			return []Person{{Key: "anna", Name: "Anna"}, {Key: "ben", Name: "Ben"}}
+		},
+		LangOf: func(_ context.Context, person string) i18n.Lang { return last[person] }}
+	if _, err := r.RunJob(context.Background(), sk, 0); err != nil {
+		t.Fatal(err)
+	}
+	for i, person := range tasker.persons {
+		want := map[string][]string{"anna": {"Der Tag von Anna.", "Schreib spoken und details auf Deutsch."},
+			"ben": {"The day of Ben.", "Write spoken and details in English."}}[person]
+		for _, w := range want {
+			if !strings.Contains(tasker.instructions[i], w) {
+				t.Errorf("%s lacks %q:\n%s", person, w, tasker.instructions[i])
+			}
+		}
+		if tasker.langs[i] != last[person] {
+			t.Errorf("%s: the context's language %q", person, tasker.langs[i])
+		}
+	}
+	if len(tasker.persons) != 2 {
+		t.Errorf("ran for %v", tasker.persons)
 	}
 }

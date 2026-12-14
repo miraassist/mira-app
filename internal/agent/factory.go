@@ -25,6 +25,9 @@ type Defined struct {
 	// Skill is the skill it comes from; empty for mira.yaml.
 	Skill string
 	Def   config.AgentDef
+	// In gives a skill's agent's description and instructions in a language
+	// (docs/spec/i18n.md, step 4); nil for mira.yaml's.
+	In func(l i18n.Lang) (description, instructions string)
 	// Err is why its YAML could not be read, if it could not.
 	Err error
 }
@@ -208,7 +211,7 @@ const maxRounds = 50
 func specOf(d Defined, models func(string) (config.LLM, bool)) (Spec, string, []any) {
 	def := d.Def
 	spec := Spec{Name: d.Name, Description: strings.TrimSpace(def.Description),
-		Instructions: strings.TrimSpace(def.Instructions), Model: def.Model, Skill: d.Skill}
+		Instructions: strings.TrimSpace(def.Instructions), Model: def.Model, Skill: d.Skill, In: d.In}
 	if spec.Description == "" {
 		return spec, "nodesc", nil
 	}

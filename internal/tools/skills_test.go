@@ -20,7 +20,7 @@ func offered(r *Registry, skills ...string) map[string]bool {
 			n = append(n, s.Name)
 		}
 	} else {
-		for _, d := range r.ConversationSkillDefs(skills...) {
+		for _, d := range r.ConversationSkillDefs("", skills...) {
 			n = append(n, d.Name)
 		}
 	}

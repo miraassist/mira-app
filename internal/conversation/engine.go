@@ -1058,7 +1058,7 @@ func (e *Engine) skillTools(ctx context.Context, key string) []llm.Tool {
 	if len(open) == 0 {
 		return nil
 	}
-	out, err := prompt.BuildTools(e.tools.ConversationSkillDefs(open...))
+	out, err := prompt.BuildTools(e.tools.ConversationSkillDefs(e.lang(ctx), open...))
 	if err != nil {
 		e.log.Warn("could not build the tools of the opened skills", "session", key, "error", err)
 		return nil

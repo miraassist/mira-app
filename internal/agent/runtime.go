@@ -562,14 +562,14 @@ func (r *Runtime) build(ctx context.Context, spec Spec, input string, cc CallCon
 	switch spec.Profile {
 	case Isolated:
 		return Built{Messages: []llm.Message{
-			{Role: llm.RoleSystem, Content: spec.Instructions},
+			{Role: llm.RoleSystem, Content: spec.InstructionsIn(lang(cc))},
 			{Role: llm.RoleUser, Content: input},
 		}}, nil, nil
 	case Background:
 		if r.o.Background == nil {
 			return Built{}, nil, fmt.Errorf("%w: no background context", ErrProfile)
 		}
-		b, err := r.o.Background(ctx, cc, spec.Instructions, input)
+		b, err := r.o.Background(ctx, cc, spec.InstructionsIn(lang(cc)), input)
 		if err != nil {
 			return Built{}, nil, err
 		}

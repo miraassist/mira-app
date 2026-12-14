@@ -10,7 +10,10 @@ package agent
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
+
+	"github.com/miraassist/mira-app/internal/i18n"
 )
 
 // Profile is what the model sees (docs/spec/agents.md, Context profiles).
@@ -89,7 +92,12 @@ type Spec struct {
 	// Instructions are the system message (isolated) or the instructions
 	// before the input (background).
 	Instructions string
-	Tools        Tools
+	// In, when set, gives the description and the instructions in a
+	// language: a skill's agent, whose texts come from the skill's
+	// translation (docs/spec/i18n.md, step 4). Description and Instructions
+	// are then the skill's own.
+	In    func(l i18n.Lang) (description, instructions string)
+	Tools Tools
 	// Rights are the most the agent needs.
 	Rights Rights
 	Limits Limits
@@ -240,3 +248,27 @@ var (
 	// ErrPrivacy: the agent must run on a local model, and its model is not.
 	ErrPrivacy = errors.New("must run on a local model")
 )
+
+// InstructionsIn are the agent's instructions in l, its own without
+// texts per language.
+func (s Spec) InstructionsIn(l i18n.Lang) string {
+	if s.In == nil {
+		return s.Instructions
+	}
+	if _, instr := s.In(l); strings.TrimSpace(instr) != "" {
+		return strings.TrimSpace(instr)
+	}
+	return s.Instructions
+}
+
+// DescriptionIn is the agent's description in l, its own without texts per
+// language.
+func (s Spec) DescriptionIn(l i18n.Lang) string {
+	if s.In == nil {
+		return s.Description
+	}
+	if desc, _ := s.In(l); strings.TrimSpace(desc) != "" {
+		return strings.TrimSpace(desc)
+	}
+	return s.Description
+}

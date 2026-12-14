@@ -584,7 +584,7 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 			tools.TurnOf(ctx).AgentAsked(th.ID)
 		}
 	}
-	out := m.texts().started + "\n\n" + sk.BodyIn(m.lang(ctx)) + "\n\n" + m.status(th)
+	out := m.texts().started + "\n\n" + sk.BodyIn(m.lang(ctx)) + "\n\n" + m.status(th, m.lang(ctx))
 	if said != "" {
 		out += "\n\n" + said
 	}
@@ -800,7 +800,7 @@ func (m *Manager) fill(ctx context.Context, inv tools.Invocation, th store.Threa
 		if _, changed := values["proposals"]; changed && len(problems) == 0 && waitsForChoice(sk, th) && m.askPrivately(ctx, th) {
 			return t.askedPrivately, nil
 		}
-		return strings.Join(append(problems, m.status(th)), "\n"), nil
+		return strings.Join(append(problems, m.status(th, m.lang(ctx))), "\n"), nil
 	}
 	return m.work(ctx, inv, th)
 }
