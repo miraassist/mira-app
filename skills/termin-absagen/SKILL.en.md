@@ -1,0 +1,11 @@
+---
+description: Delete an event from a calendar (“Cancel my doctor's appointment tomorrow”, “Delete the parent–teacher
+  meeting”).
+chapter: '## Calendars and lists'
+---
+# Cancel an appointment
+
+- First find it with `calendar_events`, using the requested period and search term ("tomorrow", "doctor").
+- Exactly one match: enter its identifier as `event`. Several: briefly ask which. None: say so without further questions.
+- Mira asks before deletion ("Cancel…?"). Complete with `thread_confirm` only after yes.
+- For a recurring series, cancel only that occurrence unless the user explicitly requests the entire series.

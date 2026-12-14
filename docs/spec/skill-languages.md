@@ -1,9 +1,10 @@
 # Skills in several languages
 
-Status 2026-12-10: first step built (2026-10-26): a translation's description and guide, in `skill_open`,
+Status 2026-12-14: first step built (2026-10-26): a translation's description and guide, in `skill_open`,
 `thread_start` and a thread's context; question 1 decided (A). Since then a translation also carries the skill's
-chapter and its random axes ([Random pick](random-pick.md)); translated so far: `quiz`, `musikquiz`, `vokabeln`. Settings, fields, schedules and agents in a translation, the skills view,
-`languages` and questions 2–4 are open. See also [Language](language.md) (which language Mira speaks when)
+chapter and its random axes ([Random pick](random-pick.md)). Since 2026-12-14 every bundled skill has an English
+translation (`SKILL.en.md`, contributed in issue #14), so question 3 is settled. Settings, fields, schedules and
+agents in a translation, the skills view, `languages` and questions 2 and 4 are open. See also [Language](language.md) (which language Mira speaks when)
 and the guide, "Eigenen Skill erstellen"; every place where Mira depends on the language: [Language](language.md),
 Where Mira depends on the language.
 
@@ -105,6 +106,6 @@ translation. Settings, schedules, actions or interfaces differ → a skill of it
 1. ~~**The skill's own language**~~: decided A, see above.
 2. **Schedules by order:** A: by their order in `SKILL.md` (simple, but moving one breaks the translation); B: an
    optional `id` per schedule that the translation names.
-3. **Which skills first:** the ones that fit everywhere (termin, termin-absagen, wecker, todo, merken, aufgabe,
-   kochen, geschichte, quiz, vokabeln, briefing, abfall, paperless).
+3. ~~**Which skills first:** the ones that fit everywhere (termin, termin-absagen, wecker, todo, merken, aufgabe,
+   kochen, geschichte, quiz, vokabeln, briefing, abfall, paperless).~~ All of them, 2026-12-14.
 4. **`languages` on the built-in skills** that belong to Germany (ferien, warnungen, nachrichten, fussball).
