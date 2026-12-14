@@ -1,6 +1,7 @@
 # Language – spec
 
-Status 2026-10-16: built in 0.6.14. Applies to all channels. 2026-12-02: the overview "Where Mira depends on the
+Status 2026-10-16: built in 0.6.14. Applies to all channels. 2026-12-14: what the model reads follows the turn,
+identifiers instead of words ([Languages and countries](i18n.md)). 2026-12-02: the overview "Where Mira depends on the
 language" added. See also [Context](context.md) and [Messages](messages.md).
 
 ## Principle
@@ -43,9 +44,17 @@ Every turn with a language from HA updates the three entries, as far as satellit
 
 ## What only the model reads
 
-Not everything follows the language of the conversation. What only the model reads is built once at startup, in the language last spoken at that time (otherwise the server language): the descriptions of Mira's tools, the texts they return to the model, the guard for questions back, the finishes of threads. The skills' own texts are the exception: a skill's description and guide follow the conversation ([Skills in several languages](skill-languages.md)). What the human hears or reads, on the other hand, follows the conversation, the room or the person: the prompt (rules, channel style, examples, hints in the turn), fixed sentences, announcements, reminders, the text on the screen.
+Since 2026-12-14 ([Languages and countries](i18n.md), decision 12) what the model reads in a turn follows the turn's
+language too: the descriptions of Mira's tools and of the skills' tools, the texts tools return, the guard's
+question, the answers of thread finishers, a skill's texts. What runs without a turn (a job, the assessment of a
+task) takes the language of whom it is for: the person's, else the language last spoken in the house. Without a
+language in the context the language at Mira's start holds, so a house that stays in one language gets the same
+texts as before. What the human hears or reads follows the conversation, the room or the person, as before: the
+prompt (rules, channel style, examples, hints in the turn), fixed sentences, announcements, reminders, the text on
+the screen.
 
-**Open for mixed-language households:** For the model, a German tool description in an English conversation is normally not a problem. It may be, however, that in a household in which two languages are spoken it does interfere, for example when a small local model then mixes words from tool results into the answer. Then tools and guard would also have to be kept per language.
+A house where two people regularly speak different languages breaks a local model's prompt cache on each change,
+as the prompt's own beginning per language does already; mitigating that is the house's (decision 12 there).
 
 ## Where Mira depends on the language
 
@@ -59,14 +68,14 @@ every row.
 | **Mira's own texts**: answers, announcements, fixed sentences, the prompt's rules and channel style, tool descriptions and the texts tools return | about 40 packages, each a `catalog` of type `map[i18n.Lang]texts` (mostly `texts.go`), read by `i18n.Pick`; the prompt in `internal/prompt` | one entry per language; `i18n.Missing` in each package's tests names a text missing in one language; a language without an entry gets German | an entry in every catalog; the tests name what is missing |
 | **Prompts for a model of Mira's own** that runs without a conversation: the mail calendar's reading and matching, the inbox's reading | `internal/mailcal/texts.go`, `internal/inbox/texts.go` | in the package's catalog, in the house's language; the prompt asks for the texts a person reads (an entry's title and details, the inbox's summary and lines) in that language. The skill's own instructions in it (`mail.extract`, `inbox.extract`) stay as the skill writes them | an entry in both catalogs |
 | **Dates, times and numbers written out** | `i18n.FormatTime`, `i18n.FormatDate` (weekday and month names, "Uhr"); the calculator's decimal comma (`calc.Format`); amounts on the shopping list (`mealplan.itemText`); weekday names in `internal/calc` and `internal/mealplan` | names per language; the comma for every language but English | the names and the decimal mark |
-| **Words read in code** from what people or the model say | yes and no (`tools/affirm.go`); day and time expressions (`internal/when`: `heute`, `morgen`, the weekdays); "nein"/"aus" for no alarm (`alarm/alarm.go`), "ja"/"alle" for all calendars (`calendar/calendar.go`); the confirmation of `mira memory` (`cmd/mira/memory.go`) | one word list with both languages mixed: each word holds in every conversation | the words added to each list |
+| **Words read in code** from what people say | the plain yes before a critical action (`tools/affirm.go`), one list per language, the turn's ([Languages and countries](i18n.md), decision 18); the confirmation of `mira memory` (`cmd/mira/memory.go`). What the model writes as a tool's argument is an identifier, no word (`+1`, `fri`, `yes`) | a list per language; a test names a language without one | a list |
 | **Names Mira looks for in Home Assistant** | the meal plan's calendar ("Essensplan", "Meal plan") and its lines ("Rezept:"/"Recipe:", "Portionen:"/"Portions:"), the default shopping list ("Einkaufsliste") (`internal/mealplan`) | a list of both names; written in the house's language | the names added |
 | **Mira's labels in Home Assistant** ("Mira: nachfragen", "Mira: Wecker" …) | the integration's `labels.py`; the service knows them by id | name and description per language, set in Home Assistant's language | an entry per label |
 | **Recipes** | chefkoch.de (`mealplan/chefkoch.go`): its product groups, staples and unit forms | German only; another site's recipe goes to a model | a reader for a site in that language, or the model |
 | **Sentences to enrol a voice** | `ui/voice.go` (`enrollSentences`) | a list per language | a list |
 | **Mira's pages** | `internal/ui/index.html` (`I18N`) and `js/app.js` (`T`) | a table per language; the page takes Home Assistant's language (outside it the visitor's choice or the browser's), English for any other | a table |
 | **The integration's texts** (setup, options, repairs, services) | `strings.json`, `translations/de.json` and `en.json` in miraassist/mira | Home Assistant's own translation files | a file |
-| **Skills** | `skills/*/SKILL.md` in German; `SKILL.en.md` for some ([Skills in several languages](skill-languages.md)) | the German skill, a translation of its texts beside it | a translation per skill |
+| **Skills** | `skills/*/SKILL.md` in German; `SKILL.en.md` for every bundled skill, with every text ([Languages and countries](i18n.md), decisions 6 to 11) | the German skill, a translation of its texts beside it; a test names a text missing in English | a translation per skill |
 | **The guide** | `docs/guide/de.md`, `en.md` | one file per language | a file |
 | **Evals** | `evals/scenarios` | German only | scenarios in that language, where it matters |
 

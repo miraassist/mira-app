@@ -31,8 +31,16 @@ automations and scripts; job templates for what it does at fixed times; its own 
 a service's web API with a connection; an MCP server; or a program. The guide explains the format (section "Creating
 your own skill", in German "Eigenen Skill erstellen"), and the tools in the sections "A skill brings tools in
 Starlark" and "Reference: tools in Starlark" ("Ein Skill bringt Werkzeuge in Starlark mit", "Referenz: Werkzeuge in
-Starlark"). Mira's bundled skills are written in German; a few (the quizzes, the
-vocabulary test) also have an English `SKILL.en.md` next to them.
+Starlark"). Mira's bundled skills are written in German, each with an English `SKILL.en.md` next to it.
+
+## A translation
+
+A skill in another language is one file next to its `SKILL.md`: `SKILL.<lang>.md` with every text of the skill under
+the same keys and the instructions in that language (guide, section "A skill in another language"; the concept is
+`docs/spec/i18n.md`). Changing what a skill does is not part of a translation: names, values the code reads, times
+and actions stay as they are. `go test ./internal/skills/...` loads every bundled skill with its translations and
+names a text that is missing. A language Mira herself does not speak yet needs her own texts too, which live in the
+code; talk about it in an issue first.
 
 ## A pull request
 
