@@ -289,7 +289,7 @@ Was Mira weiß, nutzt sie auch beim Aufpassen: Sag ihr „Merk dir, die Nachttis
 Es gibt ein Gedächtnis fürs **Haus** und eins für **jede Person**:
 
 - Weiß Mira, wer spricht, merkt sie sich es für diese Person. Ins Haus-Gedächtnis kommt es nur, wenn du es ausdrücklich sagst („merk dir fürs Haus …“).
-- Mira weiß, wer spricht: über Telegram, im Assist-Chat der Companion App (über deinen HA-Benutzer) und am Satelliten an deiner Stimme, wenn die Stimmerkennung eingerichtet ist (siehe unten), oder wenn du allein zu Hause bist und das auf deiner Karte eingeschaltet hast („Bist du allein zu Hause, weiß Mira, dass du es bist“). Sonst ist es am Satelliten das Haus.
+- Mira weiß, wer spricht: über Telegram; wenn du in der Companion App oder im Browser tippst, über deinen HA-Benutzer; wenn du sprichst, ob am Satelliten, im Browser oder in der Companion App, an deiner Stimme, wenn die Stimmerkennung eingerichtet ist (siehe unten); am Satelliten auch, wenn du allein zu Hause bist und das auf deiner Karte eingeschaltet hast („Bist du allein zu Hause, weiß Mira, dass du es bist“). Sonst ist es am Satelliten das Haus.
 - Dein persönliches Gedächtnis sieht nur Mira im Gespräch mit dir. Das Haus-Gedächtnis gilt für alle.
 - In fremde Gedächtnisse schreibt niemand. Nur Mira selbst trägt beim Kennenlernen Vermutungen ein (siehe „Mira lernt euch kennen“).
 
@@ -328,6 +328,7 @@ Die Stimmerkennung ist **freiwillig**. Ohne sie läuft Mira wie bisher; auf dein
 - Erkannt wird nur, was nach dem Aktivierungswort an einen Satelliten gesagt wird, also dasselbe, was ohnehin zur Spracherkennung geht.
 - Eine erkannte Stimme gilt wie „allein zu Hause“: dein Gedächtnis, deine Erinnerungen, Aufgaben und Nachrichten. **Sie ist kein Login**: Schlösser, Alarmanlage oder Käufe öffnet sie nicht.
 - Ist Mira sich nicht sicher (eine unbekannte Stimme, zwei Stimmen zu ähnlich, ein sehr kurzer Satz), bleibt der Satellit beim Haus.
+- Das gilt auch, wenn du im Browser oder in der Companion App sprichst: Dann zählt deine Stimme, nicht der angemeldete Benutzer. An einem Tablet an der Wand spricht ja der, der davor steht. Erkennt Mira dich dort nicht, weiß sie nicht, wer spricht; tippst du stattdessen, erkennt sie dich an deinem Benutzer.
 
 **Deine Stimme anlernen.** Auf der Übersicht hat jeder eine Karte mit seinem Namen. Dort **Stimme anlernen**: Die Karte zeigt vier Sätze, etwa „Wie spät ist es gerade?“. Sag an einem Satelliten jeweils das Aktivierungswort und einen davon, am besten alle. Jeder Satz erscheint auf der Karte; tipp jeweils auf **Das war ich**, am Ende auf **Fertig**. Die Karte zeigt drei Minuten lang nur diese Sätze, gesagt ab dem Klick, und nicht in der Stimme von jemand anderem. Was sonst im Haus gesagt wird, sieht dort niemand. Wird deine Stimme später oft nicht erkannt, lerne einfach ein paar Sätze mehr an.
 
@@ -1685,7 +1686,7 @@ Was Mira darüber hinaus braucht, stellst du am einfachsten auf Miras Seite unte
 - **Nachfragen**: Hängst du in Home Assistant das Label **„Mira: nachfragen“** an eine Entität, etwa das Garagentor, schaltet Mira sie nur nach deinem „Ja“, und Aufgaben schalten sie nie. Das gilt auch, wenn du sie nicht beim Namen nennst, etwa „Öffne alle Rollos“ oder „Mach im Erdgeschoss alles aus“. Schlösser und Alarmanlagen sind das ohnehin.
 - **Privater Bereich**: Weiß Mira, wer spricht (sie erkennt deine Stimme, du bist allein zu Hause, schreibst über Telegram oder die Companion App), geht ein Gespräch mit dir von Raum zu Raum mit, samt Plänen. Hängst du das Label **„Mira: privater Bereich“** an einen Bereich, etwa das Gästezimmer, bleibt alles, was dort beginnt, in diesem Raum, und nichts von draußen kommt hinein.
 
-Im Assist-Chat der Companion App und im Seitenmenü erkennt Mira dich an deinem HA-Benutzer, über die Person, mit der Home Assistant ihn verknüpft.
+Tippst du im Assist-Chat der Companion App, im Browser oder im Seitenmenü, erkennt Mira dich an deinem HA-Benutzer, über die Person, mit der Home Assistant ihn verknüpft. Sprichst du dort, zählt deine Stimme (siehe „Wer spricht“).
 
 ### Miras Modelle in Home Assistant
 

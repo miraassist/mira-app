@@ -42,6 +42,24 @@ class MatchTest(unittest.TestCase):
         u.embedding = None
         self.assertEqual(store_with(u).match("Ja", 10), [])
 
+    def test_sp18_every_utterance_heard_comes_back_with_all(self):
+        # SP-18: one too short for a voice print and one whose recognition failed; with all=1 each says it
+        # was spoken, by nobody the service can name; without it neither (an older Mira sees what it saw).
+        short = said("Ja", None, decision="unavailable")
+        short.embedding = None
+        s = store_with(short)
+        s.heard_without_voiceprint("Licht an", 1.4)
+        self.assertEqual(s.match("Ja", 10), [])
+        self.assertEqual(s.match("Licht an", 10), [])
+        for text, decision in (("Ja", "unavailable"), ("Licht an", "failed")):
+            (u,) = s.match(text, 10, every=True)
+            self.assertEqual((u["person"], u["voiceprint"]), (None, False), text)
+            self.assertEqual([x.decision for x in s.recent if x.transcript == text], [decision])
+
+    def test_a_voice_print_says_so(self):
+        (u,) = store_with(said("Hallo", "anna")).match("Hallo", 10, every=True)
+        self.assertTrue(u["voiceprint"])
+
 
 class HeardTest(unittest.TestCase):
     def test_since_oldest_first_with_voice_prints_only(self):

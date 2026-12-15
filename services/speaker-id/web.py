@@ -2,7 +2,8 @@
 needs it as "Authorization: Bearer <token>"; enrolling happens in Mira's page, not here.
 
 GET  /api/match      ?text=...&within=10: every utterance of this text just now, with its best and
-                     second-best person and their scores; Mira decides who that is
+                     second-best person and their scores and whether it has a voice print; Mira decides who that
+                     is. With all=1 also those without one (too short, recognition failed): the text was spoken
 GET  /api/heard      ?since=<unix seconds>: the utterances since then, for enrolling (at most 5 minutes)
 GET  /api/profiles   the enrolled persons and their number of samples
 POST /api/assign     {"id": "...", "name": "<person id>"}: enroll an utterance for a person
@@ -35,7 +36,8 @@ def make_app(store: SpeakerStore, token: str = "") -> web.Application:
             within = min(float(request.query.get("within", "10")), 60.0)
         except ValueError:
             within = 10.0
-        return web.json_response(store.match(text, within))
+        every = request.query.get("all", "") in ("1", "true")
+        return web.json_response(store.match(text, within, every))
 
     async def heard(request):
         try:

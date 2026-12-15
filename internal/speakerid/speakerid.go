@@ -106,7 +106,9 @@ const Threshold = 0.7
 const Margin = 0.05
 
 // Utterance is what the service heard one satellite say: the best and the
-// second-best person with their scores.
+// second-best person with their scores. One without a voice print (too
+// short, its recognition failed) names no person: it only says the text was
+// spoken (docs/spec/speaker-id.md, step 8).
 type Utterance struct {
 	Person      string  `json:"person"`
 	Score       float64 `json:"score"`
@@ -114,16 +116,17 @@ type Utterance struct {
 	SecondScore float64 `json:"second_score"`
 }
 
-// Match is every utterance of text in the last seconds, one per satellite
-// that heard it; none when the service has nothing or there is no service.
-// It never takes longer than Timeout.
+// Match is every utterance of text the service heard in the last seconds,
+// one per satellite that heard it, those without a voice print too (all=1;
+// a service before 0.12.0 leaves them out); none when the service heard
+// nothing or there is no service. It never takes longer than Timeout.
 func (c *Client) Match(ctx context.Context, text string) ([]Utterance, error) {
 	if c == nil || strings.TrimSpace(text) == "" {
 		return nil, nil
 	}
 	ctx, cancel := clock.WithTimeout(ctx, c.clock, Timeout)
 	defer cancel()
-	q := url.Values{"text": {text}, "within": {fmt.Sprint(within)}}
+	q := url.Values{"text": {text}, "within": {fmt.Sprint(within)}, "all": {"1"}}
 	var found []Utterance
 	err := c.call(ctx, http.MethodGet, "/api/match?"+q.Encode(), nil, &found)
 	return found, err

@@ -43,7 +43,7 @@ class Utterance:
     score: float = 0.0
     second: str | None = None
     second_score: float = 0.0
-    decision: str = "unavailable"  # accepted, uncertain, unknown, unavailable
+    decision: str = "unavailable"  # accepted, uncertain, unknown, unavailable (too short), failed
     elapsed_ms: float = 0.0
     assigned: str | None = None
 
@@ -187,12 +187,21 @@ class SpeakerStore:
             self._save()
             return True
 
-    def match(self, text: str, within: float) -> list[dict]:
+    def heard_without_voiceprint(self, transcript: str, seconds: float) -> None:
+        """Keeps an utterance whose recognition failed or came late, with its transcript: it was spoken, and
+        Mira asks for that (docs/spec/speaker-id.md, step 8)."""
+        u = Utterance(id=uuid.uuid4().hex[:8], at=time.time(), seconds=seconds, transcript=transcript,
+                      decision="failed")
+        with self.lock:
+            self.recent.appendleft(u)
+
+    def match(self, text: str, within: float, every: bool = False) -> list[dict]:
         """The utterances with this transcript in the last `within` seconds, latest first.
 
         Several are several satellites that heard the same request. Each gives its best and second-best
         speaker with their scores; whether that is somebody is the caller's decision (Mira's threshold,
-        docs/spec/speaker-id.md), not this service's.
+        docs/spec/speaker-id.md), not this service's. Only with `every` also those without a voice print (too
+        short, recognition failed): they say the text was spoken, by nobody the service can name.
         """
         want = normalize(text)
         if not want:
@@ -207,9 +216,10 @@ class SpeakerStore:
                 "second": u.second,
                 "second_score": round(u.second_score, 3),
                 "seconds": round(u.seconds, 2),
+                "voiceprint": u.embedding is not None,
             }
             for u in found
-            if u.embedding is not None
+            if every or u.embedding is not None
         ]
 
     def heard_since(self, since: float) -> list[dict]:

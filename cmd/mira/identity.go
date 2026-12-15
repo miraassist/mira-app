@@ -16,11 +16,14 @@ import (
 // anonymous at a satellite, and how Mira knows (prompt.ByVoice,
 // prompt.ByAlone, or "" when the channel told her).
 //   - Telegram: the person with that Telegram id.
-//   - The HA app and its chat: the person whose HA person entity belongs to
-//     the signed-in HA user.
-//   - A satellite: the person the voice was recognized as (speaker-id, see
-//     docs/spec/speaker-id.md), else the one person at home who switched on
-//     the "alone at home" rule, else nobody.
+//   - A spoken turn, wherever (a satellite, Assist in the browser, the
+//     companion app): the person the voice was recognized as, else nobody
+//     (speaker-id, docs/spec/speaker-id.md, decision of 2026-12-15); a
+//     signed-in user does not count.
+//   - A typed turn in the HA app or its chat: the person whose HA person
+//     entity belongs to the signed-in HA user.
+//   - At a satellite, without a voice: the one person at home who switched
+//     on the "alone at home" rule, else nobody.
 func (a *app) identify(ctx context.Context, req conversation.Request) (person, by string) {
 	persons := a.persons()
 	switch req.Channel {
@@ -31,15 +34,21 @@ func (a *app) identify(ctx context.Context, req conversation.Request) (person, b
 			return req.Person, ""
 		}
 	case config.ChannelVoice:
-		if req.HAUser != "" {
-			return a.personOfHAUser(ctx, req.HAUser), ""
-		}
 		// A speculative run's turn: speaker-id has not heard it yet; the
 		// voice is the one its satellite's last turn named
 		// (docs/spec/speculative-turns.md, decision 1).
-		voice := req.Voice
+		voice, spoken := req.Voice, false
 		if !req.Speculative {
-			voice = a.voiceOf(ctx, req.Text, persons)
+			voice, spoken = a.voiceOf(ctx, req.Text, persons)
+		}
+		if req.HAUser != "" {
+			if !spoken {
+				return a.personOfHAUser(ctx, req.HAUser), "" // typed
+			}
+			if _, ok := persons[voice]; ok && voice != "" {
+				return voice, prompt.ByVoice
+			}
+			return "", "" // spoken, not recognized
 		}
 		return atSatellite(persons, voice, func() string {
 			if !anyAloneIsMe(persons) {
@@ -66,19 +75,20 @@ func atSatellite(persons map[string]config.Person, voice string, alone func() st
 
 // voiceOf is the person the speaker-id service heard say text, by the
 // thresholds of mira.yaml, or "" (no service, nobody for sure, no answer in
-// time).
-func (a *app) voiceOf(ctx context.Context, text string, persons map[string]config.Person) string {
+// time); spoken says the service heard the text, so the turn was spoken
+// (docs/spec/speaker-id.md, step 7).
+func (a *app) voiceOf(ctx context.Context, text string, persons map[string]config.Person) (person string, spoken bool) {
 	if a.speaker == nil {
-		return ""
+		return "", false
 	}
 	found, err := a.speaker.Match(ctx, text)
 	if err != nil {
-		a.log.Warn("speaker-id did not answer", "error", err)
-		return ""
+		a.log.Warn("speaker-id did not answer; the turn counts as typed", "error", err)
+		return "", false
 	}
-	person := speakerid.Decide(found, func(p string) float64 { return a.voiceThreshold(persons, p) })
+	person = speakerid.Decide(found, func(p string) float64 { return a.voiceThreshold(persons, p) })
 	a.log.Debug("speaker-id", "person", person, "heard", found)
-	return person
+	return person, len(found) > 0
 }
 
 // voiceThreshold is the score person's voice needs: their own, else the one

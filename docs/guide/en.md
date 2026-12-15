@@ -289,7 +289,7 @@ What Mira knows she also uses when keeping watch: tell her "Remember, the bedsid
 There is one memory for the **house** and one for **each person**:
 
 - When Mira knows who is speaking, she remembers it for that person. It goes into the house's memory only when you say so ("remember for the house …").
-- Mira knows who is speaking on Telegram, in the companion app's Assist chat (through your HA user), and at a satellite by your voice when speaker recognition is set up (see below), or when you are alone at home and switched that on on your card ("When you are alone at home, Mira knows it is you"). Otherwise a satellite is the house.
+- Mira knows who is speaking on Telegram; when you type in the companion app or the browser, through your HA user; when you speak, at a satellite, in the browser or in the companion app, by your voice when speaker recognition is set up (see below); at a satellite also when you are alone at home and switched that on on your card ("When you are alone at home, Mira knows it is you"). Otherwise a satellite is the house.
 - Your personal memory is only seen by Mira when talking to you. The house's memory is for everyone.
 - Nobody writes into someone else's memory. Only Mira herself adds presumptions while getting to know you (see "Mira gets to know you").
 
@@ -328,6 +328,7 @@ Speaker recognition is **optional**. Without it Mira works as before; **Enroll t
 - Only what is said to a satellite after the wake word is looked at, the same that goes to speech recognition anyway.
 - A recognized voice counts like "alone at home": your memory, your reminders, tasks and messages. **It is no login**: it opens no locks, alarm or purchases.
 - When Mira is not sure (an unknown voice, two voices too alike, a very short sentence), the satellite stays the house.
+- The same holds when you speak in the browser or in the companion app: your voice counts, not the user signed in. At a tablet on the wall it is whoever stands in front of it who speaks. If Mira does not recognise you there, she does not know who is speaking; if you type instead, she knows you by your user.
 
 **Enrolling your voice.** On the overview everyone has a card with their name. There, **Enroll the voice**: the card shows four sentences, such as "What time is it right now?". At a satellite say the wake word and one of them each time, best all of them. Each sentence shows on the card; tap **That was me** for each, then **Done**. For three minutes the card shows only these sentences, said from the click on, and not in someone else's voice. Nobody sees there what else is said in the house. If your voice is often not recognized later, just enroll a few more sentences.
 
@@ -1685,7 +1686,7 @@ What Mira needs beyond that is easiest to set in Mira's panel under **Satellites
 - **Confirm first**: put the label **"Mira: confirm first"** on an entity in Home Assistant, such as the garage door, and Mira switches it only after your "yes", and tasks never switch it. That holds also when you do not name it, as in "Open all blinds" or "Turn everything off downstairs". Locks and alarm panels are like that anyway.
 - **Private area**: when Mira knows who is speaking (she recognizes your voice, you are alone at home, or write on Telegram or in the companion app), a conversation goes with you from room to room, plans included. Put the label **"Mira: private area"** on an area, such as the guest room, and what starts there stays in that room, and nothing from outside comes in.
 
-In the companion app's Assist chat and in the sidebar Mira recognises you by your HA user, through the person Home Assistant links it to.
+When you type in the companion app's Assist chat, in the browser or in the sidebar, Mira recognises you by your HA user, through the person Home Assistant links it to. When you speak there, your voice counts (see "Who is speaking").
 
 ### Mira's models in Home Assistant
 

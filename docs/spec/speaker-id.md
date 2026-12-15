@@ -1,6 +1,7 @@
 # Speaker recognition at the satellite
 
-Status 2026-10-25: steps 1 to 4 built (the service, matching, Mira's identify, enrolling on the card "Ich");
+Status 2026-12-15: steps 1 to 4 and 6 built (the service, matching, Mira's identify, enrolling on the card "Ich",
+the speaker in a running conversation); steps 7 and 8 (a spoken turn is the voice's, issue #18) built 2026-12-15;
 optional: without `speaker_id` in `mira.yaml` everything works as before and the card says how to set it up.
 Scenarios: [speaker-id.feature](speaker-id.feature). User guide: "Wer spricht: Mira erkennt Stimmen".
 
@@ -41,7 +42,8 @@ satellite → Home Assistant (Assist pipeline) → speaker-id :10310 ──audio
 - **Model:** a speaker embedding model through sherpa-onnx (WeSpeaker ResNet34 to start with, about 25 MB; others
   of sherpa-onnx's speaker models by setting). Models tried: [speaker-models.md](../../evals/speaker-models.md).
 - **Per utterance** it finds the best and the second-best profile with their scores (cosine, 0 to 1), and
-  nothing under one second of speech. **Who that is, is Mira's decision** (below), with her thresholds; the
+  no voice print under one second of speech. Every utterance is kept with its transcript, also one too short for
+  a voice print and one whose recognition failed, so that Mira knows it was spoken (step 8). **Who that is, is Mira's decision** (below), with her thresholds; the
   service's page shows a decision of its own only to help enrolling.
 - **Profiles** are kept per **HA person**, by the person's id (the key of [users](users.md), e.g. `anna`): several samples
   each, the profile is their mean. They are in a JSON file in the service's data directory, outside the repository
@@ -79,17 +81,34 @@ the utterance with **the turn's text** among the last few seconds:
 
 ## Who is speaking, in Mira
 
-`identify` (who speaks in a turn) gets one more source, in this order at a satellite:
+**A spoken turn is the voice's** (decided 2026-12-15 by the maintainer, issue #18): speaker recognition recognizes
+the speaker or nobody, wherever one speaks: at a satellite, in Assist in the browser, in the companion app. The
+signed-in HA user counts only for a typed turn. A wall tablet signed in with its own user shows why: who speaks
+is the one in front of it, not the tablet. Who is not recognized in the companion app types instead.
 
-1. the signed-in HA user, if Home Assistant names one;
-2. **the voice**, if every utterance of the turn's text names the same person, at or above the threshold and
-   at least 0.05 ahead of the second-best person, and the person exists in Home Assistant;
-3. the "alone at home" rule;
+**Spoken or typed** Mira learns from the service: it hears every spoken turn of a pipeline that has it as its
+speech-to-text, so a turn whose text it heard in the last seconds was spoken (`/api/match` with `all=1`, below);
+one it did not hear was typed.
+
+`identify` (who speaks in a turn), in this order:
+
+1. **the voice**, if the service heard the turn: the person, if every utterance of the turn's text names the same
+   person, at or above the threshold and at least 0.05 ahead of the second-best person, and the person exists in
+   Home Assistant; else nobody. A signed-in user does not count then. At a satellite, nobody goes on to 3;
+2. the signed-in HA user, if the service did not hear the turn (typed) and Home Assistant names one;
+3. at a satellite, the "alone at home" rule;
 4. otherwise anonymous.
 
-Anything else (below the threshold, too close to the second, satellites that disagree, nothing found), no answer,
-a service that is down or slow: on to 3. The question to the service has a short
-timeout (300 ms) and never holds up the turn.
+Anything else (below the threshold, too close to the second, satellites that disagree, an utterance too short for
+a voice print) is nobody. A service that is down or slow (no answer within its short timeout of 300 ms, which never
+holds up the turn) leaves it unknown whether the turn was spoken: then it counts as typed (2, its warning line as
+today), at a satellite on to 3.
+
+- **What stays as it is:** a pipeline whose speech-to-text is not the service cannot be told from a typed turn; there
+  the signed-in user counts, as before. Without `speaker_id` in `mira.yaml` nothing changes. An older service, which
+  does not know `all=1`, leaves out the utterances too short for a voice print: such a turn counts as typed.
+- **Rights do not move:** what a call may do follows the signed call of the integration and its user
+  ([Permissions](permissions.md)); the voice only decides whose memory, reminders and messages a turn uses.
 
 - **Asked by the service itself,** not by the HA integration: the service has the turn's text and decides who speaks
   already, so the integration and `converse` stay as they are.
@@ -142,8 +161,8 @@ names somebody else.
 
 The order in `identify` at a satellite becomes:
 
-1. the signed-in HA user, if Home Assistant names one;
-2. the voice, if it names a person (as above);
+1. the voice, if it names a person (as above);
+2. the signed-in HA user, for a typed turn (since 2026-12-15, step 7);
 3. **the conversation's person,** if the turn continues a conversation whose person was known;
 4. the "alone at home" rule;
 5. otherwise anonymous.
@@ -212,3 +231,14 @@ settings and opens the same card.
    goes, the API gets a token.
 5. **A better model,** if short requests (one to two seconds, the usual case) turn out too uncertain.
 6. **The speaker stays in a running conversation** (above): scenarios SP-11 to SP-13. Built.
+7. **A spoken turn is the voice's** (decision of 2026-12-15, above): `identify` asks the service for every voice
+   turn, also one with a signed-in user, with `all=1`; a turn the service heard is decided by the voice alone, a
+   turn it did not hear by the signed-in user. Replaces SP-04 by SP-14; scenarios SP-14 to SP-17. When it fails: a
+   service that is down or slow writes its warning line as today and the turn counts as typed. Touches Mira only.
+   Built 2026-12-15.
+8. **The service keeps every utterance** it heard, with its transcript: one under a second (no voice print) and
+   one whose recognition failed or came late as well, with `decision` `unavailable` or `failed`. `/api/match` gives
+   them only with `all=1`, so an older Mira sees what it saw; every entry carries `voiceprint` (true or false), a
+   field an older Mira ignores. When it fails: nothing new; a recognition that fails logs its error as before.
+   Touches the service only (its release 0.12.0); scenario SP-18, tested with `unittest` in
+   `services/speaker-id/test_match.py`. Built 2026-12-15.

@@ -1,5 +1,6 @@
 # Scenarios of docs/spec/speaker-id.md. Every scenario has a number (SP-01, …); the Go test that checks it carries the
-# number in its name (TestSP01_…). @step3 is the source in Mira's identify.
+# number in its name (TestSP01_…). @step3 is the source in Mira's identify; @step8 is tested with unittest in
+# services/speaker-id/test_match.py.
 
 Feature: SP Speaker recognition at the satellite
 
@@ -23,12 +24,7 @@ Feature: SP Speaker recognition at the satellite
     When a turn at a satellite asks who is speaking
     Then it is anna
 
-  @step3
-  Scenario: SP-04 The signed-in user comes before the voice
-    Given a turn from the HA app signed in as ben
-    And the service has an accepted utterance of anna with the turn's text
-    When the turn asks who is speaking
-    Then it is ben
+  # SP-04 (the signed-in user comes before the voice) was dropped on 2026-12-15 with step 7, replaced by SP-14.
 
   @step3
   Scenario: SP-05 A service that is down or slow holds nothing up
@@ -86,3 +82,37 @@ Feature: SP Speaker recognition at the satellite
     Given a conversation of anna at a satellite
     When the next turn comes with a new conversation_id (a new wake word) and the voice names nobody
     Then the order goes on as before: the "alone at home" rule, otherwise anonymous
+
+  @step7
+  Scenario: SP-14 A spoken turn with a signed-in user is the voice's
+    Given a turn from the HA app or the browser signed in as ben
+    And the service has an accepted utterance of anna with the turn's text
+    When the turn asks who is speaking
+    Then it is anna, recognized by her voice
+
+  @step7
+  Scenario: SP-15 A spoken turn the voice does not recognize stays anonymous, though signed in
+    Given a turn from the HA app or the browser signed in as ben
+    And the service has an uncertain utterance with the turn's text
+    When the turn asks who is speaking
+    Then it is nobody
+
+  @step7
+  Scenario: SP-16 A typed turn is the signed-in user's
+    Given a turn from the HA app or the browser signed in as ben
+    And the service has no utterance with the turn's text
+    When the turn asks who is speaking
+    Then it is ben
+
+  @step7
+  Scenario: SP-17 A spoken turn too short for a voice print is nobody
+    Given a turn from the HA app or the browser signed in as ben
+    And the service heard the turn's text without a voice print
+    When the turn asks who is speaking
+    Then it is nobody, and Mira asked the service for every utterance it heard
+
+  @step8
+  Scenario: SP-18 The service keeps every utterance it heard
+    Given the service heard one utterance too short for a voice print and one whose recognition failed
+    When Mira asks for an utterance of their text with all=1
+    Then each is there without a person and with voiceprint false, and without all=1 neither is

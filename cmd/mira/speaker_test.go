@@ -51,7 +51,8 @@ const (
 // voiceTurn is who the satellite turn is, with alone as the "alone at home"
 // rule's answer.
 func voiceTurn(a *app, alone string) string {
-	person, _ := atSatellite(a.persons(), a.voiceOf(context.Background(), "Erinner mich an den Müll", a.persons()), func() string { return alone })
+	voice, _ := a.voiceOf(context.Background(), "Erinner mich an den Müll", a.persons())
+	person, _ := atSatellite(a.persons(), voice, func() string { return alone })
 	return person
 }
 
@@ -76,14 +77,6 @@ func TestSP03_VoiceComesBeforeAloneAtHome(t *testing.T) {
 	a := speakerApp(t, annaSaidIt, false)
 	if got := voiceTurn(a, "ben"); got != "anna" {
 		t.Errorf("got %q, want anna", got)
-	}
-}
-
-func TestSP04_SignedInUserComesBeforeVoice(t *testing.T) {
-	a := speakerApp(t, annaSaidIt, false)
-	req := conversation.Request{Channel: config.ChannelVoice, HAUser: "u-ben", Text: "Erinner mich an den Müll"}
-	if got, by := a.identify(context.Background(), req); got != "ben" || by != "" {
-		t.Errorf("got %q by %q, want ben, signed in", got, by)
 	}
 }
 
@@ -148,7 +141,7 @@ func TestSP09_ThresholdIsMirasPerPersonToo(t *testing.T) {
 func TestSP10_RecognizedPersonIsNamedWhenPersonal(t *testing.T) {
 	a := speakerApp(t, annaSaidIt, false)
 	persons := a.persons()
-	voice := a.voiceOf(context.Background(), "Merk dir, dass ich gern Tee trinke", persons)
+	voice, _ := a.voiceOf(context.Background(), "Merk dir, dass ich gern Tee trinke", persons)
 	for _, c := range []struct {
 		name, voice, alone, wantBy, wantLine string
 	}{
@@ -172,5 +165,67 @@ func TestSP10_RecognizedPersonIsNamedWhenPersonal(t *testing.T) {
 	en := prompt.Turn{Lang: i18n.EN, Person: "anna", PersonBy: prompt.ByVoice}.Render()
 	if !strings.Contains(en, "Speaking: anna (recognized by their voice).") || !strings.Contains(en, "say their name briefly") {
 		t.Errorf("english: %s", en)
+	}
+}
+
+// appTurn is who a turn from the HA app or the browser is, signed in as ben
+// (u-ben).
+func appTurn(a *app) (person, by string) {
+	req := conversation.Request{Channel: config.ChannelVoice, HAUser: "u-ben", Text: "Erinner mich an den Müll"}
+	return a.identify(context.Background(), req)
+}
+
+func TestSP14_ASpokenTurnWithASignedInUserIsTheVoices(t *testing.T) {
+	// Given a turn signed in as ben, and the service has an accepted utterance of anna with its text
+	a := speakerApp(t, annaSaidIt, false)
+	// Then it is anna, recognized by her voice
+	if got, by := appTurn(a); got != "anna" || by != prompt.ByVoice {
+		t.Errorf("got %q by %q, want anna by the voice", got, by)
+	}
+}
+
+func TestSP15_ASpokenTurnTheVoiceDoesNotRecognizeStaysAnonymous(t *testing.T) {
+	// Given a turn signed in as ben, and the service has an uncertain utterance with its text
+	a := speakerApp(t, `[{"person": "anna", "score": 0.8, "second": "ben", "second_score": 0.78, "voiceprint": true}]`, false)
+	// Then it is nobody: the signed-in user does not count for a spoken turn
+	if got, by := appTurn(a); got != "" || by != "" {
+		t.Errorf("got %q by %q, want nobody", got, by)
+	}
+}
+
+func TestSP16_ATypedTurnIsTheSignedInUsers(t *testing.T) {
+	// Given a turn signed in as ben, and the service has no utterance with its text
+	a := speakerApp(t, `[]`, false)
+	// Then it is ben
+	if got, by := appTurn(a); got != "ben" || by != "" {
+		t.Errorf("got %q by %q, want ben, signed in", got, by)
+	}
+	// A service that does not answer leaves it typed as well.
+	down := speakerApp(t, annaSaidIt, true)
+	clk := clock.NewFake(time.Date(2026, 12, 15, 10, 0, 0, 0, time.UTC))
+	down.speaker.WithClock(clk)
+	var got string
+	clk.Drive(func() { got, _ = appTurn(down) })
+	if got != "ben" {
+		t.Errorf("service down: got %q, want ben", got)
+	}
+}
+
+func TestSP17_ASpokenTurnTooShortForAVoicePrintIsNobody(t *testing.T) {
+	// Given a turn signed in as ben, and the service heard its text without a voice print
+	var query string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		query = r.URL.RawQuery
+		w.Write([]byte(`[{"person": null, "score": 0, "second": null, "second_score": 0, "seconds": 0.6, "voiceprint": false}]`))
+	}))
+	t.Cleanup(srv.Close)
+	a := speakerApp(t, nobody, false)
+	a.speaker = speakerid.New(srv.URL, "")
+	// Then it is nobody, and Mira asked for every utterance the service heard
+	if got, by := appTurn(a); got != "" || by != "" {
+		t.Errorf("got %q by %q, want nobody", got, by)
+	}
+	if !strings.Contains(query, "all=1") {
+		t.Errorf("asked %q, want all=1", query)
 	}
 }

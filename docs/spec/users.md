@@ -47,7 +47,7 @@ The identity comes from the channel:
 | Channel | Identity |
 |---|---|
 | Telegram | person via the Telegram ID (as today) |
-| HA app, Assist chat, Mira in the HA sidebar | person via the logged-in HA user. The integration passes on the user ID, Mira maps it via the HA person's `user_id` attribute. |
+| HA app, Assist chat, Mira in the HA sidebar | typed: person via the logged-in HA user. The integration passes on the user ID, Mira maps it via the HA person's `user_id` attribute. Spoken through speaker recognition: the voice decides, not the user ([Speaker recognition](speaker-id.md), decision of 2026-12-15) |
 | Satellite | anonymous, i.e. house scope. Exception: the "alone at home" rule |
 
 To check when building: satellite conversations arrive without a user.

@@ -103,7 +103,9 @@ class SpeakerIdEventHandler(AsyncEventHandler):
                 u = await asyncio.wait_for(recognition, timeout=RECOGNITION_WAIT)
                 u.transcript = transcript
             except Exception as err:  # noqa: BLE001 - recognition never breaks the transcript
-                _LOGGER.error("Recognition failed or late: %r", err)
+                _LOGGER.error("Recognition failed or late: %r; kept as spoken without a voice print", err)
+                seconds = len(self.audio) / max(self.rate * self.width * self.channels, 1)
+                self.store.heard_without_voiceprint(transcript, seconds)
             await self.write_event(transcript_event)
 
             if u is not None:
