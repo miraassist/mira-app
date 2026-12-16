@@ -265,6 +265,9 @@ func TestFG47_TheFakeGitHubRecordsACommentOnAnIssueAndOnADiscussion(t *testing.T
 	}
 	status, out = post(t, srv.URL+"/graphql", DefaultToken,
 		`{"query":"query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){discussion(number:$n){id}}}","variables":{"o":"acme","r":"integration","n":12}}`)
+	if status != http.StatusOK {
+		t.Fatalf("discussion id %d %v", status, out)
+	}
 	id := out["data"].(map[string]any)["repository"].(map[string]any)["discussion"].(map[string]any)["id"].(string)
 	status, out = post(t, srv.URL+"/graphql", DefaultToken,
 		`{"query":"mutation($id:ID!,$b:String!){addDiscussionComment(input:{discussionId:$id,body:$b}){comment{url}}}","variables":{"id":"`+id+`","b":"Thanks!"}}`)

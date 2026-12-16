@@ -476,9 +476,9 @@ func (f *Fake) searchCode(args map[string]any) (any, error) {
 	items := []map[string]any{}
 	for _, r := range repos {
 		root := f.opts.Repos[r]
-		_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 			if err != nil {
-				return nil
+				return err
 			}
 			if d.IsDir() {
 				if d.Name() == ".git" || d.Name() == "node_modules" {
@@ -492,17 +492,26 @@ func (f *Fake) searchCode(args map[string]any) (any, error) {
 				return nil
 			}
 			info, err := d.Info()
-			if err != nil || info.Size() > maxFile {
+			if err != nil {
+				return err
+			}
+			if info.Size() > maxFile {
 				return nil
 			}
 			data, err := os.ReadFile(p)
-			if err != nil || !holdsAll(string(data), words) {
+			if err != nil {
+				return err
+			}
+			if !holdsAll(string(data), words) {
 				return nil
 			}
 			items = append(items, map[string]any{"name": path.Base(rel), "path": rel, "sha": "fake", "repository": r,
 				"text_matches": []map[string]any{{"fragment": firstLine(string(data), words[0])}}})
 			return nil
 		})
+		if err != nil {
+			return nil, fmt.Errorf("search_code in %s: %w", r, err)
+		}
 	}
 	return map[string]any{"total_count": len(items), "incomplete_results": false, "items": items}, nil
 }
