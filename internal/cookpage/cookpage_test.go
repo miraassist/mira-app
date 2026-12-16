@@ -79,8 +79,13 @@ func TestTK12_ThePageGetsThePlansPicture(t *testing.T) {
 	if v := Read(p, title, pic); v.Picture != picture || v.Args()["picture"] != picture {
 		t.Errorf("picture = %q", v.Picture)
 	}
-	if v := Read(plan, "", "http://img.example/x.jpg"); v.Picture != "" {
-		t.Errorf("a picture not over https: %q", v.Picture)
+	// http too, for a Mealie in the LAN (docs/spec/mealie-cooking.md,
+	// decision 4); no other scheme.
+	if v := Read(plan, "", "http://mealie.lan/x.webp"); v.Picture != "http://mealie.lan/x.webp" {
+		t.Errorf("a picture over http: %q", v.Picture)
+	}
+	if v := Read(plan, "", "file:///etc/passwd"); v.Picture != "" {
+		t.Errorf("a picture not over http or https: %q", v.Picture)
 	}
 }
 
@@ -106,7 +111,7 @@ func newEnv() *env {
 }
 
 func (e *env) pages() *Pages {
-	return NewPages(PagesOptions{Lang: i18n.DE, Target: "kochen",
+	return NewPages(PagesOptions{Lang: i18n.DE, Targets: []string{"kochen", "kochen-mealie"},
 		Devices: func(_ context.Context, area string) []string { return e.devices[area] },
 		Open: func(context.Context) ([]store.Thread, error) {
 			e.mu.Lock()
@@ -161,6 +166,28 @@ func TestTK02_AChangeIsShownOnTheAreasDevices(t *testing.T) {
 	p.Changed(other)
 	if len(p.order) != 0 {
 		t.Errorf("another skill's plan waits: %v", p.order)
+	}
+}
+
+// ML-06 The cooking page shows a thread of kochen-mealie
+func TestML06_TheCookingPageShowsAThreadOfKochenMealie(t *testing.T) {
+	e := newEnv()
+	p := e.pages()
+	stop := run(t, p)
+	// Given a running thread of kochen-mealie in an area with a device that has Mira's add-on
+	th := thread(store.ThreadCollecting, plan)
+	th.Target = "kochen-mealie"
+	c, _ := json.Marshal(map[string]string{"plan": plan, "picture": "http://mealie.lan/api/media/recipes/1/images/min-original.webp", "title": "Omas Pfannkuchen"})
+	th.Content = c
+	// When its plan changes
+	p.Changed(th)
+	got := <-e.called
+	<-e.called
+	stop()
+	// Then the device gets the cooking page with the title and the picture kept on the plan
+	if got.command != CmdCook || got.args["title"] != "Omas Pfannkuchen" ||
+		got.args["picture"] != "http://mealie.lan/api/media/recipes/1/images/min-original.webp" {
+		t.Errorf("call %+v", got)
 	}
 }
 

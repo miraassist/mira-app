@@ -111,6 +111,7 @@ func compatCmd(ctx context.Context, dir string) error {
 	out, err := exec.CommandContext(ctx, "docker", "exec", "mira-test-ha", "python3", "-c",
 		"from homeassistant.helpers import config_entry_oauth2_flow as f; print(hasattr(f.LocalOAuth2Implementation, 'token_auth_method'))").CombinedOutput()
 	results = append(results, checkOAuth(string(out), err))
+	results = append(results, checkMealie(ctx, e)...)
 
 	failed := 0
 	for _, r := range results {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -81,6 +82,22 @@ type starlarkReader struct {
 	// set up, nil before.
 	snapshot atomic.Pointer[func() structure.Snapshot]
 	state    func(ctx context.Context, entityID string) (json.RawMessage, error)
+	// recipe keeps a recipe's title and picture on the plan of a skill's
+	// open thread (threads.SetRecipe), for mira.keep_recipe
+	// (docs/spec/mealie-cooking.md, decision 12); set once the threads
+	// are built, nil before.
+	recipe atomic.Pointer[func(ctx context.Context, inv tools.Invocation, skill, title, picture string)]
+}
+
+// KeepRecipe keeps the recipe on the skill's open thread; before the
+// threads are built it is a log line, as no thread can be open then.
+func (s *starlarkReader) KeepRecipe(ctx context.Context, inv tools.Invocation, skill, title, picture string) {
+	f := s.recipe.Load()
+	if f == nil {
+		slog.Info("no threads yet for the recipe's title and picture; they are not kept", "skill", skill, "title", title, "picture", picture)
+		return
+	}
+	(*f)(ctx, inv, skill, title, picture)
 }
 
 // setHA gives the reader Home Assistant's registry copy and states.

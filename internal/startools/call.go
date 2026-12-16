@@ -117,6 +117,11 @@ type Env struct {
 	// SKILL.md only (decision 24); nil HA refuses them.
 	HA           HA
 	Integrations []string
+	// KeepRecipe keeps a recipe's title and picture on the plan of the
+	// open thread of the tool's skill the call belongs to, for the cooking
+	// page (docs/spec/mealie-cooking.md, decision 12); nil for a skill
+	// whose target has no plan, which mira.keep_recipe refuses.
+	KeepRecipe func(ctx context.Context, title, picture string)
 }
 
 // Event is one thing a call did, in order: a request or a print
@@ -392,8 +397,9 @@ func (f *File) predeclared() starlark.StringDict {
 	return starlark.StringDict{
 		"api": &starlarkstruct.Module{Name: "api", Members: methods},
 		"mira": &starlarkstruct.Module{Name: "mira", Members: starlark.StringDict{
-			"tool": starlark.NewBuiltin("mira.tool", miraTool),
-			"turn": starlark.NewBuiltin("mira.turn", miraTurn),
+			"tool":        starlark.NewBuiltin("mira.tool", miraTool),
+			"turn":        starlark.NewBuiltin("mira.turn", miraTurn),
+			"keep_recipe": starlark.NewBuiltin("mira.keep_recipe", miraKeepRecipe),
 		}},
 		"ha":       haModule,
 		"json":     jsonModule,
@@ -425,6 +431,26 @@ func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		"parcels":  starlark.String(sp.Parcels),
 		"list":     starlark.String(sp.List),
 	}), nil
+}
+
+// miraKeepRecipe is mira.keep_recipe(title, picture): the recipe's title and
+// picture's address kept on the plan of the skill's open thread
+// (docs/spec/mealie-cooking.md, decision 12). It gives None; that no thread
+// is open is a log line of the keeper, not the function's error.
+func miraKeepRecipe(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	var title, picture string
+	if err := starlark.UnpackArgs(b.Name(), args, kwargs, "title", &title, "picture?", &picture); err != nil {
+		return nil, err
+	}
+	c, _ := thread.Local("call").(*call)
+	if c == nil {
+		return nil, fmt.Errorf("%s works only inside a tool, not while %s loads", b.Name(), FileName)
+	}
+	if c.env.KeepRecipe == nil {
+		return nil, &apiError{fmt.Errorf("%s: only a skill whose target has a plan (target with plan: true) keeps a recipe", b.Name())}
+	}
+	c.env.KeepRecipe(c.ctx, strings.TrimSpace(title), strings.TrimSpace(picture))
+	return starlark.None, nil
 }
 
 // miraTool is mira.tool(name, args): one of Mira's read-only tools under

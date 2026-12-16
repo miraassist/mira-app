@@ -1,11 +1,11 @@
 # Eval gemini-flash – 2026-11-05 22:20
 
-Mira 0.16.0 · 3 runs per scenario · **18 of 18 scenarios passed**
+Mira 0.16.0 · 3 runs per scenario · **22 of 22 scenarios passed**
 
 Models:
 - main: gemini-flash-latest
 
-Measured again on their own: termin-absagen (2026-11-05 22:34, Mira 0.16.0, 3 runs); wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs); kochen-portionen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-portionen (2026-12-04 11:09, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs); angebote-kaffee (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-naechste-woche (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-rueckfrage (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 18:36, Mira 0.51.1, 1 runs); angebote-kaffee (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-naechste-woche (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-rueckfrage (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 19:45, Mira 0.51.1, 1 runs)
+Measured again on their own: termin-absagen (2026-11-05 22:34, Mira 0.16.0, 3 runs); wecker (2026-11-22 17:07, Mira 0.29.0, 1 runs); kochen-portionen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:08, Mira 0.45.2, 1 runs); kochen-portionen (2026-12-04 11:09, Mira 0.45.2, 1 runs); kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs); angebote-kaffee (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-naechste-woche (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-rueckfrage (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 18:35, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 18:36, Mira 0.51.1, 1 runs); angebote-kaffee (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-naechste-woche (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-rueckfrage (2026-12-16 19:45, Mira 0.51.1, 1 runs); angebote-nicht-im-angebot (2026-12-16 19:45, Mira 0.51.1, 1 runs); mealie-zwei-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs); mealie-ein-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs); mealie-kein-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs); mealie-umrechnen (2026-12-16 20:38, Mira 0.51.1, 1 runs); mealie-zwei-treffer (2026-12-16 20:42, Mira 0.51.1, 1 runs); mealie-kein-treffer (2026-12-16 20:42, Mira 0.51.1, 1 runs); mealie-zwei-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs); mealie-ein-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs); mealie-kein-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs); mealie-umrechnen (2026-12-16 20:43, Mira 0.51.1, 1 runs); mealie-ein-treffer (2026-12-16 20:45, Mira 0.51.1, 1 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -29,6 +29,10 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | angebote-naechste-woche |  | ✓ | 1/1 | 1/1 | 4.7 / 4.7 s, 4.6 s (usable) | 56201 |
 | angebote-rueckfrage |  | ✓ | 1/1 | 1/1 | 3.7 / 3.7 s, 3.6 s (usable) | 36991 |
 | angebote-nicht-im-angebot |  | ✓ | 1/1 | 1/1 | 7.6 / 7.6 s, 7.6 s (usable) | 56029 |
+| mealie-zwei-treffer |  | ✓ | 1/1 | 1/1 | 5.0 / 5.0 s, 4.9 s (usable)<br>26.7 / 26.7 s, 22.8 s (slow) | 122123 |
+| mealie-ein-treffer |  | ✓ | 1/1 | 1/1 | 20.8 / 20.8 s, 13.7 s (slow)<br>5.9 / 5.9 s, 5.9 s (usable) | 126760 |
+| mealie-kein-treffer |  | ✓ | 1/1 | 1/1 | 7.1 / 7.1 s, 7.0 s (usable) | 77958 |
+| mealie-umrechnen |  | ✓ | 1/1 | 1/1 | 16.2 / 16.2 s, 9.6 s (slow)<br>14.0 / 14.0 s, 13.9 s (slow) | 223847 |
 
 ## Findings
 

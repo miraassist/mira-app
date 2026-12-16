@@ -674,13 +674,19 @@ class MiraSkills extends EditPage {
     return e ? !!e.enabled : s.state !== "available";
   }
   // setOn switches a skill on or off in mira.yaml; it counts after a restart.
+  // A skill that may not be on together with another that is on asks
+  // first, and switches the other off in the same write
+  // (docs/spec/mealie-cooking.md, decision 15).
   async setOn(s, on) {
     const e = ((this.ed || {}).skills || {})[s.name] || {};
+    const label = n => { const x = this.data.skills.find(k => k.name === n); return (x && x.label) || n; };
+    const off = on ? (s.excludes || []).filter(n => { const x = this.data.skills.find(k => k.name === n); return x && this.on(x); }) : [];
+    if (off.length && !await ask({ text: T.ed_excludes_confirm(off.map(label).join(", "), label(s.name)), ok: T.ed_excludes_ok })) return;
     this.busy = s.name;
     this.switchError = null;
     try {
       await api("PUT", "/v1/ui/edit/skills/" + encodeURIComponent(s.name), { enabled: on, settings: e.settings || {}, parts: [],
-        description: "", guide: "", agents: "", target: "", mcp: "" });
+        description: "", guide: "", agents: "", target: "", mcp: "", switch_off: off });
       edited();
     } catch (err) { this.switchError = T.ed_switch_failed(s.name, err.message); }
     this.busy = null;

@@ -36,6 +36,9 @@ const (
 	// KindTakesTwice: two switched-on skills take the same kind of message
 	// (docs/spec/messages.md, decision 33).
 	KindTakesTwice = "takestwice"
+	// KindExcluded: the skill names a switched-on skill under excludes
+	// (docs/spec/mealie-cooking.md, decision 15); it is not loaded.
+	KindExcluded = "excluded"
 	// A remote agent (docs/spec/remote-agents.md): its card cannot be
 	// read, is refused, or says something Mira cannot use.
 	KindRemoteDown      = "remotedown"
@@ -191,6 +194,8 @@ var problemTexts = map[i18n.Lang]problemTable{
 		"oauthnone":           "Der Skill ist noch nicht mit %s verbunden. Verbinde ihn in Mira auf der Seite Verbindungen.",
 		"oauthexpired":        "Die Verbindung mit %s ist abgelaufen oder wurde widerrufen. Verbinde den Skill in Mira auf der Seite Verbindungen neu.",
 		"noannounce":          "In SKILL.md fehlt der Abschnitt „## %s“. Er sagt, wie Mira die Nachrichten dieses Skills ansagt; bis er da ist, sagt sie sie nicht an.",
+		"excluded":            "Dieser Skill ist aus, weil %[1]s an ist: Die beiden können nicht gleichzeitig an sein. Schalte einen der beiden aus.",
+		"excludesname":        "excludes nennt „%s“: Das muss der Name eines anderen Skills sein (kleine Wörter mit Bindestrichen).",
 		"takestwice":          "Dieser Skill und der Skill %[2]s nehmen beide die Nachrichten der Art %[1]s auf. Schalte einen der beiden aus; bis dahin nimmt keiner sie auf.",
 		"notlocal":            "Der Skill muss lokal laufen (privacy: local), aber sein Agent %s läuft auf dem Modell „%s“ (%s). Gib dem Agenten in der mira.yaml unter agents ein lokales Modell.",
 		"agentname":           "Der Agent „%s“ hat einen Namen (name); den gibt es nur für einen Agenten, der anderswo läuft (remote).",
@@ -330,6 +335,8 @@ var problemTexts = map[i18n.Lang]problemTable{
 		"oauthnone":           "The skill is not connected with %s yet. Connect it in Mira on the Connections page.",
 		"oauthexpired":        "The connection with %s has expired or was revoked. Connect the skill again in Mira on the Connections page.",
 		"noannounce":          "SKILL.md has no section \"## %s\". It says how Mira announces this skill's messages; until it is there, she does not announce them.",
+		"excluded":            "This skill is off because %[1]s is on: the two cannot be on at the same time. Switch one of them off.",
+		"excludesname":        "excludes names \"%s\": it must be the name of another skill (small words with hyphens).",
 		"takestwice":          "This skill and the skill %[2]s both take the messages of the kind %[1]s. Switch one of them off; until then neither takes them.",
 		"notlocal":            "The skill must run locally (privacy: local), but its agent %s runs on the model \"%s\" (%s). Give the agent a local model in mira.yaml under agents.",
 		"agentname":           "The agent \"%s\" has a name; that is only for an agent that runs elsewhere (remote).",
@@ -469,6 +476,8 @@ var problemTexts = map[i18n.Lang]problemTable{
 		"oauthnone":           "La skill non è ancora collegata con %s. Collegala in Mira nella pagina Connessioni.",
 		"oauthexpired":        "Il collegamento con %s è scaduto o è stato revocato. Collega di nuovo la skill in Mira nella pagina Connessioni.",
 		"noannounce":          "SKILL.md non ha una sezione \"## %s\". Dice come Mira annuncia i messaggi di questa skill; finché manca, Mira non li annuncia.",
+		"excluded":            "Questa skill è spenta perché %[1]s è attiva: le due non possono essere attive insieme. Spegnine una.",
+		"excludesname":        "excludes nomina «%s»: deve essere il nome di un'altra skill (parole minuscole con trattini).",
 		"takestwice":          "Questa skill e la skill %[2]s prendono entrambe i messaggi del tipo %[1]s. Disattivane una; fino ad allora nessuna delle due li prende.",
 		"notlocal":            "La skill deve girare in locale (privacy: local), ma il suo agente %s usa il modello \"%s\" (%s). Dai all'agente un modello locale nel mira.yaml sotto agents.",
 		"agentname":           "L'agente \"%s\" ha un nome; serve solo a un agente che gira altrove (remote).",

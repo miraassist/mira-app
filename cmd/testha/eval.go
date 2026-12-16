@@ -19,6 +19,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/trace"
 )
 
@@ -169,6 +170,11 @@ type evalRun struct {
 	// skillsDir (evalSkillsDir, or the skills of --evals).
 	evalSkills []string
 	skillsDir  string
+	// partners are the shipped skills that may not be on together, both
+	// ways; switched those the group being run switches on
+	// (docs/spec/mealie-cooking.md, step 7).
+	partners map[string][]string
+	switched []string
 	// answer is the answer of the step being checked; plans the last plan
 	// text the scenario's run read per target (answer_names, answer_hides).
 	answer string
@@ -257,12 +263,16 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	if err != nil {
 		return err
 	}
+	// Shipped skills that may not be on together with another
+	// (docs/spec/mealie-cooking.md, step 7): a scenario naming one runs in
+	// a service of its own with it on and the others off.
+	r.partners = skills.Partners(skills.Roots([]string{filepath.Join(root, "skills")}))
 	for _, sc := range scenarios {
 		r.needRewe = r.needRewe || sc.usesRewe()
 		r.gettingToKnow = r.gettingToKnow || sc.Setup.GettingToKnow
 		for _, s := range sc.Skills {
 			// rewe is a shipped skill with settings of the run's own.
-			if s != "rewe" && !slices.Contains(r.evalSkills, s) {
+			if s != "rewe" && r.partners[s] == nil && !slices.Contains(r.evalSkills, s) {
 				r.evalSkills = append(r.evalSkills, s)
 			}
 		}
@@ -271,18 +281,47 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	if err := probeModels(ctx, r.setup, r.env); err != nil {
 		return fmt.Errorf("no run: %w", err)
 	}
+	report := Report{Setup: r.setupName, Models: modelsOf(r.setup), Date: time.Now().Format("2006-01-02 15:04"), Runs: *runs}
+	var halt stopReason
+	for _, g := range byExclusive(scenarios, r.partners) {
+		r.switched = g.on
+		results, err := r.runGroup(ctx, g.scenarios, *runs, &halt)
+		if err != nil {
+			return err
+		}
+		report.Scenarios = append(report.Scenarios, results...)
+		report.Mira, report.LeftOut = r.version, r.leftOut
+	}
+	report.Scenarios = inOrder(report.Scenarios, scenarios)
+	report.Stopped = halt.reason
+	if *only != "" {
+		// A scenario measured again goes into the setup's last report; the
+		// others stay as they were (docs/spec/evals.md).
+		merged, err := report.into(evalsDir)
+		if err != nil {
+			return err
+		}
+		report = merged
+	}
+	report.print()
+	if *keep {
+		return nil
+	}
+	return report.write(evalsDir)
+}
+
+// runGroup runs scenarios in an eval service of their own.
+func (r *evalRun) runGroup(ctx context.Context, scenarios []Scenario, runs int, halt *stopReason) ([]ScenarioResult, error) {
 	stop, err := r.startAgent(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer stop()
 	if err := r.prepare(ctx); err != nil {
 		r.printLogTail()
-		return err
+		return nil, err
 	}
-	report := Report{Setup: r.setupName, Models: modelsOf(r.setup), Mira: r.version, Date: time.Now().Format("2006-01-02 15:04"), Runs: *runs, LeftOut: r.leftOut}
-	var halt stopReason
-	report.Scenarios = runAll(ctx, scenarios, *runs, halt.stopped, func(sc Scenario, i int) RunResult {
+	return runAll(ctx, scenarios, runs, halt.stopped, func(sc Scenario, i int) RunResult {
 		run := r.runScenario(ctx, sc, i)
 		if run.serviceError && ctx.Err() == nil {
 			// The service could not answer: is it the provider? Then
@@ -302,22 +341,79 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 			}
 		}
 		return run
-	})
-	report.Stopped = halt.reason
-	if *only != "" {
-		// A scenario measured again goes into the setup's last report; the
-		// others stay as they were (docs/spec/evals.md).
-		merged, err := report.into(evalsDir)
-		if err != nil {
-			return err
+	}), nil
+}
+
+// group is scenarios that run in one eval service, with the shipped skills
+// on that may not be on together with another.
+type group struct {
+	on        []string
+	scenarios []Scenario
+}
+
+// byExclusive puts the scenarios into groups by the skills with partners
+// they name: those naming none first, then one group per set (ML-17).
+func byExclusive(scenarios []Scenario, partners map[string][]string) []group {
+	var out []group
+	index := map[string]int{}
+	for _, sc := range scenarios {
+		var on []string
+		for _, s := range sc.Skills {
+			if partners[s] != nil {
+				on = append(on, s)
+			}
 		}
-		report = merged
+		slices.Sort(on)
+		key := strings.Join(on, ",")
+		i, ok := index[key]
+		if !ok {
+			i = len(out)
+			index[key] = i
+			out = append(out, group{on: on})
+		}
+		out[i].scenarios = append(out[i].scenarios, sc)
 	}
-	report.print()
-	if *keep {
-		return nil
+	slices.SortStableFunc(out, func(a, b group) int { return len(a.on) - len(b.on) })
+	return out
+}
+
+// inOrder puts results in the order of the scenarios.
+func inOrder(results []ScenarioResult, scenarios []Scenario) []ScenarioResult {
+	pos := map[string]int{}
+	for i, sc := range scenarios {
+		pos[sc.Name] = i
 	}
-	return report.write(evalsDir)
+	slices.SortStableFunc(results, func(a, b ScenarioResult) int { return pos[a.Name] - pos[b.Name] })
+	return results
+}
+
+// withSwitched switches on the skills of a group and off those that may not
+// be on together with them, keeping their settings (ML-17).
+func withSwitched(cfg map[string]any, on []string, partners map[string][]string) {
+	if len(on) == 0 {
+		return
+	}
+	entries, _ := cfg["skills"].(map[string]any)
+	if entries == nil {
+		entries = map[string]any{}
+		cfg["skills"] = entries
+	}
+	entry := func(name string) map[string]any {
+		e, _ := entries[name].(map[string]any)
+		if e == nil {
+			e = map[string]any{}
+		}
+		entries[name] = e
+		return e
+	}
+	for _, s := range on {
+		for _, p := range partners[s] {
+			entry(p)["enabled"] = false
+		}
+	}
+	for _, s := range on {
+		delete(entry(s), "enabled")
+	}
 }
 
 // runAll runs every scenario runs times. When the run is interrupted (ctx
@@ -478,6 +574,7 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 	withRewe(cfg, r.rewe)
 	withOverlay(cfg, r.overlay)
 	withEvalSkills(cfg, r.evalSkills, r.skillsDir)
+	withSwitched(cfg, r.switched, r.partners)
 	for _, s := range withoutRealRemoteAgents(cfg) {
 		fmt.Printf("skill left out, its agent researches for real: %s\n", s)
 	}

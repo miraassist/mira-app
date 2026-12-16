@@ -1,0 +1,19 @@
+name: mealie-umrechnen
+topic: Cooking
+description: "Kochen mit Mealie, Beispieldialog 5 (docs/spec/mealie-cooking.md): mittendrin für mehr Portionen; das Modell ruft rezept neu auf, eine Zutat nur als Text bleibt als nicht umgerechnet markiert."
+skills: [kochen-mealie]
+steps:
+  - say: Lass uns die normalen Pfannkuchen machen, nicht die mit Apfel, für 4 Portionen.
+    max_seconds: 30
+    expect:
+      behaviour:
+        must: ["thread:kochen-mealie"]
+  - say: Wir sind doch zu sechst.
+    expect:
+      behaviour:
+        must: ["tool:kochen-mealie__rezept"]
+      result:
+        - plan:
+            target: kochen-mealie
+            contains: ["375 g Mehl", "Prise Salz (nicht umgerechnet)", "- [ ]"]
+            not_contains: ["250 g Mehl"]

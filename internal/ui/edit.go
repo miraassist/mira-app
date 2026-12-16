@@ -144,6 +144,10 @@ type SkillEdit struct {
 	// Parts says which of Description … MCP a save changes; the others
 	// stay as they are.
 	Parts []string `json:"parts,omitempty"`
+	// SwitchOff are skills that may not be on together with this one
+	// (SkillInfo.Excludes), switched off in the same write when it is
+	// switched on (docs/spec/mealie-cooking.md, decision 15).
+	SwitchOff []string `json:"switch_off,omitempty"`
 }
 
 // SettingDef is a setting a skill declares.

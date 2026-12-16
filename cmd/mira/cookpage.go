@@ -15,9 +15,10 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-// cookSkill is the skill whose plan the cooking page shows
-// (docs/spec/techo5-cooking.md, decision 8).
-const cookSkill = "kochen"
+// cookSkills are the skills whose plans the cooking page shows
+// (docs/spec/techo5-cooking.md, decision 8; docs/spec/mealie-cooking.md,
+// decision 14).
+var cookSkills = []string{"kochen", "kochen-mealie"}
 
 // addonEvent is the event TECHO5 puts a fire of an add-on under.
 const addonEvent = "esphome.techo5_addon"
@@ -26,7 +27,7 @@ const addonEvent = "esphome.techo5_addon"
 // proactive tasks (startCookPage).
 func (a *app) newCookPages() *cookpage.Pages {
 	return cookpage.NewPages(cookpage.PagesOptions{
-		Lang: a.lang, Target: cookSkill, Devices: a.addonDevices, Command: a.addonCommand,
+		Lang: a.lang, Targets: cookSkills, Devices: a.addonDevices, Command: a.addonCommand,
 		Open: func(ctx context.Context) ([]store.Thread, error) { return a.store.OpenThreads(ctx, "") },
 		Log:  a.log.With("component", "cookpage"),
 	})

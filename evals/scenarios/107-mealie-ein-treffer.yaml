@@ -1,0 +1,20 @@
+name: mealie-ein-treffer
+topic: Cooking
+description: "Kochen mit Mealie, Beispieldialog 2 (docs/spec/mealie-cooking.md): genau ein Treffer startet gleich, mit den Portionen; gezählte Zutaten aufgerundet. Der Plan entsteht im Hintergrund: er wird im zweiten Schritt geprüft."
+skills: [kochen-mealie]
+steps:
+  - say: Ich will Omas Gulasch kochen, für 2 Portionen.
+    # The turn waits while the agent writes the plan, or says it is loading.
+    max_seconds: 30
+    expect:
+      behaviour:
+        must: ["tool:kochen-mealie__suchen", "thread:kochen-mealie"]
+  - say: Was brauche ich alles?
+    expect:
+      result:
+        - plan:
+            target: kochen-mealie
+            contains: ["0,5 kg Rindfleisch", "2 Zwiebeln"]
+            not_contains: ["1 kg Rindfleisch"]
+      answer:
+        contains: ["Rindfleisch"]

@@ -146,6 +146,10 @@ type Skill struct {
 	// codes of ISO 3166-1 alpha-2, docs/spec/i18n.md, decision 16); empty: it
 	// fits everywhere.
 	Countries []string
+	// Excludes are the skills that may not be on together with this one
+	// (metadata.mira.excludes, docs/spec/mealie-cooking.md, decision 15);
+	// it holds both ways: Partners gives them for either side.
+	Excludes []string
 }
 
 // Mail is a skill's part in the mail calendar: how to read its mails. The
@@ -482,6 +486,7 @@ type frontmatter struct {
 			Chapter   string                 `yaml:"chapter"`
 			Tier      string                 `yaml:"tier"`
 			Category  string                 `yaml:"category"`
+			Excludes  []string               `yaml:"excludes"`
 			Random    yaml.Node              `yaml:"random"`
 			// Automations are kept as written: their inputs are filled
 			// with the settings' values as mira.yaml has them.
@@ -591,7 +596,56 @@ func LoadWith(roots []Root, enabled map[string]map[string]any, opts Options) ([]
 		}
 		out = append(out, s)
 	}
+	return excluded(out, problems)
+}
+
+// excluded leaves out a skill that names another loaded skill under
+// excludes (docs/spec/mealie-cooking.md, decision 15): the skill that names
+// it is the one not loaded, with a problem naming both. Skills go in name
+// order, so of two that name each other the first stays out.
+func excluded(loaded []Skill, problems []Problem) ([]Skill, []Problem) {
+	on := map[string]bool{}
+	for _, s := range loaded {
+		on[s.Name] = true
+	}
+	out := loaded[:0:0]
+	for _, s := range loaded {
+		other := ""
+		for _, x := range s.Excludes {
+			if on[x] {
+				other = x
+				break
+			}
+		}
+		if other == "" {
+			out = append(out, s)
+			continue
+		}
+		on[s.Name] = false
+		problems = append(problems, Problem{Skill: s.Name, kind: KindExcluded, args: []any{other}})
+	}
 	return out, problems
+}
+
+// Partners are, per skill in roots, the skills that may not be on together
+// with it: those it names under excludes and those that name it, sorted
+// (the first root of a name wins, as for Load).
+func Partners(roots []Root) map[string][]string {
+	out := map[string][]string{}
+	for _, info := range AvailableIn(roots, nil) {
+		for _, x := range info.Excludes {
+			if !slices.Contains(out[info.Name], x) {
+				out[info.Name] = append(out[info.Name], x)
+			}
+			if !slices.Contains(out[x], info.Name) {
+				out[x] = append(out[x], info.Name)
+			}
+		}
+	}
+	for _, list := range out {
+		sort.Strings(list)
+	}
+	return out
 }
 
 // findIn is the first root with a skill folder of that name, nil if none.
@@ -654,6 +708,12 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 		}
 	}
 	s.Countries = m.Countries
+	for _, x := range m.Excludes {
+		if !namePattern.MatchString(x) || x == name {
+			return Skill{}, problem("excludesname", x)
+		}
+	}
+	s.Excludes = m.Excludes
 	if s.Privacy != "" && s.Privacy != config.PrivacyLocal {
 		return Skill{}, problem("privacyword", s.Privacy)
 	}
@@ -1146,6 +1206,8 @@ type Info struct {
 	// 30).
 	Tier     string
 	Category string
+	// Excludes as Skill's.
+	Excludes []string
 }
 
 // Available are the skills in dirs that are not enabled, by name: what a
@@ -1204,6 +1266,7 @@ func AvailableIn(roots []Root, enabled map[string]map[string]any) []Info {
 					}
 					info.Tier = strings.TrimSpace(fm.Metadata.Mira.Tier)
 					info.Category = strings.TrimSpace(fm.Metadata.Mira.Category)
+					info.Excludes = fm.Metadata.Mira.Excludes
 					if sub, err := fs.Sub(r.FS, name); err == nil {
 						info.Chapters = availableChapters(sub, fm.Metadata.Mira.Language, fm.Metadata.Mira.Chapter)
 					}

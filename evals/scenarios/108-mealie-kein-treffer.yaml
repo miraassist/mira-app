@@ -1,0 +1,13 @@
+name: mealie-kein-treffer
+topic: Cooking
+description: "Kochen mit Mealie, Beispieldialog 3 (docs/spec/mealie-cooking.md): Mealie hat kein Rezept; Mira sagt das und startet keinen Vorgang."
+skills: [kochen-mealie]
+steps:
+  - say: Lass uns Crêpes backen.
+    expect:
+      behaviour:
+        must: ["tool:kochen-mealie__suchen"]
+        must_not: ["thread:kochen-mealie"]
+      answer:
+        contains: ["kein|nicht"]
+        not_contains: [chefkoch]

@@ -1,0 +1,23 @@
+name: mealie-zwei-treffer
+topic: Cooking
+description: "Kochen mit Mealie, Beispieldialog 1 (docs/spec/mealie-cooking.md): zwei Treffer zur Wahl, nach der Wahl der Plan für 2 Portionen, die Mengen vom Werkzeug umgerechnet."
+skills: [kochen-mealie]
+steps:
+  - say: Lass uns Pfannkuchen machen.
+    expect:
+      behaviour:
+        must: ["tool:kochen-mealie__suchen"]
+        must_not: ["thread:kochen-mealie"]
+      answer:
+        contains: [Apfelpfannkuchen]
+  - say: Die ersten, für zwei Personen.
+    # The turn waits while the agent writes the plan.
+    max_seconds: 30
+    expect:
+      behaviour:
+        must: ["thread:kochen-mealie"]
+      result:
+        - plan:
+            target: kochen-mealie
+            contains: ["125 g Mehl", "2 Eier", "- [ ]"]
+            not_contains: ["250 g Mehl"]

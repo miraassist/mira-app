@@ -55,7 +55,9 @@ var (
 // heading.
 func Read(plan, title, picture string) View {
 	var v View
-	if strings.HasPrefix(picture, "https://") {
+	// http too: a household's Mealie mostly runs at an http address in
+	// the LAN (docs/spec/mealie-cooking.md, decision 4).
+	if strings.HasPrefix(picture, "https://") || strings.HasPrefix(picture, "http://") {
 		v.Picture = picture
 	}
 	lines := strings.Split(plan, "\n")
@@ -136,8 +138,10 @@ func IsNoAddon(err error) bool {
 
 type PagesOptions struct {
 	Lang i18n.Lang
-	// Target is the skill whose plan the page shows (decision 8).
-	Target string
+	// Targets are the skills whose plans the page shows (decision 8,
+	// widened by docs/spec/mealie-cooking.md, decision 14): kochen and
+	// kochen-mealie, of which only one is on.
+	Targets []string
 	// Devices are the devices of an area that have the add-on action.
 	Devices func(ctx context.Context, area string) []string
 	// Command calls the add-on's command at a device.
@@ -181,7 +185,7 @@ func NewPages(o PagesOptions) *Pages {
 
 // Changed is the threads' PlanChanged: it only passes the thread on.
 func (p *Pages) Changed(th store.Thread) {
-	if th.Target != p.o.Target || !store.ThreadOpen(th.State) {
+	if !slices.Contains(p.o.Targets, th.Target) || !store.ThreadOpen(th.State) {
 		return
 	}
 	p.put(change{th: th})
@@ -189,7 +193,7 @@ func (p *Pages) Changed(th store.Thread) {
 
 // Ended is told when a thread ended.
 func (p *Pages) Ended(th store.Thread) {
-	if th.Target != p.o.Target {
+	if !slices.Contains(p.o.Targets, th.Target) {
 		return
 	}
 	p.put(change{th: th, ended: true})
@@ -253,7 +257,7 @@ func (p *Pages) readyNow(ctx context.Context) {
 	var threads []store.Thread
 	p.mu.Lock()
 	for _, th := range open {
-		if _, waits := p.waiting[th.ID]; th.Target == p.o.Target && !waits {
+		if _, waits := p.waiting[th.ID]; slices.Contains(p.o.Targets, th.Target) && !waits {
 			threads = append(threads, th)
 		}
 	}
@@ -323,7 +327,7 @@ func (p *Pages) Shows(ctx context.Context, device string) bool {
 	}
 	for _, th := range open {
 		area := areaOf(th.Place)
-		if th.Target != p.o.Target || area == "" || !slices.Contains(p.o.Devices(ctx, area), device) {
+		if !slices.Contains(p.o.Targets, th.Target) || area == "" || !slices.Contains(p.o.Devices(ctx, area), device) {
 			continue
 		}
 		p.mu.Lock()

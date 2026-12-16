@@ -42,17 +42,20 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 		tiered[name] = true
 	}
 	started := map[string]bool{}
+	partners := skills.Partners(a.skillRoots)
 	for _, sk := range active {
 		started[sk.Name] = true
 		if sk.Tier != "" || tiered[sk.Name] {
 			continue
 		}
-		c.Skills = append(c.Skills, a.skillInfo(sk, skills.LangOf(ctx)))
+		info := a.skillInfo(sk, skills.LangOf(ctx))
+		info.Excludes = partners[sk.Name]
+		c.Skills = append(c.Skills, info)
 	}
 	for _, name := range sortedNames(a.cfg.Skills.Enabled) {
 		if !started[name] && !tiered[name] {
 			if text, ok := problems[name]; ok {
-				c.Skills = append(c.Skills, ui.SkillInfo{Name: name, State: "problem", Problem: text})
+				c.Skills = append(c.Skills, ui.SkillInfo{Name: name, State: "problem", Problem: text, Excludes: partners[name]})
 			}
 		}
 	}
@@ -62,7 +65,7 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 			l := skills.LangOf(ctx)
 			c.Skills = append(c.Skills, ui.SkillInfo{Name: info.Name, Label: info.LabelIn(l), Description: info.DescriptionIn(l),
 				State: "available", Chapters: info.Chapters, Category: info.Category, CategoryName: categoryName(info.Category, l),
-				OnlyFor: skills.OnlyFor(info.Countries, a.country, a.shownIn(l))})
+				OnlyFor: skills.OnlyFor(info.Countries, a.country, a.shownIn(l)), Excludes: partners[info.Name]})
 		}
 	}
 	sort.SliceStable(c.Skills, func(i, j int) bool {

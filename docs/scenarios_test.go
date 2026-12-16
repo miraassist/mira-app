@@ -38,6 +38,7 @@ var builtSteps = map[string][]int{
 	"MX": {1, 2, 3},                                            // docs/spec/mcp-connections.md
 	"EN": {1},                                                  // docs/spec/endings.md
 	"AN": {3},                                                  // docs/spec/angebote.md; step 2 is tested in pytest, step 4 are evals
+	"ML": {1, 2, 3, 6, 7},                                      // docs/spec/mealie-cooking.md; step 4 is in mira-techo5, step 5 is checked by testha compat, step 8 are evals
 	"BO": {1, 2},                                               // docs/spec/boerse.md
 	"HB": {2, 3},                                               // docs/spec/homebox.md, Steps; step 1 is SL's step 8
 	"MF": {1},                                                  // docs/spec/main-in-file.md; step 2 in Go (MF-10 to 14) and pytest (MF-15)

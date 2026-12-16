@@ -117,6 +117,13 @@ type Clocked interface {
 	Now() time.Time
 }
 
+// RecipeKeeper is a Reader that keeps a recipe's title and picture on the
+// plan of the open thread of a skill the call belongs to, for
+// mira.keep_recipe (docs/spec/mealie-cooking.md, decision 12).
+type RecipeKeeper interface {
+	KeepRecipe(ctx context.Context, inv tools.Invocation, skill, title, picture string)
+}
+
 // SpeakerFinder is a Reader that also finds a person's speaker for
 // mira.turn() (docs/spec/day-overview.md, decision 1): their name, login,
 // own calendar and own to-do list, by the person's key.
@@ -164,6 +171,9 @@ func StarlarkTools(list []Skill, conn Connector, reader startools.Reader, log *s
 					}
 					if c, ok := reader.(Clocked); ok {
 						env.Now = c.Now
+					}
+					if k, ok := reader.(RecipeKeeper); ok && sk.Target != nil && sk.Target.Plan {
+						env.KeepRecipe = func(ctx context.Context, title, picture string) { k.KeepRecipe(ctx, inv, skill, title, picture) }
 					}
 					if sf, ok := reader.(SpeakerFinder); ok && inv.Person != "" {
 						person := inv.Person

@@ -185,4 +185,6 @@ skills:
   flug: {}
   boerse: {}
   angebote: {}
+  # Off: kochen is on; the eval runner switches it on for its scenarios (docs/spec/mealie-cooking.md, step 7).
+  kochen-mealie: {enabled: false, url: '${MEALIE_URL}', token: '${MEALIE_TOKEN}'}
   kurioses: {}

@@ -1681,6 +1681,252 @@
           ]
         }
       ]
+    },
+    {
+      "name": "mealie-zwei-treffer",
+      "description": "Kochen mit Mealie, Beispieldialog 1 (docs/spec/mealie-cooking.md): zwei Treffer zur Wahl, nach der Wahl der Plan für 2 Portionen, die Mengen vom Werkzeug umgerechnet.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns Pfannkuchen machen.",
+          "median_seconds": 4.975216671,
+          "max_seconds": 4.975216671,
+          "model_ms_median": 4941,
+          "rating": "usable"
+        },
+        {
+          "say": "Die ersten, für zwei Personen.",
+          "median_seconds": 26.664899447,
+          "max_seconds": 26.664899447,
+          "model_ms_median": 22841,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 122123,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns Pfannkuchen machen.",
+              "text": "Ich habe Pfannkuchen für 30 Minuten und Apfelpfannkuchen für 40 Minuten gefunden. Welches Rezept möchtest du machen?",
+              "seconds": 4.975216671,
+              "model_ms": 4941,
+              "rounds": 3,
+              "tokens": 57980,
+              "trace": [
+                "round:main:1060ms",
+                "tool:skill_open:kochen-mealie",
+                "round:main:1839ms",
+                "tool:kochen-mealie__suchen",
+                "round:main:2042ms"
+              ]
+            },
+            {
+              "say": "Die ersten, für zwei Personen.",
+              "text": "Rezept geladen: Pfannkuchen, 30 Minuten. Verrühre Mehl, Milch, Eier und Salz zu einem glatten Teig.",
+              "seconds": 26.664899447,
+              "model_ms": 22841,
+              "rounds": 3,
+              "tokens": 64143,
+              "trace": [
+                "round:main:7537ms",
+                "tool:thread_start",
+                "thread:kochen-mealie:started",
+                "round:main:2288ms",
+                "tool:display_card",
+                "tool:keep_listening",
+                "round:main:13016ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mealie-ein-treffer",
+      "description": "Kochen mit Mealie, Beispieldialog 2 (docs/spec/mealie-cooking.md): genau ein Treffer startet gleich, mit den Portionen; gezählte Zutaten aufgerundet. Der Plan entsteht im Hintergrund: er wird im zweiten Schritt geprüft.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Ich will Omas Gulasch kochen, für 2 Portionen.",
+          "median_seconds": 20.808061271,
+          "max_seconds": 20.808061271,
+          "model_ms_median": 13651,
+          "rating": "slow"
+        },
+        {
+          "say": "Was brauche ich alles?",
+          "median_seconds": 5.919903511,
+          "max_seconds": 5.919903511,
+          "model_ms_median": 5899,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 126760,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Ich will Omas Gulasch kochen, für 2 Portionen.",
+              "text": "Rezept geladen: Omas Gulasch, zwei Stunden. Schritt eins: Schneide ein halbes Kilogramm Rindfleisch in Würfel.",
+              "seconds": 20.808061271,
+              "model_ms": 13651,
+              "rounds": 4,
+              "tokens": 79494,
+              "trace": [
+                "round:main:1786ms",
+                "tool:skill_open:kochen-mealie",
+                "round:main:1705ms",
+                "tool:kochen-mealie__suchen",
+                "round:main:1585ms",
+                "tool:thread_start",
+                "thread:kochen-mealie:started",
+                "round:main:8575ms"
+              ]
+            },
+            {
+              "say": "Was brauche ich alles?",
+              "text": "Für zwei Portionen brauchst du ein halbes Kilogramm Rindfleisch, zwei Zwiebeln, etwas Wasser und Paprikapulver nach Geschmack.",
+              "seconds": 5.919903511,
+              "model_ms": 5899,
+              "rounds": 2,
+              "tokens": 47266,
+              "trace": [
+                "round:main:4047ms",
+                "tool:thread_plan",
+                "round:main:1852ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mealie-kein-treffer",
+      "description": "Kochen mit Mealie, Beispieldialog 3 (docs/spec/mealie-cooking.md): Mealie hat kein Rezept; Mira sagt das und startet keinen Vorgang.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns Crêpes backen.",
+          "median_seconds": 7.101162071,
+          "max_seconds": 7.101162071,
+          "model_ms_median": 7043,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 77958,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns Crêpes backen.",
+              "text": "Für Crêpes habe ich kein Rezept gefunden, aber ich habe Pfannkuchen für 30 Minuten und Apfelpfannkuchen für 40 Minuten da. Welches möchtest du machen?",
+              "seconds": 7.101162071,
+              "model_ms": 7043,
+              "rounds": 4,
+              "tokens": 77958,
+              "trace": [
+                "round:main:1790ms",
+                "tool:skill_open:kochen-mealie",
+                "round:main:1471ms",
+                "tool:kochen-mealie__suchen",
+                "round:main:2016ms",
+                "tool:kochen-mealie__suchen",
+                "round:main:1766ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mealie-umrechnen",
+      "description": "Kochen mit Mealie, Beispieldialog 5 (docs/spec/mealie-cooking.md): mittendrin für mehr Portionen; das Modell ruft rezept neu auf, eine Zutat nur als Text bleibt als nicht umgerechnet markiert.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Lass uns die normalen Pfannkuchen machen, nicht die mit Apfel, für 4 Portionen.",
+          "median_seconds": 16.164361671,
+          "max_seconds": 16.164361671,
+          "model_ms_median": 9626,
+          "rating": "slow"
+        },
+        {
+          "say": "Wir sind doch zu sechst.",
+          "median_seconds": 13.992051802,
+          "max_seconds": 13.992051802,
+          "model_ms_median": 13940,
+          "rating": "slow"
+        }
+      ],
+      "tokens": 223847,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Lass uns die normalen Pfannkuchen machen, nicht die mit Apfel, für 4 Portionen.",
+              "text": "Rezept geladen: Pfannkuchen, etwa 30 Minuten. Erster Schritt: Rühre Mehl, Milch, Eier und Salz zu einem glatten Teig zusammen.",
+              "seconds": 16.164361671,
+              "model_ms": 9626,
+              "rounds": 5,
+              "tokens": 101738,
+              "trace": [
+                "round:main:1569ms",
+                "tool:skill_open:kochen-mealie",
+                "round:main:1475ms",
+                "tool:kochen-mealie__suchen",
+                "round:main:2008ms",
+                "tool:thread_start",
+                "thread:kochen-mealie:started",
+                "round:main:2734ms",
+                "tool:display_card",
+                "tool:keep_listening",
+                "round:main:1840ms"
+              ]
+            },
+            {
+              "say": "Wir sind doch zu sechst.",
+              "text": "Alles klar, umgerechnet auf sechs Portionen. Für Schritt eins brauchst du 375 Gramm Mehl, 0,75 Liter Milch, fünf Eier und eine Prise Salz, die du zu einem glatten Teig verrührst.",
+              "seconds": 13.992051802,
+              "model_ms": 13940,
+              "rounds": 5,
+              "tokens": 122109,
+              "trace": [
+                "round:main:4670ms",
+                "tool:kochen-mealie__rezept",
+                "round:main:1675ms",
+                "tool:thread_plan",
+                "round:main:2350ms",
+                "tool:thread_plan",
+                "round:main:3475ms",
+                "tool:display_card",
+                "tool:keep_listening",
+                "round:main:1770ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -1701,6 +1947,17 @@
     "angebote-kaffee (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
     "angebote-naechste-woche (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
     "angebote-rueckfrage (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
-    "angebote-nicht-im-angebot (2026-12-16 19:45, Mira 0.51.1, 1 runs)"
+    "angebote-nicht-im-angebot (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
+    "mealie-zwei-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs)",
+    "mealie-ein-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs)",
+    "mealie-kein-treffer (2026-12-16 20:38, Mira 0.51.1, 1 runs)",
+    "mealie-umrechnen (2026-12-16 20:38, Mira 0.51.1, 1 runs)",
+    "mealie-zwei-treffer (2026-12-16 20:42, Mira 0.51.1, 1 runs)",
+    "mealie-kein-treffer (2026-12-16 20:42, Mira 0.51.1, 1 runs)",
+    "mealie-zwei-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs)",
+    "mealie-ein-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs)",
+    "mealie-kein-treffer (2026-12-16 20:43, Mira 0.51.1, 1 runs)",
+    "mealie-umrechnen (2026-12-16 20:43, Mira 0.51.1, 1 runs)",
+    "mealie-ein-treffer (2026-12-16 20:45, Mira 0.51.1, 1 runs)"
   ]
 }

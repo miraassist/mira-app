@@ -45,7 +45,8 @@ Decided while building (2026-12-08, confirmed by the maintainer the same day: "1
 7. **The picture is fetched by the add-on**, as the device fetches pictures only from the LAN and chefkoch's are on
    the internet (TECHO5's `docs/addon-api.md`, Scenes, an image's `url`).
 8. **Only the skill `kochen`** has a page: the page is a cooking page (decision 2). The target is named once in the
-   wiring.
+   wiring. Widened 2026-12-16 to `kochen` and `kochen-mealie`, of which only one is on ([Cooking with Mealie](mealie-cooking.md),
+   decision 14).
 
 Decided after the first look on the real device (2026-12-13, the maintainer):
 
@@ -151,11 +152,11 @@ end on Mira's page, its expiry) sends `cook_end`.
    servings, base, step, steps, text, ingredients; every argument at most 1024 characters) and `cook_end` (text).
    - `cook`: sets the page and the card at once, keeps the screen awake for 30 minutes from each command, asks for
      the page to come up, and answers; Home Assistant waits 4 s for the answer. When the picture's address changed,
-     a download of its own loads it (https only, 10 s a try, at most 256 KB) and the loop puts it on the device and
+     a download of its own loads it (http or https, 10 s a try, at most 256 KB; http since [Cooking with Mealie](mealie-cooking.md), decision 4) and the loop puts it on the device and
      draws the page again; a download for an address no longer wanted is cancelled, and its result dropped.
    - **The picture's retries** ([Retries](retry.md)): a lost connection, a timeout, a 429 or a 5xx is tried again,
      at most three tries in all, waiting 2 s and then 4 s (exponential), or what a 429 or 503 names in
-     `Retry-After`, at most 30 s; anything else (another 4xx, not https, larger than 256 KB) ends at once. Each try
+     `Retry-After`, at most 30 s; anything else (another 4xx, neither http nor https, larger than 256 KB) ends at once. Each try
      again writes a line with the address, the try, the error and the wait. Giving up, or a picture the device
      refuses, leaves the page without it and writes a line in the add-on's log with the address and why; a page or card the device refuses fails the command with the device's
      words, which Home Assistant's action fails with. A page that cannot come up (busy) writes a line; the card shows.
@@ -191,7 +192,7 @@ end on Mira's page, its expiry) sends `cook_end`.
    - A call that fails with `unavailable` (decision 6): the device is left out for the rest of the thread, with one
      line in the log. Any other failure: a line with the device, the command and the error; the next change tries
      again. No retry of its own: the next change sends the whole state anyway.
-   - **The title and the picture** (decisions 14 and 15): the plan's content gets `title` and `picture` (an https
+   - **The title and the picture** (decisions 14 and 15): the plan's content gets `title` and `picture` (an http or https
      address) beside `plan`; writing the plan anew (`thread_plan`) keeps them. `rezept`
      (`internal/mealplan/cooking.go`) takes chefkoch's `title` and builds the picture from its
      `previewImageUrlTemplate`, and hands both, with its call, to the threads (`Manager.SetRecipe`): the open thread of

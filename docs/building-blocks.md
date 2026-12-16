@@ -29,7 +29,7 @@ By the spec that describes the block, the most used first; the names are how the
 
 | Block, described in | Named | Used by |
 |---|---|---|
-| [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [mealie-cooking](spec/mealie-cooking.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
 | [agents](spec/agents.md) | A background agent of a skill; An agent's run with an output schema; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [generation-tasks](spec/generation-tasks.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
 | [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
@@ -37,13 +37,13 @@ By the spec that describes the block, the most used first; the names are how the
 | [retry](spec/retry.md) | Retries; `internal/retry` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [api-tools](spec/api-tools.md) | A skill with a Starlark tool; Tools in Starlark | [angebote](spec/angebote.md), [kurioses](spec/kurioses.md), [mealie-cooking](spec/mealie-cooking.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
 | [inbox](spec/inbox.md) | The inbox; The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [permissions](spec/permissions.md), [todo-due](spec/todo-due.md) |
 | [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
 | [access-tokens](spec/access-tokens.md) | Access tokens | [companions](spec/companions.md), [permissions](spec/permissions.md) |
-| [api-tools](spec/api-tools.md) | A skill with a Starlark tool | [angebote](spec/angebote.md), [kurioses](spec/kurioses.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
 | [device-onboarding](spec/device-onboarding.md) | A thread with a plan, bound to the room | [found-devices](spec/found-devices.md), [wifi-onboarding](spec/wifi-onboarding.md) |
 | [device-watch](spec/device-watch.md) | A blueprint's version is read as Mira's are; Mira's blueprints; The watch offer | [routines](spec/routines.md), [skill-files](spec/skill-files.md) |
@@ -132,6 +132,9 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 - [main-in-file](spec/main-in-file.md): Departure: Home Assistant's address and token and the pairing stay in …
 - [meal-plan](spec/meal-plan.md): Departure: no thread
 - [meal-plan](spec/meal-plan.md): New: a cache of ingredients in the service
+- [mealie-cooking](spec/mealie-cooking.md): Departure 1, Mealie's API instead of Home Assistant's Mealie integration
+- [mealie-cooking](spec/mealie-cooking.md): Departure 2, a new key in SKILL.md, `excludes`
+- [mealie-cooking](spec/mealie-cooking.md): Departure 3, a new function for Starlark tools, `mira.keep_recipe`
 - [permissions](spec/permissions.md): Not chosen: a shared secret for the signature (HMAC) – the service would hold the same key, so a leak …
 - [permissions](spec/permissions.md): Not chosen: trusting headers
 - [skill-files](spec/skill-files.md): Departure: a skill automation is not checked by the integration's `mira/automation/validate`
@@ -153,6 +156,7 @@ A block without a link to the spec that describes it (a hint to add one):
 
 - [companions](spec/companions.md): The integration's panel
 - [decision-models](spec/decision-models.md): The integration's status
+- [mealie-cooking](spec/mealie-cooking.md): The cooking page
 - [repairs](spec/repairs.md): The integration's texts
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
 - [usage-reports](spec/usage-reports.md): The conversation engine
@@ -383,6 +387,7 @@ Tools whose name is made at run time, not a constant, so not listed above: in `c
 | `homebox` | Haus und Geräte |  |  |  | `homebox__suchen`, `homebox__inhalt`, `homebox__eintragen`, `homebox__umlagern`, `homebox__ort_anlegen` |
 | `kamera` | Haus und Geräte | finish the action esphome.{{ satellite.device }}_home_show_camera |  |  |  |
 | `kochen` | Essen und Einkaufen | plan, bound to the room |  | `kochen.rezept` |  |
+| `kochen-mealie` | Essen und Einkaufen | plan, bound to the room |  | `kochen-mealie.rezept` | `kochen-mealie__suchen`, `kochen-mealie__rezept` |
 | `kurioses` | Unterhaltung und Lernen |  | `taeglich` |  | `kurioses__fakt` |
 | `liste-durchgehen` | Kalender und Alltag | plan |  |  |  |
 | `merken` | Kalender und Alltag | finish memory.save |  |  |  |

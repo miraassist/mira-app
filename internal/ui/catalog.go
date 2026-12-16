@@ -128,6 +128,10 @@ type SkillInfo struct {
 	// (metadata.mira.category, docs/spec/companions.md, decision 30); empty
 	// for none ("Weitere").
 	Category string `json:"category,omitempty"`
+	// Excludes are the skills that may not be on together with this one,
+	// either way (docs/spec/mealie-cooking.md, decision 15): switching it
+	// on asks first to switch them off.
+	Excludes []string `json:"excludes,omitempty"`
 	// CategoryName is the category's display name in the page's language,
 	// from Mira's list (decision 3); the category as written when the list
 	// does not know it.

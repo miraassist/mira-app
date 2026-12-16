@@ -648,17 +648,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Mira's inbox (docs/spec/inbox.md): its items become threads of the
 	// skills that take their kinds (termin, todo).
 	a.inbox = a.newInbox(cfg, all)
-	// A skill Mira binds tools to can be opened even when it has a target:
-	// its tools come with skill_open (docs/spec/threads.md).
-	bound := map[string]bool{}
-	for _, t := range internal {
-		if t.Skill != "" {
-			bound[t.Skill] = true
-		}
-		for _, sk := range t.Skills {
-			bound[sk] = true
-		}
-	}
+	bound := boundSkills(internal, all)
 	var loaded, targets, usable []skills.Skill
 	var targetNames []string
 	for _, sk := range all {
@@ -1129,6 +1119,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			}
 		},
 	})
+	// mira.keep_recipe of Starlark tools (docs/spec/mealie-cooking.md,
+	// decision 12): the threads are built after the tools.
+	keep := func(ctx context.Context, inv tools.Invocation, skill, title, picture string) {
+		a.threads.SetRecipe(ctx, inv, skill, title, picture)
+	}
+	a.reader.recipe.Store(&keep)
 	for _, sk := range targets {
 		a.log.Info("target enabled", "target", sk.Name, "finish", sk.Target.Finish)
 	}
@@ -1813,6 +1809,29 @@ func (a *app) haUser(ctx context.Context) string {
 		a.haUserID = id
 	}
 	return a.haUserID
+}
+
+// boundSkills are the skills Mira binds tools to: such a skill can be
+// opened even when it has a target, as its tools come with skill_open
+// (docs/spec/threads.md; docs/spec/cooking.md, decision 5). Its own Go tools
+// count, and the tools of its tools.star, which are made only after the
+// skills are sorted (docs/spec/mealie-cooking.md, ML-18).
+func boundSkills(internal []tools.InternalTool, all []skills.Skill) map[string]bool {
+	bound := map[string]bool{}
+	for _, t := range internal {
+		if t.Skill != "" {
+			bound[t.Skill] = true
+		}
+		for _, sk := range t.Skills {
+			bound[sk] = true
+		}
+	}
+	for _, sk := range all {
+		if sk.Starlark != nil && len(sk.Starlark.Tools) > 0 {
+			bound[sk.Name] = true
+		}
+	}
+	return bound
 }
 
 // builtinTargets are the goal skills that are always on.

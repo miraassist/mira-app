@@ -624,8 +624,34 @@ func (e *editor) SaveSkill(ctx context.Context, name string, s ui.SkillEdit) err
 	// Its job templates: switching it on writes its first jobs, and every
 	// write moves schedules of before into jobs (docs/spec/scheduled-jobs.md).
 	tpls, tplErr := f.Templates()
+	partners := skills.Partners(e.a.skillRoots)[name]
+	for _, other := range s.SwitchOff {
+		if !slices.Contains(partners, other) {
+			return fmt.Errorf("„%s“ wird hier nicht ausgeschaltet: Nur ein Skill, der nicht zusammen mit „%s“ an sein kann, wird mit ihm ausgeschaltet.", other, name)
+		}
+	}
 	err = e.change(secrets, func(top *yaml.Node) error {
 		entries := config.MapChild(top, "skills")
+		// Skills that may not be on together with this one
+		// (docs/spec/mealie-cooking.md, decision 15): switching it on
+		// switches off those the page asked for, and is refused while
+		// another is on.
+		if s.Enabled {
+			for _, other := range partners {
+				if !skillOn(config.MapGet(entries, other), other) {
+					continue
+				}
+				if !slices.Contains(s.SwitchOff, other) {
+					return fmt.Errorf("„%s“ ist an, und die beiden können nicht gleichzeitig an sein. Schalte „%s“ zuerst aus.", other, other)
+				}
+				v := config.MapGet(entries, other)
+				if v == nil || v.Kind != yaml.MappingNode {
+					v = &yaml.Node{Kind: yaml.MappingNode}
+				}
+				config.MapSet(v, config.SkillOn, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "false"})
+				config.MapSet(entries, other, v)
+			}
+		}
 		values := config.MapGet(entries, name)
 		wasOff := values == nil || values.Kind != yaml.MappingNode
 		if values == nil || values.Kind != yaml.MappingNode {

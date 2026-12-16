@@ -147,6 +147,24 @@ services:
     command: ["--storage-path", "/data", "--bluetooth-adapter", "0"]
     restart: "no"
 
+  # Mealie for the skill kochen-mealie (docs/spec/mealie-cooking.md, step 5):
+  # `testha up` makes its API token (MEALIE_TOKEN in testenv/.env) and puts in
+  # three recipes. Open on the LAN like the broker, so a real TECHO5 device
+  # can load a recipe's picture: MEALIE_URL in testenv/.env is the address
+  # Mira and the device use (this machine's LAN address for a real device).
+  mealie:
+    container_name: mira-test-mealie
+    image: ghcr.io/mealie-recipes/mealie:v3.33.0
+    ports:
+      - "9925:9000"
+    environment:
+      TZ: Europe/Berlin
+      ALLOW_SIGNUP: "false"
+    volumes:
+      - mealie-data:/app/data
+    restart: "no"
+
 volumes:
   mosquitto-data:
   matter-data:
+  mealie-data:
