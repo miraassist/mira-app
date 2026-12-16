@@ -56,12 +56,14 @@ func TestHP08_AJobThatWaitedInVainRunsAndFails(t *testing.T) {
 	st := openStore(t)
 	tasker := &answerTasker{err: errors.New("no house structure: home assistant's prompt is missing")}
 	var waited time.Duration
-	clk := clock.NewFake(time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC))
+	// The wait starts at the clock's start: Drive may move the clock as soon
+	// as the wait's timer is set, before Ready could read the time itself.
+	start := time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC)
+	clk := clock.NewFake(start)
 	r := &Runner{Set: berlinSet(t, sk), Tasker: tasker, Store: st, ReadyWait: 30 * time.Millisecond, Clock: clk,
 		Ready: func(ctx context.Context) error {
-			started := clk.Now()
 			<-ctx.Done()
-			waited = clk.Since(started)
+			waited = clk.Since(start)
 			return ctx.Err()
 		}}
 	clk.Drive(func() { r.run(context.Background(), r.jobs(false)[0], r.log()) }) // the wait runs out

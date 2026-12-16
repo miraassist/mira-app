@@ -2054,7 +2054,7 @@ A companion service is a program that runs beside Mira and brings her abilities,
 
 ### Usage statistics
 
-Once, on her start page, Mira asks an admin whether she may send the developer a few numbers once a day. That shows how Mira is used in everyday life. Without your yes nothing goes out.
+Once, on her start page, Mira asks an admin whether she may send the developer a few numbers once a day. To develop Mira further, it matters a great deal to understand what people do with her and how well it works; it shows the developer what needs to get better next. Without your yes nothing goes out.
 
 - **What is sent:** how many conversations there were the day before (by satellite, companion app, browser or Telegram), how many of them went wrong and how long they took; the versions of Mira, Home Assistant, the integration and Music Assistant; whether Mira runs as an app or a container, with its operating system; language and country; which AI models you use (their name, not their address or key); which skills that come with Mira are on (your own only as a number), skills from a skill source by name, and the names of connected companion services; the number of satellites, persons and characters. **Never** what was said, no names, no rooms, no addresses.
 - **The code:** so that your home's days belong together, the numbers carry a random code. It belongs to nothing else, not to an account or a license either.

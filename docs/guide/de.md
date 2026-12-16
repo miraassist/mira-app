@@ -2054,7 +2054,7 @@ Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten
 
 ### Nutzungsstatistik
 
-Mira fragt einen Admin einmal auf ihrer Startseite, ob sie dem Entwickler einmal am Tag ein paar Zahlen schicken darf. Das hilft zu sehen, wie Mira im Alltag genutzt wird. Ohne dein Ja geht nichts raus.
+Mira fragt einen Admin einmal auf ihrer Startseite, ob sie dem Entwickler einmal am Tag ein paar Zahlen schicken darf. Für die Weiterentwicklung ist es sehr wichtig zu verstehen, was die Leute mit Mira machen und wie gut es funktioniert; daran sieht der Entwickler, was als Nächstes besser werden muss. Ohne dein Ja geht nichts raus.
 
 - **Was gesendet wird:** wie viele Gespräche es am Vortag gab (über Satellit, Companion App, Browser oder Telegram), wie viele davon schiefgingen und wie lange sie dauerten; Miras Version und die von Home Assistant, der Integration und Music Assistant; ob Mira als App oder Container läuft, mit Betriebssystem; Sprache und Land; welche KI-Modelle du nutzt (ihr Name, nicht ihre Adresse oder ihr Schlüssel); welche mitgelieferten Skills an sind (deine eigenen nur als Anzahl), Skills aus einer Skill-Quelle mit Namen, und die Namen verbundener Begleit-Services; die Zahl der Satelliten, Personen und Charaktere. **Nie**, was gesagt wurde, keine Namen, keine Räume, keine Adressen.
 - **Die Kennung:** Damit die Tage deines Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Sie gehört zu nichts anderem, auch nicht zu einem Konto oder einer Lizenz.
