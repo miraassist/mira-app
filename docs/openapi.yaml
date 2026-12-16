@@ -3759,6 +3759,12 @@ paths:
                             - link
                         category:
                           type: string
+                        excludes:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                         category_name:
                           type: string
                         languages:
@@ -5502,6 +5508,12 @@ paths:
                             - array
                           items:
                             type: string
+                        switch_off:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                       required:
                         - enabled
                   getting_to_know:
@@ -5740,6 +5752,12 @@ paths:
                         mcp:
                           type: string
                         parts:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        switch_off:
                           type:
                             - "null"
                             - array
@@ -6042,6 +6060,12 @@ paths:
                             - array
                           items:
                             type: string
+                        switch_off:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                       required:
                         - enabled
                   getting_to_know:
@@ -6298,6 +6322,12 @@ paths:
                         mcp:
                           type: string
                         parts:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        switch_off:
                           type:
                             - "null"
                             - array
@@ -6718,6 +6748,12 @@ paths:
                             - array
                           items:
                             type: string
+                        switch_off:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                       required:
                         - enabled
                   getting_to_know:
@@ -7021,6 +7057,12 @@ paths:
                             - array
                           items:
                             type: string
+                        switch_off:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
                       required:
                         - enabled
                   getting_to_know:
@@ -7151,6 +7193,12 @@ paths:
                 mcp:
                   type: string
                 parts:
+                  type:
+                    - "null"
+                    - array
+                  items:
+                    type: string
+                switch_off:
                   type:
                     - "null"
                     - array
@@ -7327,6 +7375,12 @@ paths:
                         mcp:
                           type: string
                         parts:
+                          type:
+                            - "null"
+                            - array
+                          items:
+                            type: string
+                        switch_off:
                           type:
                             - "null"
                             - array
@@ -9479,6 +9533,8 @@ paths:
                         kind:
                           type: string
                         tool:
+                          type: string
+                        entity:
                           type: string
                         method:
                           type: string
