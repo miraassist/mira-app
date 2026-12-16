@@ -44,7 +44,7 @@ Und bei einer Frage, die das Haus gar nicht betrifft:
 - **Per Telegram**: schreib dem Bot, den du in Home Assistant eingerichtet hast (Integration „Telegram bot“). Damit Mira antwortet, muss dein Chat bei deiner Person als Kanal eingetragen sein (siehe unten). Antworten dürfen hier länger sein, mit Listen und Links. Während Mira schreibt, wächst die Antwort im Chat Satz für Satz mit; eine sehr lange kommt in mehreren Nachrichten (mit der Mira-Integration ab 0.44). `/neu` beginnt ein neues Gespräch.
 - **In der Companion App**: Der Assist-Chat der Companion App (der App von Home Assistant auf dem Handy) spricht ebenfalls mit Mira, getippt oder gesprochen.
 
-Mira antwortet in der Sprache, in der du sie ansprichst.
+Mira antwortet in der Sprache, in der du sie ansprichst. Sie spricht Deutsch, Englisch und Italienisch; ihre Seite und die Einrichtung gibt es in diesen drei Sprachen.
 
 ## Mira passt aufs Haus auf: Aufgaben
 
@@ -325,10 +325,10 @@ Am Satelliten weiß Mira sonst nicht, wer mit ihr spricht. Mit der **Stimmerkenn
 Die Stimmerkennung ist **freiwillig**. Ohne sie läuft Mira wie bisher; auf deiner Karte ist **Stimme anlernen** dann ausgegraut.
 
 - **Kein Ton wird gespeichert**, nur ein Stimmabdruck: ein paar hundert Zahlen je Satz, aus denen sich die Stimme nicht zurückgewinnen lässt. Die Stimmabdrücke liegen beim Erkennungsdienst, nicht in Miras Datenbank, und jeder kann seinen löschen.
-- Erkannt wird nur, was nach dem Aktivierungswort an einen Satelliten gesagt wird, also dasselbe, was ohnehin zur Spracherkennung geht.
+- Erkannt wird nur, was an einen Satelliten (nach dem Aktivierungswort), im Browser oder in der Companion App gesagt wird, also dasselbe, was ohnehin zur Spracherkennung geht.
 - Eine erkannte Stimme gilt wie „allein zu Hause“: dein Gedächtnis, deine Erinnerungen, Aufgaben und Nachrichten. **Sie ist kein Login**: Schlösser, Alarmanlage oder Käufe öffnet sie nicht.
 - Ist Mira sich nicht sicher (eine unbekannte Stimme, zwei Stimmen zu ähnlich, ein sehr kurzer Satz), bleibt der Satellit beim Haus.
-- Das gilt auch, wenn du im Browser oder in der Companion App sprichst: Dann zählt deine Stimme, nicht der angemeldete Benutzer. An einem Tablet an der Wand spricht ja der, der davor steht. Erkennt Mira dich dort nicht, weiß sie nicht, wer spricht; tippst du stattdessen, erkennt sie dich an deinem Benutzer.
+- Das gilt auch, wenn du im Browser oder in der Companion App sprichst: Dann zählt deine Stimme, nicht der angemeldete Benutzer, sofern die Stimmerkennung dort die Spracherkennung ist; sonst zählt dein Benutzer wie beim Tippen. An einem Tablet an der Wand spricht ja der, der davor steht. Erkennt Mira dich dort nicht, weiß sie nicht, wer spricht; tippst du stattdessen, erkennt sie dich an deinem Benutzer.
 
 **Deine Stimme anlernen.** Auf der Übersicht hat jeder eine Karte mit seinem Namen. Dort **Stimme anlernen**: Die Karte zeigt vier Sätze, etwa „Wie spät ist es gerade?“. Sag an einem Satelliten jeweils das Aktivierungswort und einen davon, am besten alle. Jeder Satz erscheint auf der Karte; tipp jeweils auf **Das war ich**, am Ende auf **Fertig**. Die Karte zeigt drei Minuten lang nur diese Sätze, gesagt ab dem Klick, und nicht in der Stimme von jemand anderem. Was sonst im Haus gesagt wird, sieht dort niemand. Wird deine Stimme später oft nicht erkannt, lerne einfach ein paar Sätze mehr an.
 
@@ -554,6 +554,8 @@ Sie laufen, sobald du sie einschaltest: auf Miras Seite unter Fähigkeiten → S
 | `tuerklingel` | „Sag Bescheid, wenn es klingelt, und zeig die Haustür.“ Mira legt dafür eine Automation an: Ansage an allen Satelliten, Kamerabild auf den Echo Show. | `bildschirme` (optional, ESPHome-Namen der Echo Show) |
 | `urlaub` | „Tu so, als wäre jemand da, wenn wir weg sind.“ Mira legt eine Automation an, die abends Lichter wechselnd schaltet, solange niemand zu Hause ist. | keine |
 
+Skills, die Dienste in Deutschland nutzen (etwa ferien, warnungen, fahrplan, sprit, angebote), zeigt Miras Seite in einem Haus, das in Home Assistant auf ein anderes Land gestellt ist, als „nur für Deutschland“; einschalten kannst du sie trotzdem.
+
 Quiz, Musik-Quiz, Wer bin ich und Vokabeln laufen wie das Kochen als Ablauf: Du antwortest einfach, Mira weiß, welche Frage dran ist. Beim Musik-Quiz hört Mira nicht zu, solange der Song läuft: Sag „Mira“ und dann deine Antwort; „nochmal“, „weiter“, „Wie steht es?“ und „Stopp“ gehen auch.
 
 ### Kamera fragen
@@ -613,6 +615,7 @@ Ein Skill ist ein Ordner mit einer Datei `SKILL.md`. Darin steht eine Anleitung 
   - `mail`: macht aus dem Skill eine Mail-Anwendung (siehe unten).
   - `chapter`: das Kapitel dieser Anleitung zum Skill, so wie seine Überschrift beginnt (`"## Kochen und Backen"`, für einen Abschnitt `###`). Miras Seite zeigt beim Skill einen Link dorthin. In einer Übersetzung (`SKILL.en.md`) steht das Kapitel der englischen Anleitung.
   - `countries`: die Länder, für die der Skill gemacht ist, als Kürzel aus zwei Großbuchstaben (`countries: [DE]`), wenn er Dienste eines Landes nutzt (Schulferien, amtliche Warnungen, ein Sender). In einem Haus, das in Home Assistant auf ein anderes Land gestellt ist, zeigt Miras Seite den Skill als „nur für Deutschland“; einschalten lässt er sich trotzdem. Ohne die Angabe passt der Skill überall.
+  - `excludes`: Skills, die nicht gleichzeitig mit diesem an sein können (`excludes: [kochen]`); das gilt in beide Richtungen. Schaltest du auf Miras Seite den einen ein, fragt sie, ob sie den anderen ausschalten soll; stehen beide in der `mira.yaml` an, startet der Skill mit `excludes` nicht, und die Seite sagt, warum.
 - Der Text unter dem Kopfbereich ist die Anleitung für Mira, in der Du-Form. Wo `{{name}}` steht, setzt Mira die Einstellung `name` ein. Wo das Haus liegt, weiß Mira aus Home Assistant (Einstellungen → System → Allgemein): `{{ home.latitude }}`, `{{ home.longitude }}` und `{{ home.name }}` setzt sie ein, wenn der Skill gebraucht wird; eine Einstellung dafür ist nicht nötig.
 
 **3. Einschalten.** Ein Skill läuft erst, wenn er in der `mira.yaml` unter `skills` steht, mit seinen Einstellungen darunter. Hat er keine, genügt der Name mit `{}` dahinter. Mit `enabled: false` schaltest du ihn aus, ohne seine Einstellungen zu verlieren. Die mitgelieferten Skills für Aufgaben (`aufgabe`, `aufgabe-aendern`, `ueberwachung-anbieten`), Routinen (`routine-anbieten`), Merken, Termine (`termin`, `termin-absagen`), To-dos, Wecker, Kochen, Regeln, Miras Postfach, Pakete und Nachdenken sind ohne Eintrag an; auch sie schaltest du mit `enabled: false` aus, etwa wenn du einen eigenen Ersatz schreibst.
@@ -712,7 +715,7 @@ Die mitgelieferten Skills `wecker`, `termin` und `todo` sind weitere Beispiele.
 **Mehr für ein Ziel:**
 - **Abschluss mit einem Werkzeug des Skills:** `finish: { tool: <skill>__<werkzeug> }` ruft dieses Werkzeug des Skills auf (das seines MCP-Servers oder ein Starlark-Werkzeug), mit den Feldern als Argumente, nach ihren Namen. Das Ja der Person ist die Bestätigung des Werkzeugs; seine Antwort ist die Nachricht des Vorgangs. Der Aufruf sagt in seinem `_meta`, dass er der Abschluss eines Vorgangs ist (`io.mira-assist/thread`), was ein Aufruf des Modells nie tut; so kann ein Server einen Schritt erst nach dem Ja zulassen.
 - **Vorschläge zur Auswahl:** `chosen: <feld>` nennt das Feld, in das ein gewählter Vorschlag kommt; die Vorschläge sind die Zeilen des Felds `proposals`. Einen zu wählen ist das Ja der Person.
-- **Privat nachfragen:** Mit `private: true` wird der Vorschlag nicht im Raum gesagt, sondern geht als private Nachricht an die Person des Vorgangs, in Telegram und der Companion-App mit Knöpfen: Ja und Nein, oder einer je Vorschlag. Ein Tipp antwortet; eine getippte Antwort geht auch. `labels` benennt die Knöpfe je Sprache (`de`, `en`): `yes`, `no`, `choose` (mit `{n}` für die Nummer des Vorschlags), `other` (die Person sagt, was stattdessen), `dismiss`, `ask` (die Frage nach `other`). Ohne privaten Kanal fragt Mira wie gewohnt im Gespräch.
+- **Privat nachfragen:** Mit `private: true` wird der Vorschlag nicht im Raum gesagt, sondern geht als private Nachricht an die Person des Vorgangs, in Telegram und der Companion-App mit Knöpfen: Ja und Nein, oder einer je Vorschlag. Ein Tipp antwortet; eine getippte Antwort geht auch. `labels` benennt die Knöpfe je Sprache (`de`, `en`, `it`): `yes`, `no`, `choose` (mit `{n}` für die Nummer des Vorschlags), `other` (die Person sagt, was stattdessen), `dismiss`, `ask` (die Frage nach `other`). Ohne privaten Kanal fragt Mira wie gewohnt im Gespräch.
 - **Eine eigene Art für Miras Postfach:** Ein Skill mit `takes: <art>` bekommt, was die Auswertung der Mails und Dokumente als diese Art findet (siehe „Miras Postfach“); sein Abschnitt `inbox` sagt, wie: `extract`, woran diese Art zu erkennen ist, `fields`, welche Felder seines Ziels die Auswertung ausfüllt, jedes mit einer Beschreibung für das Lesen (die Beschreibungen im Ziel sind fürs Gespräch). Nur Felder des Ziels dürfen dort stehen, und jedes mit `reading_required` muss dort stehen. Ohne `extract` und `fields` lädt der Skill nicht, und seine Karte sagt, warum. Beispiel: `termin` (`title`, `proposals` als Liste, `description`).
 
 ### Ein Ablauf Schritt für Schritt
@@ -936,6 +939,8 @@ def suche(thema, tage = 7):
 - **Was eine Funktion kann:** `api.get(adresse, params = {...})` holt etwas vom Dienst, nur an die Adressen unter `api`, bei einem Skill mit Anmeldung mit dem Token der Verbindung, sonst mit dem Schlüssel des Eintrags, wenn er einen nennt; jede Anfrage nennt sich `Mira/<Version> (https://github.com/miraassist/mira-app)`; Mira setzt die Werte richtig in die Adresse, `None` lässt sie weg, eine Zeit wird ISO-Zeit. Die Antwort hat `status`, `ok`, `text` und `json`. Dazu gibt es `json`, `time`, `math`, die Einstellungen des Skills als `settings` (nur die nicht geheimen), `fail("…")` für eine Meldung an das Modell und `print(…)` fürs Log. Sonst nichts: keine Dateien, kein anderes Netz.
 - **Nur rechnen:** Ein Werkzeug, das nur rechnet, braucht keinen Abschnitt `api`; es erreicht dann keine Adresse.
 - **Miras Werkzeuge lesen:** `mira.tool(name, args)` ruft eines von Miras Werkzeugen auf, etwa eines MCP-Servers, mit seinem vollen Namen (`<server>__<werkzeug>`). Erlaubt sind nur Werkzeuge, die nur lesen und keinen fremden Text liefern, und nur die, die der Skill unter `tools:` → `reads:` nennt. Die Antwort hat `ok`, `text`, `json` und `error`; ein Werkzeug, das es gerade nicht gibt, ist `ok = False`, kein Abbruch. So trägt das Modell keine Daten von einem Werkzeug zum anderen, und gerechnet wird im Werkzeug.
+- **Zustände einer Integration lesen:** `ha.entities(integration)` listet die Entitäten einer Integration, die der Skill unter `tools:` → `integrations:` nennt (`entity_id`, `unique_id`, `name`), und `ha.state(entity_id)` liest den Zustand einer davon mit allen Attributen (`ok`, `state`, `attributes`, `error`). Nur Entitäten, die für Assist freigegeben sind; so liest ein Skill auch Attribute, die Home Assistants eigene Werkzeuge nicht zeigen (etwa eine Liste von Angeboten).
+- **Ein Rezept für die Kochseite behalten:** `mira.keep_recipe(titel, bild)` legt Titel und Bildadresse eines Rezepts an den Plan des offenen Vorgangs des Skills; die Kochseite auf dem Echo Show zeigt sie. Nur für einen Skill mit Ablauf und Plan (`target` mit `plan: true`).
 - **Schreiben:** `api.post`, `api.put`, `api.patch` und `api.delete` dürfen nur Werkzeuge, die der Skill unter `tools:` → `writes:` nennt; ein schreibendes Werkzeug fragt nach, wenn vorher fremder Text im Spiel war, eins unter `confirm:` fragt immer.
 - **Grenzen:** Ein Werkzeug darf höchstens 60 Sekunden laufen, jede Anfrage 20. Braucht ein Aufruf mehr als 256 MB Speicher, endet er; eine Antwort des Werkzeugs über 1 MB wird abgewiesen.
 - **Alles im Einzelnen** steht in der „Referenz: Werkzeuge in Starlark“ gleich danach.
@@ -943,7 +948,7 @@ def suche(thema, tage = 7):
 
 ### Ein Skill in einer anderen Sprache
 
-Ein Skill ist in einer Sprache geschrieben (`language` unter `metadata.mira`, ohne Angabe Deutsch). Neben dem `SKILL.md` bringt eine Datei `SKILL.en.md` (oder `SKILL.de.md` für einen englisch geschriebenen Skill) seine Texte in einer anderen Sprache. Mira nimmt sie, wo das Gespräch, ein Auftrag oder Miras Seite in dieser Sprache ist; ein Text, den die Datei weglässt, bleibt der des Skills.
+Ein Skill ist in einer Sprache geschrieben (`language` unter `metadata.mira`, ohne Angabe Deutsch). Möglich sind `de`, `en` und `it`. Neben dem `SKILL.md` bringt eine Datei `SKILL.en.md`, `SKILL.it.md` (oder `SKILL.de.md` für einen englisch geschriebenen Skill) seine Texte in einer anderen Sprache. Mira nimmt sie, wo das Gespräch, ein Auftrag oder Miras Seite in dieser Sprache ist; ein Text, den die Datei weglässt, bleibt der des Skills.
 
 - **Jeder Text, unter denselben Schlüsseln.** Der Kopf enthält die Texte des `SKILL.md` unter ihren Schlüsseln, die Anleitung in der Sprache kommt als Text darunter. Kopier das `SKILL.md`, lösch, was kein Text ist (`name`, `cron`, `required`, `category`, Aktionen, …), und übersetz den Rest:
   ```
@@ -1003,6 +1008,8 @@ def suche(thema, tage = 7, sprachen = ["de"]):
 |---|---|
 | `api.get(adresse, params = {})` | eine Anfrage an den Dienst, bei einem Skill mit Anmeldung mit dem Token der Verbindung, sonst mit dem Schlüssel des Eintrags unter `api` |
 | `mira.tool(name, args = {})` | eines von Miras lesenden Werkzeugen unter `tools:` → `reads:`; Antwort mit `ok`, `text`, `json`, `error` |
+| `ha.entities(integration)`, `ha.state(entity_id)` | die freigegebenen Entitäten einer Integration unter `tools:` → `integrations:`, und der Zustand einer davon mit `ok`, `state`, `attributes`, `error` |
+| `mira.keep_recipe(titel, bild = "")` | Titel und Bild eines Rezepts für die Kochseite, nur in einem Skill mit Plan |
 | `api.delete(adresse, params = {})` | ebenso, löschen; nur für Werkzeuge unter `writes` |
 | `api.post`, `api.put`, `api.patch` `(adresse, params = {}, body = …)` | schreiben, `body` geht als JSON mit; nur für Werkzeuge unter `writes` |
 | `json.encode`, `json.decode`, `json.indent` | JSON |
@@ -1201,6 +1208,20 @@ Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stund
 
 Mira braucht dafür ihre Internetsuche; sie ist eingebaut und an, solange du sie nicht ausschaltest.
 
+## Kochen mit Mealie
+
+Hast du deine Rezepte in [Mealie](https://mealie.io), kocht Mira mit diesen statt mit Rezepten von chefkoch.de. Alles andere ist wie unter „Kochen und Backen“: Schritt für Schritt, „weiter“, „nochmal“, „zurück“, Timer, die Kochseite auf dem Echo Show.
+
+- „Lass uns Pfannkuchen machen.“ Mira sucht in deinem Mealie und nennt dir zwei Treffer mit Dauer. Gibt es genau ein passendes Rezept („Ich will Omas Gulasch kochen“), nimmt sie es gleich. Findet sie nichts, sucht sie noch einmal mit einem anderen Wort und sagt dir dann, dass es in Mealie kein Rezept dafür gibt.
+- „Wir sind doch zu sechst.“ Mira rechnet die Mengen um; Eier und Zwiebeln rundet sie auf ganze auf. Kennt Mealie die Menge einer Zutat nur als Text (etwa „1 Prise Salz“), bleibt sie, wie sie ist, und Mira sagt dir, dass sie für die Portionen des Rezepts gilt. Nennt ein Rezept gar keine Portionen, lässt es sich nicht umrechnen.
+- **Auf dem Echo Show** mit Miras Add-on steht das Bild des Rezepts aus deinem Mealie auf der Kochseite; das braucht das Add-on ab Version 0.4.0.
+
+**Einrichten:**
+1. In Mealie in deinem **Profil** unter **API-Tokens** einen Token erstellen und kopieren. Mira liest damit nur Rezepte.
+2. Den Skill `kochen-mealie` einschalten: Mira → Fähigkeiten → Skills → kochen-mealie → **Einschalten**, mit der Adresse deines Mealie (wie im Browser, ohne `/` am Ende, etwa `http://192.168.1.20:9925`) unter **url** und dem Token unter **token**. Nimm die Adresse, unter der dein Echo Show Mealie erreicht, nicht `localhost`: von dort lädt er die Bilder.
+
+**Kochen** und **Kochen mit Mealie** können nicht gleichzeitig an sein. Schaltest du den einen ein, fragt die Seite, ob sie den anderen ausschalten soll. Mira braucht dafür Mealie ab Version 3.
+
 ## Essen für die Woche planen
 
 „Lass uns das Essen für die Woche planen.“ Mira schlägt für jeden Tag ein Gericht vor, trägt den Plan in einen Kalender in Home Assistant ein und setzt die Zutaten auf die Einkaufsliste. Am Tag selbst kocht sie das Gericht mit dir.
@@ -1394,6 +1415,17 @@ Die Daten kommen von Flightradar24 über eine Integration aus HACS. Sie braucht 
 Die Kurse kommen von Yahoo Finance und können bis zu 15 Minuten alt sein. Yahoo bietet dafür keinen offiziellen Zugang: Die Abfrage kann sich ändern oder eine Zeit lang nicht gehen; dann sagt Mira, dass die Kurse gerade nicht abrufbar sind.
 
 **Einrichten:** Den Skill `boerse` einschalten: Mira → Fähigkeiten → Skills → boerse → **Einschalten**. Ein Konto oder einen Schlüssel braucht er nicht.
+
+## Angebote bei Lidl und Aldi
+
+„Ist Kaffee gerade bei Lidl oder Aldi im Angebot?“ – „Was gibt's nächste Woche bei Aldi an Obst?“ – „Wo gibt es Butter günstig?“ Mira sucht in den Angeboten von Lidl und Aldi Süd, für diese oder nächste Woche, und nennt die Treffer mit Preis und dem Preis vorher, bei Lidl auch ab wann. Bei vielen Treffern nennt sie die besten und wie viele es noch gibt. Fragst du ganz allgemein („Was ist bei Lidl im Angebot?“), fragt sie zurück, wonach du suchst, statt sechzig Angebote vorzulesen. Aldi veröffentlicht die nächste Woche meist erst ein paar Tage vorher. Aldi Nord kann Mira noch nicht lesen.
+
+Die Angebote kommen aus zwei Integrationen für Home Assistant: **Lidl Weekly Offers** (mit deiner Filiale) und **ALDI/Hofer Weekly Offers**. Beide nutzen keinen offiziellen Zugang der Märkte; die Daten können sich ändern oder eine Zeit lang fehlen.
+
+**Einrichten:**
+1. Eine oder beide Integrationen installieren (Marketplace oder HACS), Home Assistant neu starten und sie unter Einstellungen → Geräte & Dienste → **Integration hinzufügen** einrichten.
+2. Ihre Angebots-Sensoren für Assist freigeben (Einstellungen → Sprachassistenten → Entitäten freigeben). Mira liest nur, was freigegeben ist.
+3. Den Skill `angebote` einschalten: Mira → Fähigkeiten → Skills → angebote → **Einschalten**.
 
 ## Kurioses
 
@@ -1699,9 +1731,9 @@ Was Mira darüber hinaus braucht, stellst du am einfachsten auf Miras Seite unte
 
 - **Persönlichkeit** (unter **Charaktere**, bei Mira; früher unter **Allgemein**): wer Mira ist und wie sie klingt, als freier Text: ihr Name, Ton, Humor, wie knapp sie bei Gerätebefehlen antwortet, ein paar Beispiele für ihren Ton. Sie hängt ihn an ihre festen Regeln an, er gilt für Sprache, Telegram und ihre Ansagen. Was je Kanal gilt (kurze Sätze am Satelliten, Listen bei Telegram) und welche Sprache, regelt sie selbst; das gehört nicht hinein.
 - **Nachfragen**: Hängst du in Home Assistant das Label **„Mira: nachfragen“** an eine Entität, etwa das Garagentor, schaltet Mira sie nur nach deinem „Ja“, und Aufgaben schalten sie nie. Das gilt auch, wenn du sie nicht beim Namen nennst, etwa „Öffne alle Rollos“ oder „Mach im Erdgeschoss alles aus“. Schlösser und Alarmanlagen sind das ohnehin.
-- **Privater Bereich**: Weiß Mira, wer spricht (sie erkennt deine Stimme, du bist allein zu Hause, schreibst über Telegram oder die Companion App), geht ein Gespräch mit dir von Raum zu Raum mit, samt Plänen. Hängst du das Label **„Mira: privater Bereich“** an einen Bereich, etwa das Gästezimmer, bleibt alles, was dort beginnt, in diesem Raum, und nichts von draußen kommt hinein.
+- **Privater Bereich**: Weiß Mira, wer spricht (sie erkennt deine Stimme, du bist allein zu Hause, schreibst über Telegram, die Companion App oder im Browser), geht ein Gespräch mit dir von Raum zu Raum mit, samt Plänen. Hängst du das Label **„Mira: privater Bereich“** an einen Bereich, etwa das Gästezimmer, bleibt alles, was dort beginnt, in diesem Raum, und nichts von draußen kommt hinein.
 
-Tippst du im Assist-Chat der Companion App, im Browser oder im Seitenmenü, erkennt Mira dich an deinem HA-Benutzer, über die Person, mit der Home Assistant ihn verknüpft. Sprichst du dort, zählt deine Stimme (siehe „Wer spricht“).
+Tippst du im Assist-Chat der Companion App, im Browser oder im Seitenmenü, erkennt Mira dich an deinem HA-Benutzer, über die Person, mit der Home Assistant ihn verknüpft. Sprichst du dort, zählt deine Stimme, sofern die Stimmerkennung die Spracherkennung dieser Pipeline ist (siehe „Wer spricht“).
 
 ### Miras Modelle in Home Assistant
 
@@ -2022,11 +2054,11 @@ Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten
 
 ### Nutzungsstatistik
 
-Mira fragt einmal auf ihrer Startseite, ob sie dem Entwickler einmal am Tag ein paar Zahlen schicken darf. Das hilft zu sehen, wie Mira im Alltag genutzt wird. Ohne dein Ja geht nichts raus.
+Mira fragt einen Admin einmal auf ihrer Startseite, ob sie dem Entwickler einmal am Tag ein paar Zahlen schicken darf. Das hilft zu sehen, wie Mira im Alltag genutzt wird. Ohne dein Ja geht nichts raus.
 
-- **Was gesendet wird:** wie viele Gespräche es am Vortag gab (über Satellit, Companion App, Browser oder Telegram), wie viele davon schiefgingen und wie lange sie dauerten; Miras Version und die von Home Assistant; Sprache und Land; welche KI-Modelle du nutzt (ihr Name, nicht ihre Adresse oder ihr Schlüssel); welche mitgelieferten Skills an sind (deine eigenen nur als Anzahl); die Zahl der Satelliten, Personen und Charaktere. **Nie**, was gesagt wurde, keine Namen, keine Räume, keine Adressen.
+- **Was gesendet wird:** wie viele Gespräche es am Vortag gab (über Satellit, Companion App, Browser oder Telegram), wie viele davon schiefgingen und wie lange sie dauerten; Miras Version und die von Home Assistant, der Integration und Music Assistant; ob Mira als App oder Container läuft, mit Betriebssystem; Sprache und Land; welche KI-Modelle du nutzt (ihr Name, nicht ihre Adresse oder ihr Schlüssel); welche mitgelieferten Skills an sind (deine eigenen nur als Anzahl), Skills aus einer Skill-Quelle mit Namen, und die Namen verbundener Begleit-Services; die Zahl der Satelliten, Personen und Charaktere. **Nie**, was gesagt wurde, keine Namen, keine Räume, keine Adressen.
 - **Die Kennung:** Damit die Tage deines Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Sie gehört zu nichts anderem, auch nicht zu einem Konto oder einer Lizenz.
-- **Nachsehen und ausschalten:** unter **Hilfe → Diagnose** bei **Nutzungsstatistik**. **Was gesendet wird** zeigt den Bericht, wie er jetzt aussähe, und wann zuletzt einer ging. Ausschalten löscht die Zahlen und die Kennung, bei dir und beim Entwickler. Schaltest du wieder ein, gibt es eine neue Kennung.
+- **Nachsehen und ausschalten:** unter **Hilfe → Diagnose** (nur für Admins) bei **Nutzungsstatistik**. **Was gesendet wird** zeigt den Bericht, wie er jetzt aussähe, und wann zuletzt einer ging. Ausschalten löscht die Zahlen und die Kennung, bei dir und beim Entwickler. Schaltest du wieder ein, gibt es eine neue Kennung.
 
 ## Sicherheit: wie Mira und Home Assistant miteinander sprechen
 

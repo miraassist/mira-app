@@ -16,6 +16,8 @@ Mira is an always-on voice assistant for Home Assistant. She has two parts in tw
 
 Each has its own version; if one is too old for the other, Home Assistant's Repairs say which to update.
 
+Mira speaks German, English and Italian; her page and the setup come in these three languages.
+
 ## Install the Mira service
 
 First the integration: see [miraassist/mira](https://github.com/miraassist/mira#get-started). Then the Mira

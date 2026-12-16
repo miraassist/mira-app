@@ -2,6 +2,7 @@
 description: Offers at Lidl and Aldi Süd, this week and next (“Is coffee on offer at Lidl or Aldi?”, “What
   fruit is on offer at Aldi next week?”, “Where is butter cheap?”).
 label: Supermarket offers
+chapter: '## Offers at Lidl and Aldi'
 tools:
   suche:
     description: 'Searches the offers of Lidl and Aldi Süd, as their Home Assistant integrations give them, for

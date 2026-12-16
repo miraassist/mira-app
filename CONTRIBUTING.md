@@ -31,7 +31,8 @@ automations and scripts; job templates for what it does at fixed times; its own 
 a service's web API with a connection; an MCP server; or a program. The guide explains the format (section "Creating
 your own skill", in German "Eigenen Skill erstellen"), and the tools in the sections "A skill brings tools in
 Starlark" and "Reference: tools in Starlark" ("Ein Skill bringt Werkzeuge in Starlark mit", "Referenz: Werkzeuge in
-Starlark"). Mira's bundled skills are written in German, each with an English `SKILL.en.md` next to it.
+Starlark"). Mira's bundled skills are written in German, each with `SKILL.en.md` and `SKILL.it.md` next to it; a new bundled
+skill needs both, or the tests fail.
 
 ## A translation
 

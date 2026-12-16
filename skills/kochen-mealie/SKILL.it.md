@@ -3,7 +3,6 @@ description: 'Cucinare e cuocere al forno con le proprie ricette di Mealie, con 
   (“Facciamo i pancake”, “Voglio cucinare il gulasch della nonna”); poi si continua con “avanti”, “ripeti”,
   “indietro”. Prima di iniziare apri la skill con skill_open, cerchi con kochen-mealie__suchen, nomini due
   risultati (con uno solo inizi subito) e inizi solo dopo la scelta, con nome, kennung e bild in request.'
-chapter: '## Cucinare con Mealie'
 label: Cucinare con Mealie
 settings:
   url:

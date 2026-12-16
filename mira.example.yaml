@@ -314,6 +314,8 @@ agents:
 # Skills: folders with a SKILL.md (Agent Skills format) in skills.dirs.
 # Beside dirs, each key is a skill with its settings; it is on unless it says
 # enabled: false (Mira's own skills, such as kochen, are on without a line).
+# Two skills that exclude each other are never on together: to cook with Mealie,
+# switch kochen off (kochen: { enabled: false }) beside kochen-mealie.
 # A skill costs one line in the prompt until Mira opens it; secret settings
 # never reach a model.
 skills:
