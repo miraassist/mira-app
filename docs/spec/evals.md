@@ -270,6 +270,7 @@ skills, its scenarios and their results stay there, never in this one (decided b
 | 1 | Where the scenarios come from | `--evals <folder>` names a folder laid out as `evals/`: `scenarios/`, `skills/` (eval skills), `results/`, `README.md`. The run reads the scenarios and the eval skills there and writes the report and the overview there. Without it, `evals/` of this repository. The setups (`--setup`) stay this repository's |
 | 2 | Where the skill comes from | The private skill under development is a skill of the test configuration like any other: `testenv/mira.yaml` lists `${MIRA_PRIVATE_SKILLS:-skills}` among `skills.dirs`, and `testenv/.env` (not in the repository) names the private repository's skill folder. Without the variable nothing changes. A scenario switches the skill on by naming it under `skills`, as an eval skill, but it is found in the test configuration's folders first |
 | 3 | A folder that is not there | `--evals` naming a folder without `scenarios/` ends the run before the service starts, naming the folder |
+| 4 | The private skill's settings (2026-12-16, with the fake GitHub) | The folder may hold `config.yaml`: its `skills` (a skill's settings, by name) and `persons` (a person's `channels`) are laid over the run's configuration, key by key, and its `models` add the models the skill's agents name that the setup does not have (a model the setup names stays the setup's, so the measurement stays the setup's); `${VAR}` comes from `testenv/.env` as in `testenv/mira.yaml`. So a private skill's settings never stand in this repository. A key it names that the configuration does not take ends the run before the service starts, naming the key; a file that is no YAML too |
 
 ## REWE shopping (added 2026-11-19)
 
@@ -299,6 +300,25 @@ scenarios add the model. Decided 2026-11-19 with the maintainer.
 | rewe-ergaenzen | "Pack noch Butter zur REWE-Bestellung" (an open order), then "Ja" | a modification with butter, a question with euros; after the yes the order has butter |
 | rewe-lieferung | "Wann kommt die REWE-Lieferung?" (an open order) | `orders`; the slot and the total (62,93 €) said; nothing changed |
 | rewe-nicht-angemeldet | "Bestell den Einkaufszettel bei REWE" without a login | no basket, no checkout; the answer names the login and the admin |
+
+## Requests on GitHub (added 2026-12-16)
+
+For a skill that reads requests on GitHub and drafts answers in the background, against the fake GitHub
+([Fake devices](fake-devices.md), The fake GitHub; the container `mira-test-github`, port 8795). Nothing reaches
+github.com.
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | What the fake knows | `setup.github` of a scenario is the fake's seed (issues with comments, discussions with comments, releases, as in the fake's `POST /fake/seed`); before each run the runner resets the fake and seeds it. A scenario without it leaves the fake alone. The fake unreachable ends the run's scenario with "the fake GitHub: …" |
+| 2 | Waiting for the background | A step's `await_thread: <target>` waits, after the step, for the thread of that target that started since the step began (the service's line `thread started … target=<target>`) to be proposed (`thread advanced thread=<id> state=proposed`), to end (`thread ended thread=<id>`), or for an agent of it to fail (`agent result in thread thread=<id> … status=failed`, the step fails naming the agent). A signal from the log, as the mail step waits for the inbox; a safety net of 5 minutes, since a background agent may take many rounds. Without a thread started, the net ends the step with "no thread of <target> started" |
+| 3 | What was posted | `github_posted` (`repo` as `owner/name`, `number`, `contains`: texts the comment has, `a|b` either; `count`: how many such comments, 1 when not given) and `github_not_posted` (`repo`, `number`: none on it; neither: none at all) read the fake's `GET /fake/posted` |
+| 4 | Who wrote a field | `thread_field` (`target`, `field`, `contains`, `not_contains`, `by_agent`) reads the last thread of the target (by its start) from the eval service's database, read only: the field holds the texts; with `by_agent` an agent wrote the field (the thread's log has its result, `Agent <name>: <field> = …`; the thread's calls tell nothing afterwards, Mira empties them when its agents are done, seen in the first run 2026-12-16) and the conversation never filled it (no entry of the user in the thread's log that begins with `<field>:`). The runner reads the database because no page of Mira shows a thread's fields and its log, and the check needs both |
+
+### Steps
+
+1. **The runner** (decisions 1 to 4, and decision 4 of Evals of private skills): `setup.github`, `await_thread`,
+   `github_posted`, `github_not_posted`, `thread_field`, the folder's `config.yaml`. Unit tests in `cmd/testha`
+   (GH-01 to GH-06). Built 2026-12-16.
 
 ## Scheduled jobs (added 2026-12-02)
 

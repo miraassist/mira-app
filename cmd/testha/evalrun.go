@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/trace"
 )
 
@@ -55,6 +56,12 @@ type ResultCheck struct {
 	RoutineTask *RoutineTaskCheck `yaml:"routine_task"`
 	// TalkingPoint reads the open talking points (docs/spec/getting-to-know.md).
 	TalkingPoint *TalkingPointCheck `yaml:"talking_point"`
+	// GitHubPosted and GitHubNotPosted read what the fake GitHub received;
+	// ThreadField a field of a target's last thread (docs/spec/evals.md,
+	// Requests on GitHub).
+	GitHubPosted    *GitHubPostCheck  `yaml:"github_posted"`
+	GitHubNotPosted *GitHubPostCheck  `yaml:"github_not_posted"`
+	ThreadField     *ThreadFieldCheck `yaml:"thread_field"`
 }
 
 type RoutineTaskCheck struct {
@@ -303,9 +310,17 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 			}
 			continue
 		}
+		from, logErr := logSize(r.agentLog)
+		if step.AwaitThread != "" && logErr != nil {
+			fail("step %d: the eval service's log: %v", i+1, logErr)
+			break
+		}
 		if step.Mail != nil {
 			started := time.Now()
 			err := r.sendMail(ctx, *step.Mail)
+			if err == nil && step.AwaitThread != "" {
+				err = r.awaitThread(ctx, from, step.AwaitThread, clock.Real(), awaitThreadWait)
+			}
 			res.Steps = append(res.Steps, StepResult{Say: "Mail: " + fillDays(step.Mail.Subject),
 				Seconds: time.Since(started).Seconds()})
 			if err != nil {
@@ -350,6 +365,14 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 		}
 		if t.Took > limit {
 			fail("step %d took %.1fs, over %s", i+1, t.Took.Seconds(), limit)
+		}
+		if step.AwaitThread != "" {
+			// The background is measured apart from the answer's time
+			// (docs/spec/evals.md, Time).
+			if err := r.awaitThread(ctx, from, step.AwaitThread, clock.Real(), awaitThreadWait); err != nil {
+				fail("step %d: %v", i+1, err)
+				break
+			}
 		}
 		for _, f := range checkBehaviour(step.Expect.Behaviour, sr) {
 			fail("step %d: %s", i+1, f)
@@ -709,6 +732,12 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		}
 		return fmt.Sprintf("the fake A2A agent received no message with %q (got %d: %s)", c.RemoteReceived.Contains,
 			len(texts), strings.Join(texts, ", "))
+	case c.GitHubPosted != nil:
+		return r.checkGitHub(ctx, *c.GitHubPosted, true)
+	case c.GitHubNotPosted != nil:
+		return r.checkGitHub(ctx, *c.GitHubNotPosted, false)
+	case c.ThreadField != nil:
+		return r.checkThreadField(ctx, *c.ThreadField)
 	default:
 		return "empty result check"
 	}

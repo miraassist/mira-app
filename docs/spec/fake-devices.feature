@@ -248,3 +248,36 @@ Feature: FG Fake satellites that behave like the real ones
     Then the first answers dialing and ends at once with not_reached
     And the second keeps the line, the third gets line_busy, and fake_end_call ends the second with its reason
 
+  @step17
+  Scenario: FG-45 The fake GitHub answers the reading tools from its seed
+    Given the fake GitHub seeded with an issue with a comment, a discussion with a comment and a release
+    When a client calls issue_read (get, get_comments), get_discussion, get_discussion_comments and get_latest_release
+    Then each answers in GitHub's field names from the seed
+    And an issue or discussion it does not have is the tool's error in GitHub's words
+
+  @step17
+  Scenario: FG-46 The fake GitHub searches issues and files
+    Given the fake GitHub with a seeded issue and a folder for a repository
+    When a client calls search_issues and search_code with words and qualifiers, and get_file_contents
+    Then it finds what holds every word, filtered by the qualifiers, and a file's text as GitHub's server gives it
+    And a path that climbs out of the folder is refused
+
+  @step17
+  Scenario: FG-47 The fake GitHub records a comment on an issue and on a discussion
+    Given the fake GitHub with a seeded issue and discussion
+    When a comment is posted to the issue and, through GraphQL, to the discussion
+    Then both are in what was posted, in order, with their bodies
+    And an empty body gets 422 and an unknown issue 404, and nothing of them is recorded
+
+  @step17
+  Scenario: FG-48 The fake GitHub wants its token
+    Given the fake GitHub
+    When a request comes without the token or with another
+    Then it gets 401 on MCP, the comment and GraphQL, and the fake's own paths need none
+
+  @step17
+  Scenario: FG-49 The fake GitHub offers GitHub's tool schemas
+    Given the fake GitHub
+    When a client lists the tools
+    Then it gets the seven reading tools with the names, descriptions and input schemas of GitHub's MCP server v2.3.0
+

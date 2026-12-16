@@ -263,7 +263,7 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 		}
 		time.Sleep(2 * time.Second) // the sim automation moves the trackers
 	}
-	return nil
+	return r.seedGitHub(ctx, sc)
 }
 
 // setState switches an on/off entity (or a cover) to a state. An entity

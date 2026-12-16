@@ -1,6 +1,6 @@
 # Fake satellites that behave like the real ones – Spec
 
-Status 2026-12-12: steps 1–11 built, step 16 (the fake model server) built 2026-12-12, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
+Status 2026-12-16: steps 1–11 built, step 17 (the fake GitHub) built 2026-12-16, step 16 (the fake model server) built 2026-12-12, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
 fake TECHO5 devices ([testenv/README.md](../../testenv/README.md), Fake TECHO5 devices) and on
 [How a TECHO5 satellite behaves](satellite.md#how-a-techo5-satellite-behaves).
 
@@ -328,6 +328,51 @@ The Go tests start it in the process (`decisionfake.New`); the test environment 
 `mira-test-decision` on port 8793, and the test Mira has it as the models `fake_decision` and `fake_generation`, so the
 test HA has `ai_task.mira_fake_decision` and `ai_task.mira_fake_generation`.
 
+### The fake GitHub (`testenv/github_fake`)
+
+For a skill that reads requests on GitHub and answers them (2026-12-16): GitHub's own MCP server's reading tools and
+GitHub's endpoints for a comment, without github.com, deterministic. Its shape is copied from GitHub's MCP server
+v2.3.0 and its API as tried on 2026-12-16 (one call of each tool).
+
+- **MCP at `/mcp`** (Streamable HTTP, stateless, as GitHub's server over HTTP): the tools `issue_read` (methods `get`
+  and `get_comments`; another method is the tool's error), `search_issues`, `get_discussion`,
+  `get_discussion_comments`, `get_file_contents`, `search_code` and `get_latest_release`, each with the description
+  and input schema of GitHub's server (copied into `tools.json`). Each answers one text item of JSON in GitHub's field
+  names (`get_file_contents`: a text item and a resource item, as GitHub's server). An issue, discussion or release
+  the fake does not have is the tool's error with GitHub's words ("Could not resolve to a Discussion with the number
+  of 9.", "404 Not Found").
+- **What it knows** comes from a seed (`POST /fake/seed`, JSON): issues with their comments, discussions with theirs,
+  releases, per `owner/repo`. Files come from folders it is given per repository (`-repo owner/name=/path`, the test
+  environment mounts this repository read only as `miraassist/mira-app`), so `get_file_contents` and `search_code`
+  read the real guide. A path that climbs out of its folder is refused.
+- **Search**: `search_issues` takes the issues whose title, body or comments hold every word of the query (case
+  ignored; the qualifiers `repo:`, `is:`, `state:` filter); `search_code` the files whose text holds every word
+  (`repo:` and `path:` filter, `.git` left out, a file over 1 MB left out), each with the first line that holds the
+  first word as its fragment.
+- **A comment**: `POST /repos/{owner}/{repo}/issues/{n}/comments` with `{"body": …}` answers 201 with `id`,
+  `html_url`, `body`; an empty body 422, an issue it does not have 404. `POST /graphql`: the query of a discussion's
+  `id` by owner, name and number, and the mutation `addDiscussionComment` (`discussionId`, `body`) answering the
+  comment's `url`; an unknown discussion answers `discussion: null`, as GitHub.
+- **A token** (`-token`, by default `fake-github-token`) as `Authorization: Bearer` on every path except `/fake/`;
+  a missing or wrong one gets 401.
+- **What was posted** is kept in order (`GET /fake/posted`: owner, repo, kind `issue` or `discussion`, number, body);
+  `POST /fake/reset` forgets the seed and the posts.
+
+**Its signals and controls** (rule 8 of [Tests](tests.md)):
+
+| Signal | Given when | A test may assume |
+|---|---|---|
+| a post in `Posted()` (`GET /fake/posted`) | the comment was stored, before the answer is written | the comment reached GitHub as recorded |
+| the answer of `POST /fake/seed` | the seed is stored | every tool and endpoint answers from it |
+
+| Control | What it does |
+|---|---|
+| `Seed(s)` (`POST /fake/seed`) | replaces what the fake knows by the seed; posts stay |
+| `Reset()` (`POST /fake/reset`) | forgets the seed and the posts |
+
+The Go tests start it in the process (`githubfake.New`); the test environment runs it as the container
+`mira-test-github` on port 8795.
+
 ## What it costs
 
 Nothing for Mira: these are fakes in the test HA. Per `play_media` the fake fetches the media once and runs
@@ -392,3 +437,5 @@ turn at the conversation agent.
     [Generation tasks](generation-tasks.md) the same day): `testenv/decision_fake`, the container
     `mira-test-decision`, the test Mira's models `fake_decision` and `fake_generation`. Tested in Go (`decisionfake`)
     and end to end by DM-58 and GT-30.
+17. **The fake GitHub** (2026-12-16, for a skill that answers requests on GitHub): `testenv/github_fake`, the
+    container `mira-test-github`. Tested in Go (FG-45 to FG-49).

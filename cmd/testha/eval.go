@@ -69,6 +69,9 @@ type ScenarioSetup struct {
 	TalkingPoints []SetupTalkingPoint `yaml:"talking_points"`
 	// LearningLog are rows of the learning log the scenario starts with.
 	LearningLog []SetupLearningRow `yaml:"learning_log"`
+	// GitHub is the fake GitHub's seed (issues, discussions, releases), set
+	// before each run (docs/spec/evals.md, Requests on GitHub).
+	GitHub map[string]any `yaml:"github"`
 }
 
 type SetupEvent struct {
@@ -128,7 +131,11 @@ type Step struct {
 	Person     string       `yaml:"person"`
 	Channel    string       `yaml:"channel"`
 	MaxSeconds float64      `yaml:"max_seconds"`
-	Expect     Expect       `yaml:"expect"`
+	// AwaitThread waits after the step for the thread of this target that
+	// started since to be proposed or to end (docs/spec/evals.md, Requests
+	// on GitHub, decision 2).
+	AwaitThread string `yaml:"await_thread"`
+	Expect      Expect `yaml:"expect"`
 }
 
 // Time limits at which a turn fails for the user: the integration's answer
@@ -173,6 +180,12 @@ type evalRun struct {
 	// gettingToKnow: a scenario needs getting to know switched on
 	// (docs/spec/getting-to-know.md); the run's service then has it on.
 	gettingToKnow bool
+	// overlay is the evals folder's config.yaml (docs/spec/evals.md, Evals
+	// of private skills, decision 4); dbPath the eval service's database;
+	// githubURL the fake GitHub, githubFakeURL when empty.
+	overlay   map[string]any
+	dbPath    string
+	githubURL string
 }
 
 // evalsFolders gives the folder of the scenarios and results and the folder
@@ -224,6 +237,9 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	}
 	root := filepath.Dir(dir)
 	r := &evalRun{dir: dir, root: root, env: loadEnv(dir), client: &http.Client{Timeout: 2 * time.Minute}, keep: *keepAgent, skillsDir: skillsDir}
+	if r.overlay, err = loadOverlay(evalsDir); err != nil {
+		return err
+	}
 	r.haToken = r.env["TESTHA_ADMIN_TOKEN"]
 	raw, err := os.ReadFile(filepath.Join(root, *setupPath))
 	if err != nil {
@@ -460,6 +476,7 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 		}
 	}
 	withRewe(cfg, r.rewe)
+	withOverlay(cfg, r.overlay)
 	withEvalSkills(cfg, r.evalSkills, r.skillsDir)
 	for _, s := range withoutRealRemoteAgents(cfg) {
 		fmt.Printf("skill left out, its agent researches for real: %s\n", s)
@@ -476,7 +493,8 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 	server["eval"] = true
 	server["announce"] = false
 	cfg["server"] = server
-	cfg["store"] = map[string]any{"path": filepath.Join(tmp, "eval.db")}
+	r.dbPath = filepath.Join(tmp, "eval.db")
+	cfg["store"] = map[string]any{"path": r.dbPath}
 	if r.gettingToKnow {
 		memory, _ := cfg["memory"].(map[string]any)
 		if memory == nil {

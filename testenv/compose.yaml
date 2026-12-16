@@ -107,6 +107,22 @@ services:
       - "8793:8080"
     restart: "no"
 
+  # The fake GitHub for a skill that answers requests on GitHub
+  # (docs/spec/fake-devices.md): GitHub's MCP tools at http://localhost:8795/mcp,
+  # the comment endpoints at http://localhost:8795, what was posted at
+  # /fake/posted; this repository's files, read only, as miraassist/mira-app.
+  github-fake:
+    container_name: mira-test-github
+    build:
+      context: ..
+      dockerfile: testenv/github_fake/Dockerfile
+    command: ["-repo", "miraassist/mira-app=/repos/mira-app"]
+    ports:
+      - "8795:8080"
+    volumes:
+      - ..:/repos/mira-app:ro
+    restart: "no"
+
   # Matter server for the test HA (docs/spec/device-onboarding.md): Home
   # Assistant's own Matter integration talks to it over its WebSocket
   # (ws://host.docker.internal:5580/ws). It needs the host's network

@@ -104,6 +104,16 @@ func logSize(path string) (int64, error) {
 	return fi.Size(), nil
 }
 
+// waitTimeout is waitLog's error when the wait is over.
+type waitTimeout struct {
+	wait time.Duration
+	path string
+}
+
+func (e *waitTimeout) Error() string {
+	return fmt.Sprintf("the line waited for did not come in %s (%s)", e.wait, e.path)
+}
+
 // waitLog reads the log from an offset on, line by line as it grows, until
 // match says done or the wait is over.
 func waitLog(ctx context.Context, clk clock.Clock, path string, from int64, wait time.Duration, match func(string) (bool, error)) error {
@@ -132,7 +142,7 @@ func waitLog(ctx context.Context, clk clock.Clock, path string, from int64, wait
 			return err
 		}
 		if clk.Now().After(deadline) {
-			return fmt.Errorf("the line waited for did not come in %s (%s)", wait, path)
+			return &waitTimeout{wait: wait, path: path}
 		}
 		select {
 		case <-ctx.Done():

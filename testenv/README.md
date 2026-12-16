@@ -92,6 +92,12 @@ The fake A2A agent): the container `mira-test-a2a` on port 8791 (`docker compose
 `oauth2`, `api-key`, `open`), its token `fake-a2a-token`, what it received at `/fake/received`. The Go tests start it
 in the process.
 
+A fake GitHub, `testenv/github_fake`, is for a skill that reads and answers requests on GitHub
+([Fake devices](../docs/spec/fake-devices.md), The fake GitHub): the container `mira-test-github` on port 8795
+(`docker compose up -d github-fake`), GitHub's MCP reading tools at `http://localhost:8795/mcp`, the comment endpoints
+of GitHub's API at `http://localhost:8795`, its token `fake-github-token`; what it knows comes from `POST /fake/seed`,
+the files of this repository (read only) as `miraassist/mira-app`; what was posted at `/fake/posted`.
+
 A fake answering machine, `testenv/fritz_fake`, takes the place of Mira FRITZ!Box in the test HA: it is mounted as
 `custom_components/mira_fritz` (`mira_fritz:` in the configuration), because the Mira service knows the answering
 machine by that domain ([Fake devices](../docs/spec/fake-devices.md), The answering machine). It has Mira FRITZ!Box's

@@ -78,3 +78,44 @@ Feature: Scenarios in more than one language
   Scenario: EL-12 The first scenarios load in all three languages
     When the 19 scenarios of decision 10 are loaded for de, en and it
     Then every one loads, and none lacks a text of a language
+
+  @step1
+  Scenario: GH-01 A scenario's GitHub seed reaches the fake before each run
+    Given a scenario with setup.github holding an issue
+    When the runner prepares a run of it
+    Then the fake GitHub is reset and seeded with that issue, and a scenario without it leaves the fake alone
+
+  @step1
+  Scenario: GH-02 await_thread waits for the target's thread to be proposed
+    Given a step with await_thread naming a target
+    When the service's log shows that target's thread started and later proposed
+    Then the step goes on after the proposal
+    And a thread of another target or one started before the step does not count
+
+  @step1
+  Scenario: GH-03 await_thread ends with the agent's failure or without a thread
+    Given a step with await_thread naming a target
+    When an agent of its thread fails, or no thread of it starts within the wait
+    Then the step fails naming the agent, or that no thread of the target started
+
+  @step1
+  Scenario: GH-04 github_posted and github_not_posted read what the fake received
+    Given the fake GitHub received one comment on issue 17
+    When a step checks github_posted and github_not_posted
+    Then a comment with the texts on issue 17 passes, two wanted fails, and none on issue 18 passes
+    And github_not_posted without repo fails while any comment is there
+
+  @step1
+  Scenario: GH-05 thread_field tells a field an agent wrote from one the conversation filled
+    Given the eval database with a thread whose field an agent wrote and another whose field the user filled
+    When a step checks thread_field with by_agent
+    Then the first passes and the second fails naming the field, and contains checks the field's text
+
+  @step1
+  Scenario: GH-06 The evals folder's config.yaml lays settings over the run's configuration
+    Given an evals folder with config.yaml naming a skill's settings with a variable, a person's channels and two models
+    When the runner builds the run's configuration
+    Then the skill has its settings with the variable filled and the person the channels
+    And the model the setup lacks is added, the one the setup names stays the setup's
+    And a key besides skills, persons and models ends the run naming it
+
