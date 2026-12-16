@@ -93,3 +93,10 @@ Feature: UR Usage reports
     Given an integration that names no versions
     When the report is built
     Then integration and music_assistant are null
+
+  @step6
+  Scenario: UR-15 Every call to Mira Cloud is signed with the house's usage key
+    Given the owner agreed
+    Then the usage id is derived from the public key of the house's usage key
+    And a report carries a JWT in X-Mira-Usage, typ mira-usage+jwt, for its method, path and body, living 5 minutes
+    And after withdrawing the DELETE is signed with the old key, which is then gone

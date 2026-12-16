@@ -2,6 +2,9 @@ package usage
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -27,6 +30,8 @@ var loc = time.FixedZone("house", 3600)
 type call struct {
 	method, path string
 	report       Report
+	jwt          string
+	body         []byte
 }
 
 // answer is how the fake Mira Cloud answers its n-th request (0 first).
@@ -63,9 +68,10 @@ func newEnv(t *testing.T, now time.Time, send *bool, ans answer) *env {
 		i := n
 		n++
 		mu.Unlock()
-		c := call{method: req.Method, path: req.URL.Path}
+		c := call{method: req.Method, path: req.URL.Path, jwt: req.Header.Get(HeaderUsage)}
+		raw, _ := io.ReadAll(req.Body)
+		c.body = raw
 		if req.Method == http.MethodPost {
-			raw, _ := io.ReadAll(req.Body)
 			if err := json.Unmarshal(raw, &c.report); err != nil {
 				t.Errorf("the report does not read: %v", err)
 			}
@@ -452,5 +458,75 @@ func TestUR14_WithoutTheParametersTheVersionsAreNull(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"integration":null`) || !strings.Contains(string(raw), `"music_assistant":null`) {
 		t.Errorf("report %s", raw)
+	}
+}
+
+// verified checks a call's JWT as Mira Cloud does (decision 22) and answers
+// its public key and claims.
+func verified(t *testing.T, c call) (ed25519.PublicKey, map[string]any) {
+	t.Helper()
+	parts := strings.Split(c.jwt, ".")
+	if len(parts) != 3 {
+		t.Fatalf("no JWT on %s %s: %q", c.method, c.path, c.jwt)
+	}
+	var h struct {
+		Alg, Typ string
+		JWK      struct{ Kty, Crv, X string }
+	}
+	raw, _ := base64.RawURLEncoding.DecodeString(parts[0])
+	if err := json.Unmarshal(raw, &h); err != nil || h.Alg != "EdDSA" || h.Typ != "mira-usage+jwt" || h.JWK.Crv != "Ed25519" {
+		t.Fatalf("header %s %v", raw, err)
+	}
+	x, _ := base64.RawURLEncoding.DecodeString(h.JWK.X)
+	pub := ed25519.PublicKey(x)
+	sig, _ := base64.RawURLEncoding.DecodeString(parts[2])
+	if len(pub) != ed25519.PublicKeySize || !ed25519.Verify(pub, []byte(parts[0]+"."+parts[1]), sig) {
+		t.Fatal("the signature does not verify")
+	}
+	var claims map[string]any
+	raw, _ = base64.RawURLEncoding.DecodeString(parts[1])
+	_ = json.Unmarshal(raw, &claims)
+	sum := sha256.Sum256(c.body)
+	if claims["htm"] != c.method || claims["htu"] != c.path || claims["bh"] != base64.RawURLEncoding.EncodeToString(sum[:]) ||
+		claims["exp"].(float64)-claims["iat"].(float64) != 300 || claims["jti"] == "" || claims["sub"] != IDOf(pub) {
+		t.Errorf("claims %v for %s %s", claims, c.method, c.path)
+	}
+	return pub, claims
+}
+
+// UR-15 Every call to Mira Cloud is signed with the house's usage key
+func TestUR15_EveryCallToMiraCloudIsSignedWithTheHousesUsageKey(t *testing.T) {
+	ctx := context.Background()
+	e, id := agreed(t, day(6, 0), ok)
+	seed, _ := e.st.UsageKey(ctx)
+	key, err := keyOf(seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id != IDOf(key.Public().(ed25519.PublicKey)) {
+		t.Fatalf("the usage id %s is not its key's", id)
+	}
+	e.count("2026-12-14", countSatellite)
+	e.run()
+	report := e.next()
+	pub, claims := verified(t, report)
+	if !pub.Equal(key.Public()) || claims["sub"] != id || report.report.ID != id {
+		t.Errorf("the report is not signed by the house's key: %v", claims)
+	}
+	e.waits()
+	// Withdrawing: the DELETE is signed with the old key, which then goes.
+	if err := e.r.Set(ctx, false); err != nil {
+		t.Fatal(err)
+	}
+	if k, _ := e.st.UsageKey(ctx); k != "" {
+		t.Error("the key stays after withdrawing")
+	}
+	del := e.next()
+	if pub, _ := verified(t, del); del.method != http.MethodDelete || del.path != "/v1/usage/"+id || !pub.Equal(key.Public()) {
+		t.Errorf("the DELETE %s %s is not signed by the old key", del.method, del.path)
+	}
+	<-e.log.Await("usage id forgotten at Mira Cloud")
+	if f, _ := e.st.UsageForget(ctx); f != "" {
+		t.Errorf("the old key stays: %q", f)
 	}
 }

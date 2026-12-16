@@ -3,8 +3,7 @@ package usage
 import (
 	"bytes"
 	"context"
-	"crypto/rand"
-	"encoding/base32"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -75,10 +74,14 @@ type Reporter struct {
 	o Options
 	// mu guards send, id and cancel; setMu keeps one change of the switch at
 	// a time.
-	mu     sync.Mutex
-	setMu  sync.Mutex
-	send   *bool
-	id     string
+	mu    sync.Mutex
+	setMu sync.Mutex
+	send  *bool
+	id    string
+	// seed and key are the house's usage key (decision 22), id derived from
+	// it.
+	seed   string
+	key    ed25519.PrivateKey
 	cancel context.CancelFunc
 	// wake tells the loop that the switch changed.
 	wake chan struct{}
@@ -144,35 +147,52 @@ func New(o Options) *Reporter {
 	return &Reporter{o: o, send: o.Send, wake: make(chan struct{}, 1)}
 }
 
-// Start reads the usage id; agreed without one (mira.yaml written by hand,
-// or a store that failed when the owner agreed), it makes one.
+// Start reads the usage id and key; agreed without them (mira.yaml written
+// by hand, or a store that failed when the owner agreed), or with an id that
+// is not its key's, it makes new ones.
 func (r *Reporter) Start(ctx context.Context) error {
 	id, err := r.o.Store.UsageID(ctx)
 	if err != nil {
 		return fmt.Errorf("read the usage id: %w", err)
 	}
+	seed, err := r.o.Store.UsageKey(ctx)
+	if err != nil {
+		return fmt.Errorf("read the usage key: %w", err)
+	}
+	key, keyErr := keyOf(seed)
 	r.mu.Lock()
-	r.id = id
 	on := r.send != nil && *r.send
+	if keyErr == nil && IDOf(key.Public().(ed25519.PublicKey)) == id {
+		r.id, r.seed, r.key = id, seed, key
+	}
+	ready := r.id != ""
 	r.mu.Unlock()
-	if on && id == "" {
+	if on && !ready {
+		if id != "" {
+			r.o.Log.Info("the usage id has no key of its own; a new id and key are made", "error", keyErr)
+		}
 		return r.newID(ctx)
 	}
 	return nil
 }
 
-// newID makes and keeps a new usage id (decision 9).
+// newID makes and keeps a new usage key and the id derived from it
+// (decisions 9, 22).
 func (r *Reporter) newID(ctx context.Context) error {
-	b := make([]byte, 16)
-	if _, err := rand.Read(b); err != nil {
-		return fmt.Errorf("make a usage id: %w", err)
+	seed, err := newKey()
+	if err != nil {
+		return err
 	}
-	id := strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(b))
-	if err := r.o.Store.SetUsageID(ctx, id); err != nil {
-		return fmt.Errorf("keep the usage id: %w", err)
+	key, err := keyOf(seed)
+	if err != nil {
+		return err
+	}
+	id := IDOf(key.Public().(ed25519.PublicKey))
+	if err := r.o.Store.SetUsage(ctx, id, seed); err != nil {
+		return fmt.Errorf("keep the usage id and key: %w", err)
 	}
 	r.mu.Lock()
-	r.id = id
+	r.id, r.seed, r.key = id, seed, key
 	r.mu.Unlock()
 	return nil
 }
@@ -233,9 +253,9 @@ func (r *Reporter) Set(ctx context.Context, on bool) error {
 	}
 	r.mu.Lock()
 	r.send = &on
-	old := r.id
+	old, oldSeed := r.id, r.seed
 	if !on {
-		r.id = ""
+		r.id, r.seed, r.key = "", "", nil
 		if r.cancel != nil {
 			r.cancel() // a report on its way for the old id stops
 		}
@@ -255,7 +275,7 @@ func (r *Reporter) Set(ctx context.Context, on bool) error {
 	}
 	forget := ""
 	if old != "" {
-		forget = old + " " + r.o.Clock.Now().UTC().Format(time.RFC3339)
+		forget = old + " " + r.o.Clock.Now().UTC().Format(time.RFC3339) + " " + oldSeed
 	}
 	if err := r.o.Store.StopUsage(ctx, forget); err != nil {
 		r.o.Log.Error("usage reports switched off, but the counts and the usage id could not be deleted", "error", err)
@@ -428,7 +448,13 @@ func (r *Reporter) sendDay(ctx context.Context, id, day string, counts map[strin
 		return false
 	}
 	r.cancel = cancel
+	key := r.key
 	r.mu.Unlock()
+	if key == nil {
+		r.o.Log.Warn("usage report not sent: no usage key; the next start makes one", "day", day)
+		cancel()
+		return false
+	}
 	defer func() {
 		r.mu.Lock()
 		r.cancel = nil
@@ -447,7 +473,7 @@ func (r *Reporter) sendDay(ctx context.Context, id, day string, counts map[strin
 	}
 	p := policy(r.o.Clock)
 	err = retry.Do(sctx, p, func(ctx context.Context) error {
-		return r.call(ctx, http.MethodPost, r.o.URL, body)
+		return r.call(ctx, http.MethodPost, r.o.URL, body, key)
 	}, func(attempt int, wait time.Duration, err error) {
 		r.o.Log.Info("usage report not sent, retrying", "day", day, "attempt", attempt, "error", err, "next_in", wait)
 	})
@@ -488,9 +514,14 @@ func (r *Reporter) forget(ctx context.Context) {
 	if f == "" {
 		return
 	}
-	id, since, _ := strings.Cut(f, " ")
+	parts := strings.Fields(f)
+	for len(parts) < 3 {
+		parts = append(parts, "")
+	}
+	id, since := parts[0], parts[1]
+	key, keyErr := keyOf(parts[2])
 	at, err := time.Parse(time.RFC3339, since)
-	if err != nil || r.o.Clock.Since(at) > keepDays*24*time.Hour {
+	if err != nil || keyErr != nil || r.o.Clock.Since(at) > keepDays*24*time.Hour {
 		r.o.Log.Warn("usage id not forgotten at Mira Cloud", "id", id, "withdrawn", since)
 		if err := r.o.Store.UsageForgotten(ctx); err != nil {
 			r.o.Log.Warn("the usage id to forget could not be dropped", "error", err)
@@ -498,7 +529,7 @@ func (r *Reporter) forget(ctx context.Context) {
 		return
 	}
 	err = retry.Do(ctx, policy(r.o.Clock), func(ctx context.Context) error {
-		err := r.call(ctx, http.MethodDelete, strings.TrimRight(r.o.URL, "/")+"/"+id, nil)
+		err := r.call(ctx, http.MethodDelete, strings.TrimRight(r.o.URL, "/")+"/"+id, nil, key)
 		var s statusError
 		if errors.As(err, &s) && s.code == http.StatusNotFound {
 			return nil // nothing to forget there
@@ -532,10 +563,10 @@ func (s statusError) Error() string {
 	return fmt.Sprintf("HTTP %d: %s", s.code, s.body)
 }
 
-// call makes one request and classifies its error (docs/spec/retry.md): a
-// lost connection, a timeout, 429 and 5xx are retryable, every other answer
-// is fatal.
-func (r *Reporter) call(ctx context.Context, method, url string, body []byte) error {
+// call makes one request, signed with key (decision 22), and classifies
+// its error (docs/spec/retry.md): a lost connection, a timeout, 429 and 5xx
+// are retryable, every other answer is fatal.
+func (r *Reporter) call(ctx context.Context, method, url string, body []byte, key ed25519.PrivateKey) error {
 	var rd io.Reader
 	if body != nil {
 		rd = bytes.NewReader(body)
@@ -544,6 +575,11 @@ func (r *Reporter) call(ctx context.Context, method, url string, body []byte) er
 	if err != nil {
 		return retry.Fatal(fmt.Errorf("%s %s: %w", method, url, err))
 	}
+	jwt, err := sign(key, method, req.URL.Path, body, r.o.Clock.Now())
+	if err != nil {
+		return retry.Fatal(fmt.Errorf("%s %s: sign: %w", method, url, err))
+	}
+	req.Header.Set(HeaderUsage, jwt)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

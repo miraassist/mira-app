@@ -11,6 +11,7 @@ import (
 // to be forgotten at Mira Cloud.
 const (
 	keyUsageID     = "usage.id"
+	keyUsageKey    = "usage.key"
 	keyUsageLast   = "usage.last"
 	keyUsageForget = "usage.forget"
 )
@@ -62,20 +63,35 @@ func (s *Store) UsageID(ctx context.Context) (string, error) {
 	return s.kvOrEmpty(ctx, keyUsageID)
 }
 
-// SetUsageID keeps a new usage id: the owner agreed.
-func (s *Store) SetUsageID(ctx context.Context, id string) error {
-	return s.SetKV(ctx, keyUsageID, id)
+// UsageKey is the house's usage key (a seed), "" when there is none.
+func (s *Store) UsageKey(ctx context.Context) (string, error) {
+	return s.kvOrEmpty(ctx, keyUsageKey)
 }
 
-// StopUsage deletes the counts and the usage id in one transaction and,
-// when forget is not empty, keeps it as the id to forget at Mira Cloud: the
-// owner withdrew.
+// SetUsage keeps a new usage key and the id derived from it, in one
+// transaction: the owner agreed.
+func (s *Store) SetUsage(ctx context.Context, id, key string) error {
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		for k, v := range map[string]string{keyUsageID: id, keyUsageKey: key} {
+			if _, err := tx.ExecContext(ctx, `
+INSERT INTO kv(key, value, updated_at) VALUES (?, ?, ?)
+ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, formatTime(s.now())); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// StopUsage deletes the counts, the usage id and key in one transaction
+// and, when forget is not empty, keeps it as the id (with its key) to forget
+// at Mira Cloud: the owner withdrew.
 func (s *Store) StopUsage(ctx context.Context, forget string) error {
 	return s.withTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM usage_counts`); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM kv WHERE key IN (?, ?)`, keyUsageID, keyUsageLast); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM kv WHERE key IN (?, ?, ?)`, keyUsageID, keyUsageKey, keyUsageLast); err != nil {
 			return err
 		}
 		if forget == "" {
@@ -100,7 +116,7 @@ func (s *Store) SetUsageLast(ctx context.Context, at string) error {
 }
 
 // UsageForget is the id still to be forgotten at Mira Cloud, with when it
-// was withdrawn, as written; "" for none.
+// was withdrawn and its key, as written; "" for none.
 func (s *Store) UsageForget(ctx context.Context) (string, error) {
 	return s.kvOrEmpty(ctx, keyUsageForget)
 }
