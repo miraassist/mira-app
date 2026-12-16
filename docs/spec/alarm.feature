@@ -1,6 +1,7 @@
 # Scenarios of docs/spec/alarm.md. Every scenario has a number (WK-01, …); the Go test that checks it carries the
 # number in its name (TestWK01_…). @step2 is the wake sound, @step3 the tool and the integration, @step4 radio and
-# light, @step6 the alarm volume and the volume after music.
+# light, @step6 the alarm volume and the volume after music, @step7 the
+# cancel event as a public interface.
 
 Feature: WK Alarm
 
@@ -134,3 +135,10 @@ Feature: WK Alarm
     When the page saves the alarm volume 40
     Then both automations are saved again with 0.4 where they set the volume, and nothing else changed
     And at Mira's next start an alarm whose volume differs from the setting is saved again, one that fits is not
+
+  @step7
+  Scenario: WK-21 A script stops a ringing alarm with the cancel event
+    Given an alarm with the wake sound and one with a station
+    When the event mira_alarm_cancel comes with the data automation and the automation's id
+    Then each run stops its sound or its music and sets the volume back
+    And the alarm stays

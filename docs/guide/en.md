@@ -1543,6 +1543,21 @@ At the time you chose, Mira speaks the reminder in the room where you asked for 
 
 **Good to know**: the alarm runs in **Home Assistant**, as an automation with the label "Mira: alarm"; Mira need not be running at the alarm time. If Home Assistant is off at the alarm time, it does not ring later. If it cannot ring, say because the speaker cannot be reached or the music does not play, you get a message. You set an alarm at a satellite, in the room where it is to ring – not through Telegram or the app. The satellite needs a speaker whose volume Home Assistant can set; otherwise Mira says it cannot wake there. Alarms you set directly on an Echo Show with TECHO5 belong to the device and stay as they are.
 
+**Stopping an alarm without your voice**: you can stop a ringing alarm with a script too, say on a button or on your dashboard. Under Settings → **Automations & scenes** → **Scripts**, add a new script, choose **Edit in YAML** in the menu at the top right and paste this:
+
+```yaml
+alias: Alarm off
+sequence:
+  - repeat:
+      for_each: "{{ label_entities('mira_alarm') }}"
+      sequence:
+        - event: mira_alarm_cancel
+          event_data:
+            automation: "{{ state_attr(repeat.item, 'id') }}"
+```
+
+The script stops every alarm of Mira's that is ringing, as your wake word does: the sound or the music goes off, the volume goes back. The alarm itself stays; an alarm for every weekday rings again the next morning.
+
 ## Messages to others
 
 - "Tell Anna I'll be late." – Anna hears: "Ben asks me to tell you: I'll be late."

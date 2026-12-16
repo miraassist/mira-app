@@ -782,3 +782,36 @@ func TestTheAlarmVolumeIsWrittenAtTheStartAndAfterARun(t *testing.T) {
 		t.Errorf("saved %s after the run", id)
 	}
 }
+
+// The event mira_alarm_cancel is a public interface (decision 22): a script of
+// the user's stops a ringing alarm with it, with the automation's id as its
+// attribute id shows it. Each kind of alarm waits for exactly that event and
+// data, and stops and sets the volume back on it.
+func TestWK21_AScriptStopsARingingAlarmWithTheCancelEvent(t *testing.T) {
+	e := setup()
+	e.setAnna(t, "06:00", "")
+	wakeID, wake := e.only(t)
+	musicID, music := musicAlarm(t)
+	if CancelEvent != "mira_alarm_cancel" {
+		t.Fatalf("the event is %q", CancelEvent)
+	}
+	for name, a := range map[string]struct {
+		id string
+		c  map[string]any
+	}{"wake sound": {wakeID, wake}, "music": {musicID, music}} {
+		acts := actions(a.c)
+		wait := slices.IndexFunc(acts, func(s string) bool {
+			return strings.Contains(s, `{"event_data":{"automation":"`+a.id+`"},"event_type":"mira_alarm_cancel","id":"cancel","trigger":"event"}`)
+		})
+		stop := slices.IndexFunc(acts, func(s string) bool {
+			return strings.Contains(s, "== 'cancel'") && strings.Contains(s, "media_player.media_stop")
+		})
+		back := -1
+		if stop >= 0 {
+			back = slices.IndexFunc(acts[stop+1:], func(s string) bool { return strings.Contains(s, `"volume_level":"{{ before }}"`) })
+		}
+		if wait < 0 || stop < wait || back < 0 {
+			t.Errorf("%s: wait %d, stop %d, back %d:\n%s", name, wait, stop, back, strings.Join(acts, "\n"))
+		}
+	}
+}

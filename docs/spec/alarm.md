@@ -1,7 +1,8 @@
 # Alarm – spec
 
 Status 2026-12-01: built, steps 1 to 5 (the trial, the wake sound, setting, listing and deleting, radio and light, the
-guide), 6 (the alarm volume as a setting, the volume back after music; 2026-12-01). Not checked: a satellite that is not a TECHO5 (state table, row 13). Scenarios: [alarm.feature](alarm.feature).
+guide), 6 (the alarm volume as a setting, the volume back after music; 2026-12-01), 7 (the cancel event as a public
+interface; 2026-12-16). Not checked: a satellite that is not a TECHO5 (state table, row 13). Scenarios: [alarm.feature](alarm.feature).
 
 ## Goal
 
@@ -62,6 +63,15 @@ amplifier; and the volume stayed at 90 % after the alarm.
 | 19 | How loud | A setting, the alarm volume: `alarm: { volume: 60 }` in mira.yaml, in percent, 60 by default; on Mira's page under Setup → Satellites, a card "Alarm" below the satellites. It holds for the wake sound and for music. Not chosen: a lower fixed value for music only; the player's own volume with a lower bound |
 | 20 | The volume after music | Back to what it was before the alarm, once the player stops playing (its state leaves `playing`: stopped, paused, off); a safety net of 3 hours ends the wait, the volume stays then. Deleting the alarm while its music plays (decision 15) stops the music and sets the volume back |
 | 21 | A changed alarm volume | Mira writes it into every alarm already set: when the page saves it, and at her start (so a hand edit of mira.yaml holds after a restart). An alarm with music set before 2026-12-01 gets the new volume, but its volume goes back after the music only once it is set anew (what it plays is not kept apart from its automation) |
+
+## Decided (2026-12-16, the maintainer)
+
+A user asked to stop a ringing alarm from a script or an automation of their own (a button, a dashboard), not by
+voice.
+
+| # | Question | Decision |
+|---|---|---|
+| 22 | Stopping a ringing alarm without voice | The event `mira_alarm_cancel` of decision 15 is a public interface: its name and its data `automation: <the automation's id>` (the attribute `id` of the automation's entity, as `mira_…`) stay as they are, and the guide shows a script with it. On the event the run stops the round or the music, sets the volume back and ends; the alarm stays, a repeating one rings again next time. An event for an alarm that does not ring changes nothing. Not chosen: a script "Mira: Wecker aus" that the integration installs (one more thing in every house for a rare wish); an event without an id that stops every alarm (the script below does that with the label) |
 
 ## What it does
 
@@ -255,6 +265,22 @@ next round, and the volume stayed at 90 %). So the tool cancels a ringing alarm 
 `mira_alarm_cancel` stops the round at once and the run sets the volume back (2026-11-22, fake Show: 0.2 again, the run
 ended within half a second); then it deletes the automation.
 
+A script or an automation of the user's stops a ringing alarm with the same event, without deleting it (decision 22):
+
+```yaml
+sequence:
+  - repeat:
+      for_each: "{{ label_entities('mira_alarm') }}"
+      sequence:
+        - event: mira_alarm_cancel
+          event_data:
+            automation: "{{ state_attr(repeat.item, 'id') }}"
+```
+
+The automation's entity carries its config id as the attribute `id`, and the label `mira_alarm` is there in every house
+with the integration (checked on the test HA, 2026-12-16: `labels()` lists `mira_alarm`, an automation of Mira's shows
+`id=mira_…`). An alarm that does not ring is not waiting for the event and ignores it.
+
 ## Errors
 
 | Where | What fails | What happens | Who learns of it |
@@ -296,3 +322,7 @@ ended within half a second); then it deletes the automation.
    on the test HA with the fake Show: rows 15 to 18, the page's save of 45 written into a wake-sound alarm and a music
    alarm, a hand edit of mira.yaml (50) written into both at the start. A Music Assistant player is not checked (it
    would play aloud in the house).
+7. **The cancel event as a public interface** (decision 22): the script in the section "State table" above, the
+   guide in both languages with it, WK-21, which holds the event's name and data for both kinds of alarm. Nothing is
+   told to the model: the event is not the model's. Failure: none at Mira's side; a script with a wrong id stops
+   nothing, and the alarm rings on as without it. Built 2026-12-16.

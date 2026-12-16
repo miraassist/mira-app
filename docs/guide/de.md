@@ -1543,6 +1543,21 @@ Zur gewählten Zeit sagt Mira die Erinnerung in dem Raum an, in dem du sie geste
 
 **Gut zu wissen**: Der Wecker läuft in **Home Assistant**, als Automation mit dem Label „Mira: Wecker“; Mira muss zur Weckzeit nicht laufen. Ist Home Assistant zur Weckzeit aus, klingelt er nicht nachträglich. Kann er nicht klingeln, etwa weil der Lautsprecher nicht erreichbar ist oder die Musik nicht spielt, bekommst du eine Nachricht. Einen Wecker stellst du an einem Satelliten, in dem Raum, in dem er klingeln soll – per Telegram oder in der App geht es nicht. Der Satellit braucht einen Lautsprecher, dessen Lautstärke Home Assistant einstellen kann; sonst sagt Mira, dass es dort nicht geht. Wecker, die du direkt an einem Echo Show mit TECHO5 stellst, gehören dem Gerät und bleiben, wie sie sind.
 
+**Wecker ohne Sprache ausmachen**: Einen klingelnden Wecker stoppst du auch mit einem Skript, etwa an einem Taster oder auf deinem Dashboard. Lege unter Einstellungen → **Automationen & Szenen** → **Skripte** ein neues Skript an, wähle oben rechts im Menü **In YAML bearbeiten** und füge das hier ein:
+
+```yaml
+alias: Wecker aus
+sequence:
+  - repeat:
+      for_each: "{{ label_entities('mira_alarm') }}"
+      sequence:
+        - event: mira_alarm_cancel
+          event_data:
+            automation: "{{ state_attr(repeat.item, 'id') }}"
+```
+
+Das Skript stoppt jeden Wecker von Mira, der gerade klingelt, wie dein Aktivierungswort: Ton oder Musik gehen aus, die Lautstärke wieder zurück. Der Wecker selbst bleibt; ein Wecker für jeden Werktag klingelt am nächsten Morgen wieder.
+
 ## Nachrichten an andere
 
 - „Sag Anna, dass es später wird.“ – Anna hört: „Ben lässt dir ausrichten: Es wird später.“
