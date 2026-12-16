@@ -45,7 +45,7 @@ func TestBS48_ARestartLetsACallOnItsWayFinish(t *testing.T) {
 	t.Cleanup(haMCP.Close)
 
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	setMain(&cfg, func(m *config.LLM) {
 		m.BaseURL, m.CachePrompt, m.WarmupOnStart, m.WarmupOnPrefixChange = model.BaseURL(), true, true, true
 		m.PinSlots = map[config.Channel]int{config.ChannelVoice: 0, config.ChannelTelegram: 1, config.ChannelBackground: 2}
@@ -67,9 +67,13 @@ func TestBS48_ARestartLetsACallOnItsWayFinish(t *testing.T) {
 		t.Fatalf("runAgent ended: %v", err)
 	}
 	for _, w := range warmed {
-		<-w
+		select {
+		case <-w:
+		case err := <-done:
+			t.Fatalf("runAgent ended before the warmups: %v\n%s", err, lines.String())
+		}
 	}
-	base := "http://" + cfg.Server.Listen
+	base := servedAt(t, lines)
 	call := func(method, path, body string) (*http.Response, error) {
 		req, err := http.NewRequest(method, base+path, strings.NewReader(body))
 		if err != nil {

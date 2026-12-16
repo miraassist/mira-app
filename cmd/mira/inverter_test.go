@@ -63,7 +63,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	})
 
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	setMain(&cfg, func(m *config.LLM) { m.BaseURL = model.BaseURL() }) // no warmups: keep the model script in order
 	cfg.Store.Path = filepath.Join(t.TempDir(), "mira.db")
 	seedExposed(t, cfg.Store.Path, "assist_satellite.bad", "sensor.inverter_status")
@@ -78,6 +78,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	cfg.Notifier.QuietHours = config.QuietHours{} // the test runs at any hour
 
 	logs := startAgent(t, cfg)
+	base := servedAt(t, logs)
 	ctx := context.Background()
 	// The notifier watches the motion sensor.
 	<-ha.Await(func() bool { return ha.SubscriptionCount() >= 1 })
@@ -90,7 +91,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	// 1. The fault, flapping a few times: each time the automation calls
 	// mira.assess with the same dedupe key.
 	for i := 0; i < 3; i++ {
-		req, _ := http.NewRequest(http.MethodPost, "http://"+cfg.Server.Listen+"/v1/assess", strings.NewReader(
+		req, _ := http.NewRequest(http.MethodPost, base+"/v1/assess", strings.NewReader(
 			`{"goal":"Sag Bescheid, wenn der Wechselrichter einen Fehler meldet.","observation":"sensor.inverter_status ist fault.","dedupe_key":"inverter:fault","task":"mira_inverter"}`))
 		req.Header.Set("Authorization", "Bearer api-token")
 		resp, err := http.DefaultClient.Do(req)
@@ -138,7 +139,7 @@ func TestInverterCaseEndToEnd(t *testing.T) {
 	}
 
 	// 3. "Was genau?" from that satellite.
-	req, _ := http.NewRequest(http.MethodPost, "http://"+cfg.Server.Listen+"/v1/conversation",
+	req, _ := http.NewRequest(http.MethodPost, base+"/v1/conversation",
 		strings.NewReader(`{"text":"Was genau?","device_id":"dev-sat-bad","language":"de"}`))
 	req.Header.Set("Authorization", "Bearer api-token")
 	resp, err := http.DefaultClient.Do(req)

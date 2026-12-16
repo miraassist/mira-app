@@ -1651,11 +1651,15 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 				errs <- fmt.Errorf("http: %w", err)
 			}
 		}()
-		a.log.Info("http api listening", "addr", cfg.Server.Listen)
+		// The address listened on: with port 0 the one the system chose
+		// (the tests take a port this way, never one freed before).
+		a.log.Info("http api listening", "addr", ln.Addr().String())
 		a.started.up(ctx, false, true)
+		// Up only once it listens: a failed listen ends run below, and
+		// nobody waits on a service that is gone.
+		a.log.Info("mira is up", "version", version)
 	}
 
-	a.log.Info("mira is up", "version", version)
 	var runErr error
 	select {
 	case <-ctx.Done():

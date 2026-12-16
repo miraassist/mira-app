@@ -33,7 +33,7 @@ func TestUIChangesApplyWithoutRestart(t *testing.T) {
 	})
 
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	setMain(&cfg, func(m *config.LLM) { m.BaseURL = model.BaseURL() })
 	cfg.Store.Path = filepath.Join(t.TempDir(), "mira.db")
 	seedExposed(t, cfg.Store.Path, "assist_satellite.bad", "binary_sensor.bad_motion", "binary_sensor.flur_motion", "binary_sensor.leck")
@@ -65,7 +65,7 @@ func TestUIChangesApplyWithoutRestart(t *testing.T) {
 		}
 	}
 	api := func(method, path, body string) (int, string) {
-		req, _ := http.NewRequest(method, "http://"+cfg.Server.Listen+path, strings.NewReader(body))
+		req, _ := http.NewRequest(method, servedAt(t, lines)+path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer api-token")
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {

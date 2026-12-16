@@ -29,7 +29,7 @@ func TestDG11_ALogFileThatCannotBeOpenedLeavesAWarning(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	setMain(&cfg, func(m *config.LLM) { m.BaseURL = model.BaseURL() })
 	cfg.Store.Path = filepath.Join(dir, "mira.db")
 	cfg.HA = config.HA{URL: ha.URL, Token: ha.Token, StructureDebounce: config.Duration(time.Second)}

@@ -22,13 +22,26 @@ import (
 	"github.com/miraassist/mira-app/internal/testsupport/logcap"
 )
 
-func freeAddr(t *testing.T) string {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+// anyPort lets the service take a free port itself: a port freed by a test
+// for the service to take later may be taken by another test in between.
+const anyPort = "127.0.0.1:0"
+
+// servedAt is the address the started service listens on, from its last log
+// line saying so.
+func servedAt(t *testing.T, lines *logcap.Lines) string {
+	t.Helper()
+	all := strings.Split(lines.String(), "\n")
+	for i := len(all) - 1; i >= 0; i-- {
+		if !strings.Contains(all[i], `msg="http api listening"`) {
+			continue
+		}
+		if _, addr, ok := strings.Cut(all[i], "addr="); ok {
+			addr, _, _ = strings.Cut(addr, " ")
+			return "http://" + strings.TrimSpace(addr)
+		}
 	}
-	defer l.Close()
-	return l.Addr().String()
+	t.Fatalf("no address in the log:\n%s", lines.String())
+	return ""
 }
 
 // seedExposed keeps what the integration would have sent: the entities
@@ -70,6 +83,39 @@ func startAgent(t *testing.T, cfg config.Config) *logcap.Lines {
 	return lines
 }
 
+// A service that cannot listen is not up: it never says so and ends with the
+// error, so nobody waits on a service that is gone (the release run of
+// 2026-12-16 hung on such a test).
+func TestAFailedListenIsNoStart(t *testing.T) {
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer taken.Close()
+	model := fakellm.New(fakellm.Step{Content: "."}, fakellm.Step{Content: "."}, fakellm.Step{Content: "."})
+	t.Cleanup(model.Close)
+	ha := fakeha.New()
+	t.Cleanup(ha.Close)
+	haMCP := fakemcp.HA("")
+	haMCP.Token = ha.Token
+	t.Cleanup(haMCP.Close)
+	cfg := config.Default()
+	cfg.Server = config.Server{Listen: taken.Addr().String(), Token: "api-token"}
+	setMain(&cfg, func(m *config.LLM) { m.BaseURL = model.BaseURL() })
+	cfg.Store.Path = filepath.Join(t.TempDir(), "mira.db")
+	cfg.HA = config.HA{URL: ha.URL, Token: ha.Token, StructureDebounce: config.Duration(time.Second)}
+	cfg.MCPServers = []config.MCPServer{{Name: "ha", Transport: config.TransportHTTP, URL: haMCP.Endpoint(), Token: ha.Token}}
+	cfg.Telemetry.LogLevel = "debug"
+	lines := &logcap.Lines{}
+	err = runAgent(context.Background(), cfg, prepared{logTo: lines})
+	if err == nil || !strings.Contains(err.Error(), "http:") {
+		t.Fatalf("runAgent = %v", err)
+	}
+	if strings.Contains(lines.String(), `msg="mira is up"`) {
+		t.Error("mira said she is up without listening")
+	}
+}
+
 // TestAgentEndToEnd starts the real wiring against fakes and drives one voice
 // turn through the HTTP API: satellite → area → tool call → answer.
 func TestAgentEndToEnd(t *testing.T) {
@@ -95,7 +141,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	t.Cleanup(haMCP.Close)
 
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	// main as a local llama.cpp server: a slot per channel, the prompt
 	// cache, warmups.
 	setMain(&cfg, func(m *config.LLM) {
@@ -108,8 +154,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	cfg.Telemetry.LogLevel = "error"
 	seedExposed(t, cfg.Store.Path, "light.kueche")
 
-	startAgent(t, cfg)
-	base := "http://" + cfg.Server.Listen
+	base := servedAt(t, startAgent(t, cfg))
 	// Let the startup warmups pass before the turn so the script lines up.
 	for _, w := range warmed {
 		<-w
@@ -160,7 +205,7 @@ func TestBrokenSkillDoesNotStopTheAgent(t *testing.T) {
 	t.Cleanup(haMCP.Close)
 
 	cfg := config.Default()
-	cfg.Server = config.Server{Listen: freeAddr(t), Token: "api-token"}
+	cfg.Server = config.Server{Listen: anyPort, Token: "api-token"}
 	// main as a local llama.cpp server: a slot per channel, the prompt
 	// cache, warmups.
 	setMain(&cfg, func(m *config.LLM) {
@@ -174,11 +219,11 @@ func TestBrokenSkillDoesNotStopTheAgent(t *testing.T) {
 	cfg.Skills.Dirs = []string{"../../internal/skills/testdata/skills"}
 	cfg.Skills.Enabled = map[string]map[string]any{"abfall": {}, "gibtsnicht": nil}
 
-	startAgent(t, cfg)
+	base := servedAt(t, startAgent(t, cfg))
 	var status struct {
 		Problems []struct{ Source, Name, Text string } `json:"problems"`
 	}
-	req, _ := http.NewRequest(http.MethodGet, "http://"+cfg.Server.Listen+"/v1/status", nil)
+	req, _ := http.NewRequest(http.MethodGet, base+"/v1/status", nil)
 	req.Header.Set("Authorization", "Bearer api-token")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
