@@ -258,6 +258,14 @@ is used in a spec; a term that is not here is not a term yet.
 | profile language | Profilsprache | The language a user chose in their Home Assistant profile; Mira's page follows it | `hass.language` on the page | |
 | country | Land | Home Assistant's country of the installation (Settings → System → General); what a skill bound to a country is for | `get_config` → `country`; `metadata.mira.countries` | region, locale |
 
+## Usage reports (new, [Usage reports](spec/usage-reports.md))
+
+| English | German | Meaning | Code / database | Not |
+|---|---|---|---|---|
+| usage report | Nutzungsbericht | One day's counts of how Mira was used in one house (turns, failures, versions, skills that are on), sent once a day to Mira Cloud when the owner has agreed; no texts, names or Home Assistant ids | `internal/usage` (new), `usage_reports` in `mira.yaml` | telemetry (that is the log and OpenTelemetry, `internal/telemetry`), analytics, tracking |
+| usage id | Nutzungs-ID | The random id a usage report carries so Mira Cloud can tell houses apart; made when the owner agrees, deleted when the owner withdraws; never Mira's `instance_id` or a license's installation | `kv` key `usage.id` (new) | installation id, instance id (for it) |
+| Mira Cloud | Mira Cloud | The vendor's server at `cloud.mira-assist.com`; for Mira's open part only the receiver of the usage reports | separate repository `mira-partner` | cloud (alone), backend |
+
 ## Decided (2026-11-13)
 
 1. A device's usual behaviour is its **device profile** (Geräteprofil); the memory's is the **memory profile** (Gedächtnisprofil); "profile" alone is not used (changed the same day: first "habit").
@@ -281,3 +289,4 @@ is used in a spec; a term that is not here is not a term yet.
 18. A file of a skill's folder is a **skill file**; a blueprint a skill brings is a **skill blueprint**, an automation Mira makes from it a **skill automation**; a blueprint's inputs are its **interface**. Added 2026-11-16 with [Skill files](spec/skill-files.md), confirmed the same day. A script Mira makes from a skill's script blueprint is a **skill script** (added 2026-11-18).
 19. The music of Music Assistant: what plays is **taken along** (`music_move`), players are **added** and **taken out** (`music_group`; "group" alone stays unused), a search hit goes into the **queue** (`music_queue`), **more of the same** is Music Assistant's radio mode (`music_more`), never a **radio station**, and **seeking** winds within the song (`music_seek`). Added 2026-11-20 for the release, to be confirmed.
 20. A deadline for a cancellation is worked out from its **end** (Ende) and its **notice period** (Kündigungsfrist); the first reminder comes the **lead time** (Vorlauf) before it. The thread that carries it is a **deadline thread** (Fristvorgang), its reminders are **deadline reminders** (Fristerinnerung, kind `deadline`); a thread that is not shown until a time is a **resting thread** (ruhender Vorgang). Added 2026-11-28 with [Deadlines](spec/deadlines.md), while building, to be confirmed.
+21. How Mira is used, counted per day and sent with the owner's consent, is a **usage report** (Nutzungsbericht) with a **usage id** (Nutzungs-ID); "telemetry" stays the log and OpenTelemetry. Added 2026-12-16 with [Usage reports](spec/usage-reports.md), confirmed the same day.
