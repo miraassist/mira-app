@@ -1,9 +1,10 @@
 # Usage reports – spec
 
-Status 2026-12-16: draft; decisions 1 to 5 by the maintainer, 6 to 19 taken while writing and confirmed by the maintainer the same day.
-Nothing built. Scenarios: [usage-reports.feature](usage-reports.feature). The receiving side, Mira Cloud, has its own
-spec in the closed repository `mira-partner` (`docs/spec/usage.md`); the report's format below is the interface
-between the two.
+Status 2026-12-16: decisions 1 to 5 by the maintainer, 6 to 19 taken while writing and confirmed by the maintainer
+the same day, 20 taken while building (to be confirmed), 21 by the maintainer. Steps 1 to 5 built, not released: `internal/usage`,
+the hook `Counted` of the conversation engine, `cmd/mira/usage.go`, the page's card and switch. Scenarios:
+[usage-reports.feature](usage-reports.feature). The receiving side, Mira Cloud, has its own spec in the closed
+repository `mira-partner` ("Mira Cloud: usage reports"); the report's format below is the interface between the two.
 
 ## Goal
 
@@ -50,12 +51,19 @@ yes, carries nothing but the report, and needs no account, key or token.
 | 11 | Skills from a skill source | Named like the shipped ones: their names are the vendor's, not the user's. The user's own skills are counted |
 | 12 | Counts as they are | The number of satellites, persons and characters is sent as a number, as the diagnostics file does; no ranges |
 | 13 | When it is sent | Once a day at a minute fixed per usage id between 01:00 and 05:00 local time (the id's first bytes pick it, so the houses do not all come at once): every finished day not sent yet, oldest first, one request per day. Days older than 7 are dropped |
-| 14 | What retries | A lost connection, a timeout, 429 (its `Retry-After` kept) and 5xx: again after 1 minute, doubling up to 1 hour, until the next day's moment, which takes the day along. Any other answer (400, 404, 413, other 4xx) is fatal for that day: it is dropped |
+| 14 | What retries | A lost connection, a timeout, 429 (its `Retry-After` kept) and 5xx: again after 1 minute, doubling up to 1 hour, at most 25 tries (about a day); then the next day's moment takes the day along. Any other answer (400, 404, 413, other 4xx) is fatal for that day: it is dropped |
 | 15 | Withdrawing | Counting stops at once; the counts and the id are deleted; the old id goes into `kv` as `usage.forget` and Mira sends `DELETE /v1/usage/<id>` to Mira Cloud (retried as decision 14, also after a restart, for at most 7 days) |
 | 16 | What the page shows | Beside the switch: when the last report went out, and the report as it would go out now (today's counts so far), as readable JSON. Decision 1's "shows what is sent" |
 | 17 | The address | `https://cloud.mira-assist.com/v1/usage`, fixed in the code. `usage_reports.url` in `mira.yaml` replaces it, only for the test stack; it is not on the page and not in the guide |
 | 18 | What the request carries | The report as JSON, `User-Agent: Mira/<version>`; no token, no cookie, no other header of Mira's. Mira Cloud keeps no IP address (its spec) |
 | 19 | Errors shown to the user | None: a report that does not go out costs the user nothing. Every failure is a log line (and so in the diagnostics' ring); no repair, no sentence |
+
+## Decided while building (2026-12-16, to be confirmed by the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 20 | Where the switch is | On the tab **Diagnose** (Help → Diagnose), admins only: the start page has no card of settings for the house, and the tab already shows what Mira sends a developer (the diagnostics file). The card's text names the place |
+| 21 | The integration's and Music Assistant's versions (the maintainer, 2026-12-16, choice A) | **In the report**, from the status call the integration makes every 60 seconds. The integration's version is the header `X-Mira-Integration` it already sends with every call ([Versions](versions.md), how the service learns the integration's version); Music Assistant's is new: the parameter `GET /v1/status?music_assistant=<version>`, only with Music Assistant loaded. Optional both ways: an older service ignores the parameter, an older integration sends none and the report says `null`. The service takes them only from the integration's own call, keeps the last ones in memory (a restart forgets them until the next status call) and takes a value only of at most 40 characters of letters, digits, `.`, `+` and `-`; another is left out with a log line. The parameter and the header are not part of the call's signature (it binds the path); they are what the integration says of itself, nothing that acts. Not chosen: a parameter for the integration's version too (the header is there already); a call of its own (a route for two strings) |
 
 ## What it does
 
@@ -66,32 +74,38 @@ On the start page of Mira's page, while `usage_reports.send` is absent and the s
 
 > Darf Mira einmal am Tag ein paar Zahlen an den Entwickler schicken? Zum Beispiel, wie viele Gespräche es gab,
 > welche Version läuft und welche Skills an sind. Nie, was gesagt wurde, und keine Namen. Damit die Tage deines
-> Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Du kannst es jederzeit unter Einstellungen
-> wieder ausschalten. [Was genau gesendet wird]
+> Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Du kannst es jederzeit unter Hilfe → Diagnose
+> wieder ausschalten. [Was gesendet wird]
 
-Not "anonym": the random id makes the report pseudonymous, and the text says so in plain words. The buttons write
-`usage_reports.send` (`PUT /v1/ui/usage`, admins only) and the card goes. Users who are not admins never see it.
+Not "anonym": the random id makes the report pseudonymous, and the text says so in plain words. "Was gesendet wird",
+folded, shows the report's form (no id and no counts yet). The buttons write `usage_reports.send`
+(`PUT /v1/ui/usage`, admins only) and the card goes. Users who are not admins never see it; the page's texts come in
+German, English and Italian.
 
 ### The switch
 
-In the card "Einstellungen" of the start page: "Nutzungsstatistik teilen" (on/off), and below it, folded, "Was
-gesendet wird": the time of the last report sent (or "noch keiner") and the report as it would go out now.
-`GET /v1/ui/usage` gives `{send, last_sent, report}`. Switching it writes `usage_reports.send` as the card does.
+On the tab Diagnose (decision 20), a card "Nutzungsstatistik" with a sentence on what is sent, the switch
+"Nutzungsstatistik teilen" (on/off), and below it, folded, "Was gesendet wird": the time of the last report sent (or
+"noch nichts") and the report as it would go out now. `GET /v1/ui/usage` (admins only) gives
+`{asked, send, last_sent, report}`. Switching it writes `usage_reports.send` as the card does; it holds at once,
+without a restart.
 
 Switching on: a new usage id, counting starts with the next turn. Switching off: decision 15.
 
 ### Counting
 
-After `Engine.Handle` returns (also with an error), while `send` is `true`, one upsert per count into the table
-`usage_counts` (`day` = the local date of the turn's start by the clock, `name`, `count`):
+At the end of `Engine.Handle` (also with an error), while `send` is `true`, one transaction of upserts into the table
+`usage_counts` (`day` = the local date of the turn's start by the clock, `name`, `count`). A request that is no turn
+(an empty text, an unknown channel) is not counted:
 
 - `turns.satellite`, `turns.app`, `turns.browser` or `turns.telegram`: the asking device is a satellite
   (`Snapshot.SatelliteDevices`), another asking device (a companion app), none, or the channel is Telegram;
-- `failed`: `Handle` returned an error;
+- `failed`: `Handle` returned an error (a model that failed or refused, a turn that could not be built); a turn its
+  caller ended (the wake word, "Stopp") is no failure;
 - `ms.lt1000`, `ms.lt2000`, `ms.lt4000`, `ms.lt8000`, `ms.more`: from the start of `Handle` to its return.
 
-A write that fails is a warning (`usage count not kept`, the day, the error) and the turn goes on; it never delays the
-answer: the counting runs after the answer is handed back.
+A write that fails is a warning (`usage count not kept`, the day, the error) and the turn goes on. The turn's caller
+gets its answer after this one write (a few milliseconds of SQLite); a streamed answer is already spoken by then.
 
 ### The report
 
@@ -100,7 +114,7 @@ Built from the day's counts and the configuration at the time it is sent; the sa
 ```json
 {
   "schema": 1,
-  "id": "k3q7m2v9x4b8n5c1t6r0w2y8za",
+  "id": "k3q7m2v6x4b5n5c4t6r7w2y3za",
   "day": "2026-12-15",
   "mira": "0.48.0",
   "integration": "0.42.0",
@@ -122,8 +136,10 @@ Built from the day's counts and the configuration at the time it is sent; the sa
 
 - `schema`: the report's version. A new field is optional for both sides ([Versions](versions.md)); a field that
   changes its meaning raises `schema`.
-- `mira`, `integration` (as last seen, `null` before the integration reported), `ha`, `music_assistant` (`null`
-  without it): as the diagnostics file reads them.
+- `mira`: the service's version; `ha`: Home Assistant's version from `GET /api/config`, read once at the start with
+  its country; `null` when it could not be read (that start's log has the warning).
+- `integration`, `music_assistant`: as the integration last named them with its status call (decision 21); `null`
+  before it did, with an older integration, and `music_assistant` without Music Assistant.
 - `install`: `app` when the service runs as the HA app (`SUPERVISOR_TOKEN` set), else `container`.
 - `language`, `country`: Home Assistant's server language and country.
 - `models`: the configured models as the diagnostics file outlines them, without the context size.
@@ -156,18 +172,19 @@ makes a new id; a waiting `usage.forget` is still sent.
 | Usage id | `crypto/rand` fails | `send` stays as it was; the page says it could not be switched on | the admin on the page; log error with the error |
 | Setting | `mira.yaml` cannot be written | nothing changes; the page says so | the admin on the page (as every setting) |
 | Withdrawing | `DELETE` fails | retried (decision 15) for at most 7 days, then given up | log info per try; log warning `usage id not forgotten at Mira Cloud` with the id when given up |
-| Config | `usage_reports.url` is no valid https URL | the service starts, sends nothing | log error at the start naming the value; a problem in the status (repair "Nutzungsstatistik: Adresse ungültig") |
+| Config | `usage_reports.url` is no http or https address | the service starts, counts, sends nothing | log error at the start naming the value; no repair: the setting is only for the test stack |
 
 ## What it costs
 
-- Per turn, while on: one upsert of two or three rows in `usage_counts`, after the answer; nothing the turn waits for.
+- Per turn, while on: one transaction of two or three upserts in `usage_counts` at the end of the turn.
 - Per day: one HTTPS request of about 1 KB (up to 7 after a pause), one read of the counts and the configuration.
 - Rows: about 10 per day, at most 8 days kept; `kv`: `usage.id`, `usage.last`, at most `usage.forget`.
 - Nothing grows with the number of devices or skills beyond the report's lists.
 
 ## The interfaces
 
-- **Integration ↔ service**: unchanged.
+- **Integration → service**: `GET /v1/status` takes the optional parameter `music_assistant` and reads the header
+  `X-Mira-Integration` the integration already sends (decision 21). New, optional both ways ([Versions](versions.md)); no minimum version is raised.
 - **Service → Mira Cloud**: new: `POST /v1/usage` with the report, `DELETE /v1/usage/<id>`. Mira Cloud answers
   `204`; `400` for a report it cannot take (its spec names why), `413` when too large, `429` with `Retry-After`.
 - **The model**: nothing it reads changes.
@@ -175,9 +192,10 @@ makes a new id; a waiting `usage.forget` is still sent.
 ## Tests
 
 - Unit (Go): counting per source and duration with a fake clock across midnight; the report from fixed counts and a
-  fixed configuration (golden JSON, and that no name, id or address of the test configuration is in it); the moment
-  from the id; sending against an `httptest` server that answers in turn 503, 429 with `Retry-After`, 400 and 204,
-  with the clock moved by the waits; withdrawing with a failing and then a succeeding `DELETE`; the card's states.
+  fixed configuration (golden JSON, and that it has no field the spec does not name); the moment from the id; sending
+  against an `httptest` server that answers in turn 503, 429 with `Retry-After`, 400 and 204, with the clock moved by
+  the waits; withdrawing with a failing and then a succeeding `DELETE`; the engine's hook (a turn that answers, one
+  whose model fails, a request that is no turn); the page's routes and rights.
 - The format is checked on both sides with the same example report (this spec's JSON, kept as
   `internal/usage/testdata/report.json`; Mira Cloud's test keeps a copy and says where it came from).
 - No e2e test on the test HA: nothing here needs Home Assistant beyond what the diagnostics file reads, which its
@@ -189,8 +207,10 @@ makes a new id; a waiting `usage.forget` is still sent.
    [Database](../database.md)), `kv` keys `usage.id`, `usage.last`, `usage.forget` described there; counting after
    `Handle`; the report's builder. UR-01 to UR-05.
 2. **Sending and withdrawing**: the daily moment, the retries, the days kept, `DELETE` on withdrawing. UR-06 to UR-10.
-3. **The page**: the card on the start page, the switch with "Was gesendet wird", `GET`/`PUT /v1/ui/usage`; texts in
-   German and English. UR-11 and UR-12.
+3. **The page**: the card on the start page, the switch with "Was gesendet wird" on the tab Diagnose,
+   `GET`/`PUT /v1/ui/usage`; texts in German, English and Italian. UR-11 and UR-12.
 4. **Documents**: the guide (both languages) with a section "Nutzungsstatistik" (what is sent, the random id, how to
    withdraw), `mira.example.yaml`, DOCS.md of the HA app, SECURITY. Left for the maintainer: the privacy text on the
    homepage, which names Mira Cloud as the receiver, the fields, the keeping time and how to have data deleted.
+5. **The integration's versions** (decision 21): the header and the parameter at `GET /v1/status` in the service, the
+   integration sends Music Assistant's (its repository, pytest), the report's fields. UR-13 and UR-14.

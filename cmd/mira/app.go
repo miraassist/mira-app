@@ -81,6 +81,7 @@ import (
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/ui"
 	"github.com/miraassist/mira-app/internal/urgentcall"
+	"github.com/miraassist/mira-app/internal/usage"
 	"github.com/miraassist/mira-app/internal/voicemail"
 	"github.com/miraassist/mira-app/internal/waiting"
 	"github.com/miraassist/mira-app/internal/watch"
@@ -152,6 +153,14 @@ type app struct {
 	// serverLang is Home Assistant's server language at the start
 	// (docs/spec/i18n.md, decisions 13 and 14); empty in tests.
 	serverLang i18n.Lang
+	// haVersion is Home Assistant's version at the start, "" when it could
+	// not be read (docs/spec/usage-reports.md).
+	haVersion string
+	// usage counts the turns and sends the usage reports while the owner
+	// agrees (docs/spec/usage-reports.md).
+	usage *usage.Reporter
+	// usageSends is false when usage_reports.url is no address.
+	usageSends bool
 	// country is Home Assistant's country at the start, two capital
 	// letters; empty when it could not be read (docs/spec/i18n.md, step 8).
 	country string
@@ -366,7 +375,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// decisions 13 and 14).
 	a.serverLang = a.langs.Server(ctx)
 	// Home Assistant's country, read once at the start (decision 15).
-	a.country = haCountry(ctx, cfg.HA, a.log)
+	a.country, a.haVersion = haCountry(ctx, cfg.HA, a.log)
 
 	// The hooks decide on the model's tool calls (docs/spec/hooks.md); the
 	// household's own are in hooks/ next to mira.yaml, read at the start.
@@ -1168,8 +1177,12 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			Lang: a.lang, Quiet: quietAt(cfg.Notifier.QuietHours), Log: a.log.With("component", "talking-points")}
 		talk = a.talk
 	}
+	a.usage, a.usageSends = a.newUsage(cfg)
 	a.engine = conversation.New(conversation.Options{
 		Learn: learn, TalkingPoints: talk,
+		Counted: func(ctx context.Context, t conversation.TurnCount) {
+			a.usage.Count(ctx, usageSource(t, snapshot()), t.Started, t.Took, t.Failed)
+		},
 		Spoke: heardOf.Spoke, Interrupted: heardOf.Take, InterruptionWaits: heardOf.Waits, Timers: a.clock,
 		Config: cfg, LLM: a.llm, Models: models, Store: a.store, Tools: registry,
 		Guard: guard, Agents: a.agents,
@@ -1403,6 +1416,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 		a.log.Warn("llm server is not answering yet", "error", err)
 	}
 	a.goRun(ctx, "warmup", a.engine.RunWarmups)
+	a.startUsage(ctx, a.usageSends)
 	// A warmed local model that comes back is warmed again
 	// (docs/spec/models.md, When a local model comes back).
 	if watched := modelwatch.Watched(cfg); len(watched) > 0 {
@@ -2060,7 +2074,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -2130,7 +2144,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
-		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView,
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView, Usage: a.usageSwitch(),
 		GettingToKnow: cfg.Memory.GettingToKnow,
 		Store:         a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},

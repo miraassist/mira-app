@@ -122,6 +122,9 @@ class MiraHome extends Light {
       return r.items || [];
     }]);
     if (isAdmin) {
+      // The usage reports: asked once, of admins (docs/spec/usage-reports.md,
+      // decision 7).
+      tries.push(["usage", async () => await api("GET", "/v1/ui/usage")]);
       tries.push(
         ["tasks", async () => { const r = await api("GET", "/v1/ui/tasks"); return r.items || r.tasks || []; }],
         ["catalog", async () => await api("GET", "/v1/ui/catalog")]);
@@ -210,6 +213,20 @@ class MiraHome extends Light {
     if ((m && m.person) || this.gtk() === nothing) return nothing;
     return html`<section class="card home-person home-gtk-alone"><div><h2>${T.gtk_title}</h2>${this.gtk()}</div></section>`;
   }
+  // usageAsk is the question of the usage reports, once, for admins, until
+  // it is answered (docs/spec/usage-reports.md, decision 7).
+  usageAsk() {
+    const u = this.facts.usage;
+    if (!u || u.asked) return nothing;
+    const answer = async send => {
+      try { this.facts = { ...this.facts, usage: await usageSave(send) }; } catch (e) { /* usageSave said why */ }
+    };
+    return html`<section class="card home-person home-gtk-alone home-usage"><div><h2>${T.usage_title}</h2>
+      <p>${T.usage_ask}</p>
+      <details><summary>${T.usage_what}</summary><pre class="usage-report">${JSON.stringify(u.report || {}, null, 2)}</pre></details>
+      <div class="actions left"><button class="primary" @click=${() => answer(true)}>${T.usage_yes}</button>
+        <button class="secondary" @click=${() => answer(false)}>${T.usage_no}</button></div></div></section>`;
+  }
   // render is the page's head (logo, greeting), the card "Ich" as a bar, the
   // group cards with an icon each and a foot.
   render() {
@@ -222,6 +239,7 @@ class MiraHome extends Light {
           <div><div class="mira-eyebrow">${T.home_eyebrow}</div><h1>Mira Assist<span>.</span></h1></div></div>
       </div>
       <div class="mira-welcome"><h2>${this.greeting(name)}</h2><p>${this.today()}</p></div>
+      ${this.usageAsk()}
       ${this.me()}
       ${this.gtkAlone()}
       <div class="mira-label"><span>${T.home_label}</span><span>${T.home_label_side}</span></div>

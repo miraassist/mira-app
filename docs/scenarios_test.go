@@ -57,6 +57,7 @@ var builtSteps = map[string][]int{
 	"WS": {2, 4},                                               // docs/spec/warm-slot.md, Steps
 	"VL": {1, 2},                                               // docs/spec/history.md, Steps
 	"ZP": {1, 2, 3},                                            // docs/spec/schedules.md, Steps
+	"UR": {1, 2, 3, 5},                                         // docs/spec/usage-reports.md, Steps; step 4 is the documents
 	"PG": {3, 4},                                               // docs/spec/skill-programs.md; step 1 is tested in rewe-cli (korb's setup tools)
 	"RW": {2, 3},                                               // docs/spec/rewe.md; step 1 is tested in rewe-cli (korb mcp) against korb-fake
 	"CO": {2, 4},                                               // docs/spec/oauth.md; step 3 is tested in pytest

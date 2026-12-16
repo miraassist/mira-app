@@ -705,6 +705,18 @@ CREATE TABLE getting_to_know (
 ALTER TABLE access_tokens ADD COLUMN roles TEXT NOT NULL DEFAULT '';
 UPDATE access_tokens SET roles = kind WHERE kind IN ('partner', 'companion');`,
 	},
+	{
+		// The day's counts of the usage report (docs/spec/usage-reports.md):
+		// written only while the owner agreed, deleted once a day is sent.
+		name: "0047_usage_counts",
+		stmt: `
+CREATE TABLE usage_counts (
+    day   TEXT NOT NULL,
+    name  TEXT NOT NULL,
+    count INTEGER NOT NULL,
+    PRIMARY KEY (day, name)
+);`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

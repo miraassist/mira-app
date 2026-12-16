@@ -44,4 +44,6 @@ blueprints, automations and scripts there. Findings in these areas are especiall
 - the Starlark tools of skills (`tools.star`): the sandbox they run in (a bound on steps, run time and memory, a
   bounded answer, no `load`, no files, no network but the skill's service) and the connection's token, which goes
   only to the addresses under the skill's `api`, never to a path that climbs up (`..`, encoded dots or slashes);
+- the usage reports (docs/spec/usage-reports.md): sent only after the owner's yes, once a day to Mira Cloud, with a
+  random usage id and counts only, no token; what reaches the report and what could link it to a house;
 - anything that lets a voice, a chat message, a web page or a skill make Mira act beyond what the user allowed.

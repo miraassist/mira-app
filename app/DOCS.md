@@ -28,6 +28,11 @@ integration; after a restore of Home Assistant, a repair offers to restore Mira'
 restore" says more. The app's own backup leaves the database out: it comes through the integration, as one
 consistent copy.
 
+## Usage statistics
+
+Mira asks once on her page whether she may send the developer a few numbers a day (how many conversations, which
+versions, which skills); nothing goes out without a yes. What is sent, and the switch: Help → Diagnostics.
+
 ## Pairing again and resetting
 
 - Removing the Mira integration and adding it again in the same Home Assistant needs no code.

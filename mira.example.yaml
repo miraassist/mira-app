@@ -278,6 +278,12 @@ telemetry:
   log_level: info
   # log_file: /var/lib/mira/logs/mira.log   # every log line also here, appended; rotate it on the host (logrotate, copytruncate)
 
+# Usage statistics (docs/spec/usage-reports.md): once a day a few numbers
+# to the developer, only with your yes; Mira asks on her start page and
+# writes the answer here. Switch it under Help -> Diagnostics.
+# usage_reports:
+#   send: true
+
 # Agents: how deep agents may call each other, and agents described in YAML
 # (docs/spec/agents.md, Factory). Call them from automations with mira.agent.
 # Every agent takes main unless it names its model here (Mira's own agents

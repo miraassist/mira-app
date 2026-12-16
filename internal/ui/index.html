@@ -469,6 +469,8 @@ section.card.home-person,html.ha section.card.home-person { background:var(--min
 .home-person .home-gtk .hint { margin:4px 0 0; }
 section.card.home-gtk-alone { cursor:default; margin-top:12px; }
 section.card.home-gtk-alone .home-gtk { border-top:none; padding-top:4px; }
+pre.usage-report { background: var(--badge); padding: 8px 10px; border-radius: 8px; overflow: auto; max-height: 24em; font-family: ui-monospace, monospace; font-size: 12px; margin-top: 8px; }
+section.card.home-usage p { margin: 6px 0 10px; }
 .home-person .personal-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:var(--panel); color:var(--accent); flex:none; }
 .home-person .personal-icon img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
 .home-person .personal-icon .initials { font-size:15px; font-weight:650; }
@@ -744,6 +746,16 @@ const I18N = {
   "mode_indicate": "nur anzeigen",
   "tab_guide": "Anleitung",
   "tab_diagnose": "Diagnose",
+  "usage_title": "Nutzungsstatistik",
+  "usage_ask": "Darf Mira einmal am Tag ein paar Zahlen an den Entwickler schicken? Zum Beispiel, wie viele Gespräche es gab, welche Version läuft und welche Skills an sind. Nie, was gesagt wurde, und keine Namen. Damit die Tage deines Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Du kannst es jederzeit unter Hilfe → Diagnose wieder ausschalten.",
+  "usage_yes": "Ja, teilen",
+  "usage_no": "Nein",
+  "usage_on": "Nutzungsstatistik teilen",
+  "usage_hint": "Einmal am Tag gehen ein paar Zahlen an den Entwickler: wie viele Gespräche es gab, welche Version läuft, welche Skills an sind. Nie, was gesagt wurde, und keine Namen. Eine zufällige Kennung hält die Tage deines Zuhauses zusammen; Ausschalten löscht sie, hier und beim Entwickler.",
+  "usage_what": "Was gesendet wird",
+  "usage_last": "Zuletzt gesendet",
+  "usage_never": "noch nichts",
+  "usage_now": "So sähe der Bericht jetzt aus, mit den Zahlen von heute bisher:",
   "urgent_title": "Notruf bei dringenden Nachrichten",
   "urgent_hint": "Quittiert niemand eine dringende Nachricht (Wasser, Rauch) binnen 5 Minuten, ruft Mira über die FRITZ!Box an: zuerst den Empfänger, dann alle anderen, bis einer sagt, dass er sich kümmert. Die Nummer findet sie im Telefonbuch der FRITZ!Box über den Namen der Person.",
   "urgent_mobile": "Handy",
@@ -1381,6 +1393,16 @@ const I18N = {
   "mode_indicate": "indicate only",
   "tab_guide": "Guide",
   "tab_diagnose": "Diagnostics",
+  "usage_title": "Usage statistics",
+  "usage_ask": "May Mira send a few numbers to the developer once a day? For example how many conversations there were, which version runs and which skills are on. Never what was said, and no names. So that your home's days belong together, the numbers carry a random code. You can switch it off at any time under Help → Diagnostics.",
+  "usage_yes": "Yes, share",
+  "usage_no": "No",
+  "usage_on": "Share usage statistics",
+  "usage_hint": "Once a day a few numbers go to the developer: how many conversations there were, which version runs, which skills are on. Never what was said, and no names. A random code keeps your home's days together; switching off deletes it, here and at the developer's.",
+  "usage_what": "What is sent",
+  "usage_last": "Last sent",
+  "usage_never": "nothing yet",
+  "usage_now": "This is how the report would look now, with today's numbers so far:",
   "urgent_title": "Calls for urgent messages",
   "urgent_hint": "When nobody acknowledges an urgent message (water, smoke) within 5 minutes, Mira phones through the FRITZ!Box: first its receiver, then everyone else, until one says they take care of it. She finds the number in the FRITZ!Box's phone book by the person's name.",
   "urgent_mobile": "mobile",
@@ -2015,6 +2037,16 @@ const I18N = {
   "mode_indicate": "solo segnala",
   "tab_guide": "Guida",
   "tab_diagnose": "Diagnostica",
+  "usage_title": "Statistiche d'uso",
+  "usage_ask": "Mira può inviare una volta al giorno alcuni numeri allo sviluppatore? Per esempio quante conversazioni ci sono state, quale versione è in uso e quali skill sono attive. Mai cosa è stato detto, e nessun nome. Perché i giorni della tua casa stiano insieme, i numeri portano un codice casuale. Puoi disattivarlo in qualsiasi momento in Aiuto → Diagnostica.",
+  "usage_yes": "Sì, condividi",
+  "usage_no": "No",
+  "usage_on": "Condividi le statistiche d'uso",
+  "usage_hint": "Una volta al giorno alcuni numeri vanno allo sviluppatore: quante conversazioni ci sono state, quale versione è in uso, quali skill sono attive. Mai cosa è stato detto, e nessun nome. Un codice casuale tiene insieme i giorni della tua casa; disattivando lo cancelli, qui e presso lo sviluppatore.",
+  "usage_what": "Cosa viene inviato",
+  "usage_last": "Ultimo invio",
+  "usage_never": "ancora niente",
+  "usage_now": "Ecco come sarebbe il rapporto adesso, con i numeri di oggi finora:",
   "urgent_title": "Chiamate per messaggi urgenti",
   "urgent_hint": "Se nessuno conferma un messaggio urgente (acqua, fumo) entro 5 minuti, Mira telefona tramite il FRITZ!Box: prima al destinatario, poi a tutti gli altri, finché qualcuno dice che se ne occupa. Trova il numero nella rubrica del FRITZ!Box in base al nome della persona.",
   "urgent_mobile": "cellulare",
@@ -4107,6 +4139,8 @@ async function diagnose() {
     v = await api("GET", "/v1/ui/diagnose");
     jobs = (await api("GET", "/v1/ui/schedules")).items || [];
   } catch (e) { message(e.message, false); return; }
+  let u = null;
+  try { u = await api("GET", "/v1/ui/usage"); } catch (e) { /* no switch without the service's part */ }
   const when = t => t && !t.startsWith("0001") ? esc(new Date(t).toLocaleString()) : "–";
   // table draws a part; the columns in nowrap (times) do not break.
   const table = (head, rows, nowrap = []) => {
@@ -4124,6 +4158,7 @@ async function diagnose() {
     <section class="card"><div class="list-head"><div><h2>${T.tab_diagnose}</h2><p class="hint">${T.diag_hint}</p></div></div>
       <div class="actions left"><button class="primary" onclick="downloadDiagnostics()">${T.diag_download}</button>
       <button class="secondary" onclick="diagnose()">${T.diag_refresh}</button></div></section>
+    ${usageCard(u)}
     ${card(T.diag_mira, "mira", `<table class="facts">${factRow(T.diag_version, esc(m.version))}${factRow(T.diag_started, when(m.started))}</table>
       <h4>${T.diag_problems}</h4>${table([T.diag_text], (v.problems || []).map(p => [`${esc(p.name)}: ${esc(p.text)}`]))}`)}
     ${card(T.diag_log, "log", (v.log_dropped ? `<p class="hint">${T.diag_dropped(v.log_dropped)}</p>` : "") +
@@ -4140,6 +4175,22 @@ async function diagnose() {
     ${card(T.diag_assessments, "assessments", table([T.diag_time, T.diag_text, T.diag_result], (v.assessments || []).map(x => [when(x.time),
       esc(x.goal || x.task), (x.kind === "decide" ? `${x.answer ? T.yes : T.no} ` : "") +
       (x.spoken ? `${esc(x.spoken)} (${T.diag_importance} ${x.importance})` : x.kind === "decide" ? "" : `<span class="hint">${T.diag_nothing}</span>`)]), [0]))}`;
+}
+// usageCard is the switch of the usage reports with what is sent
+// (docs/spec/usage-reports.md, decision 16); none without the service's part.
+function usageCard(u) {
+  if (!u) return "";
+  const last = u.last_sent ? esc(new Date(u.last_sent).toLocaleString()) : esc(T.usage_never);
+  return `<section class="card"><h3>${T.usage_title}</h3><p class="hint">${T.usage_hint}</p>
+    <label class="checkline"><input type="checkbox" ${u.send ? "checked" : ""} onchange="usageSave(this.checked).then(diagnose)"> ${T.usage_on}</label>
+    ${u.error ? `<p class="msg">${T.diag_failed} ${esc(u.error)}</p>` : ""}
+    <details><summary>${T.usage_what}</summary>
+      <table class="facts">${factRow(T.usage_last, last)}</table>
+      <p class="hint">${T.usage_now}</p><pre class="usage-report">${esc(JSON.stringify(u.report || {}, null, 2))}</pre></details></section>`;
+}
+// usageSave writes the owner's answer to the usage reports.
+async function usageSave(send) {
+  try { return await api("PUT", "/v1/ui/usage", { send }); } catch (e) { message(e.message, false); throw e; }
 }
 // downloadDiagnostics saves the diagnostics file of the service.
 async function downloadDiagnostics() {

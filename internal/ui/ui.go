@@ -36,6 +36,7 @@ import (
 	"github.com/miraassist/mira-app/internal/memfile"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/usage"
 	"github.com/miraassist/mira-app/internal/waiting"
 )
 
@@ -69,6 +70,12 @@ type Config interface {
 	ReleaseHA()
 }
 
+// UsageSwitch is what the page reads and changes of the usage reports.
+type UsageSwitch interface {
+	View(ctx context.Context) usage.View
+	Set(ctx context.Context, on bool) error
+}
+
 type Options struct {
 	// GettingToKnow says whether getting to know is on
 	// (docs/spec/getting-to-know.md, decision 1).
@@ -77,6 +84,9 @@ type Options struct {
 	// shows (docs/spec/diagnostics.md); nil: 404.
 	Diagnostics func(ctx context.Context) any
 	Diagnose    func(ctx context.Context) any
+	// Usage is the usage reports' switch (docs/spec/usage-reports.md); nil:
+	// 404.
+	Usage UsageSwitch
 	// UrgentCalls are the persons' numbers for an urgent call
 	// (docs/spec/urgent-calls.md); nil: 404.
 	UrgentCalls func(ctx context.Context) any
@@ -232,6 +242,7 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/schedules/{skill}/{name}/run", Right: api.SkillsTry, Summary: "Run a job now", Response: Started{}, Status: http.StatusAccepted, Errors: []int{400, 403, 409, 503}}), h.auth(h.runSchedule))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Right: api.SkillsTry, Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.learningRoutes()
+	h.usageRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Right: api.PageView, Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Right: api.PageView, Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Right: api.PageView, Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))

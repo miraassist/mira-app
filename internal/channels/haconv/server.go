@@ -18,6 +18,7 @@ import (
 
 	"github.com/oklog/ulid/v2"
 
+	"github.com/miraassist/mira-app/internal/access"
 	"github.com/miraassist/mira-app/internal/api"
 	"github.com/miraassist/mira-app/internal/channels/telegram"
 	"github.com/miraassist/mira-app/internal/config"
@@ -107,6 +108,12 @@ type Options struct {
 	// that the integration last sent ("" if none), so it can see whether
 	// the service has the current one.
 	ExposedHash func(ctx context.Context) string
+	// IntegrationVersions gets the integration's version (its header
+	// X-Mira-Integration, docs/spec/versions.md) and Music Assistant's (the
+	// parameter music_assistant) from its status call, "" for one it did not
+	// name (docs/spec/usage-reports.md, decision 21); only the integration's
+	// own call is heard.
+	IntegrationVersions func(integration, musicAssistant string)
 	// Inbox takes Paperless's webhooks (docs/spec/inbox.md) at InboxPath,
 	// checking its own token; nil answers 404 there.
 	Inbox http.Handler
@@ -655,6 +662,12 @@ type Status struct {
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
+	if s.opts.IntegrationVersions != nil {
+		if c, ok := access.CallerFrom(r.Context()); ok && c.Integration() {
+			q := r.URL.Query()
+			s.opts.IntegrationVersions(r.Header.Get(headerIntegration), q.Get("music_assistant"))
+		}
+	}
 	pending, err := s.opts.Store.CountPendingMessages(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
@@ -984,3 +997,7 @@ func (s *Server) restore(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// headerIntegration is the integration's version on its every call
+// (docs/spec/versions.md).
+const headerIntegration = "X-Mira-Integration"

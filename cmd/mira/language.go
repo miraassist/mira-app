@@ -37,6 +37,7 @@ func haServerLanguage(ctx context.Context, ha config.HA) (string, error) {
 type haServerConfig struct {
 	Language string `json:"language"`
 	Country  string `json:"country"`
+	Version  string `json:"version"`
 }
 
 // haConfig reads Home Assistant's general settings; any user may.
@@ -67,19 +68,21 @@ func haConfig(ctx context.Context, ha config.HA) (haServerConfig, error) {
 // haCountry is Home Assistant's country (Settings → System → General), read
 // once at the start (docs/spec/i18n.md, decision 15): two capital letters,
 // or "" when it cannot be read or is no code, with a log line; then no skill
-// is marked as for another country.
-func haCountry(ctx context.Context, ha config.HA, log *slog.Logger) string {
+// is marked as for another country. version is Home Assistant's version from
+// the same answer, for the usage report (docs/spec/usage-reports.md); "" when
+// it cannot be read.
+func haCountry(ctx context.Context, ha config.HA, log *slog.Logger) (country, version string) {
 	c, err := haConfig(ctx, ha)
 	if err != nil {
 		log.Warn("could not read Home Assistant's country; no skill is marked as for another country", "error", err)
-		return ""
+		return "", ""
 	}
 	code := strings.ToUpper(strings.TrimSpace(c.Country))
 	if !countryCode.MatchString(code) {
 		log.Warn("Home Assistant's country is no code of two letters; no skill is marked as for another country", "country", c.Country)
-		return ""
+		return "", c.Version
 	}
-	return code
+	return code, c.Version
 }
 
 var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)

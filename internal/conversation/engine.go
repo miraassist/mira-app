@@ -156,6 +156,10 @@ type Options struct {
 	// sentence spoken on the satellite's device, marking them heard, or ""
 	// when none wait.
 	Afterword func(ctx context.Context, area, device string) string
+	// Counted gets every turn once it is over: where it came from, when it
+	// started, how long it took and whether it failed, for the usage report
+	// (docs/spec/usage-reports.md, decision 10). Nil counts nothing.
+	Counted func(ctx context.Context, t TurnCount)
 	// Learn gets every turn that ended with an answer, for the learning log
 	// (docs/spec/getting-to-know.md, decision 11); nil while getting to know
 	// is off. It must not block: it runs before the turn returns.
@@ -241,6 +245,7 @@ type Engine struct {
 	deviceTools func(ctx context.Context, device string) error
 	afterword   func(ctx context.Context, area, device string) string
 	learn       func(ctx context.Context, t LearnTurn)
+	counted     func(ctx context.Context, t TurnCount)
 	talk        TalkingPoints
 	playing     func(device string) bool
 	spoke       func(key, device, text string, began time.Time)
@@ -332,6 +337,7 @@ func New(opts Options) *Engine {
 		deviceTools:       opts.DeviceTools,
 		afterword:         opts.Afterword,
 		learn:             opts.Learn,
+		counted:           opts.Counted,
 		talk:              opts.TalkingPoints,
 		thread:            opts.Thread,
 		joinThread:        opts.JoinThread,
@@ -412,6 +418,27 @@ func (e *Engine) Handle(ctx context.Context, req Request) (Response, error) {
 	if req.Channel != config.ChannelVoice && req.Channel != config.ChannelTelegram {
 		return Response{}, fmt.Errorf("unknown channel %q", req.Channel)
 	}
+	started := e.clock()
+	resp, err := e.handle(ctx, req)
+	if e.counted != nil {
+		// A turn its caller ended is no failure (docs/spec/streaming.md).
+		e.counted(context.WithoutCancel(ctx), TurnCount{Channel: req.Channel, DeviceID: req.DeviceID, Started: started,
+			Took: e.clock().Sub(started), Failed: err != nil && ctx.Err() == nil})
+	}
+	return resp, err
+}
+
+// TurnCount is one turn as the usage report counts it.
+type TurnCount struct {
+	Channel  config.Channel
+	DeviceID string
+	Started  time.Time
+	Took     time.Duration
+	Failed   bool
+}
+
+// handle is a turn of Handle, its request checked.
+func (e *Engine) handle(ctx context.Context, req Request) (Response, error) {
 	if req.ConversationID == "" {
 		req.ConversationID = ulid.Make().String()
 	}

@@ -78,5 +78,18 @@ Feature: UR Usage reports
   @step3
   Scenario: UR-12 The switch shows what is sent
     Given usage_reports.send is true and today has turns
-    When an admin opens "Was gesendet wird"
+    When an admin opens "Was gesendet wird" on the tab Diagnose
     Then the page shows the time of the last report and the report as it would go out now
+
+  @step5
+  Scenario: UR-13 The integration names its version and Music Assistant's with its status call
+    Given the integration's status call names its version 0.42.0 (X-Mira-Integration) and music_assistant 2.7.3
+    When the report is built
+    Then it says integration 0.42.0 and music_assistant 2.7.3
+    And the same parameters from a caller who is not the integration, or a value that is no version, change nothing
+
+  @step5
+  Scenario: UR-14 Without the parameters the versions are null
+    Given an integration that names no versions
+    When the report is built
+    Then integration and music_assistant are null

@@ -62,6 +62,9 @@ type Config struct {
 	// in Home Assistant (docs/spec/characters.md).
 	Characters []Character `yaml:"characters"`
 	Telemetry  Telemetry   `yaml:"telemetry"`
+	// UsageReports is the owner's answer to the usage reports
+	// (docs/spec/usage-reports.md).
+	UsageReports UsageReports `yaml:"usage_reports"`
 	// Alarm is how Mira's alarms ring (docs/spec/alarm.md, decision 19).
 	Alarm Alarm `yaml:"alarm"`
 
@@ -819,6 +822,16 @@ type Telemetry struct {
 	// LogFile, when set, gets every log line too, appended; rotating it is
 	// the host's (docs/spec/diagnostics.md, decision 10).
 	LogFile string `yaml:"log_file"`
+}
+
+// UsageReports is the owner's answer to the usage reports
+// (docs/spec/usage-reports.md, decisions 8 and 17).
+type UsageReports struct {
+	// Send is nil while the owner was not asked, true when they agreed,
+	// false when they declined or withdrew. The page writes it.
+	Send *bool `yaml:"send"`
+	// URL replaces Mira Cloud's address, only for the test stack.
+	URL string `yaml:"url"`
 }
 
 // Default returns the configuration the service runs with when the YAML says

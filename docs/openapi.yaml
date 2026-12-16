@@ -3092,6 +3092,11 @@ paths:
         - partner
         - user
       parameters:
+        - description: Music Assistant's version when it is loaded, for the usage report; heard only from the integration (docs/spec/usage-reports.md, decision 21)
+          in: query
+          name: music_assistant
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":
@@ -10499,6 +10504,418 @@ paths:
                 $ref: '#/components/schemas/Error'
         "404":
           description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/ui/usage:
+    get:
+      tags:
+        - page
+      summary: 'The usage reports: the owner''s answer, the last report sent and the report as it would go out now'
+      description: 'Right: config.edit (roles: admin, integration).'
+      operationId: getV1UiUsage
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asked:
+                    type: boolean
+                  send:
+                    type: boolean
+                  last_sent:
+                    type: string
+                  report:
+                    type:
+                      - "null"
+                      - object
+                    properties:
+                      schema:
+                        type: integer
+                      id:
+                        type: string
+                      day:
+                        type: string
+                      mira:
+                        type: string
+                      integration:
+                        type:
+                          - "null"
+                          - string
+                      ha:
+                        type:
+                          - "null"
+                          - string
+                      music_assistant:
+                        type:
+                          - "null"
+                          - string
+                      install:
+                        type: string
+                      os:
+                        type: string
+                      language:
+                        type: string
+                      country:
+                        type: string
+                      turns:
+                        type: object
+                        properties:
+                          satellite:
+                            type: integer
+                          app:
+                            type: integer
+                          browser:
+                            type: integer
+                          telegram:
+                            type: integer
+                        required:
+                          - satellite
+                          - app
+                          - browser
+                          - telegram
+                      failed:
+                        type: integer
+                      ms:
+                        type: object
+                        properties:
+                          lt1000:
+                            type: integer
+                          lt2000:
+                            type: integer
+                          lt4000:
+                            type: integer
+                          lt8000:
+                            type: integer
+                          more:
+                            type: integer
+                        required:
+                          - lt1000
+                          - lt2000
+                          - lt4000
+                          - lt8000
+                          - more
+                      models:
+                        type:
+                          - "null"
+                          - array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            privacy:
+                              type: string
+                            model:
+                              type: string
+                          required:
+                            - name
+                            - privacy
+                            - model
+                      skills:
+                        type: object
+                        properties:
+                          shipped:
+                            type:
+                              - "null"
+                              - array
+                            items:
+                              type: string
+                          source:
+                            type:
+                              - "null"
+                              - array
+                            items:
+                              type: string
+                          own:
+                            type: integer
+                        required:
+                          - shipped
+                          - source
+                          - own
+                      satellites:
+                        type: integer
+                      persons:
+                        type: integer
+                      characters:
+                        type: integer
+                      companions:
+                        type:
+                          - "null"
+                          - array
+                        items:
+                          type: string
+                    required:
+                      - schema
+                      - id
+                      - day
+                      - mira
+                      - integration
+                      - ha
+                      - music_assistant
+                      - install
+                      - os
+                      - language
+                      - country
+                      - turns
+                      - failed
+                      - ms
+                      - models
+                      - skills
+                      - satellites
+                      - persons
+                      - characters
+                      - companions
+                  error:
+                    type: string
+                required:
+                  - asked
+                  - send
+                  - last_sent
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+        - page
+      summary: Agree to the usage reports or withdraw
+      description: 'Right: config.edit (roles: admin, integration).'
+      operationId: putV1UiUsage
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                send:
+                  type: boolean
+              required:
+                - send
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asked:
+                    type: boolean
+                  send:
+                    type: boolean
+                  last_sent:
+                    type: string
+                  report:
+                    type:
+                      - "null"
+                      - object
+                    properties:
+                      schema:
+                        type: integer
+                      id:
+                        type: string
+                      day:
+                        type: string
+                      mira:
+                        type: string
+                      integration:
+                        type:
+                          - "null"
+                          - string
+                      ha:
+                        type:
+                          - "null"
+                          - string
+                      music_assistant:
+                        type:
+                          - "null"
+                          - string
+                      install:
+                        type: string
+                      os:
+                        type: string
+                      language:
+                        type: string
+                      country:
+                        type: string
+                      turns:
+                        type: object
+                        properties:
+                          satellite:
+                            type: integer
+                          app:
+                            type: integer
+                          browser:
+                            type: integer
+                          telegram:
+                            type: integer
+                        required:
+                          - satellite
+                          - app
+                          - browser
+                          - telegram
+                      failed:
+                        type: integer
+                      ms:
+                        type: object
+                        properties:
+                          lt1000:
+                            type: integer
+                          lt2000:
+                            type: integer
+                          lt4000:
+                            type: integer
+                          lt8000:
+                            type: integer
+                          more:
+                            type: integer
+                        required:
+                          - lt1000
+                          - lt2000
+                          - lt4000
+                          - lt8000
+                          - more
+                      models:
+                        type:
+                          - "null"
+                          - array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            privacy:
+                              type: string
+                            model:
+                              type: string
+                          required:
+                            - name
+                            - privacy
+                            - model
+                      skills:
+                        type: object
+                        properties:
+                          shipped:
+                            type:
+                              - "null"
+                              - array
+                            items:
+                              type: string
+                          source:
+                            type:
+                              - "null"
+                              - array
+                            items:
+                              type: string
+                          own:
+                            type: integer
+                        required:
+                          - shipped
+                          - source
+                          - own
+                      satellites:
+                        type: integer
+                      persons:
+                        type: integer
+                      characters:
+                        type: integer
+                      companions:
+                        type:
+                          - "null"
+                          - array
+                        items:
+                          type: string
+                    required:
+                      - schema
+                      - id
+                      - day
+                      - mira
+                      - integration
+                      - ha
+                      - music_assistant
+                      - install
+                      - os
+                      - language
+                      - country
+                      - turns
+                      - failed
+                      - ms
+                      - models
+                      - skills
+                      - satellites
+                      - persons
+                      - characters
+                      - companions
+                  error:
+                    type: string
+                required:
+                  - asked
+                  - send
+                  - last_sent
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
           content:
             application/json:
               schema:

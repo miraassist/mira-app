@@ -247,7 +247,7 @@ func TestLG43_WithoutACountryNoSkillIsMarked(t *testing.T) {
 		`not json`: "could not read Home Assistant's country"} {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(body)) }))
 		log, lines := logcap.Logger()
-		if got := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "" || !strings.Contains(lines.String(), why) {
+		if got, _ := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "" || !strings.Contains(lines.String(), why) {
 			t.Errorf("%s: %q, log %s", body, got, lines.String())
 		}
 		srv.Close()
@@ -255,7 +255,7 @@ func TestLG43_WithoutACountryNoSkillIsMarked(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{"country": "at"}`)) }))
 	defer srv.Close()
 	log, _ := logcap.Logger()
-	if got := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "AT" {
+	if got, _ := haCountry(context.Background(), config.HA{URL: srv.URL, Token: "t"}, log); got != "AT" {
 		t.Errorf("at: %q", got)
 	}
 }

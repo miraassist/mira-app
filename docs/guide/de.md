@@ -2005,6 +2005,14 @@ Ein Begleit-Service ist ein Programm, das neben Mira läuft und ihr Fähigkeiten
 - **Was ein Token darf**, steht als **Rolle** an seinem Eintrag: Companion, Posteingang oder Partner.
 - **Ältere Zugangs-Tokens** (vor Mira 0.45 auf dieser Seite angelegt) bleiben in der Liste und lesen nur noch Miras Zustand und ihren eigenen Namen; mit **Löschen** nimmst du sie zurück. Ein Begleit-Service, der sich früher mit so einem Token angemeldet hat, muss sich einmal neu verbinden.
 
+### Nutzungsstatistik
+
+Mira fragt einmal auf ihrer Startseite, ob sie dem Entwickler einmal am Tag ein paar Zahlen schicken darf. Das hilft zu sehen, wie Mira im Alltag genutzt wird. Ohne dein Ja geht nichts raus.
+
+- **Was gesendet wird:** wie viele Gespräche es am Vortag gab (über Satellit, Companion App, Browser oder Telegram), wie viele davon schiefgingen und wie lange sie dauerten; Miras Version und die von Home Assistant; Sprache und Land; welche KI-Modelle du nutzt (ihr Name, nicht ihre Adresse oder ihr Schlüssel); welche mitgelieferten Skills an sind (deine eigenen nur als Anzahl); die Zahl der Satelliten, Personen und Charaktere. **Nie**, was gesagt wurde, keine Namen, keine Räume, keine Adressen.
+- **Die Kennung:** Damit die Tage deines Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Sie gehört zu nichts anderem, auch nicht zu einem Konto oder einer Lizenz.
+- **Nachsehen und ausschalten:** unter **Hilfe → Diagnose** bei **Nutzungsstatistik**. **Was gesendet wird** zeigt den Bericht, wie er jetzt aussähe, und wann zuletzt einer ging. Ausschalten löscht die Zahlen und die Kennung, bei dir und beim Entwickler. Schaltest du wieder ein, gibt es eine neue Kennung.
+
 ## Sicherheit: wie Mira und Home Assistant miteinander sprechen
 
 - **Zwei Schlüssel:**

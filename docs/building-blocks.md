@@ -34,8 +34,8 @@ By the spec that describes the block, the most used first; the names are how the
 | [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's rights; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [getting-to-know](spec/getting-to-know.md), [main-in-file](spec/main-in-file.md), [permissions](spec/permissions.md), [scheduled-jobs](spec/scheduled-jobs.md) |
+| [retry](spec/retry.md) | Retries; `internal/retry` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
-| [retry](spec/retry.md) | Retries | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
 | [inbox](spec/inbox.md) | The inbox; The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [permissions](spec/permissions.md), [todo-due](spec/todo-due.md) |
@@ -62,6 +62,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [day-overview](spec/day-overview.md) | The briefing's job `morgen` | [kurioses](spec/kurioses.md) |
 | [deadlines](spec/deadlines.md) | Deterministic is code | [calculating](spec/calculating.md) |
 | [decision-models](spec/decision-models.md) | Mira's decision models in Home Assistant | [generation-tasks](spec/generation-tasks.md) |
+| [diagnostics](spec/diagnostics.md) | The diagnostics file | [usage-reports](spec/usage-reports.md) |
 | [endings](spec/endings.md) | The one place where a thread ends | [thread-history](spec/thread-history.md) |
 | [found-devices](spec/found-devices.md) | Found devices | [wifi-onboarding](spec/wifi-onboarding.md) |
 | [kv-cleanup](spec/kv-cleanup.md) | The nightly cleanup | [access-tokens](spec/access-tokens.md) |
@@ -153,6 +154,8 @@ A block without a link to the spec that describes it (a hint to add one):
 - [decision-models](spec/decision-models.md): The integration's status
 - [repairs](spec/repairs.md): The integration's texts
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
+- [usage-reports](spec/usage-reports.md): The conversation engine
+- [usage-reports](spec/usage-reports.md): `mira.yaml` as the one truth
 
 ## Packages
 
@@ -246,6 +249,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/trace` | Package trace records what happened in a turn, for the evals (docs/spec/evals.md): tool calls, threads, Home Assistant actions and model rounds with their time. |
 | `internal/ui` | Package ui is the service's small web interface: a single page that edits the config sections the service allows (notifier, persons, satellites), shows open messages and the memory. |
 | `internal/urgentcall` | Package urgentcall phones the household's persons for an urgent message nobody acknowledged (docs/spec/urgent-calls.md), through Mira FRITZ!Box's line (mira_fritz.call): after 5 minutes, one person after the other, until one says in the call that they take care of it. |
+| `internal/usage` | Package usage counts how Mira is used and sends it once a day to Mira Cloud as a usage report, only while the owner agrees (docs/spec/usage-reports.md). |
 | `internal/voicemail` | Package voicemail is the answering machine at the satellite (docs/spec/voicemail.md): the skill anrufbeantworter's tools, which read and play the FRITZ!Box's messages through the integration Mira FRITZ!Box, and what is new for the indicators. |
 | `internal/waiting` | Package waiting shows at a thread's satellite that Mira waits for something outside (docs/spec/waiting-indicator.md): on a Show a silent video of a ring that runs down, on an Echo a silent timer on its LED ring. |
 | `internal/watch` | Package watch holds Mira's blueprints, the fixed ways of watching a device (docs/spec/device-watch.md): the blueprint files embedded in the service, making sure Home Assistant has them in this version (step A2), and the catalog the planner chooses from, with the code's check of a choice (A3) and Home Assistant's rendering of it (A4). |

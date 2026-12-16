@@ -181,6 +181,7 @@ erDiagram
 | `talking_points` | What Mira wants to bring up once with a person: its line, told or curiosity, the day it is about, from when until when, when it was brought up; one per person and line ([Getting to know](spec/getting-to-know.md), decisions 5 to 7) | the learning run | a known speaker's voice turn; the page "Gedächtnis" |
 | `getting_to_know` | One row per person for getting to know: when the first run after switching on was made, since when the person is quiet, whether their learning is off ([Getting to know](spec/getting-to-know.md), decisions 13, 23) | the first runs; the person's two switches | the learning, the turns, the first runs |
 | `watch_declined` | The device watches the user declined, per sensor and blueprint: not offered again ([Device watch](spec/device-watch.md), decision 21) | `watch_decline`, the user's no to a watch offer; a watch saved by voice deletes its rows | the candidates on request (`watch_candidates`) |
+| `usage_counts` | The day's counts of the usage report, per local day and name (turns by source, failed, durations), only while the owner agrees ([Usage reports](spec/usage-reports.md), decision 10) | `internal/usage`, after every turn | the daily report; the page's preview |
 | `kv` | Single values and described families of keys (section "The key-value table") | several | several |
 | `schema_migrations` | The migrations applied | the store at start | the store at start |
 
@@ -210,6 +211,7 @@ Mira removes what has long been finished. Nothing open is ever removed.
 | `talking_points` | brought up more than a day ago; past its time; the open ones of a person who switched them quiet, and all open ones when getting to know is off | at once (pruning every 10 minutes); at once |
 | `getting_to_know` | never; one row per person | – |
 | `watch_declined` | a row, when the watch is made by voice all the same (step 8 of [Device watch](spec/device-watch.md)) | at once |
+| `usage_counts` | a day sent or refused by Mira Cloud; a day older than 7 days; every row when the owner withdraws | at once |
 | `kv` | never; each key is overwritten; the keys and what they grow with: section "The key-value table" | – |
 
 ## The key-value table
@@ -234,6 +236,9 @@ writes is here.
 | `setup.ha_url`, `setup.ha_token` | Home Assistant's address and token, as the integration sent them. **The one exception to "`mira.yaml` is the one truth":** they are laid over `mira.yaml` at start, because the integration sets them, not the user, and they belong to the pairing. Where they cover a different value of `mira.yaml`, the start's log says which setting (`setup covers mira.yaml`) | `internal/setup` (`/v1/setup`) | the start | no |
 | `access.key.integration` | The integration's public key for its signed calls, base64url ([Rights and roles](spec/permissions.md), decision 7) | the pairing (`internal/setup`), or the first signed call (`internal/access`) | `internal/access` | no |
 | `access.key.companion:<name>` | A companion's public key for its signed calls (decision 17) | its pairing being allowed, or its first signed call | `internal/access` | with the companions |
+| `usage.id` | The usage id: 26 characters of base32, random; made when the owner agrees to the usage reports, deleted when they withdraw ([Usage reports](spec/usage-reports.md), decision 9) | `internal/usage` | `internal/usage` | no |
+| `usage.last` | When the last usage report went out (RFC 3339) | `internal/usage` | the page | no |
+| `usage.forget` | A withdrawn usage id still to be forgotten at Mira Cloud, with when it was withdrawn (`<id> <RFC 3339>`); gone once Mira Cloud forgot it or after 7 days (decision 15) | `internal/usage` | `internal/usage` | no |
 | `setup.llm` | The main model as a setup before 0.41 kept it. No longer written: the setup writes `main` into `mira.yaml`; at start this key moves there and is deleted, and only while the file cannot take it, it is laid over `mira.yaml` as before ([The main model in mira.yaml](spec/main-in-file.md), decision 3) | nothing (older versions) | the start, which deletes it | no |
 
 A Telegram session keeps its session row; its history does not grow without end, since compaction folds old turns

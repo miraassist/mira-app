@@ -2005,6 +2005,14 @@ A companion service is a program that runs beside Mira and brings her abilities,
 - **What a token may do** shows as its **role** at its entry: Companion, Inbox or Partner.
 - **Older access tokens** (created on this page before Mira 0.45) stay in the list and only read Mira's state and their own name; **Delete** takes one back. A companion service that signed in with such a token before has to connect once anew.
 
+### Usage statistics
+
+Once, on her start page, Mira asks whether she may send the developer a few numbers once a day. That shows how Mira is used in everyday life. Without your yes nothing goes out.
+
+- **What is sent:** how many conversations there were the day before (by satellite, companion app, browser or Telegram), how many of them went wrong and how long they took; Mira's version and Home Assistant's; language and country; which AI models you use (their name, not their address or key); which skills that come with Mira are on (your own only as a number); the number of satellites, persons and characters. **Never** what was said, no names, no rooms, no addresses.
+- **The code:** so that your home's days belong together, the numbers carry a random code. It belongs to nothing else, not to an account or a license either.
+- **Look and switch off:** under **Help → Diagnostics** at **Usage statistics**. **What is sent** shows the report as it would look now, and when the last one went. Switching off deletes the numbers and the code, at your place and at the developer's. Switch on again and there is a new code.
+
 ## Security: how Mira and Home Assistant talk
 
 - **Two keys:**
