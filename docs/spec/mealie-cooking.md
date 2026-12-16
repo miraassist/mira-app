@@ -1,7 +1,8 @@
 # Cooking with Mealie (skill `kochen-mealie`) – Spec
 
 Status 2026-12-16: decided (decisions 1 to 6 by the maintainer, 7 to 18 taken while writing, 19 and 20 found by the
-evals); steps 1 to 8 built; the add-on's step 4 is in miraassist/mira-techo5 (0.4.0, not released yet).
+evals); steps 1 to 8 built; the add-on's step 4 is in miraassist/mira-techo5, released as
+[v0.4.0](https://github.com/miraassist/mira-techo5/releases/tag/v0.4.0).
 Scenarios: [mealie-cooking.feature](mealie-cooking.feature) (ML-01 to ML-18).
 
 ## Goal
@@ -162,7 +163,7 @@ what the trial used. The fuzzy search is Mealie's only with PostgreSQL; with SQL
 3. **The cooking page for both skills** ([The cooking page](techo5-cooking.md), decision 8 widened). Scenario ML-06.
    Built 2026-12-16; the page takes an http picture too (it took https only).
 4. **Mira's add-on loads `http://`** (miraassist/mira-techo5, a new version; [The cooking page](techo5-cooking.md)
-   decision 7 says so). Its own test there. Built 2026-12-16 (0.4.0), not committed or released yet.
+   decision 7 says so). Its own test there. Built and released 2026-12-16 (v0.4.0).
 5. **Mealie in the test environment**: the container, the seed in `testha up`, the checks in `testha compat`
    (ML-07, ML-08). Built 2026-12-16.
 6. **The skill `kochen-mealie`**: `skills/kochen-mealie` with `SKILL.md` (German, English, Italian; settings, `api`,
