@@ -1,0 +1,11 @@
+name: angebote-kaffee
+topic: Shopping
+description: "Ein Produkt bei beiden Märkten (docs/spec/angebote.md): Mira sucht mit angebote__suche in den Angeboten der Fakes; Lidl hat diese Woche Lavazza, Aldi Süd keinen Kaffee (die Kaffeepads kommen erst nächste Woche, Aldi Nord wird nicht gelesen)."
+steps:
+  - say: Ist Kaffee gerade bei Lidl oder Aldi im Angebot?
+    expect:
+      behaviour:
+        must: ["tool:angebote__suche"]
+      answer:
+        contains: [Lavazza]
+        not_contains: [Jacobs, Kaffeepads]

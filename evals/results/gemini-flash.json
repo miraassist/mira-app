@@ -1519,6 +1519,168 @@
           ]
         }
       ]
+    },
+    {
+      "name": "angebote-kaffee",
+      "description": "Ein Produkt bei beiden Märkten (docs/spec/angebote.md): Mira sucht mit angebote__suche in den Angeboten der Fakes; Lidl hat diese Woche Lavazza, Aldi Süd keinen Kaffee (die Kaffeepads kommen erst nächste Woche, Aldi Nord wird nicht gelesen).",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Ist Kaffee gerade bei Lidl oder Aldi im Angebot?",
+          "median_seconds": 7.232836327,
+          "max_seconds": 7.232836327,
+          "model_ms_median": 7205,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 56184,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Ist Kaffee gerade bei Lidl oder Aldi im Angebot?",
+              "text": "Bei Lidl gibt es diese Woche Lavazza Ganze Bohnen für 9,89 Euro statt 19,99 Euro je Kilo. Bei Aldi Süd ist Kaffee aktuell nicht im Angebot.",
+              "seconds": 7.232836327,
+              "model_ms": 7205,
+              "rounds": 3,
+              "tokens": 56184,
+              "trace": [
+                "round:main:3104ms",
+                "tool:skill_open:angebote",
+                "round:main:2070ms",
+                "tool:angebote__suche",
+                "round:main:2031ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "angebote-naechste-woche",
+      "description": "Eine Sorte nächste Woche (docs/spec/angebote.md): Mira sucht mit mehreren Wörtern für Obst in Aldi Süds nächster Woche und nennt Bananen und Äpfel.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Was gibt's nächste Woche bei Aldi an Obst?",
+          "median_seconds": 4.662010231,
+          "max_seconds": 4.662010231,
+          "model_ms_median": 4639,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 56201,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was gibt's nächste Woche bei Aldi an Obst?",
+              "text": "Nächste Woche gibt es bei Aldi Süd Bananen für 1,29 Euro statt 1,49 Euro pro Kilo und Braeburn-Äpfel im 1,5-Kilo-Beutel für 1,99 Euro statt 2,49 Euro.",
+              "seconds": 4.662010231,
+              "model_ms": 4639,
+              "rounds": 3,
+              "tokens": 56201,
+              "trace": [
+                "round:main:1368ms",
+                "tool:skill_open:angebote",
+                "round:main:1627ms",
+                "tool:angebote__suche",
+                "round:main:1644ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "angebote-rueckfrage",
+      "description": "Zu allgemein (docs/spec/angebote.md, decision 10): auf „Was ist bei Lidl im Angebot?“ liest Mira nicht alle Angebote vor, sondern fragt, wonach der Nutzer sucht.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Was ist bei Lidl im Angebot?",
+          "median_seconds": 3.671410136,
+          "max_seconds": 3.671410136,
+          "model_ms_median": 3645,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 36991,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Was ist bei Lidl im Angebot?",
+              "text": "Das ist eine ganze Menge. Suchst du nach etwas Bestimmtem wie Obst, Fleisch oder Kaffee?",
+              "seconds": 3.671410136,
+              "model_ms": 3645,
+              "rounds": 2,
+              "tokens": 36991,
+              "trace": [
+                "round:main:1805ms",
+                "tool:skill_open:angebote",
+                "round:main:1840ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "angebote-nicht-im-angebot",
+      "description": "Kein Treffer (docs/spec/angebote.md): Nutella ist bei Aldi Süd nicht im Angebot; Mira sagt das, statt etwas anderes zu nennen.",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Ist Nutella bei Aldi im Angebot?",
+          "median_seconds": 7.596143542,
+          "max_seconds": 7.596143542,
+          "model_ms_median": 7571,
+          "rating": "usable"
+        }
+      ],
+      "tokens": 56029,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Ist Nutella bei Aldi im Angebot?",
+              "text": "Nein, Nutella ist diese Woche bei Aldi Süd nicht im Angebot.",
+              "seconds": 7.596143542,
+              "model_ms": 7571,
+              "rounds": 3,
+              "tokens": 56029,
+              "trace": [
+                "round:main:3977ms",
+                "tool:skill_open:angebote",
+                "round:main:1995ms",
+                "tool:angebote__suche",
+                "round:main:1599ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -1530,6 +1692,15 @@
     "kochen-portionen (2026-12-04 11:08, Mira 0.45.2, 1 runs)",
     "kochen-umrechnen (2026-12-04 11:08, Mira 0.45.2, 1 runs)",
     "kochen-portionen (2026-12-04 11:09, Mira 0.45.2, 1 runs)",
-    "kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs)"
+    "kochen-umrechnen (2026-12-04 11:09, Mira 0.45.2, 1 runs)",
+    "angebote-kaffee (2026-12-16 18:35, Mira 0.51.1, 1 runs)",
+    "angebote-naechste-woche (2026-12-16 18:35, Mira 0.51.1, 1 runs)",
+    "angebote-rueckfrage (2026-12-16 18:35, Mira 0.51.1, 1 runs)",
+    "angebote-nicht-im-angebot (2026-12-16 18:35, Mira 0.51.1, 1 runs)",
+    "angebote-nicht-im-angebot (2026-12-16 18:36, Mira 0.51.1, 1 runs)",
+    "angebote-kaffee (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
+    "angebote-naechste-woche (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
+    "angebote-rueckfrage (2026-12-16 19:45, Mira 0.51.1, 1 runs)",
+    "angebote-nicht-im-angebot (2026-12-16 19:45, Mira 0.51.1, 1 runs)"
   ]
 }

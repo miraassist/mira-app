@@ -1,0 +1,11 @@
+name: angebote-naechste-woche
+topic: Shopping
+description: "Eine Sorte nächste Woche (docs/spec/angebote.md): Mira sucht mit mehreren Wörtern für Obst in Aldi Süds nächster Woche und nennt Bananen und Äpfel."
+steps:
+  - say: Was gibt's nächste Woche bei Aldi an Obst?
+    expect:
+      behaviour:
+        must: ["tool:angebote__suche"]
+      answer:
+        contains: [Bananen, "Äpfel|Braeburn"]
+        not_contains: [Orangen]

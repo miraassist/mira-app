@@ -1308,6 +1308,8 @@ func (a *app) startHA(ctx context.Context) error {
 			a.places.signal()
 		},
 	})
+	// ha.entities and ha.state of the skills' Starlark tools (docs/spec/api-tools.md, decision 24).
+	a.reader.setHA(a.structure.Snapshot, a.ha.State)
 
 	authFailed := make(chan error, 1)
 	a.background.Add(1)

@@ -1,6 +1,6 @@
 # Fake satellites that behave like the real ones – Spec
 
-Status 2026-12-16: steps 1–11 built, step 17 (the fake GitHub) built 2026-12-16, step 16 (the fake model server) built 2026-12-12, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
+Status 2026-12-16: steps 1–11 built, step 17 (the fake GitHub) and step 18 (the supermarket offers) built 2026-12-16, step 16 (the fake model server) built 2026-12-12, step 14 (the satellite's assistant, a pipeline select) built 2026-11-29, step 12 (a washing machine on a plug) and step 13 (a Home Connect and a Miele appliance) built 2026-11-26 (step 11: odd registry entries, 2026-11-23; step 10: speaking as the Show does, 2026-11-18; step 9: a question, 2026-11-17) (step 5: the watched devices, extended with the device watch's step 7; step 7: the answering machine, 2026-11-14; step 8: the fake A2A agent, 2026-11-14); the Show's contract recorded anew from TECHO5 v1.6.18 (with `media_title` and `media_station`); the Echo's stays as it is (no screen). A contract is never recorded from a development build (decided 2026-10-30). Scenarios: [fake-devices.feature](fake-devices.feature). Builds on the
 fake TECHO5 devices ([testenv/README.md](../../testenv/README.md), Fake TECHO5 devices) and on
 [How a TECHO5 satellite behaves](satellite.md#how-a-techo5-satellite-behaves).
 
@@ -373,6 +373,30 @@ v2.3.0 and its API as tried on 2026-12-16 (one call of each tool).
 The Go tests start it in the process (`githubfake.New`); the test environment runs it as the container
 `mira-test-github` on port 8795.
 
+### The supermarket offers (`testenv/lidl_fake`, `testenv/aldi_fake`, as `lidl` and `aldi`)
+
+For the skill [Supermarket offers](angebote.md): the offer sensors of Lidl Weekly Offers 1.3.1 and ALDI/Hofer
+Weekly Offers 1.2.0, mounted under their domains (`lidl:` and `aldi:` in the configuration, an import flow makes the
+config entry), so the skill finds them by the integration and the unique ids of the real ones. Fixed offers, so an
+eval gets the same answer every week:
+
+- **Lidl** (store "Fake", `lidl_DE0001`): this week Lavazza Ganze Bohnen 9.89 € (Wednesday to Saturday) and Milka
+  (Monday to Saturday); the preview (`lidl_DE0001_preview`) Danone Actimel (Thursday to Saturday) and Jacobs Krönung
+  4.99 € (next Monday to Saturday). The days are worked out from the day the sensor is read; every night at 00:00:05
+  the state is written anew. A coupon sensor of the account (`lidl_DE_available_coupons`) holds a coffee the skill must
+  not find.
+- **Aldi Süd** (`aldi_sued_both_current`, `_next`, `_preview`): this week potatoes, oranges and butter; next week
+  bananas, apples and coffee pads; the week after none, as Aldi publishes late. **Aldi Nord**
+  (`aldi_nord_both_current`) holds a coffee at 0.00, as its real data does; the skill must not read it. No day per
+  offer, as with the real integration.
+
+`testha up` exposes the offer sensors of Lidl and Aldi Süd to Assist, and Aldi Nord's, which the skill must still leave
+out; the coupon sensor stays hidden (the skill reads only what is exposed, [Supermarket offers](angebote.md),
+decision 11).
+
+The real integrations were tried on the test HA before (2026-12-16, [Supermarket offers](angebote.md), What the
+integrations give) and are not installed there.
+
 ## What it costs
 
 Nothing for Mira: these are fakes in the test HA. Per `play_media` the fake fetches the media once and runs
@@ -439,3 +463,5 @@ turn at the conversation agent.
     and end to end by DM-58 and GT-30.
 17. **The fake GitHub** (2026-12-16, for a skill that answers requests on GitHub): `testenv/github_fake`, the
     container `mira-test-github`. Tested in Go (FG-45 to FG-49).
+18. **The supermarket offers** (2026-12-16, for [Supermarket offers](angebote.md)): `testenv/lidl_fake` and
+    `testenv/aldi_fake`. Tested in pytest (FG-50, FG-51).

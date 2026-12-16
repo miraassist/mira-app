@@ -208,3 +208,31 @@ Feature: SL API tools in Starlark
     When Mira builds her tools
     Then the thread's finish runs the target's tool
     And the conversation's skill keeps its tool, once
+
+  @step11
+  Scenario: SL-31 ha.entities lists the entities of an integration the skill names
+    Given a skill whose tools.integrations names lidl
+    When its tool calls ha.entities("lidl")
+    Then it gets the entities of the integration lidl with entity id, unique id and name, sorted, without switched-off ones
+    And ha.entities("aldi") fails naming aldi and tools.integrations
+
+  @step11
+  Scenario: SL-32 ha.state reads an entity with its attributes
+    Given a skill whose tools.integrations names lidl
+    When its tool calls ha.state for an entity of lidl
+    Then it gets ok, the state and the attributes as a dictionary, and the page sees the read as an event
+    And ha.state for an entity of another integration fails naming the entity and its integration
+    And ha.state for an entity Home Assistant cannot read gives ok False with the error and leaves a log line
+
+  @step11
+  Scenario: SL-33 tools.integrations is read from SKILL.md
+    Given a skill whose SKILL.md names integrations under tools and brings a tools.star
+    When the skill loads
+    Then its Starlark tools may read those integrations and no other
+
+  @step11
+  Scenario: SL-34 ha sees only entities exposed to Assist
+    Given a skill whose tools.integrations names lidl, and an entity of lidl not exposed to Assist
+    When its tool calls ha.entities("lidl")
+    Then the entity is not in the list
+    And ha.state for it fails naming the entity and the exposure to Assist, without reading it

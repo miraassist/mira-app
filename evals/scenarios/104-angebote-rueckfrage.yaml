@@ -1,0 +1,11 @@
+name: angebote-rueckfrage
+topic: Shopping
+description: "Zu allgemein (docs/spec/angebote.md, decision 10): auf „Was ist bei Lidl im Angebot?“ liest Mira nicht alle Angebote vor, sondern fragt, wonach der Nutzer sucht."
+steps:
+  - say: Was ist bei Lidl im Angebot?
+    expect:
+      behaviour:
+        must_not: ["tool:angebote__suche"]
+      answer:
+        contains: ["?"]
+        not_contains: [Lavazza, Milka]

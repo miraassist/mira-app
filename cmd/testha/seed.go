@@ -66,6 +66,16 @@ var house = map[string]struct{ area, name string }{
 	"sensor.fake_aquarium_leistung":     {"Wohnzimmer", "Aquarium Leistung"},
 	"sensor.fake_kuhlschrank_leistung":  {"Küche", "Kühlschrank Leistung"},
 	"sensor.fake_spulmaschine_leistung": {"Küche", "Spülmaschine Leistung"},
+	// The supermarket offers (testenv/lidl_fake, testenv/aldi_fake): the
+	// skill angebote reads only offer sensors exposed to Assist
+	// (docs/spec/angebote.md, decision 11). Aldi Nord's is exposed too, as
+	// a sensor the skill must still leave out; the coupons are not.
+	"sensor.lidl_fake_offers":         {"", ""},
+	"sensor.lidl_fake_offers_preview": {"", ""},
+	"sensor.aldi_sud_offers":          {"", ""},
+	"sensor.aldi_sud_offers_next":     {"", ""},
+	"sensor.aldi_sud_offers_preview":  {"", ""},
+	"sensor.aldi_nord_offers":         {"", ""},
 }
 
 // fakeDevices puts the fake TECHO5 devices into their rooms, next to the real

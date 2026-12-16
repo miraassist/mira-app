@@ -1,7 +1,9 @@
 # API tools in Starlark – spec
 
 Status 2026-11-21: decisions 1 to 15 made (the maintainer); steps 1 to 4 built, step 5 built with [YouTube research](youtube.md). The bound on JSON's depth (SL-20) added 2026-11-21. Decision 8 changed and decision 16 added 2026-11-23 (the project's address in Mira's name added 2026-11-29), built with [Share prices](boerse.md), step 1. Decisions 17 to 19 added 2026-11-24; 17 and 19 built (step 7), 18 not yet. Decisions 20 and 21 added 2026-11-28 for
-[HomeBox](homebox.md), built (step 8). Decision 22 (redirects) added and built 2026-12-06 (step 9). Decision 23 (a target's finish tool) added and built 2026-12-15 (step 10).
+[HomeBox](homebox.md), built (step 8). Decision 22 (redirects) added and built 2026-12-06 (step 9). Decision 23 (a target's finish tool) added and built 2026-12-15 (step 10). Decision 24 (reading the states of an
+integration, for [Supermarket offers](angebote.md)) added and built 2026-12-16 (step 11); of decision 18, `ha.action`
+and `ha.entries` are still not built. Decision 24 narrowed the same day to entities exposed to Assist (SL-34).
 Scenarios: [api-tools.feature](api-tools.feature).
 
 ## Goal
@@ -98,6 +100,7 @@ helper and no tool.
 | 21 | http too (2026-11-28, the maintainer) | An address under `api` (and under `oauth`) may be `http` or `https`: whoever enters `http` knows what he does, and a service in the home network (HomeBox, Paperless) mostly speaks `http`. An address that is no web address at all (empty because its setting is missing, another scheme, no host) stays a problem of the skill. The same holds for a [Skill source](skill-source.md) (its decision 14) and a [program's](skill-programs.md) download (checked by its SHA-256 anyway) |
 | 22 | Redirects (2026-12-06, the maintainer, after the review of 2026-11-29) | The `api` section is the bound for a redirect too. Mira checks every redirect as the first request: the new address must be below a prefix of the skill that allows the method the request has after the redirect (a `POST` stays a `POST` on 307 and 308), with the same refusal of paths that climb; at most 5 redirects. A redirect from `http` to `https` at the same host, path and query is followed when the `http` address is allowed (the maintainer, A). Any other redirect ends the call with the tool's error, naming the status, the address and the skill (`302 to … is not allowed for homebox: see the skill's api section`), before anything is sent there. For a skill with or without a login | Before, a skill without a login followed every redirect to any host, also into the home network, and handed the answer to its tool; with a login, a 307 could take a `POST` to a prefix that allows only `GET`. The service at the other end could move the bound the owner accepted |
 | 23 | A target's finish tool (2026-12-15, the maintainer, A, found switching on a private skill on the live service) | A target's `finish.tool` may be one of the skill's own Starlark tools. Until then Mira built Starlark tools only for the skills of the conversation; a skill with a target counts as one only when other tools bind it (a skill never opened is not one), so its `tools.star` became no tool and the thread's finish ended with `unknown tool` after the person's yes. Now every target's `tools.star` becomes tools too. They are not offered to the conversation's model, because a tool of a skill is offered only after `skill_open`, and a target nothing binds cannot be opened; the thread's finish runs it through the registry with the yes as its confirmation ([Threads](threads.md), finishes). Costs: none beyond loading `tools.star`, which happened already |
+| 24 | Reading the states of an integration (2026-12-16, the maintainer, 1A, for [Supermarket offers](angebote.md)) | The module `ha` gets two functions: `ha.entities(integration)` lists the entities of an integration as Home Assistant's entity registry has them (entity id, unique id, name; switched-off ones left out), and `ha.state(entity_id)` reads one entity's state with all its attributes. Only for the integrations the skill names under `tools.integrations` in SKILL.md; any other fails. The reason: some integrations keep what matters in an attribute (a list of offers), which Home Assistant's `GetLiveContext` does not show (it passes on a fixed set of attributes only, such as temperature and brightness). Only entities exposed to Assist (narrowed the same day, the maintainer, A): `ha.entities` leaves out the others, and `ha.state` refuses them. The bound by the integration alone was too wide: Mira reads with the owner's token, and a skill's author could name an integration (a phone's, a person's) whose entities the owner keeps from Assist on purpose; the exposure is the owner's choice, entity by entity, which Mira already knows from the integration. While Mira does not know what is exposed, nothing is. Like Home Assistant's own tools, the answer is no third-party text. Costs: `ha.entities` reads Mira's copy of the registry, no call; `ha.state` is one `GET /api/states/<entity_id>` |
 | 9 | Errors must be seen | A tool that is wrong must be recognisable, in the log and as a repair in Home Assistant; for a tool that is right but gives an unexpected result, what went over the wire must be visible (below, Seeing what went over the wire). An approach whose errors cannot be seen is not usable |
 | 10 | Costs of a call | One HTTPS request per `api` call, at most 20 s each; the turn waits for the tool; a renewal of the token about once an hour |
 | 11 | Seeing more than the log | **"Ausprobieren"** on the skill's entry in "Fähigkeiten", for admins (11A): a form per tool from its schema, as the page builds for a program's setup tools; it runs the tool and shows its answer, every request (method, address, status, time, the start of the answer) and every `print` |
@@ -118,6 +121,16 @@ helper and no tool.
   sent. Mira adds the connection's token, renews it on a 401 once and repeats once. A redirect is followed only to an
   address the `api` section allows for the method, at most 5 (decision 22). A skill without a login sends the token its prefix names (decision 20), not renewed. The answer: `status`, `ok` (2xx), `text` (at most 2 MB), `json` (decoded, or `None`). A status of
   400 or more is no error by itself: the function decides, as with Python's `requests`.
+- **`ha.entities(integration)`** (decision 24): the entities exposed to Assist of an integration the skill names
+  under `tools.integrations`, sorted by entity id, each with `entity_id`, `unique_id` and `name` (the name Home Assistant
+  shows); switched-off entities left out. From Mira's copy of the entity registry: no call to Home Assistant, and an
+  empty list while the integration has no exposed entity (not installed, nothing exposed, or Mira has not read the
+  registry or the exposure yet).
+- **`ha.state(entity_id)`** (decision 24): one `GET /api/states/<entity_id>` with Mira's token, for an entity exposed to
+  Assist of an integration under `tools.integrations` only. The answer: `ok`, `state` (a string), `attributes` (a dictionary, decoded
+  as JSON with the same bound on nesting) and `error` (`""` when ok). An entity Home Assistant does not know, a
+  refused token or a lost connection give `ok = False` and the error, with one log line; the function decides, as
+  with `api`.
 - **Writing**: `api.post(url, body = …)`, `api.put`, `api.patch`, `api.delete`, for the methods the `api` section
   allows at that prefix; the body is encoded as JSON (decisions 13 and 15).
 - **Limits**: 100,000 steps per call as for a hook, every `api` call at most 20 s, the whole tool at most 60 s
@@ -167,6 +180,9 @@ the function in a new thread with the limits, and returns its answer. What fails
 | The step limit | the tool's error: the tool took too long | one line with the tool and the limit |
 | An address outside the prefixes | the tool's error with the address | one line: skill, tool, the address |
 | A timeout or a lost connection in `api.get` | the tool's error with the method and the address (Starlark has no `try`: the tool ends there) | one line per failed request (below) |
+| `ha.entities` or `ha.state` for an integration not under `tools.integrations` | the tool's error naming the integration (or the entity and its integration) | one line: skill, tool, what was refused |
+| `ha.state` for an entity not exposed to Assist | the tool's error naming the entity and that it is not exposed, with where the owner exposes it | one line: skill, tool, entity, integration, the reason |
+| `ha.state` cannot read the entity (unknown, refused, lost connection) | nothing by itself: `ok = False` and the error for the function | one line: skill, tool, entity, error |
 | The connection is missing or expired | the tool is not offered, as today; the skill's prose says to connect | as today ([Connections](oauth.md)) |
 
 ## Which tools write
@@ -180,11 +196,19 @@ metadata:
       confirm: [posten]       # these always ask for a yes (default/skill_confirm.star)
 ```
 
+```yaml
+# SKILL.md, a skill that reads the states of integrations (decision 24)
+metadata:
+  mira:
+    tools:
+      integrations: [lidl, aldi]   # ha.entities and ha.state only for these
+```
+
 A name there that is no tool of `tools.star`, or a `tools` section without `tools.star`, is a problem of the skill.
 
 ## Seeing what went over the wire
 
-Every `api` request leaves one log line: skill, tool, method, the address with its query (without the token), the
+Every `api` request and every `ha.state` leaves one log line: skill, tool, method, the address with its query (without the token), the
 status, the time in ms and the size of the answer. `print()` in a tool goes to the log with the skill and the tool.
 On Mira's page, **"Ausprobieren"** (decision 11) runs a tool with the arguments entered and shows its answer, every
 request with method, address, status, time and the start of the answer, and every `print`, in the order they
@@ -226,3 +250,9 @@ happened; an error shows with its backtrace. It runs as the admin's own call: a 
    Scenarios SL-26 to SL-29. Built 2026-12-06.
 10. **A target's finish tool** (decision 23): `starlarkSkills` in `cmd/mira` adds every target to the skills whose
     `tools.star` becomes tools. Scenario SL-30. Built 2026-12-15.
+11. **Reading the states of an integration** (decision 24): `tools.integrations` in SKILL.md, the functions
+    `ha.entities` and `ha.state` in `internal/startools` behind the interface `startools.HA`, which the service's
+    reader implements with its copy of the registry and `ws.Client.State`; the page's "Ausprobieren" shows each
+    `ha.state` as an event. Scenarios SL-31 to SL-33. Built 2026-12-16. Only entities exposed to Assist: the reader
+    passes on the exposure from its copy of the registry, the module filters and refuses. Scenario SL-34. Built
+    2026-12-16.

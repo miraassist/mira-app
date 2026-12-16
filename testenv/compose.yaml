@@ -32,6 +32,9 @@ services:
       # A Home Connect and a Miele appliance, faked under their domains (docs/spec/fake-devices.md).
       - ./home_connect_fake:/config/custom_components/home_connect:ro
       - ./miele_fake:/config/custom_components/miele:ro
+      # Lidl's and Aldi's offer sensors, faked under their domains for the skill angebote (docs/spec/fake-devices.md).
+      - ./lidl_fake:/config/custom_components/lidl:ro
+      - ./aldi_fake:/config/custom_components/aldi:ro
     restart: "no"
 
   # A broker of its own for test devices (a Tasmota lamp, say), so they never

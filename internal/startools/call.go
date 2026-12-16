@@ -112,13 +112,20 @@ type Env struct {
 	// Clock is what the call's Timeout and its looks at the memory wait
 	// on; nil is the real one.
 	Clock clock.Clock
+	// HA and Integrations: ha.entities and ha.state read Home Assistant
+	// through HA, for the integrations under tools.integrations in
+	// SKILL.md only (decision 24); nil HA refuses them.
+	HA           HA
+	Integrations []string
 }
 
 // Event is one thing a call did, in order: a request or a print
 // (docs/spec/api-tools.md, Seeing what went over the wire).
 type Event struct {
-	Kind    string `json:"kind"` // "request", "tool" or "print"
-	Tool    string `json:"tool,omitempty"`
+	Kind string `json:"kind"` // "request", "tool", "ha" or "print"
+	Tool string `json:"tool,omitempty"`
+	// Entity is the entity ha.state read (Kind "ha").
+	Entity  string `json:"entity,omitempty"`
 	Method  string `json:"method,omitempty"`
 	URL     string `json:"url,omitempty"`
 	Status  int    `json:"status,omitempty"`
@@ -388,6 +395,7 @@ func (f *File) predeclared() starlark.StringDict {
 			"tool": starlark.NewBuiltin("mira.tool", miraTool),
 			"turn": starlark.NewBuiltin("mira.turn", miraTurn),
 		}},
+		"ha":       haModule,
 		"json":     jsonModule,
 		"math":     starmath.Module,
 		"time":     starlarktime.Module,

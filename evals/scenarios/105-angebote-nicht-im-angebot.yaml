@@ -1,0 +1,11 @@
+name: angebote-nicht-im-angebot
+topic: Shopping
+description: "Kein Treffer (docs/spec/angebote.md): Nutella ist bei Aldi Süd nicht im Angebot; Mira sagt das, statt etwas anderes zu nennen."
+steps:
+  - say: Ist Nutella bei Aldi im Angebot?
+    expect:
+      behaviour:
+        must: ["tool:angebote__suche"]
+      answer:
+        contains: ["nicht|kein"]
+        not_contains: [Butter, Orangen]

@@ -38,6 +38,10 @@ mira_fritz:
 home_connect:
 miele:
 
+# Lidl's and Aldi's offer sensors, faked (testenv/lidl_fake and testenv/aldi_fake, mounted under their domains).
+lidl:
+aldi:
+
 # Mira's tasks are automations here, like in every UI-managed installation.
 automation: !include automations.yaml
 

@@ -184,4 +184,5 @@ skills:
   strava: {client_id: '298594', client_secret: '${STRAVA_CLIENT_SECRET}'}
   flug: {}
   boerse: {}
+  angebote: {}
   kurioses: {}

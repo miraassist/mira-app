@@ -281,3 +281,14 @@ Feature: FG Fake satellites that behave like the real ones
     When a client lists the tools
     Then it gets the seven reading tools with the names, descriptions and input schemas of GitHub's MCP server v2.3.0
 
+  @step18
+  Scenario: FG-50 The offer sensors have the unique ids of the real integrations
+    Given the fakes lidl and aldi in a Home Assistant on a Wednesday
+    Then Lidl's offers, preview and coupon sensor and Aldi's sensors of Süd and Nord have the unique ids of the real integrations
+    And their offers are the fixed ones, Lidl's with the days of that week
+
+  @step18
+  Scenario: FG-51 Lidl's days follow the week
+    Given the fakes on a Wednesday
+    When the next Monday begins
+    Then Lidl's offers have the days of the new week

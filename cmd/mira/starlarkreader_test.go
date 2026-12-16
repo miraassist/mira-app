@@ -2,11 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/ha/structure"
+	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/mcp"
+	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/startools"
 	"github.com/miraassist/mira-app/internal/testsupport/fakemcp"
 	"github.com/miraassist/mira-app/internal/testsupport/logcap"
@@ -134,5 +140,103 @@ def lesen():
 	}
 	if got.Person != "anna" || got.Area != "kueche" || got.DeviceID != "sat-kueche" || got.Name != "calendar_events" {
 		t.Errorf("invocation %+v", got)
+	}
+}
+
+// SL-33 tools.integrations is read from SKILL.md: a skill naming lidl reads
+// its entities through the service's reader (the registry copy, switched-off
+// entities left out, sorted) and no other integration's.
+func TestSL33_ToolsIntegrationsIsReadFromSkillMD(t *testing.T) {
+	// Given a skill whose SKILL.md names integrations under tools and brings a tools.star
+	dir := t.TempDir()
+	writeSkill(t, dir, "markt", `---
+name: markt
+description: "Liest Angebote."
+metadata:
+  mira:
+    tools:
+      integrations: [lidl]
+---
+# Markt
+`)
+	star := `
+def lesen(integration):
+    """Liest die Entitäten und den ersten Zustand.
+
+    Args:
+      integration (str): Die Integration.
+    """
+    es = ha.entities(integration)
+    s = ha.state(es[0].entity_id)
+    return {"ids": [e.entity_id for e in es], "names": [e.name for e in es], "state": s.state, "ok": s.ok}
+`
+	if err := os.WriteFile(filepath.Join(dir, "markt", "tools.star"), []byte(star), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// When the skill loads
+	loaded, problems := skills.Load([]string{dir}, map[string]map[string]any{"markt": {}})
+	if len(problems) != 0 || len(loaded) != 1 {
+		t.Fatalf("problems %+v", problems)
+	}
+	var read []string
+	var r starlarkReader
+	snap := structure.Snapshot{Entities: map[string]haws.Entity{
+		"sensor.lidl_b":      {EntityID: "sensor.lidl_b", Platform: "lidl", UniqueID: "lidl_DE1_preview", OriginalName: "Offers Preview"},
+		"sensor.lidl_a":      {EntityID: "sensor.lidl_a", Platform: "lidl", UniqueID: "lidl_DE1", Name: "Meine Angebote", OriginalName: "Offers"},
+		"sensor.lidl_aus":    {EntityID: "sensor.lidl_aus", Platform: "lidl", DisabledBy: "user"},
+		"sensor.lidl_coupon": {EntityID: "sensor.lidl_coupon", Platform: "lidl", UniqueID: "lidl_DE_coupons"},
+		"sensor.aldi_offer":  {EntityID: "sensor.aldi_offer", Platform: "aldi"},
+	}, ExposureKnown: true, ExposedEntities: map[string]bool{"sensor.lidl_a": true, "sensor.lidl_b": true, "sensor.aldi_offer": true}}
+	r.setHA(func() structure.Snapshot { return snap }, func(_ context.Context, id string) (json.RawMessage, error) {
+		read = append(read, id)
+		return json.RawMessage(`{"entity_id":"` + id + `","state":"68","attributes":{}}`), nil
+	})
+	var tl tools.InternalTool
+	for _, x := range skills.StarlarkTools(loaded, nil, &r, nil) {
+		if x.Name == "markt__lesen" {
+			tl = x
+		}
+	}
+	if tl.Run == nil {
+		t.Fatal("no markt__lesen")
+	}
+	// Then its Starlark tools may read those integrations
+	out, err := tl.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{"integration":"lidl"}`)})
+	if err != nil || out != `{"ids":["sensor.lidl_a","sensor.lidl_b"],"names":["Meine Angebote","Offers Preview"],"ok":true,"state":"68"}` {
+		t.Errorf("lidl: %s %v", out, err)
+	}
+	if strings.Join(read, " ") != "sensor.lidl_a" {
+		t.Errorf("read %v", read)
+	}
+	// and no other
+	if _, err := tl.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{"integration":"aldi"}`)}); err == nil ||
+		!strings.Contains(err.Error(), "may not read the integration aldi") {
+		t.Errorf("aldi: %v", err)
+	}
+	// The reader passes on what is exposed to Assist; the module leaves
+	// out the rest (SL-34), and nothing counts as exposed while Mira does
+	// not know.
+	if in, exposed := r.Entity("sensor.lidl_coupon"); in != "lidl" || exposed {
+		t.Errorf("coupon: %s %v", in, exposed)
+	}
+	if in, exposed := r.Entity("sensor.lidl_a"); in != "lidl" || !exposed {
+		t.Errorf("offers: %s %v", in, exposed)
+	}
+	snap.ExposureKnown = false
+	if _, exposed := r.Entity("sensor.lidl_a"); exposed {
+		t.Error("exposed while exposure is not known")
+	}
+	for _, e := range r.Entities("lidl") {
+		if e.Exposed {
+			t.Errorf("%s exposed while exposure is not known", e.EntityID)
+		}
+	}
+	// Before Home Assistant is set up the reader knows no entity and reads none.
+	var empty starlarkReader
+	if got := empty.Entities("lidl"); got != nil {
+		t.Errorf("entities before set-up: %v", got)
+	}
+	if _, err := empty.State(context.Background(), "sensor.lidl_a"); err == nil || !strings.Contains(err.Error(), "not set up yet") {
+		t.Errorf("state before set-up: %v", err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/startools"
@@ -21,6 +22,9 @@ type toolsSection struct {
 	// Reads are Mira's tools the Starlark tools may call with mira.tool
 	// (decision 19), by their full names.
 	Reads []string `yaml:"reads"`
+	// Integrations are Home Assistant's integrations whose entities the
+	// Starlark tools may read with ha.entities and ha.state (decision 24).
+	Integrations []string `yaml:"integrations"`
 }
 
 // starlarkTools loads the skill's tools.star (docs/spec/api-tools.md,
@@ -60,6 +64,7 @@ func starlarkTools(s *Skill, files fs.FS, sec *toolsSection, vals map[string]str
 			}
 		}
 		s.Writes, s.Confirm, s.Reads = slices.Clone(sec.Writes), slices.Clone(sec.Confirm), slices.Clone(sec.Reads)
+		s.Integrations = slices.Clone(sec.Integrations)
 	}
 	for _, sc := range s.Scripts {
 		if _, ok := f.Tool(sc.ID); ok {
@@ -102,6 +107,16 @@ type Connector interface {
 	Connected(skill string) bool
 }
 
+// A Reader that also implements startools.HA lets the Starlark tools read
+// the states of the integrations under tools.integrations
+// (docs/spec/api-tools.md, decision 24).
+
+// Clocked is a Reader with a clock of its own for time.now() in the
+// Starlark tools (a test's fixed day); without it they read the real time.
+type Clocked interface {
+	Now() time.Time
+}
+
 // SpeakerFinder is a Reader that also finds a person's speaker for
 // mira.turn() (docs/spec/day-overview.md, decision 1): their name, login,
 // own calendar and own to-do list, by the person's key.
@@ -142,7 +157,14 @@ func StarlarkTools(list []Skill, conn Connector, reader startools.Reader, log *s
 				Enabled: func() bool { return sk.StarlarkUsable(conn) },
 				Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 					env := startools.Env{Requester: conn, Writes: writes, Reader: reader, Reads: sk.Reads,
-						Turn: startools.Turn{Person: inv.Person, Area: inv.Area, DeviceID: inv.DeviceID}}
+						Integrations: sk.Integrations,
+						Turn:         startools.Turn{Person: inv.Person, Area: inv.Area, DeviceID: inv.DeviceID}}
+					if h, ok := reader.(startools.HA); ok {
+						env.HA = h
+					}
+					if c, ok := reader.(Clocked); ok {
+						env.Now = c.Now
+					}
 					if sf, ok := reader.(SpeakerFinder); ok && inv.Person != "" {
 						person := inv.Person
 						env.Speaker = func(ctx context.Context) startools.Speaker { return sf.Speaker(ctx, person) }

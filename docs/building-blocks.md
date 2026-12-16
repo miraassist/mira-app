@@ -43,6 +43,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
 | [access-tokens](spec/access-tokens.md) | Access tokens | [companions](spec/companions.md), [permissions](spec/permissions.md) |
+| [api-tools](spec/api-tools.md) | A skill with a Starlark tool | [angebote](spec/angebote.md), [kurioses](spec/kurioses.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
 | [device-onboarding](spec/device-onboarding.md) | A thread with a plan, bound to the room | [found-devices](spec/found-devices.md), [wifi-onboarding](spec/wifi-onboarding.md) |
 | [device-watch](spec/device-watch.md) | A blueprint's version is read as Mira's are; Mira's blueprints; The watch offer | [routines](spec/routines.md), [skill-files](spec/skill-files.md) |
@@ -56,7 +57,6 @@ By the spec that describes the block, the most used first; the names are how the
 | [speaker-id](spec/speaker-id.md) | Speaker recognition; speaker-id | [getting-to-know](spec/getting-to-know.md), [speculative-turns](spec/speculative-turns.md) |
 | [database](database.md) | The store | [memory](spec/memory.md) |
 | [glossary](glossary.md) | A skill | [skill-files](spec/skill-files.md) |
-| [api-tools](spec/api-tools.md) | A skill with a Starlark tool | [kurioses](spec/kurioses.md) |
 | [calculating](spec/calculating.md) | A tool | [random-pick](spec/random-pick.md) |
 | [companions](spec/companions.md) | Companions | [permissions](spec/permissions.md) |
 | [day-overview](spec/day-overview.md) | The briefing's job `morgen` | [kurioses](spec/kurioses.md) |
@@ -88,6 +88,7 @@ By the spec that describes the block, the most used first; the names are how the
 
 What Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what Home Assistant offers):
 
+- [angebote](spec/angebote.md): Home Assistant integrations: not a source of Mira's own ("Do not rebuild what …
 - [characters](spec/characters.md): Home Assistant's Assist pipelines
 - [decision-models](spec/decision-models.md): Home Assistant's decision tasks
 - [device-onboarding](spec/device-onboarding.md): Home Assistant's own APIs: nothing rebuilt: `mqtt.publish` to talk to Zigbee2MQTT, the device registry …
@@ -364,6 +365,7 @@ Tools whose name is made at run time, not a constant, so not listed above: in `c
 | Skill | Category | Target | Jobs | Agents | Starlark tools |
 |---|---|---|---|---|---|
 | `abfall` | Kalender und Alltag |  | `abfuhr` |  |  |
+| `angebote` | Essen und Einkaufen |  |  |  | `angebote__suche` |
 | `anrufbeantworter` | Post und Telefon | plan, bound to the house |  |  |  |
 | `apotheke` | Nachrichten und Infos |  |  |  |  |
 | `aufgabe` | Haus und Geräte | finish tasks.automation |  |  |  |

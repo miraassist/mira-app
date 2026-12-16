@@ -761,13 +761,14 @@ class MiraSkills extends EditPage {
 customElements.define("mira-skills", MiraSkills);
 
 // tryAnswer shows what a try of a Starlark tool did: every request (method,
-// address, status, time, size, the start of the answer) and print in order,
-// then the answer, or the error with its backtrace.
+// address, status, time, size, the start of the answer), every read of a
+// Home Assistant entity (ha.state, docs/spec/api-tools.md, decision 24) and
+// print in order, then the answer, or the error with its backtrace.
 function tryAnswer(r) {
   const ev = e => e.kind === "print"
     ? html`<div class="try-ev"><span class="hint">print</span> ${e.message}</div>`
-    : html`<div class="try-ev"><code>${e.method}</code> <span class="try-url">${e.url}</span>
-        ${e.error ? html`<div class="msg err">${e.error}</div>` : html`<div class="hint">HTTP ${e.status} · ${e.ms} ms · ${e.size} B</div>
+    : html`<div class="try-ev"><code>${e.kind === "ha" ? "ha.state" : e.method}</code> <span class="try-url">${e.kind === "ha" ? e.entity : e.url}</span>
+        ${e.error ? html`<div class="msg err">${e.error}</div>` : html`<div class="hint">${e.kind === "ha" ? "" : `HTTP ${e.status} · `}${e.ms} ms · ${e.size} B</div>
         ${e.start ? html`<pre class="setup-answer">${e.start}</pre>` : nothing}`}</div>`;
   return html`<div class="try-result">
     ${(r.events || []).length ? html`<div class="hint">${T.try_requests}</div>${r.events.map(ev)}` : nothing}

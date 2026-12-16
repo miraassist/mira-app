@@ -4,8 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 	"sync/atomic"
 
+	"github.com/miraassist/mira-app/internal/ha/structure"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/startools"
 	"github.com/miraassist/mira-app/internal/tools"
@@ -30,7 +33,8 @@ func (s starlarkTry) Try(ctx context.Context, who, skill, tool string, args json
 	if a.oauth == nil || !sk.StarlarkUsable(a.oauth) {
 		return ui.TryResult{Error: fmt.Sprintf("%s is not connected: connect it on the page Connections", skill)}, nil
 	}
-	res := sk.Starlark.Call(ctx, tool, args, startools.Env{Requester: a.oauth, Writes: sk.WritesTool(tool), Reader: &a.reader, Reads: sk.Reads})
+	res := sk.Starlark.Call(ctx, tool, args, startools.Env{Requester: a.oauth, Writes: sk.WritesTool(tool), Reader: &a.reader, Reads: sk.Reads,
+		HA: &a.reader, Integrations: sk.Integrations})
 	out := ui.TryResult{Text: res.Text, Events: res.Events, Backtrace: res.Backtrace}
 	outcome := "ok"
 	if res.Err != nil {
@@ -71,6 +75,64 @@ type starlarkReader struct {
 	reg atomic.Pointer[tools.Registry]
 	// speaker finds a person's speaker for mira.turn(); nil gives none.
 	speaker func(ctx context.Context, person string) startools.Speaker
+	// snapshot and state are Home Assistant for ha.entities and ha.state
+	// (docs/spec/api-tools.md, decision 24): Mira's copy of the registry
+	// and one GET /api/states/<entity_id>; set once Home Assistant is
+	// set up, nil before.
+	snapshot atomic.Pointer[func() structure.Snapshot]
+	state    func(ctx context.Context, entityID string) (json.RawMessage, error)
+}
+
+// setHA gives the reader Home Assistant's registry copy and states.
+func (s *starlarkReader) setHA(snapshot func() structure.Snapshot, state func(ctx context.Context, entityID string) (json.RawMessage, error)) {
+	s.state = state
+	s.snapshot.Store(&snapshot)
+}
+
+func (s *starlarkReader) snap() (structure.Snapshot, bool) {
+	f := s.snapshot.Load()
+	if f == nil {
+		return structure.Snapshot{}, false
+	}
+	return (*f)(), true
+}
+
+// Entities are the integration's entities not switched off, sorted by
+// entity id, with whether each is exposed to Assist, from the registry copy
+// (no call to Home Assistant).
+func (s *starlarkReader) Entities(integration string) []startools.HAEntity {
+	snap, ok := s.snap()
+	if !ok {
+		return nil
+	}
+	var out []startools.HAEntity
+	for _, e := range snap.Entities {
+		if e.Platform == integration && e.DisabledBy == "" {
+			out = append(out, startools.HAEntity{EntityID: e.EntityID, UniqueID: string(e.UniqueID), Name: e.DisplayName(),
+				Exposed: snap.ExposureKnown && snap.ExposedEntities[e.EntityID]})
+		}
+	}
+	slices.SortFunc(out, func(a, b startools.HAEntity) int { return strings.Compare(a.EntityID, b.EntityID) })
+	return out
+}
+
+// Entity is the integration of the entity by the registry copy ("" for one
+// it does not know) and whether it is exposed to Assist; nothing is while
+// the integration has not said what is exposed.
+func (s *starlarkReader) Entity(entityID string) (string, bool) {
+	snap, ok := s.snap()
+	if !ok {
+		return "", false
+	}
+	return snap.Entities[entityID].Platform, snap.ExposureKnown && snap.ExposedEntities[entityID]
+}
+
+// State reads the entity's state from Home Assistant.
+func (s *starlarkReader) State(ctx context.Context, entityID string) (json.RawMessage, error) {
+	if s.snapshot.Load() == nil || s.state == nil {
+		return nil, fmt.Errorf("home assistant is not set up yet, %s cannot be read", entityID)
+	}
+	return s.state(ctx, entityID)
 }
 
 // Speaker is the person's speaker for mira.turn() (docs/spec/day-overview.md,
