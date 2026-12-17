@@ -97,6 +97,9 @@ type Client struct {
 	tel     *telemetry.Provider
 	log     *slog.Logger
 	clock   clock.Clock
+	// codex: the model is at ChatGPT's codex endpoint and is asked through
+	// the Responses API (docs/spec/subscription-sign-in.md).
+	codex bool
 
 	// last is how the model's calls went, for Mira's page.
 	mu   sync.Mutex
@@ -160,6 +163,7 @@ func New(opts Options) *Client {
 		tel:     opts.Telemetry,
 		log:     opts.Log,
 		clock:   clock.Or(opts.Clock),
+		codex:   codexHost(opts.BaseURL),
 	}
 }
 
@@ -264,7 +268,13 @@ func (c *Client) chat(ctx context.Context, req ChatRequest, onText func(string))
 }
 
 func (c *Client) do(ctx context.Context, req ChatRequest, onText func(string)) (*ChatResponse, error) {
-	body, err := json.Marshal(req)
+	var body []byte
+	var err error
+	if c.codex {
+		body, err = json.Marshal(toResponses(req))
+	} else {
+		body, err = json.Marshal(req)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("encode request: %w", err)
 	}
@@ -336,6 +346,7 @@ func (c *Client) send(ctx context.Context, path string, body []byte) (*http.Resp
 	httpReq.Header.Set("Content-Type", "application/json")
 	if c.apiKey != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
+		setupTokenHeader(httpReq, c.apiKey)
 	}
 	httpResp, err := c.http.Do(httpReq)
 	if err != nil {
@@ -394,6 +405,16 @@ func (c *Client) SystemOne(ctx context.Context, body []byte) ([]byte, error) {
 }
 
 func (c *Client) once(ctx context.Context, body []byte, onText func(string)) (*ChatResponse, error) {
+	if c.codex {
+		// The codex endpoint answers only streamed (C4); a call without
+		// onText keeps the text without passing it on.
+		httpResp, err := c.send(ctx, "/responses", body)
+		if err != nil {
+			return nil, err
+		}
+		defer httpResp.Body.Close()
+		return readResponsesStream(httpResp.Body, onText)
+	}
 	httpResp, err := c.send(ctx, "/chat/completions", body)
 	if err != nil {
 		return nil, err
@@ -467,6 +488,11 @@ func retryable(err error) bool {
 	// (docs/spec/models.md, decision 15).
 	var unreadable *UnreadableError
 	if errors.As(err, &unreadable) {
+		return false
+	}
+	// A missing or refused sign-in is the same the next time.
+	var signIn *SignInError
+	if errors.As(err, &signIn) {
 		return false
 	}
 	var apiErr *Error

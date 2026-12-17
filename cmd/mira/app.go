@@ -68,6 +68,7 @@ import (
 	"github.com/miraassist/mira-app/internal/routes"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/setup"
+	"github.com/miraassist/mira-app/internal/signin"
 	"github.com/miraassist/mira-app/internal/skillha"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/skillsource"
@@ -267,6 +268,7 @@ type app struct {
 	toolsChanged chan struct{}
 	mcp          *mcp.Host
 	oauth        *oauth.Manager
+	signin       *signin.Manager
 	// programs gets the programs skills bring (docs/spec/skill-programs.md).
 	programs *programs.Manager
 	remote   *a2a.Host // the skills' remote agents (docs/spec/remote-agents.md)
@@ -385,12 +387,18 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			"instead", `default/critical.star, the label "Mira: nachfragen", or hooks/critical.star`)
 	}
 
+	// The models signed in with a subscription take their token from the
+	// sign-ins (docs/spec/subscription-sign-in.md).
+	var subscribed []string
+	for name, m := range cfg.Models {
+		if m.APIKey == config.TokenSubscription {
+			subscribed = append(subscribed, name)
+		}
+	}
+	a.signin = signin.New(ctx, signin.Options{Store: a.store, Secrets: config.DefaultSecrets(), Log: a.log}, subscribed)
 	a.models = map[string]*llm.Client{}
 	for name, m := range cfg.Models {
-		a.models[name] = llm.New(llm.Options{
-			BaseURL: m.BaseURL, APIKey: m.APIKey, Model: m.Model,
-			Timeout: m.Timeout.Duration(), MaxRetries: 2, Telemetry: tel, Log: a.log,
-		})
+		a.models[name] = a.modelClient(name, m, tel)
 	}
 	a.llm = a.models[config.MainModel]
 
@@ -1359,7 +1367,37 @@ func (a *app) goRun(ctx context.Context, name string, fn func(context.Context) e
 
 // close waits for the background loops (ctx must be cancelled first) and
 // flushes telemetry.
+// modelClient is the client of one model entry; a model signed in with a
+// subscription gets its token through the sign-in.
+func (a *app) modelClient(name string, m config.LLM, tel *telemetry.Provider) *llm.Client {
+	o := llm.Options{BaseURL: m.BaseURL, APIKey: m.APIKey, Model: m.Model,
+		Timeout: m.Timeout.Duration(), MaxRetries: 2, Telemetry: tel, Log: a.log}
+	if m.APIKey == config.TokenSubscription {
+		o.APIKey = ""
+		o.HTTPClient = &http.Client{Timeout: m.Timeout.Duration(), Transport: a.signin.Transport(name, nil)}
+	}
+	return llm.New(o)
+}
+
+// subscribedModels are the models with token subscription, sorted.
+func (a *app) subscribedModels() []string {
+	if a.signin == nil {
+		return nil
+	}
+	var out []string
+	for name, m := range a.cfg.Models {
+		if m.APIKey == config.TokenSubscription {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
 func (a *app) close() {
+	if a.signin != nil {
+		a.signin.Close() // the sign-ins that wait for the user
+	}
 	if a.agents != nil {
 		// The asynchronous runs stop between rounds and go on after the
 		// next start.
@@ -2633,6 +2671,20 @@ const haServer = "ha"
 // missing; %v is why.
 // registryProblem names the entries of Home Assistant's registries Mira
 // left out, for the repair (docs/spec/parsing.md, PA-01).
+// signInMissing and signInExpired: a model's subscription not signed in, or
+// its sign-in refused (docs/spec/subscription-sign-in.md).
+var signInMissing = map[i18n.Lang]string{
+	i18n.DE: "Das Modell ist nicht mit dem Abo angemeldet. Auf Miras Seite unter Modelle „Anmelden“ wählen.",
+	i18n.EN: "The model is not signed in with the subscription. Choose \"Sign in\" on Mira's page under Models.",
+	i18n.IT: "Il modello non ha effettuato l'accesso con l'abbonamento. Scegli \"Accedi\" nella pagina di Mira, sotto Modelli.",
+}
+
+var signInExpired = map[i18n.Lang]string{
+	i18n.DE: "Die Anmeldung des Modells beim Abo ist abgelaufen; bitte auf Miras Seite unter Modelle neu anmelden (%s).",
+	i18n.EN: "The model's sign-in with the subscription has expired; please sign in again on Mira's page under Models (%s).",
+	i18n.IT: "L'accesso del modello con l'abbonamento è scaduto; accedi di nuovo nella pagina di Mira, sotto Modelli (%s).",
+}
+
 var registryProblem = map[i18n.Lang]string{
 	i18n.DE: "Diese Einträge kann Mira nicht lesen: %s. Ihre Namen und Räume kennt sie deshalb nicht.",
 	i18n.EN: "Mira cannot read these entries: %s. So she does not know their names and rooms.",
@@ -2710,6 +2762,15 @@ func (a *app) allProblems() []haconv.Problem {
 	// cannot take it (docs/spec/main-in-file.md, decision 3).
 	if a.mainMoveErr != nil {
 		out = append(out, haconv.Problem{Source: "model_file", Name: config.MainModel, Text: a.mainMoveErr.Error()})
+	}
+	// A model whose subscription is not signed in (docs/spec/subscription-sign-in.md).
+	for _, name := range a.subscribedModels() {
+		switch st := a.signin.Status(name); st.State {
+		case signin.StateNone, signin.StateFailed:
+			out = append(out, haconv.Problem{Source: "model", Name: name, Text: i18n.Pick(signInMissing, a.haLang())})
+		case signin.StateExpired:
+			out = append(out, haconv.Problem{Source: "model", Name: name, Text: fmt.Sprintf(i18n.Pick(signInExpired, a.haLang()), st.Error)})
+		}
 	}
 	// A model that failed for its key or its address (docs/spec/models.md, When a model fails).
 	if a.engine != nil {

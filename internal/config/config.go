@@ -870,6 +870,13 @@ type Speculation struct {
 
 // mainDefaults are what main takes for the settings mira.yaml leaves out;
 // the other models take them from main.
+// A model signed in with a ChatGPT subscription has this endpoint and the
+// token TokenSubscription (docs/spec/subscription-sign-in.md).
+const (
+	CodexEndpoint     = "https://chatgpt.com/backend-api/codex"
+	TokenSubscription = "subscription"
+)
+
 // DefaultMaxTokens bounds an answer when the model names no max_tokens: room
 // for a model that thinks, whose thinking counts against it
 // (docs/spec/models.md, decision 16). Only a bound: Mira keeps no room of
@@ -1162,6 +1169,14 @@ func (c Config) Validate() error {
 	for name, m := range c.Models {
 		if m.BaseURL == "" || m.Model == "" {
 			add("models.%s needs endpoint and model", name)
+		}
+		// docs/spec/subscription-sign-in.md, In mira.yaml.
+		codex := strings.TrimRight(m.BaseURL, "/") == CodexEndpoint
+		if m.APIKey == TokenSubscription && !codex {
+			add("models.%s: token subscription needs the endpoint %s (a ChatGPT subscription's sign-in)", name, CodexEndpoint)
+		}
+		if codex && m.APIKey != TokenSubscription {
+			add("models.%s: the endpoint %s takes only a ChatGPT subscription's sign-in: write token: subscription", name, CodexEndpoint)
 		}
 		if m.Privacy != PrivacyLocal && m.Privacy != PrivacyCloud {
 			add("models.%s needs privacy: local (the data stays in the own network) or cloud", name)

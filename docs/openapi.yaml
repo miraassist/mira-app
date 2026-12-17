@@ -5393,6 +5393,8 @@ paths:
                           type: boolean
                         token_set:
                           type: boolean
+                        subscription:
+                          type: boolean
                         warm_slots:
                           type: boolean
                         warmup:
@@ -5641,6 +5643,8 @@ paths:
                         token_clear:
                           type: boolean
                         token_set:
+                          type: boolean
+                        subscription:
                           type: boolean
                         warm_slots:
                           type: boolean
@@ -5945,6 +5949,8 @@ paths:
                           type: boolean
                         token_set:
                           type: boolean
+                        subscription:
+                          type: boolean
                         warm_slots:
                           type: boolean
                         warmup:
@@ -6211,6 +6217,8 @@ paths:
                         token_clear:
                           type: boolean
                         token_set:
+                          type: boolean
+                        subscription:
                           type: boolean
                         warm_slots:
                           type: boolean
@@ -6633,6 +6641,8 @@ paths:
                           type: boolean
                         token_set:
                           type: boolean
+                        subscription:
+                          type: boolean
                         warm_slots:
                           type: boolean
                         warmup:
@@ -6867,6 +6877,8 @@ paths:
                   type: boolean
                 token_set:
                   type: boolean
+                subscription:
+                  type: boolean
                 warm_slots:
                   type: boolean
                 warmup:
@@ -6941,6 +6953,8 @@ paths:
                         token_clear:
                           type: boolean
                         token_set:
+                          type: boolean
+                        subscription:
                           type: boolean
                         warm_slots:
                           type: boolean
@@ -7123,6 +7137,187 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/edit/models/{name}/sign-in:
+    delete:
+      tags:
+        - page
+      summary: Sign a model out of its subscription
+      description: 'Right: config.edit (roles: admin, integration).'
+      operationId: deleteV1UiEditModelsNameSignIn
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  code:
+                    type: string
+                  url:
+                    type: string
+                  error:
+                    type: string
+                required:
+                  - state
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      tags:
+        - page
+      summary: How a model's sign-in stands
+      description: 'Right: config.edit (roles: admin, integration).'
+      operationId: getV1UiEditModelsNameSignIn
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  code:
+                    type: string
+                  url:
+                    type: string
+                  error:
+                    type: string
+                required:
+                  - state
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+        - page
+      summary: Start a model's sign-in with a ChatGPT subscription
+      description: 'Right: config.edit (roles: admin, integration).'
+      operationId: postV1UiEditModelsNameSignIn
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: config.edit
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - in: path
+          name: name
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state:
+                    type: string
+                  code:
+                    type: string
+                  url:
+                    type: string
+                  error:
+                    type: string
+                required:
+                  - state
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "422":
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/edit/skills/{name}:
     put:
       tags:
@@ -7264,6 +7459,8 @@ paths:
                         token_clear:
                           type: boolean
                         token_set:
+                          type: boolean
+                        subscription:
                           type: boolean
                         warm_slots:
                           type: boolean

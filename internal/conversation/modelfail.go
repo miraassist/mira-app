@@ -42,7 +42,9 @@ func (e *Engine) modelFailed(ctx context.Context, model string, err error) {
 		return
 	}
 	cause := llm.Cause(err)
-	if cause == "" {
+	if cause == "" || cause == llm.CauseSignIn {
+		// A missing sign-in is the status's problem as long as it lasts
+		// (docs/spec/subscription-sign-in.md), not a turn's.
 		return
 	}
 	if f := e.unreachable.Load(); cause == llm.CauseUnreachable && f != nil {
@@ -105,6 +107,8 @@ func (e *Engine) turnFailed(ctx context.Context, err error) error {
 		return &TurnError{Say: e.texts(ctx).unreachable, Err: err}
 	case llm.CauseUnreadable:
 		return &TurnError{Say: e.texts(ctx).unreadable, Err: err}
+	case llm.CauseSignIn:
+		return &TurnError{Say: e.texts(ctx).signIn, Err: err}
 	}
 	return err
 }

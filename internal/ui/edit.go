@@ -34,6 +34,11 @@ type Editor interface {
 	ModelCheck(ctx context.Context, c ModelRequest) ModelCheckResult
 	// ModelList asks a model's server which models it offers.
 	ModelList(ctx context.Context, c ModelRequest) ModelListResult
+	// SignIn starts a model's sign-in with a ChatGPT subscription, SignInState
+	// is how it stands, SignOut ends it (docs/spec/subscription-sign-in.md).
+	SignIn(ctx context.Context, name string) (SignInState, error)
+	SignInState(name string) SignInState
+	SignOut(ctx context.Context, name string) error
 	// Restart starts Mira anew, after the answer went out.
 	Restart()
 }
@@ -89,6 +94,9 @@ type ModelEdit struct {
 	Token           string   `json:"token,omitempty"`
 	TokenClear      bool     `json:"token_clear,omitempty"`
 	TokenSet        bool     `json:"token_set"`
+	// Subscription: the model is signed in with a ChatGPT subscription
+	// (token: subscription), not a key (docs/spec/subscription-sign-in.md).
+	Subscription bool `json:"subscription,omitempty"`
 	// WarmSlots keeps one prompt warm in two llama.cpp slots
 	// (docs/spec/warm-slot.md).
 	WarmSlots bool `json:"warm_slots,omitempty"`
@@ -193,6 +201,16 @@ type ModelCheckResult struct {
 	PricePerMillion *float64 `json:"price_per_million,omitempty"`
 }
 
+// SignInState is a model's sign-in with a subscription: none, waiting (with
+// the code the user enters at the URL), signed_in, failed or expired (with
+// the reason).
+type SignInState struct {
+	State string `json:"state"`
+	Code  string `json:"code,omitempty"`
+	URL   string `json:"url,omitempty"`
+	Error string `json:"error,omitempty"`
+}
+
 // ModelListResult is what the server offers, or why it did not say.
 type ModelListResult struct {
 	Models []string `json:"models"`
@@ -251,6 +269,9 @@ func (h *Handler) editRoutes() {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Right: api.SkillsTry, Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Right: api.SkillsTry, Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-list", Right: api.SkillsTry, Summary: "List a server's models", Request: ModelRequest{}, Response: ModelListResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelList))
+	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/models/{name}/sign-in", Right: api.ConfigEdit, Summary: "Start a model's sign-in with a ChatGPT subscription", Response: SignInState{}, Errors: []int{403, 404, 422}}), h.auth(h.signIn))
+	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/edit/models/{name}/sign-in", Right: api.ConfigEdit, Summary: "How a model's sign-in stands", Response: SignInState{}, Errors: []int{403, 404}}), h.auth(h.signInState))
+	h.mux.Handle(pageRoute(api.Route{Method: "DELETE", Path: "/v1/ui/edit/models/{name}/sign-in", Right: api.ConfigEdit, Summary: "Sign a model out of its subscription", Response: SignInState{}, Errors: []int{403, 404, 422}}), h.auth(h.signOut))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/restart", Right: api.ConfigEdit, Summary: "Restart the service to apply settings (202)", Response: Restarting{}, Status: http.StatusAccepted, Errors: []int{403, 404}}), h.auth(h.restart))
 }
 
@@ -335,6 +356,40 @@ func (h *Handler) modelList(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), mcpTimeout)
 	defer cancel()
 	writeJSON(w, http.StatusOK, h.opts.Editor.ModelList(ctx, c))
+}
+
+func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
+	if h.opts.Editor == nil {
+		writeError(w, http.StatusNotFound, "editing is not available")
+		return
+	}
+	st, err := h.opts.Editor.SignIn(r.Context(), r.PathValue("name"))
+	if err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (h *Handler) signInState(w http.ResponseWriter, r *http.Request) {
+	if h.opts.Editor == nil {
+		writeError(w, http.StatusNotFound, "editing is not available")
+		return
+	}
+	writeJSON(w, http.StatusOK, h.opts.Editor.SignInState(r.PathValue("name")))
+}
+
+func (h *Handler) signOut(w http.ResponseWriter, r *http.Request) {
+	if h.opts.Editor == nil {
+		writeError(w, http.StatusNotFound, "editing is not available")
+		return
+	}
+	name := r.PathValue("name")
+	if err := h.opts.Editor.SignOut(r.Context(), name); err != nil {
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, h.opts.Editor.SignInState(name))
 }
 
 func (h *Handler) restart(w http.ResponseWriter, r *http.Request) {

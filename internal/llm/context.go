@@ -24,8 +24,24 @@ func SetAuth(req *http.Request, key string) {
 	}
 	req.Header.Set("Authorization", "Bearer "+key)
 	if req.URL.Host == "api.anthropic.com" {
-		req.Header.Set("x-api-key", key)
+		if !IsSetupToken(key) {
+			req.Header.Set("x-api-key", key)
+		}
 		req.Header.Set("anthropic-version", "2023-06-01")
+	}
+	setupTokenHeader(req, key)
+}
+
+// IsSetupToken tells a token of claude setup-token from an API key by its
+// form (docs/spec/subscription-sign-in.md, decision 7).
+func IsSetupToken(key string) bool { return strings.HasPrefix(key, "sk-ant-oat") }
+
+// setupTokenHeader marks a call to Anthropic's own server with a setup token
+// as one with a subscription's OAuth token: Bearer only, with the beta header
+// (decision 7; an assumption, not tried: decision 2).
+func setupTokenHeader(req *http.Request, key string) {
+	if req.URL.Host == "api.anthropic.com" && IsSetupToken(key) {
+		req.Header.Set("anthropic-beta", "oauth-2025-04-20")
 	}
 }
 

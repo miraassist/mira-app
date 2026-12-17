@@ -42,6 +42,12 @@ func runCheck(ctx context.Context, cfg config.Config) error {
 	sort.Strings(names)
 	for _, name := range names {
 		m := cfg.Models[name]
+		if m.APIKey == config.TokenSubscription {
+			// Its token is the sign-in kept in Mira's database; the page
+			// shows whether it holds (docs/spec/subscription-sign-in.md).
+			report("model "+name, nil, m.BaseURL+" ("+m.Privacy+"), signed in with a subscription: see the page Models")
+			continue
+		}
 		client := llm.New(llm.Options{BaseURL: m.BaseURL, APIKey: m.APIKey, Model: m.Model, Telemetry: tel})
 		// real time: a bound of a call or of the service's start or stop; no test waits for it
 		hctx, cancel := context.WithTimeout(ctx, 10*time.Second)

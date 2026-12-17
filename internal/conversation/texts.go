@@ -52,6 +52,10 @@ type texts struct {
 	// unreadable and problemUnreadable: an answer Mira cannot read
 	// (docs/spec/models.md, decision 15).
 	unreadable, problemUnreadable string
+	// signIn ends a turn whose model's subscription is not signed in or
+	// whose sign-in expired (docs/spec/subscription-sign-in.md); its problem
+	// is the status's own, not a turn's.
+	signIn string
 }
 
 var catalog = map[i18n.Lang]texts{
@@ -75,6 +79,7 @@ var catalog = map[i18n.Lang]texts{
 		noDeviceLines:       "Mir fehlt gerade, was Home Assistant über dieses Gerät sagt, deshalb kann ich gerade nichts tun. Versuch es gleich noch einmal.",
 		keyRefused:          "Mein KI-Modell lehnt meinen Schlüssel ab. Das muss auf meiner Seite unter Modelle behoben werden.",
 		unreachable:         "Ich erreiche mein KI-Modell gerade nicht.",
+		signIn:              "Mein KI-Modell braucht eine neue Anmeldung mit dem Abo. Das geht auf meiner Seite unter Modelle.",
 		problemKey:          "Der Server lehnt den Schlüssel ab (%s).",
 		problemUnreachable:  "Der Server antwortet nicht: %s",
 		unreadable:          "Mein KI-Modell antwortet in einer Form, die ich nicht lesen kann. In Home Assistant unter Reparaturen steht mehr.",
@@ -100,6 +105,7 @@ var catalog = map[i18n.Lang]texts{
 		noDeviceLines:       "I don't have what Home Assistant says about this device right now, so I can't do anything. Please try again in a moment.",
 		keyRefused:          "My AI model refuses my key. It has to be fixed on my page under Models.",
 		unreachable:         "I can't reach my AI model right now.",
+		signIn:              "My AI model needs a new sign-in with the subscription. That is done on my page under Models.",
 		problemKey:          "The server refuses the key (%s).",
 		problemUnreachable:  "The server does not answer: %s",
 		unreadable:          "My AI model answers in a form I cannot read. Repairs in Home Assistant say more.",
@@ -125,6 +131,7 @@ var catalog = map[i18n.Lang]texts{
 		noDeviceLines:       "Al momento mi manca ciò che Home Assistant dice di questo dispositivo, quindi non posso fare nulla. Riprova tra un momento.",
 		keyRefused:          "Il mio modello di IA rifiuta la mia chiave. Va sistemato nella mia pagina, sotto Modelli.",
 		unreachable:         "Al momento non riesco a raggiungere il mio modello di IA.",
+		signIn:              "Il mio modello di IA ha bisogno di un nuovo accesso con l'abbonamento. Si fa nella mia pagina, sotto Modelli.",
 		problemKey:          "Il server rifiuta la chiave (%s).",
 		problemUnreachable:  "Il server non risponde: %s",
 		unreadable:          "Il mio modello di IA risponde in una forma che non riesco a leggere. In Home Assistant, sotto Riparazioni, trovi di più.",

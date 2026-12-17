@@ -1106,6 +1106,10 @@ customElements.define("mira-hooks", MiraHooks);
 // server of one's own.
 const providerOf = (providers, endpoint) =>
   ((providers || []).find(p => p.base_url === String(endpoint || "").replace(/\/+$/, "")) || {}).key || "";
+// CODEX is where a model signed in with a ChatGPT subscription is asked
+// (docs/spec/subscription-sign-in.md); its token is "subscription".
+const CODEX = "https://chatgpt.com/backend-api/codex";
+const SUBSCRIPTION = "subscription";
 const opts = (list, current) => list.map(([v, label]) => html`<option value=${v} ?selected=${v === (current ?? "")}>${label}</option>`);
 const RIGHTS = ["read_house", "act_on_house", "remember", "messages", "web"];
 
@@ -1127,6 +1131,8 @@ class MiraEditor extends Light {
         const first = (s.providers || [])[0];
         form = { name: name || "", ...(name ? s.models[name] : first ? { endpoint: first.base_url, privacy: "cloud" } : { privacy: "local" }) };
         form.provider = providerOf(s.providers, form.endpoint);
+        form.access = "key";
+        if (form.subscription) Object.assign(form, { provider: "openai", access: SUBSCRIPTION });
       }
       if (kind === "agent") {
         const a = name ? s.agents[name] : {};
@@ -1141,9 +1147,11 @@ class MiraEditor extends Light {
       this.e = { kind, name, isNew, form, state: s, error: "", saving: false, mcp: null };
       if (!this.inline) this.updateComplete.then(() => { const d = this.querySelector("dialog"); if (d && !d.open) d.showModal(); });
       if (kind === "model" && name && !form.from_ha) this.loadModels();
+      if (kind === "model" && form.access === SUBSCRIPTION) this.signInState();
     });
   }
-  close() { const d = this.querySelector("dialog"); if (d && d.open) d.close(); this.e = null; }
+  close() { const d = this.querySelector("dialog"); if (d && d.open) d.close(); this.e = null; clearTimeout(this.signInTimer); }
+  disconnectedCallback() { super.disconnectedCallback(); clearTimeout(this.signInTimer); }
   set(key, value) { this.e = { ...this.e, saved: false, form: { ...this.e.form, [key]: value } }; }
   setSetting(key, value) { this.set("settings", { ...this.e.form.settings, [key]: value }); }
   async save() {
@@ -1155,7 +1163,7 @@ class MiraEditor extends Light {
       body = { name: form.name.trim(), kind: form.kind || "", endpoint: form.endpoint || "", model: form.model || "", privacy: form.privacy || "",
         parallel: +form.parallel || 0, fallback: form.fallback || "", context_tokens: +form.context_tokens || 0,
         reasoning_effort: form.reasoning_effort || "", max_tool_rounds: +form.max_tool_rounds || 0, timeout: form.timeout || "",
-        token: form.token || "", token_clear: !!form.token_clear, warm_slots: !!form.warm_slots, warmup: !!form.warmup };
+        token: this.chatgpt() ? SUBSCRIPTION : form.token || "", token_clear: !!form.token_clear, warm_slots: !!form.warm_slots, warmup: !!form.warmup };
       if (String(form.temperature ?? "").trim() !== "") body.temperature = parseFloat(String(form.temperature).replace(",", "."));
     }
     if (kind === "agent") {
@@ -1201,9 +1209,56 @@ class MiraEditor extends Light {
   setProvider(key) {
     const p = (this.e.state.providers || []).find(p => p.key === key);
     const f = this.e.form;
-    const endpoint = p ? p.base_url : providerOf(this.e.state.providers, f.endpoint) ? "" : f.endpoint;
-    this.e = { ...this.e, models: null, check: null, form: { ...f, provider: key, endpoint, privacy: p ? "cloud" : "local" } };
+    const endpoint = p ? p.base_url : providerOf(this.e.state.providers, f.endpoint) || f.endpoint === CODEX ? "" : f.endpoint;
+    this.e = { ...this.e, models: null, check: null, signin: null, form: { ...f, provider: key, endpoint, access: "key", privacy: p ? "cloud" : "local" } };
     this.loadModels();
+  }
+  // chatgpt tells whether the form's model signs in with a ChatGPT
+  // subscription instead of a key.
+  chatgpt() { const f = this.e.form; return f.provider === "openai" && f.access === SUBSCRIPTION; }
+  // setAccess chooses between a key and the subscription: for OpenAI the
+  // subscription is a sign-in and another address; for Anthropic only the
+  // token field's words change (docs/spec/subscription-sign-in.md, decision 7).
+  setAccess(access) {
+    const f = this.e.form;
+    const p = (this.e.state.providers || []).find(p => p.key === f.provider);
+    const endpoint = f.provider === "openai" ? (access === SUBSCRIPTION ? CODEX : p.base_url) : f.endpoint;
+    this.e = { ...this.e, models: null, check: null, signin: null, form: { ...f, access, endpoint, model: f.provider === "openai" ? "" : f.model } };
+    if (this.chatgpt()) this.signInState(); else this.loadModels();
+  }
+  // signInName is the model's name the sign-in is kept under.
+  signInName() { return this.e.name || this.e.form.name.trim(); }
+  async signInState() {
+    const name = this.signInName();
+    if (!name) { this.e = { ...this.e, signin: { state: "none" } }; return; }
+    try {
+      const st = await api("GET", `/v1/ui/edit/models/${encodeURIComponent(name)}/sign-in`);
+      this.gotSignIn(st);
+    } catch (err) { this.e = { ...this.e, signin: { state: "failed", error: err.message } }; }
+  }
+  async signIn() {
+    const name = this.signInName();
+    if (!name) { this.e = { ...this.e, signin: { state: "none", error: T.signin_name_first } }; return; }
+    this.e = { ...this.e, signin: { state: "starting" } };
+    try {
+      this.gotSignIn(await api("POST", `/v1/ui/edit/models/${encodeURIComponent(name)}/sign-in`));
+    } catch (err) { this.e = { ...this.e, signin: { state: "failed", error: err.message } }; }
+  }
+  async signOut() {
+    try {
+      this.gotSignIn(await api("DELETE", `/v1/ui/edit/models/${encodeURIComponent(this.signInName())}/sign-in`));
+    } catch (err) { this.e = { ...this.e, signin: { state: "failed", error: err.message } }; }
+  }
+  // gotSignIn shows the sign-in's state; while Mira waits for the user, the
+  // page asks again every three seconds, and once signed in it lists the
+  // subscription's models.
+  gotSignIn(st) {
+    if (!this.e) return;
+    const was = (this.e.signin || {}).state;
+    this.e = { ...this.e, signin: st };
+    clearTimeout(this.signInTimer);
+    if (st.state === "waiting") this.signInTimer = setTimeout(() => this.e && this.chatgpt() && this.signInState(), 3000);
+    if (st.state === "signed_in" && was !== "signed_in") this.loadModels();
   }
   // setKind chooses between a model that writes texts and a decision
   // model (docs/spec/decision-models.md, decision 12): the list of models
@@ -1219,7 +1274,7 @@ class MiraEditor extends Light {
     if (!f.endpoint) { this.e = { ...this.e, models: null }; return; }
     this.e = { ...this.e, models: { wait: true } };
     try {
-      const r = await api("POST", "/v1/ui/edit/model-list", { name: this.e.name || "", kind: f.kind || "", endpoint: f.endpoint, token: f.token || "" });
+      const r = await api("POST", "/v1/ui/edit/model-list", { name: this.signInName(), kind: f.kind || "", endpoint: f.endpoint, token: this.chatgpt() ? SUBSCRIPTION : f.token || "" });
       this.e = { ...this.e, models: r };
     } catch (err) { this.e = { ...this.e, models: { error: err.message } }; }
   }
@@ -1234,7 +1289,7 @@ class MiraEditor extends Light {
     if (!f.endpoint || !f.model) { this.e = { ...this.e, check: null }; return; }
     this.e = { ...this.e, check: { wait: true } };
     try {
-      const r = await api("POST", "/v1/ui/edit/model-check", { name: this.e.name || "", kind: f.kind || "", endpoint: f.endpoint, model: f.model, token: f.token || "", privacy: f.privacy || "" });
+      const r = await api("POST", "/v1/ui/edit/model-check", { name: this.signInName(), kind: f.kind || "", endpoint: f.endpoint, model: f.model, token: this.chatgpt() ? SUBSCRIPTION : f.token || "", privacy: f.privacy || "" });
       this.e = { ...this.e, check: r, form: r.ok && r.context_tokens ? { ...this.e.form, context_tokens: r.context_tokens } : this.e.form };
     } catch (err) { this.e = { ...this.e, check: { ok: false, error: err.message } }; }
   }
@@ -1271,11 +1326,16 @@ class MiraEditor extends Light {
         ${f.provider ? nothing : html`<label>${T.mod_endpoint}</label>
           <input .value=${f.endpoint ?? ""} placeholder="http://…/v1" ?disabled=${locked}
             @input=${ev => this.set("endpoint", ev.target.value)} @change=${() => { this.loadModels(); this.checkModel(); }}>`}
-        <label>${T.mod_token}</label><input type="password" autocomplete="new-password" ?disabled=${locked} .value=${f.token || ""}
+        ${f.provider === "openai" || f.provider === "anthropic" ? html`<label>${T.mod_access}</label>
+          <select ?disabled=${locked} @change=${ev => this.setAccess(ev.target.value)}>
+            ${opts([["key", T.access_key], [SUBSCRIPTION, f.provider === "openai" ? T.access_chatgpt : T.access_claude]], f.access)}</select>` : nothing}
+        ${this.chatgpt() ? this.signInRow() : html`
+        <label>${f.provider === "anthropic" && f.access === SUBSCRIPTION ? T.mod_setup_token : T.mod_token}</label><input type="password" autocomplete="new-password" ?disabled=${locked} .value=${f.token || ""}
           placeholder=${f.token_set ? T.ed_token_keep : ""} @input=${ev => this.set("token", ev.target.value)}
           @change=${() => { this.loadModels(); this.checkModel(); }}>
+        ${f.provider === "anthropic" && f.access === SUBSCRIPTION ? html`<span></span><span class="hint">${T.hint_setup_token}</span>` : nothing}
         ${f.token_set && !locked ? html`<span></span><label class="checkline"><input type="checkbox" .checked=${!!f.token_clear}
-          @change=${ev => this.set("token_clear", ev.target.checked)}> ${T.ed_token_clear}</label>` : nothing}
+          @change=${ev => this.set("token_clear", ev.target.checked)}> ${T.ed_token_clear}</label>` : nothing}`}
         ${name === "main" ? nothing : html`<label>${T.mod_kind}</label><select ?disabled=${locked} @change=${ev => this.setKind(ev.target.value)}>
           ${opts([["", T.kind_generation], ["decision", T.kind_decision]], f.kind || "")}</select>`}
         <label>${T.mod_model}</label>${this.modelPicker(locked)}
@@ -1298,6 +1358,31 @@ class MiraEditor extends Light {
           .checked=${!!f.warmup} @change=${ev => this.set("warmup", ev.target.checked)}> ${T.ed_warmup}</label>` : nothing}`}
       </div>
       <p class="hint">${s.encrypted ? T.ed_secrets_encrypted : T.ed_secrets_plain}</p>`;
+  }
+  // signInRow is the sign-in with a ChatGPT subscription: its state, the
+  // code to enter while Mira waits, and what can be done next.
+  signInRow() {
+    const st = this.e.signin || { state: "none" };
+    const button = (label, fn, cls = "secondary") => html`<button class=${cls} type="button" @click=${fn}>${label}</button>`;
+    let body;
+    switch (st.state) {
+      case "waiting":
+        body = html`<div>${T.signin_waiting} <strong class="code">${st.code}</strong> –
+          <a href=${st.url} target="_blank" rel="noopener">${st.url}</a><div class="hint">${T.loading}</div></div>`;
+        break;
+      case "starting":
+        body = html`<div class="hint">${T.loading}</div>`;
+        break;
+      case "signed_in":
+        body = html`<div>${T.signin_done} ${button(T.signin_again, () => this.signIn())} ${button(T.signin_out, () => this.signOut(), "danger")}</div>`;
+        break;
+      default:
+        body = html`<div>${st.state === "failed" && st.error ? html`<div class="hint warn">${T.signin_failed(st.error)}</div>` : nothing}
+          ${st.state === "expired" ? html`<div class="hint warn">${T.signin_expired(st.error || "")}</div>` : nothing}
+          ${st.state === "none" && st.error ? html`<div class="hint warn">${st.error}</div>` : nothing}
+          ${button(T.signin_start, () => this.signIn(), "primary")}</div>`;
+    }
+    return html`<label>${T.signin_label}</label>${body}`;
   }
   // modelPicker is a list of what the server offers; while there is no
   // list, a text field.

@@ -717,6 +717,17 @@ CREATE TABLE usage_counts (
     PRIMARY KEY (day, name)
 );`,
 	},
+	{
+		// A model's subscription sign-in: its tokens as one JSON value,
+		// sealed like the secrets file (docs/spec/subscription-sign-in.md).
+		name: "0048_model_sign_ins",
+		stmt: `
+CREATE TABLE model_sign_ins (
+    model      TEXT PRIMARY KEY,
+    token      TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

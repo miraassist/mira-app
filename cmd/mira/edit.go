@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -121,7 +122,8 @@ func (e *editor) modelsState(ctx context.Context, top *yaml.Node, st *ui.EditSta
 			m = ui.ModelEdit{Kind: str(raw["kind"]), Endpoint: str(raw["endpoint"]), Model: str(raw["model"]), Privacy: str(raw["privacy"]),
 				Parallel: num(raw["parallel"]), Fallback: str(raw["fallback"]), ContextTokens: num(raw["context_tokens"]),
 				ReasoningEffort: str(raw["reasoning_effort"]), MaxToolRounds: num(raw["max_tool_rounds"]),
-				Timeout: str(raw["timeout"]), TokenSet: str(raw["token"]) != "", InFile: true}
+				Timeout: str(raw["timeout"]), TokenSet: str(raw["token"]) != "", InFile: true,
+				Subscription: str(raw["token"]) == config.TokenSubscription}
 			m.WarmSlots, _ = raw["warm_slots"].(bool)
 			start, _ := raw["warmup_on_start"].(bool)
 			change, _ := raw["warmup_on_prefix_change"].(bool)
@@ -135,7 +137,7 @@ func (e *editor) modelsState(ctx context.Context, top *yaml.Node, st *ui.EditSta
 		} else {
 			l := e.a.cfg.Models[name]
 			m = ui.ModelEdit{Endpoint: l.BaseURL, Model: l.Model, Privacy: l.Privacy, Parallel: l.Parallel,
-				Fallback: l.Fallback, TokenSet: l.APIKey != "", WarmSlots: l.WarmSlots,
+				Fallback: l.Fallback, TokenSet: l.APIKey != "", WarmSlots: l.WarmSlots, Subscription: l.APIKey == config.TokenSubscription,
 				Warmup: l.WarmupOnStart || l.WarmupOnPrefixChange}
 		}
 		m.FromHA = fromHA && name == config.MainModel
@@ -279,8 +281,15 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 	}
 	var secret map[string]string
 	tokenVar := config.SecretName("MODEL", newName, "TOKEN")
-	if m.Token != "" {
+	subscription := m.Token == config.TokenSubscription
+	if m.Token != "" && !subscription {
 		secret = map[string]string{tokenVar: m.Token}
+	}
+	if subscription && newName != name {
+		// The sign-in goes with the name (docs/spec/subscription-sign-in.md).
+		if err := e.a.signin.Rename(ctx, name, newName); err != nil {
+			return err
+		}
 	}
 	return e.change(secret, func(top *yaml.Node) error {
 		if newName != config.MainModel && config.MapGet(config.MapGet(top, "models"), config.MainModel) == nil && !e.fromHA(ctx) {
@@ -341,6 +350,8 @@ func (e *editor) SaveModel(ctx context.Context, name string, m ui.ModelEdit) err
 			config.MapDelete(n, "temperature")
 		}
 		switch {
+		case subscription:
+			config.MapSet(n, "token", config.Scalar(config.TokenSubscription))
 		case m.Token != "":
 			config.MapSet(n, "token", config.Scalar("${"+tokenVar+"}"))
 		case m.TokenClear:
@@ -354,7 +365,7 @@ func (e *editor) DeleteModel(ctx context.Context, name string) error {
 	if name == config.MainModel {
 		return errors.New("main kann nicht gelöscht werden.")
 	}
-	return e.change(nil, func(top *yaml.Node) error {
+	if err := e.change(nil, func(top *yaml.Node) error {
 		models := config.MapGet(top, "models")
 		if config.MapGet(models, name) == nil {
 			return fmt.Errorf("Das Modell „%s“ steht nicht in der mira.yaml.", name)
@@ -364,7 +375,14 @@ func (e *editor) DeleteModel(ctx context.Context, name string) error {
 		}
 		config.MapDelete(models, name)
 		return nil
-	})
+	}); err != nil {
+		return err
+	}
+	// Its sign-in goes with it (docs/spec/subscription-sign-in.md).
+	if e.a.cfg.Models[name].APIKey == config.TokenSubscription {
+		return e.a.signin.SignOut(ctx, name)
+	}
+	return nil
 }
 
 // modelUsers are the agents that take a model and the models that fall
@@ -823,6 +841,19 @@ func (e *editor) ModelCheck(ctx context.Context, c ui.ModelRequest) ui.ModelChec
 }
 
 func (e *editor) check(ctx context.Context, c ui.ModelRequest, withContext bool) ui.ModelCheckResult {
+	res := e.checkModel(ctx, c, withContext)
+	if !res.OK {
+		// The page shows it; the log keeps it (docs/spec/fallbacks.md, decision 4).
+		e.a.log.Warn("model check failed; the page says why and does not save", "model", c.Name, "endpoint", c.Endpoint,
+			"name", c.Model, "reason", res.Reason, "error", res.Error)
+	}
+	return res
+}
+
+func (e *editor) checkModel(ctx context.Context, c ui.ModelRequest, withContext bool) ui.ModelCheckResult {
+	if e.subscription(c) {
+		return e.checkSignedIn(ctx, c)
+	}
 	key := e.modelKey(c.Name, c.Token)
 	if c.Kind == config.KindDecision {
 		return e.checkDecision(ctx, c, key, withContext)
@@ -865,6 +896,14 @@ func (e *editor) modelKey(name, token string) string {
 // ModelList asks the model's server which models it offers, with the
 // form's token or the one the model has.
 func (e *editor) ModelList(ctx context.Context, c ui.ModelRequest) ui.ModelListResult {
+	if e.subscription(c) {
+		models, err := e.a.signin.Models(ctx, c.Name)
+		if err != nil {
+			e.a.log.Warn("the subscription's models could not be listed; the page offers the text field", "model", c.Name, "error", err)
+			return ui.ModelListResult{Error: err.Error()}
+		}
+		return ui.ModelListResult{Models: models}
+	}
 	key := e.modelKey(c.Name, c.Token)
 	if c.Kind == config.KindDecision {
 		offers, err := llm.ListDecisionModels(ctx, nil, c.Endpoint, key)
@@ -883,6 +922,55 @@ func (e *editor) ModelList(ctx context.Context, c ui.ModelRequest) ui.ModelListR
 		return ui.ModelListResult{Error: err.Error()}
 	}
 	return ui.ModelListResult{Models: models}
+}
+
+// subscription tells whether the form's model is signed in with a ChatGPT
+// subscription: its token says so, or the model has it.
+func (e *editor) subscription(c ui.ModelRequest) bool {
+	if !llm.IsCodexEndpoint(c.Endpoint) {
+		return false
+	}
+	return c.Token == config.TokenSubscription || (c.Token == "" && e.a.cfg.Models[c.Name].APIKey == config.TokenSubscription)
+}
+
+// checkSignedIn asks a model through its sign-in, as Mira will.
+func (e *editor) checkSignedIn(ctx context.Context, c ui.ModelRequest) ui.ModelCheckResult {
+	client := llm.New(llm.Options{BaseURL: c.Endpoint, Model: c.Model, Log: e.a.log,
+		HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: e.a.signin.Transport(c.Name, nil)}})
+	_, err := client.Chat(ctx, llm.ChatRequest{Messages: []llm.Message{{Role: llm.RoleUser, Content: "Antworte nur: ok"}}})
+	if err != nil {
+		reason := "server_error"
+		switch llm.Cause(err) {
+		case llm.CauseSignIn, llm.CauseKey:
+			reason = "bad_key"
+		case llm.CauseUnreachable:
+			reason = "unreachable"
+		}
+		return ui.ModelCheckResult{Reason: reason, Error: err.Error()}
+	}
+	return ui.ModelCheckResult{OK: true, ContextTokens: e.a.cfg.Models[config.MainModel].ContextTokens}
+}
+
+// SignIn starts the model's sign-in (docs/spec/subscription-sign-in.md).
+func (e *editor) SignIn(ctx context.Context, name string) (ui.SignInState, error) {
+	if !modelNamePattern.MatchString(name) {
+		return ui.SignInState{}, fmt.Errorf("Der Name „%s“ geht nicht: kleine Buchstaben und Ziffern, verbunden mit - oder _.", name)
+	}
+	st, err := e.a.signin.Start(ctx, name)
+	if err != nil {
+		return ui.SignInState{}, err
+	}
+	return ui.SignInState(st), nil
+}
+
+// SignInState is how the model's sign-in stands.
+func (e *editor) SignInState(name string) ui.SignInState {
+	return ui.SignInState(e.a.signin.Status(name))
+}
+
+// SignOut deletes the model's sign-in.
+func (e *editor) SignOut(ctx context.Context, name string) error {
+	return e.a.signin.SignOut(ctx, name)
 }
 
 // --- restart and writing ---------------------------------------------------

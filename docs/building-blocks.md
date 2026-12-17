@@ -232,6 +232,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/schedule` | Package schedule parses the five-field cron expressions of the config ("30 3 * * *") and finds their next run. |
 | `internal/setup` | Package setup lets the Mira integration set the service up (docs/spec/setup.md): pairing instead of typing a token (the first time without a code, later with one), and the Home Assistant access and the language model sent from Home Assistant instead of written into mira.yaml. |
 | `internal/sidechannel` | Package sidechannel reads a side channel: a service beside the speech-to-text that reports, as Server-Sent Events, what is being said while a satellite still listens (docs/spec/speculative-turns.md). |
+| `internal/signin` | Package signin keeps the subscription sign-ins of models (docs/spec/subscription-sign-in.md): the sign-in at OpenAI with a device code, the tokens sealed like the secrets file, and their renewal. |
 | `internal/skillha` | Package skillha brings a skill's part into Home Assistant at Mira's start (docs/spec/skill-files.md): its skill blueprints, saved under mira_skills/<skill>/ when missing or of another version and only when their interface stays compatible, its skill automations, made from them with inputs from the skill's settings, and its skill scripts, made the same way, each a tool of its skill (step 5). |
 | `internal/skills` | Package skills loads skills: folders with a SKILL.md in the Agent Skills format (YAML frontmatter with name and description, Markdown body). |
 | `internal/skillsource` | Package skillsource loads the skills of a subscription from a skill source at Mira's start (docs/spec/skill-source.md, B): one request, its retries and errors, and the skills as one more skill directory that lives in memory. |
@@ -241,6 +242,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/store/storetest` | Package storetest gives tests a database with every migration applied, without applying them for every test: they are applied once per test process, and each test gets a copy of the result. |
 | `internal/tasks` | Package tasks makes Mira's tasks ("Achte auf den Wasserverbrauch"). |
 | `internal/telemetry` | Package telemetry wires OpenTelemetry tracing and metrics and defines the attribute names the service uses. |
+| `internal/testsupport/fakecodex` | Package fakecodex fakes what a subscription's sign-in at OpenAI talks to (docs/spec/subscription-sign-in.md): auth.openai.com's device code, code exchange and renewal, and ChatGPT's codex endpoint with its model list and the streamed Responses API, as checked on 2026-12-17 (C1–C7). |
 | `internal/testsupport/fakeha` | Package fakeha is an in-process stand-in for the Home Assistant WebSocket API. |
 | `internal/testsupport/fakellm` | Package fakellm is a scriptable OpenAI-compatible server for tests. |
 | `internal/testsupport/fakemcp` | Package fakemcp is a real MCP server over Streamable HTTP with tools the test defines. |

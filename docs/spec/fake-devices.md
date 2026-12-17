@@ -260,6 +260,16 @@ token. A test lets the tokens run out (`Expire`), withdraws the app (`Revoke`), 
 MCP server takes its tokens (`Authorize`). The test HA does not use it: it would have to trust the fake's
 certificate; there the service is X itself.
 
+### The fake ChatGPT sign-in (`internal/testsupport/fakecodex`)
+
+For the models signed in with a ChatGPT subscription ([Subscription sign-in](subscription-sign-in.md)), in the Go
+tests only, as OpenAI answered on 2026-12-17 (C1–C7): the device code (`deviceauth/usercode`, `deviceauth/token`,
+"not yet" for `Pending` polls, `Expire` for a code that ran out), the code exchange and the renewal with a new refresh
+token each time (`RefuseRefresh`, `Down` for 503, `HoldRenewals` to force an order), the codex endpoint's model list
+(only with `client_version`) and its Responses API, streamed only, answering the steps a test gives (text in pieces,
+function calls, an incomplete answer). `ExpireAccess` refuses the access tokens given so far with 401. Every host goes
+to the one server through its `Transport`. The test HA does not use it: the sign-in is OpenAI's own.
+
 ### The fake A2A agent (`testenv/a2a_fake`)
 
 For Mira's remote agents ([Remote agents](remote-agents.md), decisions 23 to 25): an A2A agent without a model,

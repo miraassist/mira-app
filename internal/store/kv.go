@@ -145,12 +145,12 @@ func (s *Store) DeleteKV(ctx context.Context, key string) error {
 }
 
 // ResetForEval empties every table but the schema's, the key-value
-// settings and the connections' tokens: conversations, threads, memory,
+// settings, the connections' tokens and the models' sign-ins: conversations, threads, memory,
 // messages, judgements. Only the
 // eval runner's own service calls it, between scenarios.
 func (s *Store) ResetForEval(ctx context.Context) error {
 	rows, err := s.db.QueryContext(ctx, `SELECT name FROM sqlite_master WHERE type = 'table'
-		AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%fts%' AND name NOT IN ('schema_migrations', 'kv', 'oauth_tokens',
+		AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%fts%' AND name NOT IN ('schema_migrations', 'kv', 'oauth_tokens', 'model_sign_ins',
 		'schedule_runs', 'languages', 'found_said', 'inbox_read', 'inbox_owners')`)
 	if err != nil {
 		return err

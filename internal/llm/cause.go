@@ -2,6 +2,7 @@ package llm
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -15,7 +16,28 @@ const (
 	CauseUnreachable = "unreachable"
 	// CauseUnreadable: an answer Mira cannot read (decision 15).
 	CauseUnreadable = "unreadable"
+	// CauseSignIn: the model's subscription is not signed in, or its
+	// sign-in was refused (docs/spec/subscription-sign-in.md).
+	CauseSignIn = "signin"
 )
+
+// SignInError is a call that could not go out for its subscription's
+// sign-in: none, or refused at the renewal. It is not tried again.
+type SignInError struct {
+	Model string
+	// Expired: the sign-in was there and its renewal was refused.
+	Expired bool
+	Err     error
+}
+
+func (e *SignInError) Error() string {
+	if e.Expired {
+		return fmt.Sprintf("model %s: the subscription's sign-in expired, sign in again: %v", e.Model, e.Err)
+	}
+	return fmt.Sprintf("model %s: the subscription is not signed in", e.Model)
+}
+
+func (e *SignInError) Unwrap() error { return e.Err }
 
 // Cause names why a model call failed: CauseKey, CauseUnreachable,
 // CauseUnreadable, or "" for anything else. The caller makes sure the turn
@@ -27,6 +49,10 @@ func Cause(err error) string {
 	var unreadable *UnreadableError
 	if errors.As(err, &unreadable) {
 		return CauseUnreadable
+	}
+	var signIn *SignInError
+	if errors.As(err, &signIn) {
+		return CauseSignIn
 	}
 	var apiErr *Error
 	if errors.As(err, &apiErr) {
