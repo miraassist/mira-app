@@ -226,7 +226,7 @@ Feature: Messages
   Scenario: MS-37 A found device's announcement offers to add it
     Given a device message with one found device and its thread
     When it is announced
-    Then the model words it with the message's kind, entry and thread and the section "Ansage" of geraet-einbinden
+    Then the model words it with the message's kind, entry and thread and the announce of geraet-einbinden
     And the announcement names the device and offers to add it
 
   @step6
@@ -257,9 +257,9 @@ Feature: Messages
     Then the tool gives the error, Mira says the sentence of a failed model, and the message still waits
 
   @step6
-  Scenario: MS-42 A skill that takes up a kind without its Ansage is a problem
-    Given the skill geraet-einbinden has no section "Ansage"
-    Then GET /v1/status names the skill's problem with the missing section
+  Scenario: MS-42 A skill that takes up a kind without its announce is a problem
+    Given the skill geraet-einbinden has no announce
+    Then GET /v1/status names the skill's problem with the missing key announce
     And a device message is not announced
 
   @step6
@@ -290,3 +290,10 @@ Feature: Messages
     When the configuration changes
     Then that step ends as it would have
     And the new notifier's first step begins after it
+
+  @step8
+  Scenario: MS-47 Every kind's instruction comes in Mira's language
+    Given each bundled skill that takes a kind
+    When Mira speaks German, English or Italian
+    Then the kind's instruction is the skill's announce in that language
+    And no skill has a problem for it

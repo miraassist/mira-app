@@ -276,7 +276,7 @@ type Reading struct {
 // on with it and its thread ("" when it has none yet).
 type Lead struct {
 	Kind, Skill, Thread, Line string
-	// Instruction is the kind's section "Ansage" of its skill, "" when the
+	// Instruction is the kind's announce of its skill, "" when the
 	// skill has none (its problem says so; docs/spec/messages.md,
 	// decision 30).
 	Instruction string

@@ -6,6 +6,11 @@ description: Set up a deadline and reminders, especially for cancellation notice
   do I have?” and “Delete the deadline…”. Set it up with `frist_anlegen`, never with `thread_start`.
 chapter: '## Calendars and lists'
 label: Deadlines
+announce: >-
+  A message of kind `deadline` is Mira's reminder of a deadline the person set up themselves. Say what must be
+  done and by when, using the text's weekday/date and number of days remaining, or saying today is the final
+  day. Ask whether it is done; for cancellation, "Have you cancelled it yet?" Keep it short and do not mention
+  the next reminder.
 ---
 # Deadlines
 
@@ -35,7 +40,3 @@ The reminder asks whether it is done. Its thread has a plan with one "done" chec
 ## Before the reminder
 
 A deadline rests until its first reminder and does not appear in the conversation. For "What deadlines do I have?" or "I've already cancelled the mobile contract", call `fristen`. To handle a particular deadline, select its ID with `thread_take`, then proceed as above: yes → `thread_plan check 1`; delete → `thread_cancel`. Never speak IDs.
-
-## Announcement
-
-A message of kind `deadline` is Mira's reminder of a deadline the person set up themselves. Say what must be done and by when, using the text's weekday/date and number of days remaining, or saying today is the final day. Ask whether it is done; for cancellation, "Have you cancelled it yet?" Keep it short and do not mention the next reminder.

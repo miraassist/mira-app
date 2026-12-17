@@ -21,9 +21,9 @@ import (
 // (docs/spec/messages.md, decision 29).
 type Composer func(ctx context.Context, instruction string, schema json.RawMessage) (string, error)
 
-// Instruction is the kind's instruction for its announcement: the section
-// "Ansage" of the skill that takes the kind up (docs/spec/messages.md,
-// decision 30); an error when the skill is not there or has none.
+// Instruction is the kind's instruction for its announcement: the announce
+// of the skill that takes the kind up (docs/spec/messages.md, decisions 30
+// and 34); an error when the skill is not there or has none.
 type Instruction func(ctx context.Context, kind string) (string, error)
 
 // composeTimeout bounds the model's wording.

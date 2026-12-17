@@ -92,6 +92,11 @@ type Skill struct {
 	// threads (metadata.mira.takes; docs/spec/messages.md, decision 33);
 	// empty for none.
 	Takes string
+	// Announce is how a message of the kind it takes is announced
+	// (metadata.mira.announce; docs/spec/messages.md, decision 34): prose for
+	// the model under a key, in the skill's own language; AnnounceIn gives it
+	// in another.
+	Announce string
 	// Agents are the agents the skill describes (metadata.mira.agents), by
 	// name, with the settings filled into description and instructions
 	// (docs/spec/agents.md, Factory).
@@ -473,6 +478,7 @@ type frontmatter struct {
 			Mail      *Mail                  `yaml:"mail"`
 			Inbox     *Inbox                 `yaml:"inbox"`
 			Takes     string                 `yaml:"takes"`
+			Announce  string                 `yaml:"announce"`
 			Agents    map[string]yaml.Node   `yaml:"agents"`
 			Privacy   string                 `yaml:"privacy"`
 			MCP       *config.MCPServer      `yaml:"mcp"`
@@ -945,6 +951,7 @@ func load(root Root, name string, values map[string]any, opts Options) (Skill, *
 	s.Body = fill(strings.TrimSpace(string(body)), vals, m.Settings)
 	s.Chapter = strings.TrimSpace(m.Chapter)
 	s.Takes = strings.TrimSpace(m.Takes)
+	s.Announce = fill(strings.TrimSpace(m.Announce), vals, m.Settings)
 	if s.Random, p = parseRandom(&m.Random, "SKILL.md"); p != nil {
 		return Skill{}, p
 	}
@@ -992,31 +999,6 @@ func (s Skill) schedulesIn(vals map[string]string, decl map[string]Setting) []Sc
 		s.Schedules[i] = sc
 	}
 	return s.Schedules
-}
-
-// SectionAnnounce is the heading of a skill's section that says how a
-// message of the kind it takes up is announced (docs/spec/messages.md,
-// decision 30).
-const SectionAnnounce = "Ansage"
-
-// Section is the text under the heading "## <heading>" of the body in a
-// language, up to the next heading of the same level; "" when there is none.
-func (s Skill) Section(l i18n.Lang, heading string) string {
-	var out []string
-	in := false
-	for _, line := range strings.Split(s.BodyIn(l), "\n") {
-		if strings.HasPrefix(line, "## ") {
-			if in {
-				break
-			}
-			in = strings.TrimSpace(strings.TrimPrefix(line, "## ")) == heading
-			continue
-		}
-		if in {
-			out = append(out, line)
-		}
-	}
-	return strings.TrimSpace(strings.Join(out, "\n"))
 }
 
 // split separates the YAML frontmatter from the Markdown body.

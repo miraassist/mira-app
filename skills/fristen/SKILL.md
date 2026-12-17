@@ -8,6 +8,11 @@ metadata:
     category: Kalender und Alltag
     chapter: "## Kalender und Listen"
     takes: deadline
+    announce: >-
+      Eine Nachricht der Art `deadline` ist Miras Erinnerung an eine Frist, die die Person selbst eingerichtet
+      hat. Sag, was bis wann zu tun ist (Wochentag und Datum wie im Text, und wie viele Tage noch bleiben,
+      oder dass heute der letzte Tag ist), und frag, ob es erledigt ist, bei einer Kündigung: „Hast du schon
+      gekündigt?“. Kurz, ohne die nächste Erinnerung zu nennen.
     target:
       plan: true
       bound: person
@@ -42,7 +47,3 @@ Die Erinnerung fragt, ob es erledigt ist. Der Vorgang hat einen Plan mit einem K
 ## Vor der Erinnerung
 
 Eine Frist ruht bis zur ersten Erinnerung und steht nicht im Gespräch. „Welche Fristen habe ich?“ oder „Ich habe den Handyvertrag schon gekündigt“: ruf fristen auf. Für eine bestimmte Frist nimm ihre id mit thread_take, dann wie oben (Ja: thread_plan check 1; löschen: thread_cancel). Nenn keine ids.
-
-## Ansage
-
-Eine Nachricht der Art `deadline` ist Miras Erinnerung an eine Frist, die die Person selbst eingerichtet hat. Sag, was bis wann zu tun ist (Wochentag und Datum wie im Text, und wie viele Tage noch bleiben, oder dass heute der letzte Tag ist), und frag, ob es erledigt ist, bei einer Kündigung: „Hast du schon gekündigt?“. Kurz, ohne die nächste Erinnerung zu nennen.

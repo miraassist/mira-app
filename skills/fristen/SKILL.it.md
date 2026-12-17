@@ -5,6 +5,11 @@ description: Imposta una scadenza e i promemoria, soprattutto per i termini di d
   in automatico prima e poi chiede se è fatto. Risponde anche a “Che scadenze ho?” e “Cancella la scadenza…”.
   Impostala con `frist_anlegen`, mai con `thread_start`.
 label: Scadenze
+announce: >-
+  Un messaggio di tipo `deadline` è il promemoria di Mira di una scadenza che la persona ha impostato. Di'
+  cosa va fatto ed entro quando, usando il giorno della settimana e la data del testo e il numero di giorni
+  rimasti, o dicendo che oggi è l'ultimo giorno. Chiedi se è fatto; per una disdetta, "L'hai già disdetto?"
+  Sii breve e non nominare il prossimo promemoria.
 ---
 # Scadenze
 
@@ -34,7 +39,3 @@ Il promemoria chiede se è fatto. La sua pratica ha un piano con una casella "fa
 ## Prima del promemoria
 
 Una scadenza resta ferma fino al primo promemoria e non compare nella conversazione. Per "Che scadenze ho?" o "Ho già disdetto il contratto del cellulare", chiama `fristen`. Per gestire una certa scadenza, scegli il suo ID con `thread_take`, poi procedi come sopra: sì → `thread_plan check 1`; cancellare → `thread_cancel`. Non pronunciare mai gli ID.
-
-## Annuncio
-
-Un messaggio di tipo `deadline` è il promemoria di Mira di una scadenza che la persona ha impostato. Di' cosa va fatto ed entro quando, usando il giorno della settimana e la data del testo e il numero di giorni rimasti, o dicendo che oggi è l'ultimo giorno. Chiedi se è fatto; per una disdetta, "L'hai già disdetto?" Sii breve e non nominare il prossimo promemoria.

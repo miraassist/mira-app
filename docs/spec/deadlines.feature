@@ -175,5 +175,5 @@ Feature: Deadlines and contracts
   @step3
   Scenario: DL-25 The skill takes its kind and only Mira's code starts its threads
     Then the skill fristen takes the kind deadline, its target is a plan of the person, its category "Kalender und Alltag"
-    And its section Ansage asks "Hast du schon gekündigt?", and its prose names frist_anlegen, fristen, thread_plan, thread_take and thread_cancel
+    And its announce asks "Hast du schon gekündigt?", and its prose names frist_anlegen, fristen, thread_plan, thread_take and thread_cancel
     And thread_start does not start a deadline thread

@@ -90,7 +90,7 @@ shows it as ignored. Or nobody answers: Mira does not ask again; "Gibt's neue Ge
    (`manifest/get` of its domain, once per domain); a device by its name, with its manufacturer and model as the
    facts. No model round: the message is a fixed sentence with the names.
 4. **The message.** Changed 2026-11-14 ([Messages](messages.md), decisions 29 to 31): the device's entry goes into
-   the house's `device` message, and the model words its announcement with the section `## Ansage` of
+   the house's `device` message, and the model words its announcement with the `announce` of
    `geraet-einbinden`: the found devices by name, and the offer to add them, all or the ones the user names. What
    follows describes the message before step 5 of Messages. One message to the house: "Ich habe ein neues Gerät gefunden: <name>. Soll ich es einbinden?",
    for several "Ich habe <n> neue Geräte gefunden: <a>, <b> und <c>. Soll ich sie einbinden?" (more than three:

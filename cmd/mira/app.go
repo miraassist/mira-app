@@ -2749,12 +2749,12 @@ func (a *app) allProblems() []haconv.Problem {
 			}
 		}
 	}
-	// A skill that takes up a kind of message without its section "Ansage"
-	// (docs/spec/messages.md, decision 30).
+	// A skill that takes up a kind of message without its announce
+	// (docs/spec/messages.md, decisions 30 and 34).
 	for _, kind := range store.KindsWithSkill() {
 		if _, err := a.kindInstruction(context.Background(), kind); errors.Is(err, errNoAnnounce) {
 			skill := store.KindSkill(kind)
-			p := skills.NewProblem(skill, skills.KindNoAnnounce, skills.SectionAnnounce)
+			p := skills.NewProblem(skill, skills.KindNoAnnounce, "announce")
 			out = append(out, haconv.Problem{Source: "skill", Name: skill, Text: p.Text(a.haLang())})
 		}
 	}
@@ -2868,12 +2868,13 @@ func kindTakers(started []skills.Skill) (map[string]string, []takeClash) {
 }
 
 // errNoAnnounce is a started skill that takes up a kind of message without
-// its section "Ansage".
-var errNoAnnounce = errors.New("the skill has no section " + skills.SectionAnnounce)
+// its announce.
+var errNoAnnounce = errors.New("the skill has no metadata.mira.announce")
 
-// kindInstruction is the section "Ansage" of the skill that takes up a kind
-// of message (docs/spec/messages.md, decision 30): how the model words its
-// announcement. An error when the skill is not started or has no section.
+// kindInstruction is the announce of the skill that takes up a kind of
+// message, in Mira's language (docs/spec/messages.md, decisions 30 and 34):
+// how the model words its announcement. An error when the skill is not
+// started or has no announce.
 func (a *app) kindInstruction(_ context.Context, kind string) (string, error) {
 	name := store.KindSkill(kind)
 	if name == "" {
@@ -2883,7 +2884,7 @@ func (a *app) kindInstruction(_ context.Context, kind string) (string, error) {
 		if sk.Name != name {
 			continue
 		}
-		if text := sk.Section(a.lang, skills.SectionAnnounce); text != "" {
+		if text := sk.AnnounceIn(a.lang); text != "" {
 			return text, nil
 		}
 		return "", fmt.Errorf("skill %s (%s): %w", name, filepath.Join(sk.Dir, "SKILL.md"), errNoAnnounce)

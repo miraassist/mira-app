@@ -3,6 +3,11 @@ description: 'Answering-machine messages and missed calls: “What''s on the ans
   “Play Grandma''s message”, “Delete the message”. For “Do I have any new messages?”, call `messages_read`
   first.'
 label: Answering machine
+announce: >-
+  A message of kind `voicemail` means there are new answering-machine messages or missed calls. Briefly give
+  senders and times, limiting a long list to the newest three and the number remaining, plus missed callers
+  and call counts. Offer to play the messages: "Shall I play it?" for one; for several, ask whether to play
+  all or which ones.
 ---
 # Answering machine
 
@@ -18,7 +23,3 @@ label: Answering machine
   - "Delete that": `voicemail_delete` with "Now" if it is still playing, otherwise the last message heard. Playback then continues automatically; do not call `voicemail_play`.
   - Home Assistant handles "Stop" itself; do not play anything else afterwards.
   Say very briefly what you are doing, without listing the messages.
-
-## Announcement
-
-A message of kind `voicemail` means there are new answering-machine messages or missed calls. Briefly give senders and times, limiting a long list to the newest three and the number remaining, plus missed callers and call counts. Offer to play the messages: "Shall I play it?" for one; for several, ask whether to play all or which ones.

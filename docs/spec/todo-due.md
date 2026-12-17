@@ -109,7 +109,7 @@ writes a `todo` item, the code starts a thread of the skill `todo` with `item`, 
 entry goes into the person's message of kind `todo`, and the yes runs the skill's finish, the building block above.
 For it, the skill `todo` gets:
 
-- a section `## Ansage` for the kind `todo` ([Messages](messages.md), decision 30): say what is to be done by when and
+- a `announce` for the kind `todo` ([Messages](messages.md), decision 30): say what is to be done by when and
   from what source, and offer "Soll ich das auf deine Liste setzen?"; several: name them and offer to put them all on
   the list;
 - in its prose, for a thread started from a message: the fields are there; on the yes fill the list (named, the
@@ -179,7 +179,7 @@ lines. Read-only: offered to background runs (`ReadOnly: true`). It belongs to t
 1. Dropped (decision 7): background runs get HA's to-do tool by its annotation already. TD-01 dropped.
 2. **The building block `todo.create`**, the list's rule, the person's own list; the skill `todo` finishes through
    it. TD-02 to TD-08, TD-18.
-3. **The inbox's to-dos:** built with [Mira's inbox](inbox.md), step 10 (the skill `todo`'s `## Ansage` and its prose
+3. **The inbox's to-dos:** built with [Mira's inbox](inbox.md), step 10 (the skill `todo`'s `announce` and its prose
    for a thread started from a message); its scenarios are there. TD-09 and TD-10 (a tool `todo_create` for the skill
    `postfach`) dropped with decision 10's change.
 4. **The tool `todo_due` and the briefing:** the tool, `{{person_list}}`, the briefing's prose (scheduled and on

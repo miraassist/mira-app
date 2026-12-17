@@ -172,7 +172,7 @@ func TestIN54_TheKindsInstructionsOfferWhatWillBeDone(t *testing.T) {
 		t.Fatal(problems)
 	}
 	for _, sk := range loaded {
-		text := sk.Section(i18n.DE, skills.SectionAnnounce)
+		text := sk.AnnounceIn(i18n.DE)
 		if text == "" || strings.Contains(strings.ToLower(text), "durchgehen") && !strings.Contains(text, "nie „durchgehen“") {
 			t.Errorf("%s: %q", sk.Name, text)
 		}

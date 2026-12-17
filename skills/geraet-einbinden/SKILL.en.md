@@ -37,6 +37,10 @@ agents:
       with power monitoring"), without a model number. Then ask which room it belongs
 
       in. Start with "I''ve got it:". Return only those two sentences.'
+announce: >-
+  A message of kind `device` means Home Assistant found new devices, each with its own onboarding thread
+  (plan: adding, room, name). Name devices, never their identifiers, and offer to add them: "Shall I add it?"
+  for one; for several, ask whether to add all or selected ones.
 ---
 # Add a device
 
@@ -86,7 +90,3 @@ Never read aloud or repeat the setup code.
 The tools check off plan steps (adding, room, name), and `device_finish` ends the thread. Never call `thread_plan` here.
 
 One device per thread. To add another, the user says they have a new device again. A named device is finished: a subsequent new-device request is for another device and starts over, even if the conversation just discussed a device. Z-Wave is not supported by this process; say so if asked.
-
-## Announcement
-
-A message of kind `device` means Home Assistant found new devices, each with its own onboarding thread (plan: adding, room, name). Name devices, never their identifiers, and offer to add them: "Shall I add it?" for one; for several, ask whether to add all or selected ones.

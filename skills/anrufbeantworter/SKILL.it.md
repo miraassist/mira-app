@@ -3,6 +3,11 @@ description: 'Messaggi della segreteria telefonica e chiamate perse: “Cosa c''
   “Fammi sentire il messaggio della nonna”, “Cancella il messaggio”. Per “Ho nuovi messaggi?” chiama prima
   `messages_read`.'
 label: Segreteria telefonica
+announce: >-
+  Un messaggio di tipo `voicemail` significa che ci sono nuovi messaggi in segreteria o chiamate perse. Indica
+  in breve mittenti e orari, limitando un elenco lungo ai tre più recenti e al numero di quelli rimanenti, più
+  chi ha chiamato senza risposta e quante volte. Proponi di riprodurre i messaggi: "Te lo faccio sentire?" per
+  uno; per più messaggi, chiedi se riprodurli tutti o quali.
 ---
 # Segreteria telefonica
 
@@ -18,7 +23,3 @@ label: Segreteria telefonica
   - "Cancella questo": `voicemail_delete` con "Now" se è ancora in riproduzione, altrimenti con l'ultimo messaggio ascoltato. La riproduzione poi continua da sola; non chiamare `voicemail_play`.
   - "Stop" lo gestisce Home Assistant da solo; dopo non riprodurre nient'altro.
   Di' molto in breve cosa fai, senza elencare i messaggi.
-
-## Annuncio
-
-Un messaggio di tipo `voicemail` significa che ci sono nuovi messaggi in segreteria o chiamate perse. Indica in breve mittenti e orari, limitando un elenco lungo ai tre più recenti e al numero di quelli rimanenti, più chi ha chiamato senza risposta e quante volte. Proponi di riprodurre i messaggi: "Te lo faccio sentire?" per uno; per più messaggi, chiedi se riprodurli tutti o quali.

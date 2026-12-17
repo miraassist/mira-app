@@ -307,7 +307,7 @@ Feature: IN Mira's inbox in Paperless
   @step10
   Scenario: IN-54 The kinds' instructions offer what will be done
     Given the skills termin and todo
-    Then each has a section "## Ansage"
+    Then each has an announce
     And neither instruction contains "durchgehen"
 
   @step10

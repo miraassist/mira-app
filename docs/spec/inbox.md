@@ -459,7 +459,7 @@ What fits no kind goes into the `description` of the item it belongs to; what be
 2026-11-15: no field for a rest; the source is there to look into). Further kinds with a skill of their own may follow
 by the same pattern; they are not specified here.
 
-**The skill `postfach`** (decision 30) stays as the reading's skill only: no target, no `## Ansage`, no prose for a
+**The skill `postfach`** (decision 30) stays as the reading's skill only: no target, no `announce`, no prose for a
 conversation. Its `inbox.extract` says what the possible ways to handle a document are (an appointment, entered by the
 skill `termin`; a to-do, put on a list by the skill `todo`), how to tell them apart (takes place / to do), when
 proposals are one appointment, and how fields and line are worded. The model decides what is to be done; it does
@@ -484,7 +484,7 @@ on the yes take it; several, read them out and ask which; then fill `start`/`end
    is skipped, as before (decision 33).
 2. Its entry goes into the person's unheard message of the item's kind, or a new one ([Messages](messages.md)); the
    entry's text is the item's line, its thread the one just started.
-3. The announcement is worded by the model from the kinds' instructions (`## Ansage` of `termin` and `todo`):
+3. The announcement is worded by the model from the kinds' instructions (`announce` of `termin` and `todo`):
    - `appointment`: what takes place, when, from what source; one proposal: "Soll ich ihn eintragen?", several: the
      proposals and "Soll ich dir einen davon eintragen?";
    - `todo`: what is to be done by when, from what source: "Soll ich das auf deine Liste setzen?".
@@ -516,7 +516,7 @@ turn per thing entered: the finish (1 read of the calendars or lists, 1 call to 
 writes; the turn waits for them. N things, N of each.
 
 **What goes away:** the plan per mail, the kind `postfach` and its message, the skill `postfach`'s target, prose and
-`## Ansage` (the skill stays with `inbox.extract`), the tool `calendar_create` in the skills that named it (the building block `calendar.create`
+`announce` (the skill stays with `inbox.extract`), the tool `calendar_create` in the skills that named it (the building block `calendar.create`
 stays: the skill `termin` and the mail calendar use it).
 
 ### 9. A skill brings a kind of its own (decided and built 2026-11-24)
@@ -535,7 +535,7 @@ inbox, with what the model fills and the tool that finishes it.
 | 41 | Third-party text | A thread started from a reading holds text of the document: its tool calls count as after third-party text ([Skill MCP](skill-mcp.md), decision 8: `third_party_text` true), always |
 | 42 | Asking | As every finding: a thread of the person, its entry in the person's message; asked over a private channel, with buttons ([Private choices](private-choices.md)) |
 
-| 43 | A finding of a target that asks privately (2026-11-24, the maintainer, A; building decision 42) | When the taking skill's target has `private: true` ([Private choices](private-choices.md), decision 13), Mira sends the finding's thread privately to the person at once, when it starts: the request (the item's line) and the fields, with its buttons (the proposals when the target has `chosen`, else "Ja" and "Nein"). No entry goes into the person's message, so nothing is announced at a speaker. When it cannot (the person has no private channel), the entry goes into the message as for every finding and is announced by the skill's `## Ansage`, with a log line (as private-choices.md, decision 14) |
+| 43 | A finding of a target that asks privately (2026-11-24, the maintainer, A; building decision 42) | When the taking skill's target has `private: true` ([Private choices](private-choices.md), decision 13), Mira sends the finding's thread privately to the person at once, when it starts: the request (the item's line) and the fields, with its buttons (the proposals when the target has `chosen`, else "Ja" and "Nein"). No entry goes into the person's message, so nothing is announced at a speaker. When it cannot (the person has no private channel), the entry goes into the message as for every finding and is announced by the skill's `announce`, with a log line (as private-choices.md, decision 14) |
 
 | 44 | A field of a finding that an agent fills (2026-11-24, the maintainer, B: answers written by a skill's agent with tools) | A thread started from a reading starts the agents of its fields whose input is there, as a thread does when a turn fills it ([Agents](agents.md), Continuation). A finding of a target that asks privately whose proposals an agent writes is asked when they arrive (decision 43 then), not at its start; until then no entry. The agent fails, or the person has no private channel: the thread says so to its person as a message of the thread (Agents, Continuation: "the thread asks the user for that field"), and a log line |
 | 47 | A draft an agent writes for a private finding (2026-12-14, the maintainer, A) | Decision 44 waited only for `proposals`: an agent writing one draft into an ordinary field (a reply of several paragraphs) got its finding asked at its start, without the draft, and asked again when the draft came. Now a finding of a target that asks privately is asked once **every field an agent is writing is there**, whichever field it is; then once, privately, with "Ja" and "Nein" (the draft among the long fields, private-choices.md, decision 13), and not told a second time as a message. Nothing runs before the yes, as before (a finding's finish proposes, decision 41). **Fails:** the agent fails → the thread asks its person for the field (decision 44, unchanged); no private channel → the proposal comes as the thread's message, once, with a log line. To look at again (the maintainer): whether the proposals of decision 44 should be built into the code at all, or a skill should say how its finding is asked |
@@ -578,7 +578,7 @@ Decided 2026-11-11 from this list:
 | 22 | No person, or no calendar | When the owner maps to no person, or the person has no calendar by convention ([Calendar](calendar.md)): no thread, only a message with the findings and the question "Was soll ich damit machen?", to the house or to the person. The answer ("nichts", "sag es Anna", "trag es mir ein") is a normal turn after it, not the inbox's: Mira acts with her usual tools (`termin`, messages). Writing into another person's calendar needs rights, which are not built now. The message therefore carries every finding in full (title, day, time, place, the document's title and number), so the next turn has what it needs |
 | 21 | How findings are entered | Replaced 2026-11-12 by decision 28. It was Mira's own tool `inbox_enter` from data checked by code, so the model would never copy a date. That mixed code and model in one flow: the code wrote the plan and checked the fields, the model only picked numbers, and a third way to enter an event grew beside the skill `termin` and the mail calendar |
 | 29 | Kinds by meaning (2026-11-15) | A thing in a mail or document is an **appointment** (takes place: a calendar) or a **to-do** (to do: the person's to-do list, [To-dos with a due date](todo-due.md)). Each becomes an entry of the message of kind `appointment` or `todo` with a thread of the skill `termin` or `todo`, its fields filled from the reading; the yes runs the skill's finish. Proposals to choose one are one appointment with a list of proposals (one long for a plain appointment). What is neither goes into the description of what it belongs to. The kind `postfach` and the plan per mail go (section 8). Replaces decisions 3 and 28 in how things are entered |
-| 30 | The skill `postfach` (2026-11-15) | Stays, as the reading's skill only: its `inbox.extract` names the ways to handle a document and the skills that do them; no target, no `## Ansage`. The reading's answer is JSON (summary, items with kind, line, expires, fields), not a tool call; the code starts the threads from it without a branch per kind (section 8) |
+| 30 | The skill `postfach` (2026-11-15) | Stays, as the reading's skill only: its `inbox.extract` names the ways to handle a document and the skills that do them; no target, no `announce`. The reading's answer is JSON (summary, items with kind, line, expires, fields), not a tool call; the code starts the threads from it without a branch per kind (section 8) |
 | 32 | Which kinds the reading may give (2026-11-15) | Only the kinds a switched-on skill takes now: the code adds them to the reading's instruction as one line. A kind nobody takes is not proposed |
 | 31 | "Ja, alle" across things and kinds (2026-11-15) | Kinds whose taking up is a plain yes (`appointment` with one proposal, `todo`) are offered together ("Soll ich den Elternabend eintragen und die Rückmeldung auf deine Liste setzen?"); "ja" takes their threads one after another in the same turn (`thread_take`, fill, `thread_confirm` each), one thread at a time as messages decision 9 says; an appointment with proposals to choose from is asked after them. Changes messages decision 32 for these kinds |
 | 33 | The source of a thread (2026-11-15) | Each thread of a document keeps the document's or mail's key as its source, a column of the thread beside its fields ([Threads](threads.md), Started by code); "a thread of this document is open" asks for it. The tool `calendar_create` goes (nobody names it any more); its tests run on the building block. The inbox's evals are rewritten in step 10 |
@@ -604,9 +604,9 @@ Decided 2026-11-11 from this list:
    IN-15 and IN-17 dropped; IN-09 and IN-16 are replaced by IN-40 and IN-42 and dropped too.
 
 10. Kinds by meaning (section 8, decision 29): the reading's items, threads of `termin` and `todo` started by code
-    with their fields, the kinds `appointment` and `todo` with their `## Ansage`, the skill `termin` with proposals;
+    with their fields, the kinds `appointment` and `todo` with their `announce`, the skill `termin` with proposals;
     `termin`'s fields `proposals` and `description`, `takes` in the taking skills ([Messages](messages.md), decision
-    33); the kind `postfach` and the skill `postfach`'s target and `## Ansage` removed; the evals on the inbox
+    33); the kind `postfach` and the skill `postfach`'s target and `announce` removed; the evals on the inbox
     rewritten. Needs [To-dos with a due date](todo-due.md), step 2, and [Threads](threads.md), Started by code. IN-45
     to IN-58.
 

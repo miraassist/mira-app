@@ -25,6 +25,11 @@ metadata:
         description: Das Passwort am MQTT-Broker für Tasmota-Geräte.
         secret: true
     takes: device
+    announce: >-
+      Eine Nachricht der Art `device` heißt: Home Assistant hat neue Geräte gefunden, und jedes hat seinen
+      Vorgang zum Einbinden (Plan: Einbinden, Raum, Name). Nenn die Geräte mit ihrem Namen, nie mit ihren
+      Kennungen, und biete an, sie einzubinden: bei einem „Soll ich es einbinden?“, bei mehreren, ob du alle
+      einbinden sollst oder nur einzelne.
     target:
       plan: true
       bound: room
@@ -159,11 +164,3 @@ Gerät hat. Ein Gerät, das schon einen Namen bekommen hat, ist fertig: Sagt der
 Nutzer danach wieder, er hat ein neues Gerät, ist es ein weiteres, und es geht
 von vorn los, auch wenn es im Gespräch eben schon um ein Gerät ging. Z-Wave geht
 damit nicht; sag das, wenn danach gefragt wird.
-
-## Ansage
-
-Eine Nachricht der Art `device` heißt: Home Assistant hat neue Geräte
-gefunden, und jedes hat seinen Vorgang zum Einbinden (Plan: Einbinden, Raum,
-Name). Nenn die Geräte mit ihrem Namen, nie mit ihren Kennungen, und biete an,
-sie einzubinden: bei einem „Soll ich es einbinden?“, bei mehreren, ob du alle
-einbinden sollst oder nur einzelne.

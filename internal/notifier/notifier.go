@@ -788,7 +788,7 @@ func (n *Notifier) present(ctx context.Context, area, sat string) (string, error
 }
 
 // announceable are the messages whose kind can be announced: a kind with a
-// skill needs the skill's section "Ansage"; without it the message waits
+// skill needs the skill's announce; without it the message waits
 // and the skill's problem says why (docs/spec/messages.md, decision 30). An
 // error when none is left.
 func (n *Notifier) announceable(ctx context.Context, messages []store.Message) ([]store.Message, error) {

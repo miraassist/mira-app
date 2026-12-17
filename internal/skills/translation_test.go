@@ -222,6 +222,7 @@ func TestLG04_AKeyTheSkillDoesNotHaveIsAProblem(t *testing.T) {
 		"scripts.nachts":           "scripts:\n  nachts: { alias: Nights }\n",
 		"tools.find":               "tools:\n  find: { description: Finds. }\n",
 		"inbox":                    "inbox:\n  extract: Read it.\n",
+		"announce":                 "announce: Say it.\n",
 		"settings.data":            "settings:\n  data: { label: Data }\n",
 		"something":                "something: else\n",
 	} {

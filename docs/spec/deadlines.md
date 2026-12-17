@@ -37,7 +37,7 @@ when it is due. Two things are missing:
   the deadline thread, so the answer at the satellite joins it (Assignment 3a), and the thread ending withdraws the
   reminders still scheduled (decision 12 there).
 - **A kind taken by a skill** ([Messages](messages.md), decisions 30 and 33): the kind `deadline`, taken by `fristen`,
-  whose section `## Ansage` tells the model how to word it.
+  whose `announce` tells the model how to word it.
 
 Departures, with the reason:
 
@@ -167,7 +167,7 @@ second besides Home Assistant's two calls. Nothing runs after the turn.
 ### The reminder
 
 The notifier delivers a due deadline reminder as every scheduled message ([Messages](messages.md); `Remind`): it waits
-for its satellite to be idle, the model words it with the section `## Ansage` of `fristen` and the thread's plan
+for its satellite to be idle, the model words it with the `announce` of `fristen` and the thread's plan
 (`notify.compose`), and the satellite says it and listens (`start_conversation`). Not at a satellite: the text is
 sent privately to the person, else to every person with a channel. A delivery that fails is tried again 5 times,
 15 to 60 s apart ([Retries](retry.md), row 2); given up, its log line says so, and the next reminder comes as
@@ -219,10 +219,10 @@ German, category "Kalender und Alltag". Its frontmatter: the target (`plan: true
 either the end with the notice period or the last day; nothing about the lead time when it is not said); to fill
 dates as `YYYY-MM-DD` without working anything out; to say the tool's dates as they come; the follow-up (yes →
 `thread_plan check` 1; no → say when the next reminder comes; "lösch die Frist" → `thread_cancel`); before a
-reminder `fristen` and `thread_take`. Its section `## Ansage`: a deadline reminder says what is to be done by when
+reminder `fristen` and `thread_take`. Its `announce`: a deadline reminder says what is to be done by when
 and how many days are left, and asks whether it is done ("Hast du schon gekündigt?").
 
-What the code models, the model is told: the kind `deadline` by `## Ansage`; the resting thread by the skill's
+What the code models, the model is told: the kind `deadline` by `announce`; the resting thread by the skill's
 prose (`fristen` lists what is not in the context); the plan's single box by the skill's prose.
 
 ### Deliberately not
@@ -239,7 +239,7 @@ prose (`fristen` lists what is not in the context); the plan's single box by the
 2. **The building blocks in the core**: the kind `deadline` (stored, scheduled, not gathered); the resting thread
    (`threads.rests_until`, `Begin.RestsUntil`, a code start at a turn's place); `Ended` told how. DL-10 to DL-13.
 3. **The skill and its tools**: `frist_anlegen`, `fristen`, the thread's end and the to-do, the skill `fristen` with
-   `## Ansage`. DL-14 to DL-25.
+   `announce`. DL-14 to DL-25.
 4. **The run end to end on the test HA** (2026-11-28, Flash Lite as the main model, through Mira's conversation API
    with the fake Show's device and `techo5_fake.say`): set up ("Handyvertrag … bis 15. Juni, drei Monate …", the list
    asked for and named; "Stromvertrag … Ende September, ein Monat zum Monatsende"), the first reminder made due in

@@ -30,6 +30,7 @@ description: Antwortet auf Mails
 metadata:
   mira:
     takes: reply
+    announce: Sag, wer eine Antwort möchte, und lies die Vorschläge vor.
     inbox:
       extract: Eine Mail, die nach einer Antwort fragt.
       fields:
@@ -53,10 +54,6 @@ metadata:
         action: notify.notify
 ---
 # Antwort
-
-## Ansage
-
-Sag, wer eine Antwort möchte, und lies die Vorschläge vor.
 `
 
 // privateInboxApp is an app with a skill taking the kind reply whose target

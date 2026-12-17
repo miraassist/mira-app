@@ -556,8 +556,8 @@ func TestDL25_TheSkillTakesItsKindAndOnlyMirasCodeStartsItsThreads(t *testing.T)
 		sk.Category != "Kalender und Alltag" {
 		t.Fatalf("skill %+v target %+v", sk, sk.Target)
 	}
-	if s := sk.Section(i18n.DE, skills.SectionAnnounce); !strings.Contains(s, "deadline") || !strings.Contains(s, "Hast du schon gekündigt?") {
-		t.Fatalf("Ansage: %q", s)
+	if s := sk.AnnounceIn(i18n.DE); !strings.Contains(s, "deadline") || !strings.Contains(s, "Hast du schon gekündigt?") {
+		t.Fatalf("announce: %q", s)
 	}
 	for _, want := range []string{"frist_anlegen", "thread_plan", "thread_cancel", "fristen", "thread_take"} {
 		if !strings.Contains(sk.Body, want) {

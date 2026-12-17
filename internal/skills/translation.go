@@ -30,6 +30,7 @@ type translation struct {
 	Agents       map[string]agentTexts
 	MailExtract  string
 	InboxExtract string
+	Announce     string
 	InboxFields  map[string]string
 	// Setup are the server's setup tools' texts by the tool.
 	Setup       map[string]Texts
@@ -237,6 +238,13 @@ func (r reader) top(root *yaml.Node, t *translation) *Problem {
 			t.Description, p = r.text(v, path)
 		case "chapter":
 			t.Chapter, p = r.text(v, path)
+		case "announce":
+			if s.Announce == "" {
+				return r.unknown(path)
+			}
+			var text string
+			text, p = r.text(v, path)
+			t.Announce = r.fill(text)
 		case "random":
 			t.Random, p = parseRandom(v, r.file)
 		case "settings":
@@ -508,6 +516,14 @@ func (s Skill) LabelIn(l i18n.Lang) string {
 	return pick(s.Label, t.Label)
 }
 
+// AnnounceIn is how a message of the kind the skill takes is announced, in
+// l: its translation's, else its own (docs/spec/messages.md, decision 34);
+// "" when the skill has none.
+func (s Skill) AnnounceIn(l i18n.Lang) string {
+	t, _ := s.tr(l)
+	return pick(s.Announce, t.Announce)
+}
+
 // BodyIn is the skill's guide in l: its translation's, else its own.
 func (s Skill) BodyIn(l i18n.Lang) string {
 	t, _ := s.tr(l)
@@ -727,6 +743,7 @@ func (s Skill) MissingIn(l i18n.Lang) []string {
 	need("description", s.Description, t.Description)
 	need("body", s.Body, t.Body)
 	need("chapter", s.Chapter, t.Chapter)
+	need("announce", s.Announce, t.Announce)
 	if len(s.Random) > 0 && len(t.Random) == 0 {
 		out = append(out, "random")
 	}

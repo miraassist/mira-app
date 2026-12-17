@@ -81,7 +81,7 @@ var builtSteps = map[string][]int{
 	"DV": {3, 6, 7, 8},                                         // docs/spec/device-onboarding.md, Steps
 	"TV": {1, 2, 3, 5, 6, 7},                                   // docs/spec/thread-history.md, Steps
 	"RY": {1, 2, 3, 4, 5, 8},                                   // docs/spec/retry.md, Steps; step 6 in pytest (RY-50, 51) and Go (RY-52)
-	"MS": {1, 2, 3, 4, 5, 6, 7},                                // docs/spec/messages.md
+	"MS": {1, 2, 3, 4, 5, 6, 7, 8},                             // docs/spec/messages.md
 	"KL": {1, 2, 3},                                            // docs/spec/keep-listening.md, Steps
 	"LG": {1, 2, 3, 4, 5, 6, 8},                                // docs/spec/i18n.md, Steps; step 7 in Go (LG-35 to 37) and pytest (LG-38, 39) in miraassist/mira
 	"LB": {1, 2},                                               // docs/spec/setting-labels.md, Steps

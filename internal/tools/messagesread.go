@@ -21,7 +21,7 @@ type Reading struct {
 // Lead is an entry that goes on in a skill, in its thread ("" for none).
 type Lead struct {
 	Line, Skill, Thread string
-	// Instruction is the skill's section "Ansage": how its kind is said
+	// Instruction is the skill's announce: how its kind is said
 	// (docs/spec/messages.md, decision 30).
 	Instruction string
 }

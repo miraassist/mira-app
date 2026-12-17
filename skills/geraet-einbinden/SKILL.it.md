@@ -37,6 +37,11 @@ agents:
       con misurazione dei consumi"), senza numero di modello. Poi chiedi in quale stanza
 
       va. Inizia con "Ce l''ho:". Restituisci solo quelle due frasi.'
+announce: >-
+  Un messaggio di tipo `device` significa che Home Assistant ha trovato nuovi dispositivi, ognuno con la
+  propria pratica di aggiunta (piano: aggiunta, stanza, nome). Nomina i dispositivi, mai i loro
+  identificativi, e proponi di aggiungerli: "Lo aggiungo?" per uno; per più dispositivi, chiedi se aggiungerli
+  tutti o solo alcuni.
 ---
 # Aggiungere un dispositivo
 
@@ -86,7 +91,3 @@ Non leggere né ripetere mai ad alta voce il codice di configurazione.
 Gli strumenti spuntano i passi del piano (aggiunta, stanza, nome) e `device_finish` chiude la pratica. Qui non chiamare mai `thread_plan`.
 
 Un dispositivo per pratica. Per aggiungerne un altro, l'utente dice di nuovo che ha un nuovo dispositivo. Un dispositivo con il nome è finito: una nuova richiesta di dispositivo riguarda un altro dispositivo e ricomincia da capo, anche se la conversazione ha appena parlato di un dispositivo. Z-Wave non è supportato da questa procedura; dillo se te lo chiedono.
-
-## Annuncio
-
-Un messaggio di tipo `device` significa che Home Assistant ha trovato nuovi dispositivi, ognuno con la propria pratica di aggiunta (piano: aggiunta, stanza, nome). Nomina i dispositivi, mai i loro identificativi, e proponi di aggiungerli: "Lo aggiungo?" per uno; per più dispositivi, chiedi se aggiungerli tutti o solo alcuni.
