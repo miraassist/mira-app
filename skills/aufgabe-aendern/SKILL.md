@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Aufgabe ändern
     category: Haus und Geräte
-    chapter: "## Mira passt aufs Haus auf"
+    chapter: tasks
     target:
       timeout: 15m
       confirm: true

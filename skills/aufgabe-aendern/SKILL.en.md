@@ -2,7 +2,6 @@
 description: Change an existing task, including one the household created directly in Home Assistant (“The
   evening lights shouldn't come on until 7 pm”, “Remove that sensor from the water task”, “Change the
   task…”). Change its times, sun position, conditions, and what it controls.
-chapter: '## Mira looks after the house'
 label: Change a task
 target:
   fields:

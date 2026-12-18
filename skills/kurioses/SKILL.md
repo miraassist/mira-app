@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Kurioses
     category: Unterhaltung und Lernen
-    chapter: "## Kurioses"
+    chapter: curious
     api:
       - url: https://de.wikipedia.org/w/api.php
         methods: [GET]

@@ -129,11 +129,8 @@ class MiraHome extends Light {
         ["tasks", async () => { const r = await api("GET", "/v1/ui/tasks"); return r.items || r.tasks || []; }],
         ["catalog", async () => await api("GET", "/v1/ui/catalog")]);
     }
-    // The guide's chapters, a few of them as a teaser; the guide is for everyone.
-    tries.push(["topics", async () => {
-      const md = await (await fetch(url("/ui/guide/" + lang))).text();
-      return md.split("\n").filter(l => l.startsWith("## ")).map(l => l.slice(3).trim());
-    }]);
+    // The guide's keys, for a few of its chapters as a teaser; the guide is for everyone.
+    tries.push(["guideKeys", async () => guideKeys(await (await fetch(url("/ui/guide/" + lang))).text())]);
     await Promise.all(tries.map(async ([k, f]) => { try { facts[k] = await f(); } catch (e) { /* the card stays without */ } }));
     this.facts = facts;
   }
@@ -291,11 +288,9 @@ class MiraHome extends Light {
   // The tab Diagnose follows them, for admins: inside the guide its tab is
   // out of sight once the page is scrolled (docs/spec/diagnostics.md).
   chapters() {
-    const topics = this.facts.topics || [];
-    return html`<p class="home-pages">${T.home_chapters.map(([name, begins]) => {
-      const n = topics.findIndex(t => t.startsWith(begins));
-      return n < 0 ? nothing : this.link(name, () => openChapter(n));
-    })}${TABS.includes("diagnose") ? this.link(T.tab_diagnose, () => go("diagnose")) : nothing}</p>`;
+    const keys = this.facts.guideKeys || [];
+    return html`<p class="home-pages">${HOME_CHAPTERS.map(key =>
+      keys.includes(key) ? this.link(T.home_chapter_names[key], () => openGuideAbout(key)) : nothing)}${TABS.includes("diagnose") ? this.link(T.tab_diagnose, () => go("diagnose")) : nothing}</p>`;
   }
 }
 customElements.define("mira-home", MiraHome);
@@ -307,12 +302,12 @@ const catalog = (fresh = false) => {
   if (fresh || !catalogLoad) catalogLoad = api("GET", "/v1/ui/catalog");
   return catalogLoad;
 };
-// chapterOf is a link into the guide at the skill's chapter in the page's
-// language (metadata.mira.chapter), or nothing.
+// chapterOf is a link into the guide at the skill's chapter (its key,
+// metadata.mira.chapter, with the heading's title the service found in the
+// guide shown in the page's language), or nothing.
 const chapterOf = s => {
-  const begins = (s.chapters || {})[lang];
-  if (!begins) return nothing;
-  return html`<a href="#guide" @click=${e => { e.preventDefault(); e.stopPropagation(); openGuideAbout(begins); }}>${begins.replace(/^#+\s*/, "")}</a>`;
+  if (!s.chapter) return nothing;
+  return html`<a href="#guide" @click=${e => { e.preventDefault(); e.stopPropagation(); openGuideAbout(s.chapter); }}>${s.chapter_title}</a>`;
 };
 // ---- Card lists -------------------------------------------------------------
 // The pages under a group show their entries as cards (the draft for the
@@ -734,7 +729,7 @@ class MiraSkills extends EditPage {
           (T["lang_" + c] || c) + ((s.partial || []).includes(c) ? ` (${T.cat_partial})` : "")).join(", ")) : nothing}
         ${s.connection ? row(T.conn_row, html`${T["conn_state_" + s.connection]} ·
           <a href="#connections" @click=${e => { e.preventDefault(); go("connections"); }}>${T.conn_open}</a>`) : nothing}
-        ${(s.chapters || {})[lang] ? row(T.guide_link.replace(/:$/, ""), chapterOf(s)) : nothing}
+        ${s.chapter ? row(T.guide_link.replace(/:$/, ""), chapterOf(s)) : nothing}
         ${!edit && (s.settings || []).length ? row(T.cat_settings, html`${s.settings.map(x => html`<div>
           ${x.label || html`<code>${x.name}</code>`}: ${x.secret ? (x.set ? T.cat_secret_set : T.cat_secret_unset) : (x.set ? x.value : html`<span class="hint">${T.cat_unset}</span>`)}
           ${x.description ? html`<div class="hint">${x.description}</div>` : nothing}</div>`)}`) : nothing}

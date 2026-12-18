@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Merken
     category: Kalender und Alltag
-    chapter: "## Mira merkt sich"
+    chapter: memory
     target:
       timeout: 5m
       fields:

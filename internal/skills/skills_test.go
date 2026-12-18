@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -549,37 +548,44 @@ func TestUrgentSchedule(t *testing.T) {
 	}
 }
 
-// A skill names its chapter of Mira's guide in its own language and in its
-// translations; the page links it, also for a skill not switched on.
-func TestChapters(t *testing.T) {
+// LG-47 (the skill's part) A skill names its chapter of Mira's guide by a
+// key, the same in every language (docs/spec/i18n.md, decision 23); the page
+// links it, also for a skill not switched on. A chapter in a translation is a
+// key that is no text.
+func TestASkillsChapterIsAKey(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "kochen")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	skill := "---\nname: kochen\ndescription: Kochen.\nmetadata:\n  mira:\n    chapter: \"## Kochen und Backen\"\n---\n# Kochen\n"
-	en := "---\ndescription: Cooking.\nchapter: \"## Cooking and baking\"\n---\n# Cooking\n"
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(skill), 0o644); err != nil {
-		t.Fatal(err)
+	skill := "---\nname: kochen\ndescription: Kochen.\nmetadata:\n  mira:\n    chapter: cooking\n---\n# Kochen\n"
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.en.md"), []byte(en), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	want := map[string]string{"de": "## Kochen und Backen", "en": "## Cooking and baking"}
+	write("SKILL.md", skill)
+	write("SKILL.en.md", "---\ndescription: Cooking.\n---\n# Cooking\n")
 	sk, p := loadDir(dir, nil)
-	if p != nil || !maps.Equal(sk.Chapters(), want) {
-		t.Errorf("loaded: %v %v", sk.Chapters(), p)
+	if p != nil || sk.Chapter != "cooking" {
+		t.Errorf("loaded: %q %v", sk.Chapter, p)
 	}
 	av := Available([]string{root}, nil)
-	if len(av) != 1 || !maps.Equal(av[0].Chapters, want) {
+	if len(av) != 1 || av[0].Chapter != "cooking" {
 		t.Errorf("available: %+v", av)
 	}
-	// Without a chapter there is none, in no language.
-	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: kochen\ndescription: Kochen.\n---\n# Kochen\n"), 0o644); err != nil {
-		t.Fatal(err)
+	// A chapter in a skill's translation (as before 0.53.0) is left out:
+	// the skill runs, its chapter comes from SKILL.md.
+	write("SKILL.en.md", "---\ndescription: Cooking.\nchapter: \"## Cooking and baking\"\n---\n# Cooking\n")
+	if sk, p := loadDir(dir, nil); p != nil || sk.Chapter != "cooking" {
+		t.Errorf("a chapter in the translation: %q %+v", sk.Chapter, p)
 	}
-	if sk, _ := loadDir(dir, nil); sk.Chapters() != nil {
-		t.Errorf("without a chapter: %v", sk.Chapters())
+	// Without a chapter there is none.
+	write("SKILL.en.md", "---\ndescription: Cooking.\n---\n# Cooking\n")
+	write("SKILL.md", "---\nname: kochen\ndescription: Kochen.\n---\n# Kochen\n")
+	if sk, _ := loadDir(dir, nil); sk.Chapter != "" {
+		t.Errorf("without a chapter: %q", sk.Chapter)
 	}
 }
 

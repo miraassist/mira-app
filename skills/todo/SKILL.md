@@ -6,7 +6,7 @@ metadata:
   mira:
     label: To-dos
     category: Kalender und Alltag
-    chapter: "## Kalender und Listen"
+    chapter: calendars
     takes: todo
     announce: >-
       Eine Nachricht der Art `todo` heißt: In der Post (einem Brief, einer Mail) steht etwas, das die Person

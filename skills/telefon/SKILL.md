@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Telefonieren
     category: Post und Telefon
-    chapter: "## Telefonieren"
+    chapter: phone
 ---
 # Telefonieren
 

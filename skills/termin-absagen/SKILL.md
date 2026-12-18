@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Termin absagen
     category: Kalender und Alltag
-    chapter: "## Kalender und Listen"
+    chapter: calendars
     target:
       timeout: 10m
       confirm: true

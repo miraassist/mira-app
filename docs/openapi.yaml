@@ -3734,10 +3734,10 @@ paths:
                             type: string
                         guide:
                           type: string
-                        chapters:
-                          type: object
-                          additionalProperties:
-                            type: string
+                        chapter:
+                          type: string
+                        chapter_title:
+                          type: string
                         phonebook:
                           type:
                             - "null"

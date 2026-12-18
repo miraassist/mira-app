@@ -7,7 +7,7 @@ metadata:
     label: Supermarkt-Angebote
     countries: [DE]
     category: Essen und Einkaufen
-    chapter: "## Angebote bei Lidl und Aldi"
+    chapter: offers
     tools:
       integrations: [lidl, aldi]
 ---

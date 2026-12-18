@@ -259,3 +259,27 @@ func TestLG43_WithoutACountryNoSkillIsMarked(t *testing.T) {
 		t.Errorf("at: %q", got)
 	}
 }
+
+// LG-47 A skill's chapter is shown with the title of the guide the page
+// shows (docs/spec/i18n.md, decision 23): Italian is shown the English guide.
+func TestLG47_ASkillsChapterIsShownWithTheTitleOfTheShownGuide(t *testing.T) {
+	a, _, _ := editApp(t)
+	// Given the skill kochen with chapter cooking
+	loaded, problems := skills.Load([]string{"../../skills"}, map[string]map[string]any{"kochen": nil})
+	if len(problems) > 0 || len(loaded) != 1 || loaded[0].Chapter != "cooking" {
+		t.Fatalf("kochen: %+v %v", loaded, problems)
+	}
+	a.skills = &skills.Set{Skills: loaded}
+	a.runner = &skills.Runner{Set: a.skills, Store: a.store, Logger: a.log}
+	// When the page asks for the skills in Italian
+	// Then the skill's chapter is cooking with the title of the English guide's heading
+	for l, want := range map[i18n.Lang]string{i18n.IT: "Cooking and baking", i18n.EN: "Cooking and baking", i18n.DE: "Kochen und Backen"} {
+		if card := a.skillInfo(loaded[0], l); card.Chapter != "cooking" || card.ChapterTitle != want {
+			t.Errorf("%s: %q %q", l, card.Chapter, card.ChapterTitle)
+		}
+	}
+	// A key the guide does not have gives no link.
+	if key, title := a.chapter("no-such-chapter", i18n.DE); key != "" || title != "" {
+		t.Errorf("unknown key: %q %q", key, title)
+	}
+}

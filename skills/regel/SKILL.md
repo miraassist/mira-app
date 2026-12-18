@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Regeln
     category: Haus und Geräte
-    chapter: "## Eigene Regeln"
+    chapter: rules
     target:
       timeout: 15m
       fields:

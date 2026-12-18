@@ -70,7 +70,7 @@ account is then still the skill's folder (`<config>/skill-data/rewe`).
 # skills/rewe/SKILL.md
 metadata:
   mira:
-    chapter: "## Einkaufen bei REWE"
+    chapter: rewe
     settings:
       limit:    { description: "Höchstbetrag einer Bestellung in Euro, z. B. 150", required: true }
       liste:    { description: "Die To-do-Liste mit dem Einkaufszettel; ohne: die Liste Einkaufsliste" }

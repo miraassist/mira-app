@@ -12,6 +12,7 @@ Home Assistant ist dabei ihr Werkzeugkasten: Lampen, Sensoren, Sprach-Satelliten
 - **Sie merkt sich Dinge** – fürs ganze Haus und für jeden persönlich.
 - **Sie kann mehr als das Haus.** Skills wie der Abfuhrkalender, eine Websuche, schwierige Fragen an ein stärkeres Modell.
 
+<!-- id: conversation -->
 ## Ein Gespräch mit Mira
 
 ▶ [Erklärvideo: Mira fragt nach (0:51)](https://mira-assist.com/videos/erklaer/rueckfragen.mp4)
@@ -46,6 +47,7 @@ Und bei einer Frage, die das Haus gar nicht betrifft:
 
 Mira antwortet in der Sprache, in der du sie ansprichst. Sie spricht Deutsch, Englisch und Italienisch; ihre Seite und die Einrichtung gibt es in diesen drei Sprachen.
 
+<!-- id: tasks -->
 ## Mira passt aufs Haus auf: Aufgaben
 
 Gib Mira eine dauerhafte Aufgabe, und sie behält etwas für dich im Blick:
@@ -210,6 +212,7 @@ Was du immer wieder gleich machst, merkt Mira und bietet an, es dir abzunehmen: 
 - **Zu wenig Verlauf:** Mira liest die Gewohnheiten aus dem Verlauf von Home Assistant, und der reicht ab Werk nur 10 Tage zurück. Dann zeigt Home Assistant die Reparatur „Zu wenig Verlauf für Routinen“. Setz in der `configuration.yaml` unter `recorder:` den Wert `purge_keep_days: 42` und starte Home Assistant neu; die Meldung verschwindet, sobald drei Wochen Verlauf da sind.
 - Nicht zu verwechseln mit dem Skill **Routine** („Lern die Routine Gute Nacht“): Dort sagst du selbst, welche Schritte zu einem Satz gehören.
 
+<!-- id: messages -->
 ## Mira meldet sich von selbst
 
 Mira meldet sich, wenn etwas passiert: ein Lecksensor schlägt an, die Waschmaschine ist fertig, morgen wird der Müll abgeholt, eine Aufgabe findet etwas Ungewöhnliches. Wie sie dir das sagt, hängt vom Raum und von der Wichtigkeit ab.
@@ -274,6 +277,7 @@ Was der Echo beim Hören, Denken und Sprechen zeigt, stellst du am Echo selbst e
 
 ![Nachrichten: wartende und zugestellte](img/meldungen-de.png)
 
+<!-- id: memory -->
 ## Mira merkt sich Dinge
 
 ▶ [Erklärvideo: Miras Gedächtnis (0:35)](https://mira-assist.com/videos/erklaer/gedaechtnis.mp4)
@@ -318,6 +322,7 @@ Schaltet ein Admin **Kennenlernen** ein, auf der Startseite von Miras Seite in d
 - Der Schornsteinfeger kommt jedes Jahr im November.
 ```
 
+<!-- id: voices -->
 ## Wer spricht: Mira erkennt Stimmen
 
 Am Satelliten weiß Mira sonst nicht, wer mit ihr spricht. Mit der **Stimmerkennung** erkennt sie es an der Stimme: „Erinner mich morgen an den Müll“ wird eine Erinnerung für den, der es gesagt hat, auch wenn die ganze Familie zu Hause ist. Tut Mira dabei etwas Persönliches für dich, nennt sie dich beim Namen („Hab ich mir für dich gemerkt, Anna“): Verwechselt sie dich, merkst du es sofort. Bei „Licht an“ nennt sie keinen Namen.
@@ -348,6 +353,7 @@ Die Stimmerkennung ist **freiwillig**. Ohne sie läuft Mira wie bisher; auf dein
 
    und Mira neu starten. Auf den Karten lässt sich die Stimme jetzt anlernen.
 
+<!-- id: characters -->
 ## Mehrere Charaktere: Mira mit anderem Gesicht
 
 Ein Haus kann mehr als eine Mira haben. Der Echo in der Küche ist Mira, der singende Fisch an der Wohnzimmerwand ist **Billy**: eigener Name, eigene Art zu reden, eigene Stimme. Dahinter steckt dieselbe Mira, mit demselben Haus, denselben Personen und demselben Gedächtnis.
@@ -377,6 +383,7 @@ Ab dem nächsten Satz antwortet dort der Charakter. Das geht mit jedem Sprachsat
 
 Ab der nächsten Nachricht antwortet in diesem Chat der Charakter. Mira erkennt dich dort an derselben Chat-ID; bei deiner Person musst du nichts eintragen. Was Mira von sich aus schickt (Erinnerungen, Nachrichten, Meldungen), kommt weiter in Miras Chat. Ein Bot, den kein Charakter gewählt hat, ist Miras. Dafür braucht es die Mira-Integration ab 0.44.
 
+<!-- id: skills -->
 ## Skills: zum Beispiel die Müllabfuhr
 
 ▶ [Erklärvideo: Müllabfuhr (0:41)](https://mira-assist.com/videos/erklaer/muell.mp4)
@@ -581,6 +588,7 @@ sequence:
     response_variable: antwort
 ```
 
+<!-- id: schedules -->
 ## Zeitplan: was Mira von selbst tut
 
 Manche Skills melden sich zu festen Zeiten von selbst: das Morgen-Briefing um 5:30, die Müllabfuhr am Vorabend um 18 Uhr, die Unwetterwarnungen jede Stunde. Dazu kommt Miras eigener Job, der nachts aus dem Gedächtnis die Profile neu baut. Alles steht an einer Stelle: **Fähigkeiten → Zeitplan** (nur für Admins).
@@ -613,7 +621,7 @@ Ein Skill ist ein Ordner mit einer Datei `SKILL.md`. Darin steht eine Anleitung 
   - `takes`: die Art von Nachricht, die der Skill als Vorgang aufnimmt: `appointment` (ein Termin), `todo` (ein To-do mit Frist), `voicemail` (eine Nachricht auf dem Anrufbeantworter), `device` (ein neu gefundenes Gerät), `deadline` (eine Frist, auf die der Skill `fristen` achtet). Miras Postfach sucht in Dokumenten und Mails nur nach Arten, die ein eingeschalteter Skill aufnimmt. Jede Art nimmt höchstens ein eingeschalteter Skill auf; nehmen zwei dieselbe, zeigt Miras Seite bei beiden ein Problem und keiner nimmt sie auf, bis du einen ausschaltest. Ein solcher Skill braucht `announce`, neben `takes`: wie Mira die Nachricht ansagt und zum Vorgang überleitet (Beispiele: `termin`, `todo`); hat sein Ziel Felder, auch einen Abschnitt `inbox` mit `extract` und `fields` (siehe „Eine eigene Art für Miras Postfach“ unten).
   - `random`: Achsen, aus denen Mira zufällig zieht, damit ein Quiz oder eine Geschichte nicht jedes Mal gleich ausfällt: je Achse eine Liste von Werten (`schwierigkeit: [leicht, mittel, schwer]`), auf Wunsch mit einer Liste darunter je Wert (`thema: { Tiere: [Vögel, Insekten] }`). Was der Nutzer selbst festlegt („Fragen zu Tieren“), bleibt fest; den Rest zieht Mira. Im Text sagt der Skill, wann Mira ziehen soll (das Werkzeug `random_pick`). Beispiele: `quiz`, `vokabeln`, `musikquiz`, `geschichte`.
   - `mail`: macht aus dem Skill eine Mail-Anwendung (siehe unten).
-  - `chapter`: das Kapitel dieser Anleitung zum Skill, so wie seine Überschrift beginnt (`"## Kochen und Backen"`, für einen Abschnitt `###`). Miras Seite zeigt beim Skill einen Link dorthin. In einer Übersetzung (`SKILL.en.md`) steht das Kapitel der englischen Anleitung.
+  - `chapter`: das Kapitel dieser Anleitung zum Skill, mit seinem Schlüssel (`cooking`). In der Anleitung steht der Schlüssel unsichtbar über der Überschrift, in jeder Sprache derselbe. Miras Seite zeigt beim Skill einen Link dorthin. Eine Übersetzung (`SKILL.en.md`) nennt ihn nicht noch einmal.
   - `countries`: die Länder, für die der Skill gemacht ist, als Kürzel aus zwei Großbuchstaben (`countries: [DE]`), wenn er Dienste eines Landes nutzt (Schulferien, amtliche Warnungen, ein Sender). In einem Haus, das in Home Assistant auf ein anderes Land gestellt ist, zeigt Miras Seite den Skill als „nur für Deutschland“; einschalten lässt er sich trotzdem. Ohne die Angabe passt der Skill überall.
   - `excludes`: Skills, die nicht gleichzeitig mit diesem an sein können (`excludes: [kochen]`); das gilt in beide Richtungen. Schaltest du auf Miras Seite den einen ein, fragt sie, ob sie den anderen ausschalten soll; stehen beide in der `mira.yaml` an, startet der Skill mit `excludes` nicht, und die Seite sagt, warum.
 - Der Text unter dem Kopfbereich ist die Anleitung für Mira, in der Du-Form. Wo `{{name}}` steht, setzt Mira die Einstellung `name` ein. Wo das Haus liegt, weiß Mira aus Home Assistant (Einstellungen → System → Allgemein): `{{ home.latitude }}`, `{{ home.longitude }}` und `{{ home.name }}` setzt sie ein, wenn der Skill gebraucht wird; eine Einstellung dafür ist nicht nötig.
@@ -718,6 +726,7 @@ Die mitgelieferten Skills `wecker`, `termin` und `todo` sind weitere Beispiele.
 - **Privat nachfragen:** Mit `private: true` wird der Vorschlag nicht im Raum gesagt, sondern geht als private Nachricht an die Person des Vorgangs, in Telegram und der Companion-App mit Knöpfen: Ja und Nein, oder einer je Vorschlag. Ein Tipp antwortet; eine getippte Antwort geht auch. `labels` benennt die Knöpfe je Sprache (`de`, `en`, `it`): `yes`, `no`, `choose` (mit `{n}` für die Nummer des Vorschlags), `other` (die Person sagt, was stattdessen), `dismiss`, `ask` (die Frage nach `other`). Ohne privaten Kanal fragt Mira wie gewohnt im Gespräch.
 - **Eine eigene Art für Miras Postfach:** Ein Skill mit `takes: <art>` bekommt, was die Auswertung der Mails und Dokumente als diese Art findet (siehe „Miras Postfach“); sein Abschnitt `inbox` sagt, wie: `extract`, woran diese Art zu erkennen ist, `fields`, welche Felder seines Ziels die Auswertung ausfüllt, jedes mit einer Beschreibung für das Lesen (die Beschreibungen im Ziel sind fürs Gespräch). Nur Felder des Ziels dürfen dort stehen, und jedes mit `reading_required` muss dort stehen. Ohne `extract` und `fields` lädt der Skill nicht, und seine Karte sagt, warum. Beispiel: `termin` (`title`, `proposals` als Liste, `description`).
 
+<!-- id: plans -->
 ### Ein Ablauf Schritt für Schritt
 
 Manches dauert länger als ein Gespräch: ein Rezept, ein Training, eine Aufbauanleitung. Dafür gibt es `target` mit `plan: true`. Mira schreibt am Anfang selbst einen Plan, ein Markdown-Text mit den Schritten als Kästchen, und arbeitet ihn dann mit dir ab.
@@ -1093,6 +1102,7 @@ Was Mira dabei selbst regelt: Jede neue Mail liest ein eigener Modellaufruf ohne
 
 **Hinweis:** Mails können private Daten enthalten. Für das Auswerten von Mails nimmst du deshalb besser ein lokales Modell; welches Modell die Mails liest, steht in der `mira.yaml` unter `agents` bei `mail.read` und `mail.match`.
 
+<!-- id: agents -->
 ### Eigene Agenten
 
 Ein Agent ist ein Helfer für genau eine Aufgabe: Er bekommt eine Eingabe, arbeitet sie mit einem Modell ab und gibt ein Ergebnis zurück. Du beschreibst ihn in der `mira.yaml` unter `agents` oder in einem Skill unter `metadata.mira.agents`, ganz ohne Code. Aufrufen kannst du ihn aus einer Automation mit **Mira: Agent** (`mira.agent`), und andere Agenten können ihn als Werkzeug nutzen.
@@ -1192,6 +1202,7 @@ Beschreiben zwei Skills ähnliche Aufgaben, kann Mira nicht immer sicher wählen
 
 Willst du immer denselben Weg, schalte den anderen Skill in der `mira.yaml` mit `enabled: false` aus, etwa `nachdenken: { enabled: false }` unter `skills`.
 
+<!-- id: cooking -->
 ## Kochen und Backen
 
 Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stunde dauert.
@@ -1208,6 +1219,7 @@ Mira kocht mit dir, Schritt für Schritt, auch wenn ein Schritt eine halbe Stund
 
 Mira braucht dafür ihre Internetsuche; sie ist eingebaut und an, solange du sie nicht ausschaltest.
 
+<!-- id: mealie -->
 ## Kochen mit Mealie
 
 Hast du deine Rezepte in [Mealie](https://mealie.io), kocht Mira mit diesen statt mit Rezepten von chefkoch.de. Alles andere ist wie unter „Kochen und Backen“: Schritt für Schritt, „weiter“, „nochmal“, „zurück“, Timer, die Kochseite auf dem Echo Show.
@@ -1222,6 +1234,7 @@ Hast du deine Rezepte in [Mealie](https://mealie.io), kocht Mira mit diesen stat
 
 **Kochen** und **Kochen mit Mealie** können nicht gleichzeitig an sein. Schaltest du den einen ein, fragt die Seite, ob sie den anderen ausschalten soll. Mira braucht dafür Mealie ab Version 3.
 
+<!-- id: meal-plan -->
 ## Essen für die Woche planen
 
 „Lass uns das Essen für die Woche planen.“ Mira schlägt für jeden Tag ein Gericht vor, trägt den Plan in einen Kalender in Home Assistant ein und setzt die Zutaten auf die Einkaufsliste. Am Tag selbst kocht sie das Gericht mit dir.
@@ -1235,6 +1248,7 @@ Hast du deine Rezepte in [Mealie](https://mealie.io), kocht Mira mit diesen stat
 - **Kochen:** „Lass uns das Essen von heute kochen.“ Mira nimmt das Rezept aus dem Plan, ohne neu zu suchen, für eure Portionen, und kocht Schritt für Schritt mit dir (siehe „Kochen und Backen“).
 - **Am Vorabend um 18 Uhr** sieht Mira nach, ob das Essen von morgen etwas vorher braucht, und sagt es dann: „Morgen gibt's Kichererbseneintopf: Denk dran, heute Abend die Kichererbsen einzuweichen.“ Braucht es nichts, sagt sie nichts. Die Uhrzeit änderst du unter Fähigkeiten → **Zeitplan**.
 
+<!-- id: calendars -->
 ## Kalender und Listen
 
 ▶ [Erklärvideo: To-dos mit Fälligkeit (1:00)](https://mira-assist.com/videos/erklaer/todos.mp4)
@@ -1286,6 +1300,7 @@ Lauter, leiser und Pause gehen in beiden Fällen wie bei jedem Medienspieler.
 
 ▶ [Das Lieblingsradio: Mira fragt nach dem Sender, merkt ihn sich und spielt ihn](https://mira-assist.com/videos/mira-chat-de.mp4#t=717)
 
+<!-- id: phone -->
 ## Telefonieren
 
 ▶ [Erklärvideo: Telefonieren am Echo (0:38)](https://mira-assist.com/videos/erklaer/telefon.mp4)
@@ -1345,6 +1360,7 @@ Ab dann hält Mira die Anmeldung selbst frisch. Lehnt X sie einmal ab, etwa weil
 
 ![Einrichtung → Verbindungen: Client-ID und Secret der App, die Redirect-URL zum Kopieren, Verbinden und Trennen](img/mira-verbindungen-de.png)
 
+<!-- id: strava -->
 ## Sport aus Strava
 
 Mira liest dir deine Aktivitäten aus Strava vor: „Wie war meine letzte Tour?“, „Wie viel bin ich diese Woche gefahren?“, „Wie lang ist meine Serie?“, „Wie viel hat mein Rad drauf?“, „Wie viele Kilometer haben meine Laufschuhe?“, „Was sind meine Bestleistungen?“. Sie liest nur, sie trägt nichts ein, und sie merkt sich nichts davon; bei jeder Frage schaut sie neu nach. Die Serie zählt die Wochen in Folge mit mindestens einer Aktivität.
@@ -1358,6 +1374,7 @@ Mira liest dir deine Aktivitäten aus Strava vor: „Wie war meine letzte Tour?�
 
 Eine neue Strava-App kann nur dein eigenes Konto lesen. Die Kilometer pro Rad oder Schuh zählen nur Aktivitäten, bei denen in Strava das Rad oder der Schuh als Ausrüstung eingetragen ist.
 
+<!-- id: youtube -->
 ## Was auf YouTube läuft
 
 „Was ist gerade angesagt auf YouTube?“, „Was gibt's Neues zu Home Assistant auf YouTube?“, „Was hat @heise hochgeladen?“ Mira sieht auf YouTube nach und erzählt zwei, drei Videos in je einem Satz: von wem, worum es nach dem Titel geht, wie lange es her ist. Was in einem Video gesagt wird, weiß sie nicht; YouTube gibt das nicht heraus. YouTube hat seit 2025 keine allgemeinen Trends mehr, nur Charts für Musik, Filme und Gaming.
@@ -1373,6 +1390,7 @@ Eine neue Strava-App kann nur dein eigenes Konto lesen. Die Kilometer pro Rad od
 4. Den Skill `youtube` einschalten: Mira → Fähigkeiten → Skills → youtube → **Einschalten**.
 5. Mira → Einrichtung → **Verbindungen**: Client-ID und Client-Secret eintragen, **Übernehmen**, dann **Verbinden**. Google warnt, dass die App nicht geprüft ist; über **Erweitert** geht es weiter. Mira darf nur lesen.
 
+<!-- id: rewe -->
 ## Einkaufen bei REWE
 
 „Bestell den Einkaufszettel bei REWE.“ – „Pack noch Butter zur REWE-Bestellung.“ – „Wann kommt die REWE-Lieferung?“ Mira füllt aus deinem Einkaufszettel in Home Assistant einen Warenkorb beim REWE-Lieferdienst (oder deinem Markt zum Abholen), sucht ein Lieferfenster und bestellt, nachdem du Ja gesagt hast. Eine offene Bestellung kann sie ergänzen, solange REWE das erlaubt.
@@ -1398,6 +1416,7 @@ Eine neue Strava-App kann nur dein eigenes Konto lesen. Die Kilometer pro Rad od
 
 Die Anmeldung hält normalerweise dauerhaft. Fehlt sie einmal, sagt Mira es, wenn du bestellen willst, und du meldest korb unter **Einrichten** neu an. Wer korb lieber selbst baut oder auf einem Rechner anmeldet, trägt unter **programm** den Pfad zum eigenen korb ein; korbs Anmeldung liegt dann trotzdem im Ordner des Skills, den der Eintrag zeigt.
 
+<!-- id: flights -->
 ## Flüge im Auge behalten
 
 „Wann landet LH 123?“ – „Behalt Omas Flug LH 123 im Auge.“ – „Hat der Flug Verspätung?“ Mira verfolgt einen Flug, sagt dir die erwartete Ankunft und eine Verspätung, und wenn er gelandet ist, bekommt das Haus von selbst eine Nachricht („Der Flug LH 123 aus Rom ist gelandet in München.“). Danach verfolgt sie ihn nicht mehr. Eine Flugnummer hat dabei kein Datum: Gemeint ist der Flug, der gerade fliegt, oder der nächste nach Plan. Ein Gate kennt Mira nicht, nur das Terminal.
@@ -1408,6 +1427,7 @@ Die Daten kommen von Flightradar24 über eine Integration aus HACS. Sie braucht 
 1. In HACS die Integration **Flightradar24** installieren, Home Assistant neu starten und sie unter Einstellungen → Geräte & Dienste → Integration hinzufügen einrichten (Ort und Umkreis sind für Mira egal).
 2. Den Skill `flug` einschalten: Mira → Fähigkeiten → Skills → flug → **Einschalten**. Beim nächsten Start legt Mira das Skript „Mira Flug“ und die Automation „Mira: verfolgter Flug gelandet“ an. Klappt etwas davon nicht, steht unter Einstellungen → Reparaturen „Der Skill flug läuft nicht“ mit dem Grund. Das Skript ist nur für Mira gedacht: Sie nutzt es, sobald es um einen Flug geht. Gibst du es selbst für Assist frei, steht es Mira und Assist bei jeder Frage zur Verfügung, auch ohne den Skill und seine Anleitung.
 
+<!-- id: stocks -->
 ## Börsenkurse
 
 „Wie steht die SAP-Aktie?“ – „Wo steht der DAX?“ – „Was macht Siemens Energy heute?“ Mira sagt den Kurs, die Veränderung seit gestern und wann der Kurs gilt: „Die SAP-Aktie steht bei 186,34 Euro, ein Plus von 1,5 Prozent. Stand gestern, 17:39 Uhr.“ Das geht für Aktien, Fonds und Indizes; bei deutschen Aktien nimmt sie den Kurs von Xetra. Passt ein Name zu mehreren („die Deutsche“), fragt sie nach, welche du meinst. Ratschläge zum Kaufen oder Verkaufen gibt sie nicht.
@@ -1416,6 +1436,7 @@ Die Kurse kommen von Yahoo Finance und können bis zu 15 Minuten alt sein. Yahoo
 
 **Einrichten:** Den Skill `boerse` einschalten: Mira → Fähigkeiten → Skills → boerse → **Einschalten**. Ein Konto oder einen Schlüssel braucht er nicht.
 
+<!-- id: offers -->
 ## Angebote bei Lidl und Aldi
 
 „Ist Kaffee gerade bei Lidl oder Aldi im Angebot?“ – „Was gibt's nächste Woche bei Aldi an Obst?“ – „Wo gibt es Butter günstig?“ Mira sucht in den Angeboten von Lidl und Aldi Süd, für diese oder nächste Woche, und nennt die Treffer mit Preis und dem Preis vorher, bei Lidl auch ab wann. Bei vielen Treffern nennt sie die besten und wie viele es noch gibt. Fragst du ganz allgemein („Was ist bei Lidl im Angebot?“), fragt sie zurück, wonach du suchst, statt sechzig Angebote vorzulesen. Aldi veröffentlicht die nächste Woche meist erst ein paar Tage vorher. Aldi Nord kann Mira noch nicht lesen.
@@ -1427,6 +1448,7 @@ Die Angebote kommen aus zwei Integrationen für Home Assistant: **Lidl Weekly Of
 2. Ihre Angebots-Sensoren für Assist freigeben (Einstellungen → Sprachassistenten → Entitäten freigeben). Mira liest nur, was freigegeben ist.
 3. Den Skill `angebote` einschalten: Mira → Fähigkeiten → Skills → angebote → **Einschalten**.
 
+<!-- id: curious -->
 ## Kurioses
 
 „Erzähl mir was Kurioses.“ – „Noch einer!“ – „Was ist der Fakt des Tages?“ – „Woher weißt du das?“ Mira erzählt dir einen überraschenden, wahren Fakt in ein, zwei Sätzen: „Schon gewusst? Die Straßenbahn Mörchingen gab es nur sieben Jahre lang.“ Die Fakten kommen aus dem Archiv „Schon gewusst?“ der Wikipedia, das deren Autoren geprüft haben; Mira erfindet keine. Fragst du nach mehr, liest sie den Artikel dazu.
@@ -1435,6 +1457,7 @@ Jeder Tag hat seinen eigenen Fakt des Tages, für alle im Haus gleich. Innerhalb
 
 **Einrichten:** Den Skill `kurioses` einschalten: Mira → Fähigkeiten → Skills → kurioses → **Einschalten**. Ein Konto braucht er nicht. Willst du den Fakt des Tages als eigene Nachricht (etwa ohne Briefing), legst du beim Skill unter **Geplante Aufträge** mit **Neuer Auftrag** einen Auftrag aus der Vorlage „Fakt des Tages als eigene Nachricht“ an.
 
+<!-- id: homebox -->
 ## Dinge im Haus finden mit HomeBox
 
 ▶ [Erklärvideo: Dinge im Haus finden (0:48)](https://mira-assist.com/videos/erklaer/homebox.mp4)
@@ -1553,6 +1576,7 @@ Die Suche ist eingebaut und braucht keine Einrichtung. Ausschalten kannst du sie
 
 Aufwendige Fragen – Erklärungen, Vergleiche, Abwägungen („Erklär mir, wie eine Wärmepumpe funktioniert“) – gibt Mira mit dem mitgelieferten Skill **Nachdenken** an das stärkste Modell deiner Einrichtung ab und fasst das Ergebnis für dich zusammen. Welches das ist, steht in der `mira.yaml` unter `agents` bei `delegate` (siehe „Mehrere Modelle“); ohne Eintrag ist es `main`. Das Modell kann nachschlagen, aber nichts im Haus verändern. Braucht es länger als ein paar Sekunden, meldet sich Mira mit der Antwort als Nachricht. Der Skill ist ohne Eintrag an; mit `nachdenken: { enabled: false }` unter `skills` schaltest du ihn aus.
 
+<!-- id: reminders -->
 ## Erinnerungen, Timer und Wecker
 
 - „Erinnere mich morgen um 19 Uhr daran, den Müll rauszubringen.“
@@ -1798,6 +1822,7 @@ Ein Programm, das Mira selbst startet (stdio), bekommt nur das Nötigste aus ihr
 
 Neue oder geänderte Server gelten nach einem Neustart von Mira. `mira check` prüft, ob alle erreichbar sind.
 
+<!-- id: models -->
 ## Mehrere Modelle
 
 ▶ [Erklärvideo: Lokal oder Cloud? (0:56)](https://mira-assist.com/videos/erklaer/lokal-oder-cloud.mp4)
@@ -1863,6 +1888,7 @@ Das geht nur mit einem eigenen **llama.cpp**-Server, nicht mit LM Studio und nic
 - `--ctx-size` doppelt so groß wie bisher, für Qwen 30B etwa `60000`,
 - **ohne** `--kv-unified` (sonst teilen sich die Plätze den Speicher und verdrängen sich gegenseitig).
 
+<!-- id: rules -->
 ## Eigene Regeln
 
 ▶ [Erklärvideo: Erst fragen (0:59)](https://mira-assist.com/videos/erklaer/sicherheit.mp4)
@@ -1909,6 +1935,7 @@ Das Programm `mira` hat ein paar Befehle. Im Container rufst du sie mit `docker 
 | `mira profile` | baut das Gedächtnis-Profil neu aus den gemerkten Fakten |
 | `mira memory export [-o DATEI]`, `mira memory import DATEI [-yes]` | das Gedächtnis als Datei, wie auf der Seite; die Kommandozeile sieht alle Gedächtnisse |
 
+<!-- id: setup -->
 ## Einrichtung
 
 Du brauchst zwei Dinge:

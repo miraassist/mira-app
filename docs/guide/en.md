@@ -12,6 +12,7 @@ Home Assistant is her toolbox: lights, sensors, voice satellites. That Mira can 
 - **She remembers things** – for the whole house and for everyone personally.
 - **She can do more than the house.** Skills like the waste calendar, a web search, hard questions for a stronger model.
 
+<!-- id: conversation -->
 ## A conversation with Mira
 
 ▶ [Explainer video: Mira asks (0:50)](https://mira-assist.com/videos/erklaer/rueckfragen-en.mp4)
@@ -46,6 +47,7 @@ And with a question that has nothing to do with lights and switches:
 
 Mira answers in the language you speak to her in. She speaks German, English and Italian; her page and the setup come in these three languages.
 
+<!-- id: tasks -->
 ## Mira looks after the house: tasks
 
 Give Mira a standing task and she keeps an eye on something for you:
@@ -210,6 +212,7 @@ What you do the same way again and again, Mira notices and offers to take over: 
 - **Too little history:** Mira reads habits from Home Assistant's history, which by default goes back 10 days only. Home Assistant then shows the repair "Too little history for routines". Set `purge_keep_days: 42` under `recorder:` in `configuration.yaml` and restart Home Assistant; the message goes once three weeks of history are there.
 - Not to be confused with the skill **Routine** ("Learn the routine good night"): there you say yourself which steps belong to a sentence.
 
+<!-- id: messages -->
 ## Mira speaks up on her own
 
 Mira speaks up when something happens: a leak sensor goes off, the washing machine is done, the bins are collected tomorrow, a task finds something unusual. How she tells you depends on the room and the importance.
@@ -274,6 +277,7 @@ What the Echo shows while it listens, thinks and replies is set on the Echo itse
 
 ![Messages: waiting and delivered](img/meldungen-en.png)
 
+<!-- id: memory -->
 ## Mira remembers things
 
 ▶ [Explainer video: Mira's memory (0:33)](https://mira-assist.com/videos/erklaer/gedaechtnis-en.mp4)
@@ -318,6 +322,7 @@ When an admin switches on **Getting to know**, on the start page of Mira's page 
 - The chimney sweep comes every November.
 ```
 
+<!-- id: voices -->
 ## Who is speaking: Mira recognizes voices
 
 At a satellite Mira otherwise does not know who is talking to her. With **speaker recognition** she knows by the voice: "Remind me to take out the bins tomorrow" becomes a reminder for whoever said it, even with the whole family at home. When Mira does something personal for you, she says your name ("Noted that for you, Anna"): if she mixes you up, you notice right away. For "lights on" she says no name.
@@ -348,6 +353,7 @@ Speaker recognition is **optional**. Without it Mira works as before; **Enroll t
 
    and restart Mira. The voice can now be enrolled on the cards.
 
+<!-- id: characters -->
 ## Several characters: Mira with another face
 
 A house can have more than one Mira. The Echo in the kitchen is Mira, the singing fish on the living room wall is **Billy**: his own name, his own way of speaking, his own voice. Behind him is the same Mira, with the same house, the same people and the same memory.
@@ -377,6 +383,7 @@ From the next sentence on, the character answers there. This works with every vo
 
 From the next message on, the character answers in that chat. Mira knows you there by the same chat ID; nothing needs to be set at your person. What Mira sends on her own (reminders, messages, notices) still comes in Mira's chat. A bot no character has chosen is Mira's. This needs the Mira integration 0.44 or later.
 
+<!-- id: skills -->
 ## Skills: the waste collection, for example
 
 ▶ [Explainer video: Waste collection (0:42)](https://mira-assist.com/videos/erklaer/muell-en.mp4)
@@ -581,6 +588,7 @@ sequence:
     response_variable: antwort
 ```
 
+<!-- id: schedules -->
 ## Schedules: what Mira does by herself
 
 Some skills speak up by themselves at fixed times: the morning briefing at 5:30, the waste collection the evening before at 6 pm, the severe weather warnings every hour. Then there is Mira's own job that rebuilds the profiles from her memory at night. All of them are in one place: **Capabilities → Schedules** (admins only).
@@ -613,7 +621,7 @@ A skill is a folder with a file `SKILL.md`. It holds instructions for Mira, opti
   - `takes`: the kind of message the skill takes up as a thread: `appointment`, `todo` (a to-do with a deadline), `voicemail` (a message on the answering machine), `device` (a newly found device), `deadline` (a deadline the skill `fristen` keeps an eye on). Mira's inbox looks in documents and mails only for kinds a switched-on skill takes. Each kind is taken by at most one switched-on skill; if two take the same, Mira's page shows a problem at both and neither takes it until you switch one off. Such a skill needs `announce`, beside `takes`: how Mira announces the message and leads over to the thread (examples: `termin`, `todo`); if its target has fields, also an `inbox` section with `extract` and `fields` (see "A kind of its own for Mira's inbox" below).
   - `random`: axes Mira draws from at random, so that a quiz or a story does not come out the same every time: per axis a list of values (`schwierigkeit: [leicht, mittel, schwer]`), optionally with a list below each value (`thema: { Tiere: [Vögel, Insekten] }`). What the user fixes themselves ("questions about animals") stays fixed; Mira draws the rest. The skill's text says when Mira draws (the tool `random_pick`). Examples: `quiz`, `vokabeln`, `musikquiz`, `geschichte`.
   - `mail`: turns the skill into a mail application (see below).
-  - `chapter`: the chapter of this guide about the skill, as its heading begins (`"## Cooking and baking"`, `###` for a section). Mira's page shows a link to it with the skill. A skill written in German names the German guide's chapter; its translation (`SKILL.en.md`) names the English one.
+  - `chapter`: the chapter of this guide about the skill, by its key (`cooking`). The guide carries the key invisibly above the heading, the same in every language. Mira's page shows a link to it with the skill. A translation (`SKILL.en.md`) does not name it again.
   - `countries`: the countries the skill is made for, as codes of two capital letters (`countries: [DE]`), when it uses services of one country (school holidays, official warnings, a broadcaster). In a house set to another country in Home Assistant, Mira's page shows the skill as "only for Germany"; it can still be switched on. Without it the skill fits everywhere.
   - `excludes`: skills that cannot be on at the same time as this one (`excludes: [kochen]`); it holds both ways. When you switch one on on Mira's page, it asks whether to switch the other off; with both on in `mira.yaml`, the skill with `excludes` does not start, and the page says why.
 - The text below the header is the instruction for Mira. Where `{{name}}` stands, Mira puts in the setting `name`. Where the house is, Mira knows from Home Assistant (Settings → System → General): she puts in `{{ home.latitude }}`, `{{ home.longitude }}` and `{{ home.name }}` when the skill is used; no setting is needed for it.
@@ -718,6 +726,7 @@ The bundled skills `wecker`, `termin` and `todo` are further examples.
 - **Asking privately:** with `private: true` the proposal is not said in the room but goes to the thread's person as a private message, in Telegram and the companion app with buttons: yes and no, or one per proposal. A tap answers; a typed answer works too. `labels` names the buttons per language (`de`, `en`, `it`): `yes`, `no`, `choose` (with `{n}` for the proposal's number), `other` (the person says what instead), `dismiss`, `ask` (the question after `other`). Without a private channel Mira asks in the turn as usual.
 - **A kind of its own for Mira's inbox:** a skill with `takes: <kind>` gets what the reading of mails and documents finds as that kind (see "Mira's inbox"); its `inbox` section says how: `extract` how to tell that kind, `fields` which fields of its target the reading fills, each with a description for the reading (the target's descriptions are for the conversation). Only fields of the target may be listed, and every field marked `reading_required` must be. Without `extract` and `fields` the skill does not load, and its card says why. Example: `termin` (`title`, `proposals` as a list, `description`).
 
+<!-- id: plans -->
 ### A run step by step
 
 Some things last longer than a conversation: a recipe, a workout, assembly instructions. That is what `target` with `plan: true` is for. At the start Mira writes a plan herself, a Markdown text with the steps as checkboxes, and then works through it with you.
@@ -1093,6 +1102,7 @@ What Mira handles herself: every new mail is read by a model call of its own, wi
 
 **Note:** Mails can contain private data. For reading mails, a local model is therefore the better choice; which model reads the mails goes under `agents` for `mail.read` and `mail.match` in `mira.yaml`.
 
+<!-- id: agents -->
 ### Your own agents
 
 An agent is a helper for exactly one job: it gets an input, works it through with a model and returns a result. You describe it in `mira.yaml` under `agents` or in a skill under `metadata.mira.agents`, without any code. You call it from an automation with **Mira: Agent** (`mira.agent`), and other agents can use it as a tool.
@@ -1192,6 +1202,7 @@ If two skills describe similar tasks, Mira cannot always tell for sure which one
 
 If you always want the same way, switch the other skill off in `mira.yaml` with `enabled: false`, for example `nachdenken: { enabled: false }` under `skills`.
 
+<!-- id: cooking -->
 ## Cooking and baking
 
 Mira cooks with you, step by step, even when a step takes half an hour.
@@ -1208,6 +1219,7 @@ Mira cooks with you, step by step, even when a step takes half an hour.
 
 Mira needs her web search for this; it is built in and on unless you switch it off.
 
+<!-- id: mealie -->
 ## Cooking with Mealie
 
 If you keep your recipes in [Mealie](https://mealie.io), Mira cooks with those instead of recipes from chefkoch.de. Everything else is as under "Cooking and baking": step by step, "next", "repeat", "back", timers, the cooking page on the Echo Show.
@@ -1222,6 +1234,7 @@ If you keep your recipes in [Mealie](https://mealie.io), Mira cooks with those i
 
 **Cooking** and **Cooking with Mealie** cannot be on at the same time. When you switch one on, the page asks whether to switch the other off. Mira needs Mealie from version 3.
 
+<!-- id: meal-plan -->
 ## Planning the week's meals
 
 "Let's plan the meals for the week." Mira suggests a dish for each day, puts the plan into a calendar in Home Assistant and puts the ingredients on the shopping list. On the day itself she cooks the dish with you.
@@ -1235,6 +1248,7 @@ If you keep your recipes in [Mealie](https://mealie.io), Mira cooks with those i
 - **Cooking:** "Let's cook today's meal." Mira takes the recipe from the plan, without searching again, for your portions, and cooks with you step by step (see "Cooking and baking").
 - **The evening before, at 6 pm,** Mira checks whether tomorrow's meal needs something done beforehand, and then says so: "Tomorrow it's chickpea stew: remember to soak the chickpeas tonight." If it needs nothing, she says nothing. You change the time under Capabilities → **Schedules**.
 
+<!-- id: calendars -->
 ## Calendars and lists
 
 ▶ [Explainer video: To-dos with a due date (0:58)](https://mira-assist.com/videos/erklaer/todos-en.mp4)
@@ -1286,6 +1300,7 @@ Louder, quieter and pause work either way like on any media player.
 
 ▶ [The favourite radio: Mira asks for the station, remembers it and plays it (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=717)
 
+<!-- id: phone -->
 ## Phone calls
 
 ▶ [Explainer video: Calling from your Echo (0:38)](https://mira-assist.com/videos/erklaer/telefon-en.mp4)
@@ -1345,6 +1360,7 @@ From then on Mira keeps the sign-in fresh herself. If X refuses it once, say bec
 
 ![Setup → Connections: the app's client ID and secret, the redirect URL to copy, Connect and Disconnect](img/mira-verbindungen-en.png)
 
+<!-- id: strava -->
 ## Sport from Strava
 
 Mira reads your activities from Strava: "How was my last ride?", "How far did I ride this week?", "How long is my streak?", "How many kilometres does my bike have?", "How many kilometres are on my running shoes?", "What are my best efforts?". She only reads, she enters nothing, and she remembers none of it; she looks again for every question. The streak counts the weeks in a row with at least one activity.
@@ -1358,6 +1374,7 @@ Mira reads your activities from Strava: "How was my last ride?", "How far did I 
 
 A new Strava app can read only your own account. The kilometres per bike or shoe count only activities that have the bike or the shoe set as gear in Strava.
 
+<!-- id: youtube -->
 ## What's on YouTube
 
 "What's trending on YouTube?", "What's new about Home Assistant on YouTube?", "What did @heise upload?" Mira looks on YouTube and tells two or three videos in a sentence each: by whom, what it is about going by the title, how long ago. What is said in a video she does not know; YouTube does not give it out. Since 2025 YouTube has no general trends any more, only charts for music, films and gaming.
@@ -1373,6 +1390,7 @@ A new Strava app can read only your own account. The kilometres per bike or shoe
 4. Switch on the skill `youtube`: Mira → Capabilities → Skills → youtube → **Switch on**.
 5. Mira → Setup → **Connections**: enter the client ID and client secret, **Apply**, then **Connect**. Google warns that the app is not verified; **Advanced** goes on. Mira may only read.
 
+<!-- id: rewe -->
 ## Shopping at REWE
 
 "Bestell den Einkaufszettel bei REWE." – "Pack noch Butter zur REWE-Bestellung." – "Wann kommt die REWE-Lieferung?" Mira fills a basket at REWE's delivery service (or your market for pickup) from your shopping list in Home Assistant, picks a delivery slot and orders after you said yes. She can add to an open order while REWE allows it. REWE is a German supermarket chain; the skill speaks German.
@@ -1398,6 +1416,7 @@ A new Strava app can read only your own account. The kilometres per bike or shoe
 
 The login normally lasts. When it is missing, Mira says so when you want to order, and you log korb in again under **Set up**. Whoever prefers to build korb or to log it in on a computer enters the path of their own korb under **programm**; korb's login is then still in the skill's folder the entry shows.
 
+<!-- id: flights -->
 ## Keeping an eye on a flight
 
 "When does LH 123 land?" – "Keep an eye on Grandma's flight LH 123." – "Is the flight delayed?" Mira tracks a flight, tells you the expected arrival and a delay, and once it has landed the house gets a message by itself ("Der Flug LH 123 aus Rom ist gelandet in München."). After that she no longer tracks it. A flight number has no date: it means the flight in the air now, or the next one by plan. Mira knows no gate, only the terminal. The skill speaks German.
@@ -1408,6 +1427,7 @@ The data comes from Flightradar24 through an integration from HACS. It needs no 
 1. In HACS install the integration **Flightradar24**, restart Home Assistant and add it under Settings → Devices & services → Add integration (place and radius do not matter for Mira).
 2. Switch on the skill `flug`: Mira → Capabilities → Skills → flug → **Switch on**. At her next start Mira creates the script "Mira Flug" and the automation "Mira: verfolgter Flug gelandet". If any of it fails, Settings → Repairs shows "The skill flug is not running" with the reason. The script is meant for Mira only: she uses it when a question is about a flight. If you expose it to Assist yourself, Mira and Assist have it at every question, also without the skill and its instructions.
 
+<!-- id: stocks -->
 ## Share prices
 
 "Wie steht die SAP-Aktie?" – "Wo steht der DAX?" – "Was macht Siemens Energy heute?" Mira says the price, the change since yesterday and when the price is from: "Die SAP-Aktie steht bei 186,34 Euro, ein Plus von 1,5 Prozent. Stand gestern, 17:39 Uhr." It works for shares, funds and indices; for German shares she takes the price on Xetra. When a name fits several ("die Deutsche"), she asks which one you mean. She gives no advice to buy or sell. The skill speaks German.
@@ -1416,6 +1436,7 @@ The prices come from Yahoo Finance and may be up to 15 minutes old. Yahoo offers
 
 **Setting it up:** Switch on the skill `boerse`: Mira → Capabilities → Skills → boerse → **Switch on**. It needs no account and no key.
 
+<!-- id: offers -->
 ## Offers at Lidl and Aldi
 
 "Ist Kaffee gerade bei Lidl oder Aldi im Angebot?" – "Was gibt's nächste Woche bei Aldi an Obst?" – "Wo gibt es Butter günstig?" Mira searches the offers of Lidl and Aldi Süd, for this week or next, and names the hits with price and the price before, for Lidl also from when. With many hits she names the best and how many more there are. If you ask in general ("Was ist bei Lidl im Angebot?"), she asks what you are looking for instead of reading out sixty offers. Aldi mostly publishes next week only a few days before. Mira cannot read Aldi Nord yet. The skill speaks German.
@@ -1427,6 +1448,7 @@ The offers come from two integrations for Home Assistant: **Lidl Weekly Offers**
 2. Expose their offer sensors to Assist (Settings → Voice assistants → Expose entities). Mira reads only what is exposed.
 3. Switch on the skill `angebote`: Mira → Capabilities → Skills → angebote → **Switch on**.
 
+<!-- id: curious -->
 ## Curious facts
 
 "Erzähl mir was Kurioses." – "Noch einer!" – "Was ist der Fakt des Tages?" – "Woher weißt du das?" Mira tells you a surprising, true fact in one or two sentences: "Schon gewusst? Die Straßenbahn Mörchingen gab es nur sieben Jahre lang." The facts come from the archive "Schon gewusst?" of the German Wikipedia, checked by its authors; Mira makes none up. Ask for more and she reads the article. The skill speaks German.
@@ -1435,6 +1457,7 @@ Every day has its own fact of the day, the same for everyone in the house. Withi
 
 **Setting it up:** Switch on the skill `kurioses`: Mira → Capabilities → Skills → kurioses → **Switch on**. It needs no account. For the fact of the day as a message of its own (without the briefing, say), make a job on the skill under **Scheduled jobs** with **New job** from the template "Fakt des Tages als eigene Nachricht".
 
+<!-- id: homebox -->
 ## Finding things at home with HomeBox
 
 ▶ [Explainer video: Finding things in the house (0:45)](https://mira-assist.com/videos/erklaer/homebox-en.mp4)
@@ -1553,6 +1576,7 @@ The search is built in and needs no setup. You can switch it off under Settings 
 
 Elaborate questions – explanations, comparisons, weighing options ("Explain to me how a heat pump works") – Mira hands to the strongest model of your setup with the bundled skill **Nachdenken** ("think it over") and sums up the result for you. Which model that is, `mira.yaml` says under `agents` for `delegate` (see "Several models"); without an entry it is `main`. The model can look things up but change nothing in the house. If it takes longer than a few seconds, Mira comes back with the answer as a message. The skill is on without an entry; `nachdenken: { enabled: false }` under `skills` switches it off.
 
+<!-- id: reminders -->
 ## Reminders, timers and alarms
 
 - "Remind me tomorrow at 7 pm to take out the trash."
@@ -1798,6 +1822,7 @@ A program Mira starts herself (stdio) gets only the bare minimum of her environm
 
 New or changed servers take effect when Mira restarts. `mira check` tells whether all of them are reachable.
 
+<!-- id: models -->
 ## Several models
 
 ▶ [Explainer video: Local or cloud? (0:54)](https://mira-assist.com/videos/erklaer/lokal-oder-cloud-en.mp4)
@@ -1863,6 +1888,7 @@ This works only with a **llama.cpp** server of your own, not with LM Studio and 
 - `--ctx-size` twice as large as before, for Qwen 30B about `60000`,
 - **without** `--kv-unified` (otherwise the places share the memory and push each other out).
 
+<!-- id: rules -->
 ## Rules of your own
 
 ▶ [Explainer video: Ask first (1:00)](https://mira-assist.com/videos/erklaer/sicherheit-en.mp4)
@@ -1909,6 +1935,7 @@ The `mira` program has a few commands. In the container you call them with `dock
 | `mira profile` | rebuilds the memory profile from the remembered facts |
 | `mira memory export [-o FILE]`, `mira memory import FILE [-yes]` | the memory as a file, as on the page; the command line sees every memory |
 
+<!-- id: setup -->
 ## Setup
 
 You need two things:

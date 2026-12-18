@@ -4,7 +4,6 @@ description: Plan the week's meals (“Let's plan this week's meals”, “What'
   on the shopping list”). Mira suggests one dish per day, starting with dishes you have had before, adds
   the plan to the “Essensplan” (“Meal plan”) calendar in Home Assistant, finds recipes for new dishes
   on chefkoch.de, and adds the ingredients to the shopping list.
-chapter: '## Planning the week''s meals'
 label: Meal plan
 jobs:
   vorbereitung:

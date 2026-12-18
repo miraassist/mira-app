@@ -3,7 +3,6 @@ description: 'Look things up on YouTube: the charts, new videos on a topic, a ch
   and details about a video (“What''s trending on YouTube?”, “What''s new about Home Assistant on YouTube?”,
   “What has @heise uploaded?”). A scheduled job can also produce a list of new videos on your chosen topics.
   Read-only. Requires a connection to YouTube using your own Google credentials.'
-chapter: '## What''s on YouTube'
 label: YouTube
 jobs:
   liste:

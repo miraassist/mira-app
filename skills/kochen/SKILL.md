@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Kochen
     category: Essen und Einkaufen
-    chapter: "## Kochen und Backen"
+    chapter: cooking
     target:
       plan: true
       bound: room

@@ -3,7 +3,6 @@ description: 'Read out activity information from Strava: your latest outing, dis
   for the week or month, your streak, distance per bike or pair of shoes, and personal bests (“How was
   my last ride?”, “How far have I cycled this week?”, “How many kilometres has my bike done?”). Read-only.
   Requires a connection to Strava through your own Strava API application.'
-chapter: '## Sport from Strava'
 label: Strava
 tools:
   letzte_tour:

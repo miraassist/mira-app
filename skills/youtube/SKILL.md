@@ -6,7 +6,7 @@ metadata:
   mira:
     label: YouTube
     category: Nachrichten und Infos
-    chapter: "## Was auf YouTube läuft"
+    chapter: youtube
     oauth:
       name: YouTube
       authorize_url: https://accounts.google.com/o/oauth2/v2/auth

@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Kochen mit Mealie
     category: Essen und Einkaufen
-    chapter: "## Kochen mit Mealie"
+    chapter: mealie
     excludes: [kochen]
     settings:
       url:

@@ -1,7 +1,6 @@
 ---
 description: Add an event to a calendar (“Put a dentist appointment in for Friday at 3 pm”, “The parent–teacher
   meeting is on November 3”).
-chapter: '## Calendars and lists'
 label: Add an appointment
 target:
   fields:

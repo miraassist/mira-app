@@ -2,7 +2,6 @@
 description: Look up the price of a stock, fund, or index, including its change since yesterday (“What's
   SAP trading at?”, “Where is the DAX?”, “How is Siemens doing today?”). Prices come from Yahoo Finance
   and may be delayed by up to 15 minutes. No sign-in required.
-chapter: '## Share prices'
 label: Share prices
 tools:
   kurs:

@@ -275,3 +275,16 @@ Feature: Languages and countries (docs/spec/i18n.md)
   Scenario: LG-43 Without a country no skill is marked
     Given Mira cannot read HA's country
     Then no skill is marked and a log line says so
+
+  @step11
+  Scenario: LG-46 Every link into the guide names a key both guides have
+    Given the keys the page links to and the chapter of every bundled skill
+    Then each is the key of exactly one heading in the German and in the English guide
+    And no two headings of a guide share a key
+
+  @step11
+  Scenario: LG-47 A skill's chapter is shown with the title of the guide the page shows
+    Given the skill kochen with chapter cooking
+    When the page asks for the skills in Italian
+    Then the skill's chapter is cooking with the title of the English guide's heading
+    And a chapter in a skill's translation is left out with a log line, and the skill runs

@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Wecker
     category: Kalender und Alltag
-    chapter: "## Erinnerungen, Timer und Wecker"
+    chapter: reminders
     target:
       timeout: 5m
       fields:

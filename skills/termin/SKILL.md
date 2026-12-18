@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Termin eintragen
     category: Kalender und Alltag
-    chapter: "## Kalender und Listen"
+    chapter: calendars
     takes: appointment
     announce: >-
       Eine Nachricht der Art `appointment` heißt: In der Post (einem Brief, einer Mail) steht ein Termin, und

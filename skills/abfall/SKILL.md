@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Müllabfuhr
     category: Kalender und Alltag
-    chapter: "## Skills: zum Beispiel die Müllabfuhr"
+    chapter: skills
     settings:
       calendar:
         label: Abfuhrkalender

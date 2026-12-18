@@ -3,7 +3,6 @@ description: 'Find and record household belongings using HomeBox: where somethin
   drill?”), what is stored in a location (“What''s in the box in the basement?”), record a new item (“Add:
   drill, basement, shelf 2”), move something (“The ladder is in the garage now”), and create a location
   (“Create shelf 2 in the basement”). Requires your own HomeBox instance.'
-chapter: '## Finding things at home'
 label: HomeBox
 settings:
   url:

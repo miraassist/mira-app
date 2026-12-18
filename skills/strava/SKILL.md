@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Strava
     category: Nachrichten und Infos
-    chapter: "## Sport aus Strava"
+    chapter: strava
     oauth:
       name: Strava
       authorize_url: https://www.strava.com/oauth/authorize

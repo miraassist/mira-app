@@ -135,9 +135,10 @@ type Skill struct {
 	// Random are the skill's axes (metadata.mira.random), which random_pick
 	// draws from (docs/spec/random-pick.md); nil for none.
 	Random []Axis
-	// Chapter is how the heading of the chapter in Mira's guide about this
-	// skill begins (metadata.mira.chapter, "## Kochen und Backen"), in the
-	// skill's language; Mira's page links it. Empty for none.
+	// Chapter is the key of the heading in Mira's guide about this skill
+	// (metadata.mira.chapter, "cooking"; docs/spec/i18n.md, decision 23): a
+	// key, the same in every language, never translated; Mira's page links
+	// it. Empty for none.
 	Chapter string
 	// Tier (metadata.mira.tier, any value) makes the skill a companion's:
 	// on whenever it is loaded, set on its companion's own skills page, not
@@ -1173,7 +1174,7 @@ func Exists(dirs []string, name string) bool { return find(dirs, name) != "" }
 func ExistsIn(roots []Root, name string) bool { return findIn(roots, name) != nil }
 
 // Info is a skill folder's name, description and chapter of Mira's guide
-// by language (as Skill.Chapters), read without loading it.
+// (a key, as Skill.Chapter), read without loading it.
 type Info struct {
 	Name string
 	// Label is its display name in its own language (Lang); LabelIn and
@@ -1183,7 +1184,7 @@ type Info struct {
 	Lang        i18n.Lang
 	heads       map[i18n.Lang]head
 	Countries   []string
-	Chapters    map[string]string
+	Chapter     string
 	// Tier and Category as Skill's (docs/spec/companions.md, decisions 28,
 	// 30).
 	Tier     string
@@ -1249,9 +1250,7 @@ func AvailableIn(roots []Root, enabled map[string]map[string]any) []Info {
 					info.Tier = strings.TrimSpace(fm.Metadata.Mira.Tier)
 					info.Category = strings.TrimSpace(fm.Metadata.Mira.Category)
 					info.Excludes = fm.Metadata.Mira.Excludes
-					if sub, err := fs.Sub(r.FS, name); err == nil {
-						info.Chapters = availableChapters(sub, fm.Metadata.Mira.Language, fm.Metadata.Mira.Chapter)
-					}
+					info.Chapter = strings.TrimSpace(fm.Metadata.Mira.Chapter)
 				}
 			}
 			out = append(out, info)
@@ -1270,25 +1269,6 @@ func Tiered(roots []Root) []string {
 	for _, info := range AvailableIn(roots, nil) {
 		if info.Tier != "" {
 			out = append(out, info.Name)
-		}
-	}
-	return out
-}
-
-// availableChapters are the chapters of a skill not switched on: its own
-// and those of its translations, as Skill.Chapters.
-func availableChapters(files fs.FS, language, chapter string) map[string]string {
-	own, err := i18n.Parse(language)
-	if err != nil || strings.TrimSpace(chapter) == "" {
-		return nil
-	}
-	out := map[string]string{string(own): strings.TrimSpace(chapter)}
-	for _, l := range i18n.All {
-		if l == own {
-			continue
-		}
-		if h, ok := readHead(files, l); ok && h.Chapter != "" {
-			out[string(l)] = h.Chapter
 		}
 	}
 	return out

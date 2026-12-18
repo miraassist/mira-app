@@ -2,7 +2,6 @@
 description: 'Curiosities and trivia: a surprising, true fact once a day or on request (“Tell me a fun
   fact”, “What''s the fact of the day?”, “Another one!”). From Wikipedia''s “Schon gewusst?” (“Did you
   know?”) archive. Not for knowledge questions about a particular topic.'
-chapter: '## Curious facts'
 label: Curious facts
 jobs:
   taeglich:

@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Börsenkurse
     category: Nachrichten und Infos
-    chapter: "## Börsenkurse"
+    chapter: stocks
     api:
       - url: https://query1.finance.yahoo.com/
         methods: [GET]

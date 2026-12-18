@@ -119,9 +119,12 @@ type SkillInfo struct {
 	Connection string   `json:"connection,omitempty"`
 	Agents     []string `json:"agents,omitempty"`
 	Guide      string   `json:"guide,omitempty"`
-	// Chapters are how the heading of the skill's chapter in Mira's guide
-	// begins, by language ("de": "## Kochen und Backen").
-	Chapters map[string]string `json:"chapters,omitempty"`
+	// Chapter is the key of the skill's chapter in Mira's guide ("cooking")
+	// and ChapterTitle its heading in the guide the page shows
+	// (docs/spec/i18n.md, decision 23); both empty when the guide has no
+	// such key.
+	Chapter      string `json:"chapter,omitempty"`
+	ChapterTitle string `json:"chapter_title,omitempty"`
 	// Phonebook is the skill telefon's phone book.
 	Phonebook *PhonebookInfo `json:"phonebook,omitempty"`
 	// Category is the group the tab lists the skill under

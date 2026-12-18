@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/miraassist/mira-app/docs"
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/decide"
@@ -64,8 +65,9 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 		if _, problem := problems[info.Name]; !problem && !started[info.Name] && info.Tier == "" {
 			l := skills.LangOf(ctx)
 			c.Skills = append(c.Skills, ui.SkillInfo{Name: info.Name, Label: info.LabelIn(l), Description: info.DescriptionIn(l),
-				State: "available", Chapters: info.Chapters, Category: info.Category, CategoryName: categoryName(info.Category, l),
+				State: "available", Category: info.Category, CategoryName: categoryName(info.Category, l),
 				OnlyFor: skills.OnlyFor(info.Countries, a.country, a.shownIn(l)), Excludes: partners[info.Name]})
+			c.Skills[len(c.Skills)-1].Chapter, c.Skills[len(c.Skills)-1].ChapterTitle = a.chapter(info.Chapter, l)
 		}
 	}
 	sort.SliceStable(c.Skills, func(i, j int) bool {
@@ -203,13 +205,34 @@ func stateOrder(s string) int {
 	return map[string]int{"active": 0, "problem": 1, "available": 2}[s]
 }
 
+// chapter is a skill's chapter key with its heading's title in the guide
+// the page shows in l (docs/spec/i18n.md, decision 23); both empty for no
+// chapter or a key that guide does not have. A guide whose keys cannot be
+// read leaves a log line.
+func (a *app) chapter(key string, l i18n.Lang) (string, string) {
+	if key == "" {
+		return "", ""
+	}
+	headings, err := docs.GuideHeadings(string(l))
+	if err != nil {
+		a.log.Warn("the guide's keys cannot be read; the skills show no link into the guide", "lang", l, "error", err)
+		return "", ""
+	}
+	title, ok := headings[key]
+	if !ok {
+		return "", ""
+	}
+	return key, title
+}
+
 // skillInfo is what the view shows of a started skill.
 // Its texts are in l, the page's language (docs/spec/i18n.md, step 3); with
 // none, the skill's own.
 func (a *app) skillInfo(sk skills.Skill, l i18n.Lang) ui.SkillInfo {
 	info := ui.SkillInfo{Name: sk.Name, Label: sk.LabelIn(l), Description: sk.DescriptionIn(l), State: "active",
-		Guide: strings.TrimSpace(sk.BodyIn(l)), Chapters: sk.Chapters(), Category: sk.Category,
+		Guide: strings.TrimSpace(sk.BodyIn(l)), Category: sk.Category,
 		CategoryName: categoryName(sk.Category, l), OnlyFor: skills.OnlyFor(sk.Countries, a.country, a.shownIn(l))}
+	info.Chapter, info.ChapterTitle = a.chapter(sk.Chapter, l)
 	for _, lang := range sk.Languages() {
 		info.Languages = append(info.Languages, string(lang))
 		if len(sk.MissingIn(lang)) > 0 {

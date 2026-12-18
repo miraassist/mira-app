@@ -2,7 +2,6 @@
 description: Create your own rules defining what Mira may and may not do (“Remember a rule:…”, “From now
   on, never…”, “If you don't know who's speaking, don't unlock anything”); also ask “What rules are there?”,
   disable or re-enable a rule (“The music rule doesn't apply this evening”), or delete one.
-chapter: '## Rules of your own'
 label: Rules
 target:
   fields:

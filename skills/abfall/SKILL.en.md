@@ -1,7 +1,6 @@
 ---
 description: 'Collection dates from the waste calendar: when each type of waste will be collected, with
   a reminder the evening before.'
-chapter: '## Skills: the waste collection, for example'
 label: Waste collection
 settings:
   calendar:

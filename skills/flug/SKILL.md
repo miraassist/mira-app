@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Flüge verfolgen
     category: Nachrichten und Infos
-    chapter: "## Flüge im Auge behalten"
+    chapter: flights
     automations:
       - id: gelandet
         blueprint: gelandet.yaml

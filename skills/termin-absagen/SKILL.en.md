@@ -1,7 +1,6 @@
 ---
 description: Delete an event from a calendar (“Cancel my doctor's appointment tomorrow”, “Delete the parent–teacher
   meeting”).
-chapter: '## Calendars and lists'
 label: Cancel an appointment
 target:
   fields:

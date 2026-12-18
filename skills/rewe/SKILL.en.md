@@ -4,7 +4,6 @@ description: 'Order the items on the shopping list from REWE, add to an outstand
   the REWE delivery arrive?”). Mira downloads `korb` (`rewe-cli`) for this; an administrator signs it
   into REWE under “Setup”. Whoever signs in entrusts the account to Mira: anyone who speaks to Mira can
   place an order after confirming it.'
-chapter: '## Shopping at REWE'
 label: REWE shopping
 settings:
   limit:

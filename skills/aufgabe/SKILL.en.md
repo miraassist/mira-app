@@ -5,7 +5,6 @@ description: Set up an ongoing task when the user wants Mira to keep an eye on s
   becomes unreachable”). This creates a Home Assistant automation. Also handles questions about which
   devices Mira could monitor (“Are there any devices you could monitor?”), or requests to stop or resume
   monitoring something (“Monitor the patio again”).
-chapter: '## Mira looks after the house'
 label: Tasks
 target:
   fields:

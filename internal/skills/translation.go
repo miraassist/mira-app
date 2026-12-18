@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"log/slog"
 	"os"
 	"sort"
 	"strings"
@@ -19,7 +20,7 @@ import (
 // (docs/spec/i18n.md, decision 6): every text of SKILL.md under the same
 // keys, the guide as its body. A text it leaves out keeps the skill's own.
 type translation struct {
-	Label, Description, Body, Chapter string
+	Label, Description, Body string
 	// Random replaces the skill's axes as a whole: their names and values
 	// are all text (docs/spec/random-pick.md).
 	Random   []Axis
@@ -106,9 +107,9 @@ func readTranslation(files fs.FS, l i18n.Lang, s *Skill, vals map[string]string,
 }
 
 // head is what the list of skills not switched on shows of a translation:
-// its display name, description and chapter.
+// its display name and description.
 type head struct {
-	Label, Description, Chapter string
+	Label, Description string
 	// Settings are the settings' texts, for the form that edits them.
 	Settings map[string]Texts
 }
@@ -129,7 +130,6 @@ func readHead(files fs.FS, l i18n.Lang) (head, bool) {
 	var meta struct {
 		Label       string `yaml:"label"`
 		Description string `yaml:"description"`
-		Chapter     string `yaml:"chapter"`
 		Settings    map[string]struct {
 			Label       string `yaml:"label"`
 			Description string `yaml:"description"`
@@ -138,7 +138,7 @@ func readHead(files fs.FS, l i18n.Lang) (head, bool) {
 	if yaml.Unmarshal(fm, &meta) != nil {
 		return head{}, false
 	}
-	h.Label, h.Description, h.Chapter = strings.TrimSpace(meta.Label), strings.TrimSpace(meta.Description), strings.TrimSpace(meta.Chapter)
+	h.Label, h.Description = strings.TrimSpace(meta.Label), strings.TrimSpace(meta.Description)
 	for name, x := range meta.Settings {
 		if h.Settings == nil {
 			h.Settings = map[string]Texts{}
@@ -237,7 +237,12 @@ func (r reader) top(root *yaml.Node, t *translation) *Problem {
 		case "description":
 			t.Description, p = r.text(v, path)
 		case "chapter":
-			t.Chapter, p = r.text(v, path)
+			// Until 0.53.0 a translation named its own chapter by its
+			// heading; the chapter is a key of SKILL.md now (i18n, decision
+			// 23). Left out with a trace: the skill runs, its link comes
+			// from SKILL.md.
+			slog.Info("a translation names chapter, which only SKILL.md names now; left out", "file", r.file)
+			return nil
 		case "announce":
 			if s.Announce == "" {
 				return r.unknown(path)
@@ -530,21 +535,6 @@ func (s Skill) BodyIn(l i18n.Lang) string {
 	return pick(s.Body, t.Body)
 }
 
-// Chapters are the skill's chapter of Mira's guide by language: its own
-// language's and its translations'; nil for none.
-func (s Skill) Chapters() map[string]string {
-	if s.Chapter == "" {
-		return nil
-	}
-	out := map[string]string{string(s.Lang): s.Chapter}
-	for l, t := range s.translations {
-		if t.Chapter != "" {
-			out[string(l)] = t.Chapter
-		}
-	}
-	return out
-}
-
 // SettingIn is the setting's declaration with its texts in l.
 func (s Skill) SettingIn(l i18n.Lang, name string) Setting {
 	d := s.Settings[name]
@@ -742,7 +732,6 @@ func (s Skill) MissingIn(l i18n.Lang) []string {
 	need("label", s.Label, t.Label)
 	need("description", s.Description, t.Description)
 	need("body", s.Body, t.Body)
-	need("chapter", s.Chapter, t.Chapter)
 	need("announce", s.Announce, t.Announce)
 	if len(s.Random) > 0 && len(t.Random) == 0 {
 		out = append(out, "random")

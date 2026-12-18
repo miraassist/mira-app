@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Fristen
     category: Kalender und Alltag
-    chapter: "## Kalender und Listen"
+    chapter: calendars
     takes: deadline
     announce: >-
       Eine Nachricht der Art `deadline` ist Miras Erinnerung an eine Frist, die die Person selbst eingerichtet

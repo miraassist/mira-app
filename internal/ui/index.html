@@ -540,7 +540,6 @@ const I18N = {
   "voice_threshold": "Schwelle für die Stimme",
   "voice_threshold_hint": "Leer: die allgemeine (0,7). Niedriger, wenn diese Stimme oft nicht erkannt wird; höher, wenn sie mit einer anderen verwechselt wird.",
   "voice_title": "Stimme",
-  "guide_voice_chapter": "Wer spricht: Mira erkennt Stimmen",
   "voice_none": "Noch nicht angelernt: an den Satelliten bleibt diese Person unerkannt, außer allein zu Hause.",
   "voice_none_self": "Noch nicht angelernt: an den Satelliten erkennt Mira dich nicht, außer wenn du allein zu Hause bist.",
   "alone_hint_self": "Bist du als Einzige oder Einziger zu Hause, gelten die Satelliten als du: dein Gedächtnis, deine privaten Nachrichten.",
@@ -880,15 +879,9 @@ const I18N = {
   "greet_quiet": "Nichts Neues, alles ruhig im Haus.",
   "home_label": "DEINE MIRA", "home_label_side": "Ein Zuhause. Viele Möglichkeiten.",
   "home_help_line": "Gespräche, Aufgaben und eigene Skills.", "home_footer": "Persönlich für dein Zuhause.", "footer_service": "Mira-Service", "footer_integration": "Integration",
-  // The start page links three chapters of the guide: a short name, and how
-  // the chapter's heading begins.
-  "home_chapters": [["Gespräche", "Ein Gespräch"], ["Aufgaben", "Mira passt aufs Haus auf"], ["Skills", "Skills:"]],
-  // Each page's chapter of the guide, by how its heading begins (## a chapter, ### a section).
+  // The start page links three chapters of the guide (HOME_CHAPTERS), each by a short name.
+  "home_chapter_names": { conversation: "Gespräche", tasks: "Aufgaben", skills: "Skills" },
   "guide_link": "Anleitung:",
-  "page_chapters": { me: "## Wer spricht", messages: "## Mira meldet sich", tasks: "## Mira passt aufs Haus auf",
-    plans: "### Ein Ablauf Schritt für Schritt", memory: "## Mira merkt sich", rooms: "## Einrichtung", characters: "## Mehrere Charaktere",
-    persons: "## Wer spricht", notifier: "## Mira meldet sich", skills: "## Skills:", agents: "### Eigene Agenten",
-    models: "## Mehrere Modelle", hooks: "## Eigene Regeln", schedules: "## Zeitplan:" },
   "home_satellites": n => n === 1 ? "1 Satellit" : `${n} Satelliten`,
   "home_persons": n => n === 1 ? "1 Person" : `${n} Personen`,
   "home_quiet": (a, b) => `Ruhezeit ${a}–${b}`,
@@ -1198,7 +1191,6 @@ const I18N = {
   "voice_threshold": "Voice threshold",
   "voice_threshold_hint": "Empty: the general one (0.7). Lower when this voice is often not recognized; higher when it is mistaken for another.",
   "voice_title": "Voice",
-  "guide_voice_chapter": "Who is speaking: Mira recognizes voices",
   "voice_none": "Not enrolled yet: at the satellites this person stays unrecognized, except alone at home.",
   "voice_none_self": "Not enrolled yet: at the satellites Mira does not recognize you, except when you are alone at home.",
   "alone_hint_self": "When you are the only one at home, the satellites count as you: your memory, your private messages.",
@@ -1538,12 +1530,8 @@ const I18N = {
   "greet_quiet": "Nothing new, all quiet at home.",
   "home_label": "YOUR MIRA", "home_label_side": "One home. Many possibilities.",
   "home_help_line": "Conversations, tasks and your own skills.", "home_footer": "Personal to your home.", "footer_service": "Mira service", "footer_integration": "Integration",
-  "home_chapters": [["Conversations", "A conversation"], ["Tasks", "Mira looks after the house"], ["Skills", "Skills:"]],
+  "home_chapter_names": { conversation: "Conversations", tasks: "Tasks", skills: "Skills" },
   "guide_link": "Guide:",
-  "page_chapters": { me: "## Who is speaking", messages: "## Mira speaks up", tasks: "## Mira looks after the house",
-    plans: "### A run step by step", memory: "## Mira remembers", rooms: "## Setup", characters: "## Several characters",
-    persons: "## Who is speaking", notifier: "## Mira speaks up", skills: "## Skills:", agents: "### Your own agents",
-    models: "## Several models", hooks: "## Rules of your own", schedules: "## Schedules:" },
   "home_satellites": n => n === 1 ? "1 satellite" : `${n} satellites`,
   "home_persons": n => n === 1 ? "1 person" : `${n} people`,
   "home_quiet": (a, b) => `Quiet hours ${a}–${b}`,
@@ -1853,7 +1841,6 @@ const I18N = {
   "voice_threshold": "Soglia della voce",
   "voice_threshold_hint": "Vuoto: quella generale (0.7). Più bassa se questa voce spesso non viene riconosciuta; più alta se viene scambiata per un'altra.",
   "voice_title": "Voce",
-  "guide_voice_chapter": "Who is speaking: Mira recognizes voices",
   "voice_none": "Non ancora registrata: ai satelliti questa persona non viene riconosciuta, tranne quando è sola a casa.",
   "voice_none_self": "Non ancora registrata: ai satelliti Mira non ti riconosce, tranne quando sei solo a casa.",
   "alone_hint_self": "Quando sei l'unico a casa, i satelliti valgono come te: la tua memoria, i tuoi messaggi privati.",
@@ -2193,14 +2180,8 @@ const I18N = {
   "greet_quiet": "Niente di nuovo, a casa è tutto tranquillo.",
   "home_label": "LA TUA MIRA", "home_label_side": "Una casa. Tante possibilità.",
   "home_help_line": "Conversazioni, compiti e le tue skill.", "home_footer": "Su misura per la tua casa.", "footer_service": "Servizio Mira", "footer_integration": "Integrazione",
-  // There is no Italian guide: an Italian reader gets the English one with a line on top (docs/docs.go, Guide),
-  // so the headings to find (the second of a pair, page_chapters, guide_voice_chapter) are the English guide's.
-  "home_chapters": [["Conversazioni", "A conversation"], ["Compiti", "Mira looks after the house"], ["Skill", "Skills:"]],
+  "home_chapter_names": { conversation: "Conversazioni", tasks: "Compiti", skills: "Skill" },
   "guide_link": "Guida:",
-  "page_chapters": { me: "## Who is speaking", messages: "## Mira speaks up", tasks: "## Mira looks after the house",
-    plans: "### Ein Ablauf Schritt für Schritt", memory: "## Mira merkt sich", rooms: "## Einrichtung", characters: "## Mehrere Charaktere",
-    persons: "## Wer spricht", notifier: "## Mira meldet sich", skills: "## Skills:", agents: "### Eigene Agenten",
-    models: "## Mehrere Modelle", hooks: "## Eigene Regeln", schedules: "## Zeitplan:" },
   "home_satellites": n => n === 1 ? "1 satellite" : `${n} satelliti`,
   "home_persons": n => n === 1 ? "1 persona" : `${n} persone`,
   "home_quiet": (a, b) => `Ore di silenzio ${a}–${b}`,
@@ -3478,7 +3459,7 @@ async function voiceCard(key, name, self) {
     // Optional: without it the card says so and where it is explained.
     box.innerHTML = `${listHead(T.voice_title)}<section class="card">
       <div class="actions left"><button class="primary" disabled title="${T.voice_unavailable}">${T.voice_enroll}</button></div>
-      <p class="hint">${T.voice_unavailable} <a href="#guide" onclick="event.preventDefault(); openGuideAbout('## ${T.guide_voice_chapter}')">${T.voice_unavailable_link}</a></p></section>`;
+      <p class="hint">${T.voice_unavailable} <a href="#guide" onclick="event.preventDefault(); openGuideAbout(VOICE_CHAPTER)">${T.voice_unavailable_link}</a></p></section>`;
     return;
   }
   let v;
@@ -4068,7 +4049,15 @@ async function deleteTask(id) {
 // guideAt is the heading's id the guide opens at (a link on the start page
 // or on another page).
 let guideAt = null;
-function openChapter(n) { guideAt = "chapter-" + n; go("guide"); }
+// The guide's chapters the page links, by their key: the line "<!-- id: <key> -->" above a heading, the same in
+// every language's guide (docs/spec/i18n.md, decision 23; LG-46 checks that both guides have each).
+const PAGE_CHAPTERS = { me: "voices", messages: "messages", tasks: "tasks", plans: "plans", memory: "memory",
+  rooms: "setup", characters: "characters", persons: "voices", notifier: "messages", skills: "skills", agents: "agents",
+  models: "models", hooks: "rules", schedules: "schedules" };
+const HOME_CHAPTERS = ["conversation", "tasks", "skills"];
+const VOICE_CHAPTER = "voices";
+// guideKeys are the keys of the guide's headings.
+const guideKeys = md => [...md.matchAll(/^<!-- id: (\S+) -->$/gm)].map(m => m[1]);
 // guideTexts are the guide by language, each read once.
 const guideTexts = {};
 const guideMarkdown = () => {
@@ -4076,36 +4065,36 @@ const guideMarkdown = () => {
   if (!guideTexts[l]) guideTexts[l] = fetch(url("/ui/guide/" + l)).then(r => r.text()).catch(e => { delete guideTexts[l]; throw e; });
   return guideTexts[l];
 };
-// guideHeading finds the chapter ("## …") or section ("### …") whose heading
-// begins like this: its id in the shown guide and its title, or null.
-async function guideHeading(begins) {
-  const level = begins.match(/^#+ /)[0], text = begins.slice(level.length);
-  const headings = (await guideMarkdown()).split("\n").filter(l => l.startsWith(level));
-  const n = headings.findIndex(l => l.slice(level.length).trim().startsWith(text));
-  if (n < 0) return null;
-  return { id: (level === "## " ? "chapter-" : "section-") + n, title: headings[n].slice(level.length).trim() };
+// guideHeading finds the chapter ("## …") or section ("### …") below the key
+// "<!-- id: <key> -->": its id in the shown guide and its title, or null.
+async function guideHeading(key) {
+  const lines = (await guideMarkdown()).split("\n"), at = lines.indexOf(`<!-- id: ${key} -->`);
+  const m = at < 0 ? null : (lines[at + 1] || "").match(/^(#{2,3}) (.*)/);
+  if (!m) return null;
+  const level = m[1] + " ", n = lines.slice(0, at).filter(l => l.startsWith(level)).length;
+  return { id: (level === "## " ? "chapter-" : "section-") + n, title: m[2].trim() };
 }
-// openGuideAbout opens the guide at the heading that begins like this.
-async function openGuideAbout(begins) {
+// openGuideAbout opens the guide at the heading of this key.
+async function openGuideAbout(key) {
   try {
-    const h = await guideHeading(begins);
+    const h = await guideHeading(key);
     if (h) guideAt = h.id;
   } catch (e) { /* the guide's start then */ }
   go("guide");
 }
-// guideLink is "Guide: <chapter>" for a heading, a link into the guide;
-// empty when the guide has no such heading (renamed, another language).
-async function guideLink(begins) {
+// guideLink is "Guide: <chapter>" for a key, a link into the guide; empty
+// when the guide has no heading of that key.
+async function guideLink(key) {
   try {
-    const h = await guideHeading(begins);
-    return h ? `${T.guide_link} <a href="#guide" onclick="event.preventDefault(); openGuideAbout(${esc(JSON.stringify(begins))})">${esc(h.title)}</a>` : "";
+    const h = await guideHeading(key);
+    return h ? `${T.guide_link} <a href="#guide" onclick="event.preventDefault(); openGuideAbout(${esc(JSON.stringify(key))})">${esc(h.title)}</a>` : "";
   } catch (e) { return ""; }
 }
-// chapterLine shows the page's chapter of the guide above it (T.page_chapters).
+// chapterLine shows the page's chapter of the guide above it (PAGE_CHAPTERS).
 async function chapterLine(page) {
-  const begins = T.page_chapters[page], el = $("#chapter-line");
-  if (!begins || !el) return;
-  const link = await guideLink(begins);
+  const key = PAGE_CHAPTERS[page], el = $("#chapter-line");
+  if (!key || !el) return;
+  const link = await guideLink(key);
   if (link && el.isConnected && tab === page) { el.innerHTML = link; el.hidden = false; }
 }
 // guideWatch stops the marking of the chapter being read; one at a time.
@@ -4292,6 +4281,8 @@ function markdown(md) {
     }
     if (line.startsWith("```")) { flush(); code = []; continue; }
     if (!line.trim()) { flush(); continue; }
+    // The key of the heading below (docs/spec/i18n.md, decision 23) is for links, not shown.
+    if (/^<!-- id: \S+ -->$/.test(line)) { flush(); continue; }
     if ((m = line.match(/^(#{1,3})\s+(.*)/))) {
       flush(); const n = m[1].length + 1;
       // A chapter (##) and a section (###) get an id by their order, for

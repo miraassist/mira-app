@@ -6,7 +6,7 @@ metadata:
   mira:
     label: HomeBox
     category: Haus und Geräte
-    chapter: "## Dinge im Haus finden"
+    chapter: homebox
     settings:
       url:
         label: Adresse

@@ -5,7 +5,6 @@ description: 'Cook and bake from a recipe, with the steps read aloud one at a ti
   (JSON fields: `title`, `rating`, `preparationTime`, `siteUrl`, `previewImageUrlTemplate`), present both
   with their star ratings and preparation times, and start only after the user chooses, including the
   name, `siteUrl`, and image in `request`.'
-chapter: '## Cooking and baking'
 label: Cooking
 agents:
   kochen.rezept:

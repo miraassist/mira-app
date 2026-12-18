@@ -2,7 +2,6 @@
 description: 'Keep an eye on a flight: when it lands, whether it is delayed, and a message when it has
   landed (“When does LH 123 land?”, “Keep an eye on Grandma''s flight LH 123”, “Has the flight from Brussels
   landed yet?”). Requires the Flightradar24 integration in Home Assistant, installed through HACS.'
-chapter: '## Keeping an eye on a flight'
 label: Flight tracking
 automations:
   gelandet:

@@ -1,7 +1,6 @@
 ---
 description: Add something with a due date or description to a to-do list (“Put batteries on the shopping
   list, due by Friday”). Without a due date or description, `HassListAddItem` is sufficient.
-chapter: '## Calendars and lists'
 label: To-dos
 target:
   fields:

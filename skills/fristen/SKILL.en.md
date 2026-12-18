@@ -4,7 +4,6 @@ description: Set up a deadline and reminders, especially for cancellation notice
   my gym membership by March 31”). Mira calculates the last possible day, adds it to the to-do list, reminds
   you automatically beforehand, and follows up to ask whether it is done. Also handles “What deadlines
   do I have?” and “Delete the deadline…”. Set it up with `frist_anlegen`, never with `thread_start`.
-chapter: '## Calendars and lists'
 label: Deadlines
 announce: >-
   A message of kind `deadline` is Mira's reminder of a deadline the person set up themselves. Say what must be

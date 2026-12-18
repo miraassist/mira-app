@@ -4,7 +4,6 @@ description: Set an alarm when the user wants to be woken up (“Wake me tomorro
   “…with Queen”). It rings on the satellite where the request was made, using Mira's alarm sound, until
   the user says the wake word. View and delete alarms (“What alarms do I have?”, “Delete the alarm”) using
   the `alarm` tool.
-chapter: '## Reminders, timers and alarms'
 label: Alarms
 target:
   fields:

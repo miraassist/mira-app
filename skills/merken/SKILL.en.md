@@ -2,7 +2,6 @@
 description: Remember something when the user announces that they want you to remember it but has not
   yet said what it is (“Remember something for me”). If they provide the information straight away, `memory_save`
   is sufficient.
-chapter: '## Mira remembers'
 label: Remember
 target:
   fields:

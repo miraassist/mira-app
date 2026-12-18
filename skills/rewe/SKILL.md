@@ -7,7 +7,7 @@ metadata:
     label: REWE-Einkauf
     countries: [DE]
     category: Essen und Einkaufen
-    chapter: "## Einkaufen bei REWE"
+    chapter: rewe
     settings:
       limit:
         label: Höchstbetrag (Euro)

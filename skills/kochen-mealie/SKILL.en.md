@@ -3,7 +3,6 @@ description: 'Cook and bake from your own recipes in Mealie, with the steps read
   make pancakes”, “I want to cook grandma''s goulash”); then continue with “next”, “repeat”, or “back”. Before
   starting, open the skill with skill_open, search with kochen-mealie__suchen, name two hits (start at once on
   exactly one) and start only after the choice, with the name, kennung and bild in request.'
-chapter: '## Cooking with Mealie'
 label: Cooking with Mealie
 settings:
   url:

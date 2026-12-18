@@ -6,7 +6,7 @@ metadata:
   mira:
     label: Essensplan
     category: Essen und Einkaufen
-    chapter: "## Essen für die Woche planen"
+    chapter: meal-plan
     api:
       - url: https://api.chefkoch.de/
         methods: [GET]
