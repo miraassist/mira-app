@@ -1004,7 +1004,9 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	// confirmation request: the user's "yes" must reach this session. The
 	// model may also ask for it with keep_listening, when it expects a quick
 	// word without asking ("weiter" after a short step).
-	if ts.WebContentSeen() {
+	// A calendar's entries count on in the conversation as web content
+	// does (docs/spec/calendar.md, decision 7).
+	if ts.Foreign() {
 		e.noteWeb(key)
 	}
 	// Never after a tool that plays something after the answer, nor while
@@ -1411,7 +1413,8 @@ func (s *sessionLocks) lock(key string, log *slog.Logger) (unlock func()) {
 // any voice conversation lasts.
 const webMemory = time.Hour
 
-// noteWeb remembers that a conversation read web content.
+// noteWeb remembers that a conversation read web content or other
+// third-party text.
 func (e *Engine) noteWeb(key string) {
 	e.webMu.Lock()
 	defer e.webMu.Unlock()
@@ -1424,7 +1427,8 @@ func (e *Engine) noteWeb(key string) {
 	e.webSeen[key] = now
 }
 
-// sawWeb reports whether a conversation read web content in an earlier turn.
+// sawWeb reports whether a conversation read web content or other
+// third-party text in an earlier turn.
 func (e *Engine) sawWeb(key string) bool {
 	e.webMu.Lock()
 	defer e.webMu.Unlock()

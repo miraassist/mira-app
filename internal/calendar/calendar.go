@@ -317,6 +317,9 @@ func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
 	return tools.InternalTool{
 		Name: ToolEvents, Description: describe(lang), ReadOnly: true,
 		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
+		// An entry can be anybody's: an invitation, a subscribed calendar
+		// (docs/spec/calendar.md, decision 7).
+		ThirdParty: true,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct {
 				From, To, Calendar, Query string

@@ -33,6 +33,10 @@ type Spec struct {
 	prompt.ToolDef
 	ReadOnly   bool
 	WebContent bool
+	// ThirdParty: the result is third-party text that is no web content, a
+	// calendar's entries: the turn is third-party after it, not web read
+	// (docs/spec/calendar.md, decision 7).
+	ThirdParty bool
 	Internal   bool
 	// AskAfterWeb: the tool keeps or passes on what the model says (memory,
 	// messages to others, ending a thread). After web content in the same
@@ -104,6 +108,8 @@ type InternalTool struct {
 	// WebContent: the result is untrusted third-party text (a web page);
 	// the guard locks critical actions for the rest of the turn.
 	WebContent bool
+	// ThirdParty: see Spec.
+	ThirdParty bool
 	// AskAfterWeb: see Spec.
 	AskAfterWeb bool
 	// Enabled, when set, decides at each turn whether the tool is offered;
@@ -316,6 +322,7 @@ func internalSpec(t InternalTool) Spec {
 		ToolDef:     prompt.ToolDef{Name: t.Name, Description: t.Description, Schema: json.RawMessage(t.Schema)},
 		ReadOnly:    t.ReadOnly,
 		WebContent:  t.WebContent,
+		ThirdParty:  t.ThirdParty,
 		Internal:    true,
 		AskAfterWeb: t.AskAfterWeb,
 		Skill:       t.Skill,

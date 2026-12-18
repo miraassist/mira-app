@@ -104,3 +104,42 @@ Feature: Calendars – one building block for entering an event
     When the model's tools are listed
     Then calendar_events is among them and calendar__get_events is not
     And a call of calendar__get_events is an unknown tool
+
+  @step5
+  Scenario: CA-17 After a calendar Mira keeps nothing without a yes
+    Given a turn in which calendar_events has returned the day's entries
+    When the model calls memory_save
+    Then the hook asks for the user's yes with ask_after_web, which names a calendar
+    And nothing is kept before the yes
+
+  @step5
+  Scenario: CA-18 After a calendar a critical action asks, it is not locked
+    Given a turn in which calendar_events has returned the day's entries
+    When the model unlocks the front door
+    Then the hook asks for a yes as always
+    And it is not denied with deny_after_web
+
+  @step5
+  Scenario: CA-19 After a calendar no hook is changed
+    Given a turn in which calendar_events has returned the day's entries
+    When the model calls hook_save
+    Then it is denied with rules_foreign
+
+  @step5
+  Scenario: CA-20 A plan written after a calendar is third-party
+    Given a turn in which calendar_events has returned the day's entries
+    When the model writes a thread's plan
+    Then the plan is third-party, in this turn and in every later one
+
+  @step5
+  Scenario: CA-21 A Starlark tool that reads a calendar makes its turn third-party
+    Given the skill briefing, whose Starlark tool reads calendar_events through mira.tool
+    When the model calls the briefing's tool in a turn
+    Then the call is allowed
+    And the turn is third-party, not web read
+
+  @step5
+  Scenario: CA-22 Every tool that returns a calendar's entries is third-party
+    When the tools are listed
+    Then calendar_events and essensplan are marked third-party and not web content
+    And a helper with only the right to read the house may still call calendar_events

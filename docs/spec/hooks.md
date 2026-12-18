@@ -123,7 +123,8 @@ Everything is read only.
 | `call.tool.qualified` | the name as the model calls it (`ha__HassTurnOff`) |
 | `call.tool.read_only` | the tool only reads |
 | `call.tool.own` | one of Mira's own tools |
-| `call.tool.web_content` | its result is third-party text (web search, web page) |
+| `call.tool.web_content` | its result is web content (web search, web page) |
+| `call.tool.third_party` | its result is third-party text that is no web content: a calendar's entries ([Calendars](calendar.md), decision 7) |
 | `call.tool.keeps_or_passes_on` | it keeps or passes on what the model says: memory, messages to others, ending a thread |
 | `call.tool.skill` | the skill whose MCP server brings it, if any |
 | `call.tool.confirm` | its server's entry names it under `confirm`: it runs only after a yes ([REWE shopping](rewe.md), decision 5; `default/skill_confirm.star` asks) |
@@ -165,7 +166,7 @@ on areas).
 | `origin.rights` | for an agent's run: its effective rights, as names |
 | `origin.can_ask` | someone can answer a question: not in the background |
 | `turn.web_read` | this turn read web content |
-| `turn.foreign` | the turn has third-party text before it: web content it read, or a plan made from a web page |
+| `turn.foreign` | the turn has third-party text before it: web content it read, a calendar's entries, or a third-party plan |
 | `turn.text` | the user's message of this turn |
 | `time.hour`, `time.minute`, `time.weekday` (1 = Monday), `time.date` | now, local |
 

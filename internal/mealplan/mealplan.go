@@ -156,7 +156,9 @@ func (p *Plan) Tools() []tools.InternalTool {
 			// Background: the job template vorbereitung reads with it too.
 			Name: ToolRead, Description: readDesc(lang), Skill: Skill, ReadOnly: true, Background: true,
 			Schema: readSchema(lang), DescribeIn: readDesc, SchemaIn: readSchema,
-			Run: p.read,
+			// The meal plan calendar's entries (docs/spec/calendar.md, decision 7).
+			ThirdParty: true,
+			Run:        p.read,
 		},
 		{
 			Name: ToolEnter, Description: enterDesc(lang), Skill: Skill,

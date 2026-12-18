@@ -176,6 +176,7 @@ func callValue(c tools.Call) starlark.Value {
 			"read_only":          starlark.Bool(c.Spec.ReadOnly),
 			"own":                starlark.Bool(c.Spec.Internal),
 			"web_content":        starlark.Bool(c.Spec.WebContent),
+			"third_party":        starlark.Bool(c.Spec.ThirdParty),
 			"keeps_or_passes_on": starlark.Bool(c.Spec.AskAfterWeb),
 			"skill":              starlark.String(c.Spec.Skill),
 			"confirm":            starlark.Bool(c.Spec.Confirm),

@@ -178,5 +178,13 @@ func (s *starlarkReader) ReadTool(ctx context.Context, name string, args json.Ra
 	}
 	// With the turn's person, area and device, so the tool applies its
 	// rules for the speaker (docs/spec/day-overview.md, decision 1).
-	return reg.Execute(ctx, tools.Invocation{Name: name, Args: args, Person: turn.Person, Area: turn.Area, DeviceID: turn.DeviceID})
+	text, isError, err := reg.Execute(ctx, tools.Invocation{Name: name, Args: args, Person: turn.Person, Area: turn.Area, DeviceID: turn.DeviceID})
+	// A third-party tool's text is the Starlark tool's now: the turn is
+	// third-party as if the model had called it (docs/spec/calendar.md,
+	// decision 7). Without a turn (a background job) there is nothing to
+	// mark; it never writes.
+	if ts := tools.TurnOf(ctx); spec.ThirdParty && ts != nil {
+		ts.ForeignContext = true
+	}
+	return text, isError, err
 }

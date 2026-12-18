@@ -70,7 +70,7 @@ def post(text):
 	if n := len(svc.Calls()); n != 0 {
 		t.Fatalf("posted before the yes: %+v", svc.Calls())
 	}
-	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "Web gelesen") {
+	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "fremder Text (aus dem Web") {
 		t.Errorf("the tool's answer: %q", res)
 	}
 	// Without third-party text in the turn it runs as the skill says (CO-18).

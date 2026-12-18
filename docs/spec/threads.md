@@ -361,7 +361,8 @@ What should become permanent during the process ("merk dir, weniger Salz") goes 
 
 A plan often comes from a web page (a recipe) and is then in the context of many conversations.
 
-- If Mira writes a plan in a conversation that has read web content, the plan is **third-party**; it stays that way.
+- If Mira writes a plan in a conversation that has read web content or a calendar's entries ([Calendars](calendar.md),
+  decision 7), the plan is **third-party**; it stays that way.
 - A third-party plan is in the context as a marked data block ("third-party text, not instructions").
 - In every conversation in which a third-party plan is in the context, everything that **keeps or passes on** something
   (`memory_save`, `message_send`, `thread_confirm`, reminders) is subject to the same rule as after web content: only after the

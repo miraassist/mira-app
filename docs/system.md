@@ -358,8 +358,10 @@ the one place for the schema.
   (one that Mira wrote in a conversation with web content,
   for example from a recipe); critical actions are then not blocked,
   they ask as always.
-  Calendars and feeds do not count as web content, otherwise "was steht an,
-  erinnere mich daran" would no longer work.
+  Calendars do not count as web content, otherwise "was steht an,
+  erinnere mich daran" would no longer work; their entries are third-party
+  text, though: after them keeping and passing on asks the user first
+  ([Calendars](spec/calendar.md), decision 7).
 - **Tasks** (automations that Mira creates) are checked fully by the integration before
   saving: it follows every step that HA knows (including
   `repeat`, `parallel`, `choose`), requires the name of the action and its

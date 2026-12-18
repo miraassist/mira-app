@@ -186,7 +186,9 @@ type TurnState struct {
 	// out of the store. It approves at most one call.
 	Pending *store.Confirmation
 	// ForeignContext: the turn's context holds third-party text that Mira
-	// wrote down earlier, such as a plan made from a web page. What keeps or
+	// wrote down earlier, such as a plan made from a web page, or a tool
+	// returned some that is no web content, a calendar's entries
+	// (docs/spec/calendar.md, decision 7). What keeps or
 	// passes on asks for a yes, as after web content; critical actions are
 	// not locked (docs/spec/threads.md, Pläne).
 	ForeignContext bool
@@ -331,7 +333,7 @@ func (t *TurnState) WebContentSeen() bool { return t.webContentSeen }
 func (t *TurnState) RestoreWebContentSeen() { t.webContentSeen = true }
 
 // Foreign reports whether the turn has third-party text before it: web
-// content it read, or a foreign plan in its context. What Mira writes down
+// content it read, a calendar's entries, or a foreign plan in its context. What Mira writes down
 // now (a plan) counts as foreign then.
 func (t *TurnState) Foreign() bool { return t.webContentSeen || t.ForeignContext }
 
@@ -408,10 +410,14 @@ func TurnOf(ctx context.Context) *TurnState {
 }
 
 // Observe records that a call ran. Reading from a web-content tool locks
-// critical actions for the rest of the turn.
+// critical actions for the rest of the turn; a third-party tool makes the
+// turn third-party (docs/spec/calendar.md, decision 7).
 func (g *Guard) Observe(ts *TurnState, spec Spec) {
 	if spec.WebContent {
 		ts.webContentSeen = true
+	}
+	if spec.ThirdParty {
+		ts.ForeignContext = true
 	}
 }
 
