@@ -1,6 +1,6 @@
 # Hooks – Spec
 
-Status 2026-10-28: steps 1 and 2 built (the small version, skill actions). Scenarios: [hooks.feature](hooks.feature).
+Status 2026-12-18: steps 1 to 4 built; step 5 (every label, `has_label`) built, not released. Scenarios: [hooks.feature](hooks.feature).
 
 ## Goal
 
@@ -142,7 +142,7 @@ Everything is read only.
 | `id`, `domain` | `cover.garage`, `cover` |
 | `name` | its name in Home Assistant |
 | `area`, `area_name` | its area's id and name, if any |
-| `labels` | Mira's labels it carries, **by their id**: `"mira_confirm"` is the label "Mira: nachfragen" |
+| `labels` | every label it carries, **by its id** (step 5; before only Mira's): `"mira_confirm"` is the label "Mira: nachfragen", `"kinderzimmer"` a label the household made |
 
 An `entity_id` Mira does not know (yet) is an entity with only `id` and `domain`.
 
@@ -151,6 +151,32 @@ with the id `mira_confirm`; its name is "Mira: nachfragen" in a German house, "M
 one, and anyone can rename it. A hook that compares names breaks with the next language or rename; it compares the
 id. Mira's labels have fixed ids: `mira_confirm` ("Mira: nachfragen") and `mira_private` ("Mira: privater Bereich",
 on areas).
+
+**A label by id or by name: `has_label(e, label)`** (decided 2026-12-18, the maintainer: simple to extend for the
+household, every label of the entity, as Home Assistant does it). Home Assistant keeps a label's id and shows its
+name: the automation editor picks a label by name and saves `label_id: kinderzimmer`; its templates
+(`label_entities`, `label_devices`, `label_areas`) take an id or a name, the id first (`_label_id_or_name` in
+`helpers/template/extensions/labels.py`, read 2026-12-18). An id is made once from the name when the label is made
+(`kinderzimmer` from "Kinderzimmer") and never changes; a rename changes only the name. A hook does the same:
+
+- `has_label(e, "Kinderzimmer")` is true when the entity `e` carries the label: `label` is the id of a label of the
+  house, else its name, compared as Home Assistant compares label names (case folded, spaces removed:
+  `normalize_name`). The id comes first, as in Home Assistant.
+- A hook that names the id keeps working after a rename; one that names the name follows the label's new name only.
+  The guide says so, with where Home Assistant shows the id (the automation editor's YAML).
+- `e.labels` stays the list of ids, for a hook that wants them.
+- **Costs:** the label names come with the house's structure: one more list call of Home Assistant
+  (`config/label_registry/list`, one answer with every label; grows with the number of labels) when the structure is
+  built, and Mira subscribes to `label_registry_updated` as to the other registries' events, so a rename rebuilds it
+  (debounced, as they are). `has_label` itself reads only the snapshot: no call.
+- **Fails:**
+  - The label list cannot be read: the structure is not rebuilt, as when another registry list fails (the last
+    snapshot stays, the cache's log line names the list and the error).
+  - A label the house has neither as id nor as name: `has_label` is false, and a log line (Warn) names the hook and
+    the label, once per hook and label until the hooks are loaded again: a typo in a hook shows in the log, not only
+    as a hook that never fires.
+  - `label` that is no string: the hook fails, as every hook with a wrong argument (a failed hook counts as deny,
+    HK-50).
 
 ### `call.who`, `call.where`, `call.origin`, `call.turn`, `call.time`
 
@@ -218,7 +244,7 @@ def pre_tool(call, verdict):
   hooks are written in English throughout, like the language they are written in.
 - **`pre_tool(call, verdict)`** is required.
 - **Other globals** (constants, helper functions) are allowed; they are frozen after loading.
-- **Built-ins**: `allow`, `confirm`, `deny`, `text`, `log`; `print` writes to the log too.
+- **Built-ins**: `allow`, `confirm`, `deny`, `text`, `log`, `has_label`; `print` writes to the log too.
 
 ## The built-in hooks
 
@@ -387,6 +413,10 @@ model; until 2026-10-28 nothing checked it. Now the action passes the hooks as a
    ([hooks-writing.md](hooks-writing.md)).
 4. **Never a whole room switched** (built 2026-12-03): `system/whole_area.star`, after `background.star`, protected
    like the other system hooks. HK-85, HK-86.
+5. **Every label of an entity, by id or by name** (decided 2026-12-18): `e.labels` with every label id of the entity;
+   the label names in the structure (`config/label_registry/list`, `label_registry_updated`); the built-in
+   `has_label`; the model's reference for writing rules (`internal/hooks/reference.md`) and the guide (DE, EN) say so.
+   HK-87 to HK-90. Built 2026-12-18, not released.
 
 ## Later
 

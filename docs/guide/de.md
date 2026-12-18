@@ -1917,7 +1917,7 @@ def pre_tool(call, verdict):
 ```
 
 - Deine Regeln laufen zuerst, Miras danach, und es gilt immer das Strengste. Lockern kannst du nur Miras Standard-Regel `critical.star` (was nach einem Ja fragt), indem du eine eigene Datei mit diesem Namen anlegst. Die System-Regeln, die vor untergeschobenen Anweisungen schützen, bleiben immer.
-- Labels sieht eine Regel an ihrer **ID**, nicht an ihrem Namen: Das Label „Mira: nachfragen“ ist `mira_confirm`, egal in welcher Sprache es heißt oder ob du es umbenennst. Eine Regel, die den Namen vergleicht, geht beim nächsten Umbenennen kaputt.
+- **Labels:** `has_label(e, "Kinderzimmer")` fragt, ob eine Entität ein Label trägt, mit seinem Namen oder seiner ID, wie in den Templates von Home Assistant (zuerst die ID). Home Assistant macht die ID beim Anlegen aus dem Namen („Kinderzimmer“ wird `kinderzimmer`) und ändert sie danach nie; zu sehen ist sie in der YAML-Ansicht einer Automation, die das Label als Ziel hat (`label_id`). Eine Regel mit der ID greift auch nach dem Umbenennen, eine mit dem Namen nur, solange das Label so heißt. Das Label „Mira: nachfragen“ ist `mira_confirm`, in jeder Sprache. Gibt es ein Label weder als ID noch als Name, ist `has_label` falsch, und Miras Log nennt Regel und Label. `e.labels` ist die Liste der IDs.
 - Lädt eine Datei nicht, meldet Home Assistant das unter **Reparaturen**, und Mira arbeitet ohne sie weiter.
 - Was eine Regel alles sieht, steht in der [Spezifikation](https://github.com/miraassist/mira-app/blob/main/docs/spec/hooks.md).
 

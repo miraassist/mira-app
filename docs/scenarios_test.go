@@ -28,7 +28,7 @@ var builtSteps = map[string][]int{
 	"KO": {1},                                                   // docs/spec/cooking.md, Steps; step 3 is the evals
 	"TK": {2, 3},                                                // docs/spec/techo5-cooking.md, Steps; step 1 is tested in miraassist/mira-techo5
 	"WT": {1},                                                   // docs/spec/weather.md, Steps; step 3 is HC-10, step 4 the evals
-	"HK": {1, 2, 4},
+	"HK": {1, 2, 4, 5},
 	"HW": {1, 2, 3},                                            // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                            // docs/spec/kurioses.md; step 5 is the eval
 	"MO": {1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13},             // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)

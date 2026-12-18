@@ -248,3 +248,30 @@ Feature: HK Hooks
   Scenario: HK-86 whole_area.star is a system hook
     Given a household hook named whole_area.star that allows everything
     Then switching a whole area is still refused by system/whole_area.star
+
+  @step5
+  Scenario: HK-87 A hook sees every label of an entity by its id
+    Given the entity light.nachtlicht carries the labels "Kinderzimmer" (id kinderzimmer) and "Mira: nachfragen" (id mira_confirm)
+    When the model switches light.nachtlicht
+    Then the hook sees e.labels as ["kinderzimmer", "mira_confirm"]
+
+  @step5
+  Scenario: HK-88 has_label takes a label's id or its name
+    Given the entity light.nachtlicht carries the label "Kinderzimmer" with the id kinderzimmer
+    Then has_label(e, "kinderzimmer"), has_label(e, "Kinderzimmer") and has_label(e, "kinder zimmer") are true
+    And for an entity without the label they are false
+    And when one label has the id "kinder" and another the name "Kinder", has_label(e, "kinder") means the id
+
+  @step5
+  Scenario: HK-89 After a rename a hook by id keeps working and one by name follows the new name
+    Given a hook with has_label(e, "kinderzimmer") and one with has_label(e, "Kinderzimmer")
+    When the label "Kinderzimmer" is renamed "Kinder" in Home Assistant
+    Then after label_registry_updated the hook by id still fires
+    And the hook by name fires for has_label(e, "Kinder") and no longer for "Kinderzimmer"
+
+  @step5
+  Scenario: HK-90 A label the house does not have is false with one log line
+    Given a hook with has_label(e, "Kinderzimer"), which the house has neither as id nor as name
+    When the model switches lights twice
+    Then has_label is false both times
+    And one log line names the hook and "Kinderzimer"

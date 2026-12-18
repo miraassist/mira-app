@@ -157,6 +157,7 @@ func (f *fakeSource) Devices(context.Context) ([]haws.Device, error) { return f.
 func (f *fakeSource) Entities(context.Context) ([]haws.Entity, error) {
 	return f.get().Entities, nil
 }
+func (f *fakeSource) Labels(context.Context) ([]haws.Label, error) { return f.get().Labels, nil }
 
 // fakeSubscriber hands out the registered handlers so the test can fire them.
 type fakeSubscriber struct {
@@ -534,5 +535,38 @@ func TestHU07_BeforeTheFirstReadTheTurnStillWaitsForHomeAssistant(t *testing.T) 
 	c := NewCache(Options{Source: &fakeSource{}, Debounce: time.Hour})
 	if s := c.Snapshot(); s.ReadFailed || s.ExposureKnown {
 		t.Fatalf("before any read: ReadFailed=%v ExposureKnown=%v", s.ReadFailed, s.ExposureKnown)
+	}
+}
+
+// HK-89, the structure's part: a label's rename in Home Assistant rebuilds
+// the structure with the new name (docs/spec/hooks.md, step 5).
+func TestALabelsRenameRebuildsTheStructure(t *testing.T) {
+	src := &fakeSource{}
+	reg := sampleRegistry()
+	reg.Labels = []haws.Label{{LabelID: "kinderzimmer", Name: "Kinderzimmer"}}
+	src.set(reg)
+	sub := newSubscriber()
+	clk := clock.NewFake(time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC))
+	changed := make(chan Snapshot, 4)
+	c := NewCache(Options{Source: src, Exposed: src.exposed, Subscriber: sub, Debounce: 50 * time.Millisecond,
+		OnChange: func(s Snapshot) { changed <- s }, Clock: clk})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if _, err := c.Rebuild(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if s := <-changed; s.LabelNames["kinderzimmer"] != "Kinderzimmer" {
+		t.Fatalf("labels: %v", s.LabelNames)
+	}
+	go c.Run(ctx)
+	<-sub.all
+	reg = sampleRegistry()
+	reg.Labels = []haws.Label{{LabelID: "kinderzimmer", Name: "Kinderspaß"}}
+	src.set(reg)
+	sub.fire("label_registry_updated")
+	<-clk.AwaitWaiters(1)
+	clk.Advance(50 * time.Millisecond)
+	if s := <-changed; s.LabelNames["kinderzimmer"] != "Kinderspaß" {
+		t.Fatalf("after the rename: %v", s.LabelNames)
 	}
 }

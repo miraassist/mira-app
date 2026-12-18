@@ -2,6 +2,7 @@ package structure
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
@@ -15,6 +16,9 @@ var registryEvents = []string{
 	"area_registry_updated",
 	"device_registry_updated",
 	"entity_registry_updated",
+	// A label's rename changes what a hook's has_label finds by name
+	// (docs/spec/hooks.md, step 5).
+	"label_registry_updated",
 }
 
 // Source reads the registries. The real implementation is the WebSocket
@@ -23,6 +27,7 @@ type Source interface {
 	Areas(context.Context) ([]haws.Area, error)
 	Devices(context.Context) ([]haws.Device, error)
 	Entities(context.Context) ([]haws.Entity, error)
+	Labels(context.Context) ([]haws.Label, error)
 }
 
 // Subscriber is the part of the WebSocket client the cache needs for
@@ -126,6 +131,10 @@ func (c *Cache) read(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	labels, err := c.src.Labels(ctx)
+	if err != nil {
+		return false, fmt.Errorf("reading the labels (%s): %w", haws.CmdLabelRegistryList, err)
+	}
 	var exposed map[string]bool
 	known := false
 	if c.exposed != nil {
@@ -135,7 +144,7 @@ func (c *Cache) read(ctx context.Context) (bool, error) {
 		exposed = nil
 	}
 
-	snap := Build(Registry{Areas: areas, Devices: devices, Entities: entities, Exposed: exposed})
+	snap := Build(Registry{Areas: areas, Devices: devices, Entities: entities, Labels: labels, Exposed: exposed})
 
 	c.mu.Lock()
 	changed := !Same(c.snap, snap)

@@ -18,6 +18,7 @@ type Registry struct {
 	Areas    []haws.Area
 	Devices  []haws.Device
 	Entities []haws.Entity
+	Labels   []haws.Label
 	// Exposed is the set of entity ids exposed to the conversation assistant.
 	// A nil map means exposure could not be determined.
 	Exposed map[string]bool
@@ -81,6 +82,9 @@ type Snapshot struct {
 	// mobile_app, not disabled). Home Assistant's prompt and tools are
 	// fetched as each of them (docs/spec/context.md, 1.1).
 	AskingDevices []string
+	// LabelNames maps every label's id to its name, for a hook's has_label
+	// (docs/spec/hooks.md, step 5).
+	LabelNames map[string]string
 	// Counts for logging and telemetry.
 	AreaCount, EntityCount int
 }
@@ -116,6 +120,7 @@ func Build(reg Registry) Snapshot {
 		EntityLabel:     map[string]string{},
 		AreaKeys:        map[string]string{},
 		Confirm:         map[string]bool{},
+		LabelNames:      make(map[string]string, len(reg.Labels)),
 		Private:         map[string]bool{},
 		MusicPlayers:    map[string]bool{},
 		ExposureKnown:   reg.Exposed != nil,
@@ -137,6 +142,9 @@ func Build(reg Registry) Snapshot {
 	}
 	for _, ids := range snap.DeviceEntities {
 		slices.Sort(ids)
+	}
+	for _, l := range reg.Labels {
+		snap.LabelNames[l.LabelID] = l.Name
 	}
 	for _, e := range reg.Entities {
 		if slices.Contains(e.Labels, LabelConfirm) {
@@ -337,6 +345,6 @@ func Same(a, b Snapshot) bool {
 		reflect.DeepEqual(a.EntityDevice, b.EntityDevice) && reflect.DeepEqual(a.ExposedEntities, b.ExposedEntities) &&
 		reflect.DeepEqual(a.EntityNames, b.EntityNames) && reflect.DeepEqual(a.EntityLabel, b.EntityLabel) &&
 		reflect.DeepEqual(a.Confirm, b.Confirm) && reflect.DeepEqual(a.Private, b.Private) &&
-		reflect.DeepEqual(a.MusicPlayers, b.MusicPlayers) &&
+		reflect.DeepEqual(a.MusicPlayers, b.MusicPlayers) && reflect.DeepEqual(a.LabelNames, b.LabelNames) &&
 		slices.Equal(a.SatelliteDevices, b.SatelliteDevices) && slices.Equal(a.AskingDevices, b.AskingDevices)
 }

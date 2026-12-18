@@ -40,6 +40,7 @@ type Server struct {
 	areas    []haws.Area
 	devices  []haws.Device
 	entities []haws.Entity
+	labels   []haws.Label
 	states   []haws.State
 	// rawLists are answers given as they are, by command, in place of the
 	// typed registry (SetRawList).
@@ -159,6 +160,13 @@ func (s *Server) SetRegistry(areas []haws.Area, devices []haws.Device, entities 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.areas, s.devices, s.entities = areas, devices, entities
+}
+
+// SetLabels installs the label registry the fake answers with.
+func (s *Server) SetLabels(labels []haws.Label) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.labels = labels
 }
 
 // HoldSubscribe makes the fake take subscriptions but answer them only once
@@ -553,7 +561,7 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 	cs.lastID = id
 
 	s.mu.Lock()
-	areas, devices, entities := s.areas, s.devices, s.entities
+	areas, devices, entities, labels := s.areas, s.devices, s.entities, s.labels
 	raw, isRaw := s.rawLists[cmdType]
 	if s.counts == nil {
 		s.counts = map[string]int{}
@@ -574,6 +582,11 @@ func (s *Server) dispatch(cs *connState, cmd map[string]any) {
 		reply(devices)
 	case haws.CmdEntityRegistryList:
 		reply(entities)
+	case haws.CmdLabelRegistryList:
+		if labels == nil {
+			labels = []haws.Label{}
+		}
+		reply(labels)
 	case haws.CmdEntityRegistryGet:
 		want, _ := cmd["entity_id"].(string)
 		found := false

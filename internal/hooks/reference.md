@@ -50,7 +50,10 @@ make Mira stricter. Rules run before Mira's own; the system has the last word.
 - **Volume**: Mira's tool `volume`, with `level` in percent (0–100) or `step` (whole steps of 10 %, positive louder),
   `name` or `area` only when the user said them; without them it is the music that plays in the turn's area.
   Home Assistant's volume tools are not offered.
-- **Labels by id, never by name**: Mira's label "Mira: nachfragen" is `"mira_confirm"` in `e.labels`.
+- **Labels**: `e.labels` holds every label of the entity by its id. `has_label(e, label)` takes the label's id or its
+  name, the id first, as Home Assistant's templates do: `has_label(e, "Kinderzimmer")`. A rule by name stops
+  matching when the label is renamed, one by id does not.
+  Mira's label "Mira: nachfragen" is `"mira_confirm"`.
 - **Persons by key** (`call.who.person`), as the house below lists them; areas by id.
 
 ## Limits

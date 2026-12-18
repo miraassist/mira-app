@@ -1917,7 +1917,7 @@ def pre_tool(call, verdict):
 ```
 
 - Your rules run first, Mira's after them, and the strictest always wins. The only one you can loosen is Mira's default rule `critical.star` (what asks for a yes), by creating a file of your own with that name. The system rules, which guard against slipped-in instructions, always stay.
-- A rule sees labels by their **id**, not by their name: the label "Mira: confirm first" is `mira_confirm`, whatever language it is named in and even if you rename it. A rule that compares the name breaks with the next rename.
+- **Labels:** `has_label(e, "Kids room")` asks whether an entity carries a label, by its name or its id, as Home Assistant's templates do (the id first). Home Assistant makes the id from the name when the label is created ("Kids room" becomes `kids_room`) and never changes it; you see it in the YAML view of an automation that targets the label (`label_id`). A rule with the id still matches after a rename, one with the name only as long as the label is called that. The label "Mira: confirm first" is `mira_confirm`, in every language. A label the house has neither as id nor as name makes `has_label` false, and Mira's log names the rule and the label. `e.labels` is the list of ids.
 - If a file does not load, Home Assistant reports it under **Repairs**, and Mira works on without it.
 - What a rule sees is in the [specification](https://github.com/miraassist/mira-app/blob/main/docs/spec/hooks.md).
 

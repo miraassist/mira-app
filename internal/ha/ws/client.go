@@ -629,6 +629,11 @@ func (c *Client) Entities(ctx context.Context) ([]Entity, error) {
 	return callList[Entity](ctx, c, CmdEntityRegistryList)
 }
 
+// Labels reads the label registry (docs/spec/hooks.md, step 5).
+func (c *Client) Labels(ctx context.Context) ([]Label, error) {
+	return callList[Label](ctx, c, CmdLabelRegistryList)
+}
+
 // EntityEntry is one entity's row of the entity registry, without reading
 // the whole registry.
 func (c *Client) EntityEntry(ctx context.Context, entityID string) (Entity, error) {
@@ -767,15 +772,17 @@ func DecodeEntries[T any](raw json.RawMessage, list string, log *slog.Logger) (o
 }
 
 // entryID is a registry entry's own id, for the log: a device's or an area's
-// "id", an entity's "entity_id"; empty when it has neither as text.
+// "id", an entity's "entity_id", a label's "label_id"; empty when it has
+// none as text.
 func entryID(row json.RawMessage) string {
 	var ids struct {
 		ID       any `json:"id"`
 		EntityID any `json:"entity_id"`
 		AreaID   any `json:"area_id"`
+		LabelID  any `json:"label_id"`
 	}
 	_ = json.Unmarshal(row, &ids) // only for the log line; the entry's own error is logged beside it
-	for _, id := range []any{ids.EntityID, ids.ID, ids.AreaID} {
+	for _, id := range []any{ids.EntityID, ids.ID, ids.AreaID, ids.LabelID} {
 		if s, ok := id.(string); ok && s != "" {
 			return s
 		}

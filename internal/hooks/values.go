@@ -3,11 +3,13 @@ package hooks
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 
 	"go.starlark.net/starlark"
 	"go.starlark.net/starlarkstruct"
+	"golang.org/x/text/cases"
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/tools"
@@ -115,6 +117,7 @@ func (e *Engine) predeclared() starlark.StringDict {
 			}
 			return starlark.String(t), nil
 		}),
+		"has_label": starlark.NewBuiltin("has_label", e.hasLabel),
 		"log": starlark.NewBuiltin("log", func(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
 			if len(args) != 1 {
 				return nil, fmt.Errorf("%s: wants one message", b.Name())
@@ -277,3 +280,83 @@ func toValue(v any) starlark.Value {
 	}
 	return starlark.String(strings.TrimSpace(fmt.Sprint(v)))
 }
+
+// hasLabel is has_label(e, label): whether the entity e carries the label
+// named by its id, else by its name, compared as Home Assistant compares
+// label names; the id first, as in Home Assistant's templates
+// (docs/spec/hooks.md, step 5). A label the house has neither way is false,
+// with one log line per hook and label until the hooks are loaded again.
+func (e *Engine) hasLabel(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+	var ent starlark.Value
+	var label string
+	if err := starlark.UnpackArgs(b.Name(), args, kwargs, "e", &ent, "label", &label); err != nil {
+		return nil, err
+	}
+	carries, err := entityLabels(ent)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", b.Name(), err)
+	}
+	names, _ := thread.Local("labels").(map[string]string)
+	id, ok := labelID(names, label)
+	if !ok {
+		h, _ := thread.Local("hook").(*hook)
+		hookID := ""
+		if h != nil {
+			hookID = h.id()
+		}
+		if _, seen := e.cur.Load().unknownLabels.LoadOrStore(hookID+"\x00"+label, true); !seen {
+			e.log.Warn("a hook asks for a label the house has neither as id nor as name; has_label is false",
+				"hook", hookID, "label", label, "labels", len(names))
+		}
+		return starlark.False, nil
+	}
+	return starlark.Bool(slices.Contains(carries, id)), nil
+}
+
+// entityLabels are the label ids of an entity as a hook sees it.
+func entityLabels(v starlark.Value) ([]string, error) {
+	obj, ok := v.(starlark.HasAttrs)
+	if !ok {
+		return nil, fmt.Errorf("wants an entity, not %s", v.Type())
+	}
+	attr, err := obj.Attr("labels")
+	if err != nil || attr == nil {
+		return nil, fmt.Errorf("wants an entity, not %s", v.Type())
+	}
+	seq, ok := attr.(starlark.Iterable)
+	if !ok {
+		return nil, fmt.Errorf("the entity's labels are %s", attr.Type())
+	}
+	var out []string
+	it := seq.Iterate()
+	defer it.Done()
+	var x starlark.Value
+	for it.Next(&x) {
+		if s, ok := starlark.AsString(x); ok {
+			out = append(out, s)
+		}
+	}
+	return out, nil
+}
+
+// labelID finds a label by its id, else by its name as Home Assistant
+// normalizes label names (case folded, spaces removed: normalize_name).
+func labelID(names map[string]string, label string) (string, bool) {
+	if _, ok := names[label]; ok {
+		return label, true
+	}
+	want := normalizeLabel(label)
+	ids := make([]string, 0, len(names))
+	for id := range names {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		if normalizeLabel(names[id]) == want {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+func normalizeLabel(s string) string { return strings.ReplaceAll(cases.Fold().String(s), " ", "") }

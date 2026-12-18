@@ -98,8 +98,11 @@ type Call struct {
 	// WebRead: this turn read web content; Foreign: it has third-party text
 	// before it.
 	WebRead, Foreign bool
-	Text             string
-	Time             time.Time
+	// LabelNames are the house's labels, id to name, for a hook's has_label
+	// (docs/spec/hooks.md, step 5).
+	LabelNames map[string]string
+	Text       string
+	Time       time.Time
 }
 
 // Entity is an entity as a hook sees it.
@@ -429,6 +432,7 @@ func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
 		Spec: spec, Args: args, Person: ts.Person, PersonName: ts.PersonName, PersonBy: ts.PersonBy,
 		Channel: ts.Channel, Area: ts.Area, DeviceID: ts.DeviceID, Agent: ts.ByRights, Rights: ts.Rights,
 		WebRead: ts.webContentSeen, Foreign: ts.Foreign(), Text: ts.UserText, Time: g.clock(),
+		LabelNames: snap.LabelNames,
 	}
 	if g.rightOf != nil {
 		c.Right = g.rightOf(spec)
@@ -509,10 +513,10 @@ func EntityOf(snap structure.Snapshot, id string) Entity {
 	if e.Area != "" {
 		e.AreaName = snap.AreaNames[e.Area]
 	}
-	if snap.Confirm[id] {
-		// The label's id, as Home Assistant has it: its name may be
-		// anything, in any language.
-		e.Labels = []string{structure.LabelConfirm}
+	// Every label it carries, by id, as Home Assistant has them: a name
+	// may be anything, in any language (docs/spec/hooks.md, step 5).
+	if labels := snap.Entities[id].Labels; len(labels) > 0 {
+		e.Labels = slices.Sorted(slices.Values(labels))
 	}
 	return e
 }

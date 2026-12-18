@@ -110,6 +110,9 @@ type state struct {
 	problems []Problem
 	// sig is the folder as it was read, to notice a change.
 	sig string
+	// unknownLabels are the hook and label pairs has_label found neither as
+	// an id nor as a name, logged once per load (docs/spec/hooks.md, step 5).
+	unknownLabels sync.Map
 }
 
 // Load reads the built-in hooks and the household's files in dir (the folder
@@ -385,6 +388,7 @@ func (e *Engine) Decide(ctx context.Context, c tools.Call) tools.Decision {
 		thread := e.thread(h)
 		thread.SetLocal("call", c)
 		thread.SetLocal("texts", t)
+		thread.SetLocal("labels", c.LabelNames)
 		res, err := starlark.Call(thread, h.pre, starlark.Tuple{call, cur}, nil)
 		var v *verdictValue
 		if err == nil {
@@ -434,7 +438,9 @@ func (e *Engine) Forbidden(snap structure.Snapshot) (domains, entities []string)
 		if slices.Contains(domains, structure.Domain(id)) {
 			continue
 		}
-		res, err := starlark.Call(e.thread(h), fn, starlark.Tuple{entityValue(tools.EntityOf(snap, id))}, nil)
+		thread := e.thread(h)
+		thread.SetLocal("labels", snap.LabelNames)
+		res, err := starlark.Call(thread, fn, starlark.Tuple{entityValue(tools.EntityOf(snap, id))}, nil)
 		if err != nil {
 			e.log.Warn("hook failed", "hook", h.id(), "function", "critical", "entity", id, "error", describeErr(err))
 			entities = append(entities, id)
