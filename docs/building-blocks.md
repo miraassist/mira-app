@@ -208,9 +208,9 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/learning` | Package learning is getting to know (docs/spec/getting-to-know.md): the learning log of a known person's turns, kept until a learning run has read them. |
 | `internal/llm` | Package llm talks to an OpenAI-compatible chat completions endpoint. |
 | `internal/mailcal` | Package mailcal is the mail calendar (docs/spec/mail-calendar.md): a mail that announces something with a time (a parcel, an appointment) is read in an isolated model call and kept as an entry in a calendar. |
+| `internal/massapi` | Package massapi talks to Music Assistant's own interface, a WebSocket at the server's address, for what Home Assistant does not offer: a podcast's episodes and an audiobook's chapters (docs/spec/music-players.md, part 12). |
 | `internal/matter` | Package matter adds a Matter device over Wi-Fi or Thread by voice (docs/spec/device-onboarding.md, Matter over Wi-Fi and Matter over Thread): the setup code, the commissioning, and the wait for the device between two turns. |
 | `internal/mcp` | Package mcp is the service's MCP host: it connects to every configured MCP server, aggregates their tools under "<server>__<tool>" names and executes calls the model makes. |
-| `internal/massapi` | Package massapi talks to Music Assistant's own interface, a WebSocket at the server's address, for what Home Assistant does not offer: a podcast's episodes and an audiobook's chapters (docs/spec/music-players.md, part 12). |
 | `internal/mcp/transport` | Package transport is one connection to an MCP server (docs/spec/mcp-connections.md): the SDK's client session over HTTP or stdio, with its own state (open, retired, closed) and the calls that use it. |
 | `internal/mealplan` | Package mealplan is the skill essensplan's part in Go (docs/spec/meal-plan.md): reading the meal plan calendar (essensplan) and entering a plan into it (essensplan_eintragen). |
 | `internal/memfile` | Package memfile writes Mira's memory as a Markdown file for people and reads it back (docs/spec/memory-file.md): a heading per owner, a fact per line, tags as #words at its end. |
