@@ -33,8 +33,8 @@ By the spec that describes the block, the most used first; the names are how the
 | [agents](spec/agents.md) | A background agent of a skill; An agent's run with an output schema; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [generation-tasks](spec/generation-tasks.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
 | [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
+| [retry](spec/retry.md) | Retries; The retry; `internal/retry` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [service-update](spec/service-update.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's rights; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [getting-to-know](spec/getting-to-know.md), [main-in-file](spec/main-in-file.md), [permissions](spec/permissions.md), [scheduled-jobs](spec/scheduled-jobs.md) |
-| [retry](spec/retry.md) | Retries; `internal/retry` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
 | [api-tools](spec/api-tools.md) | A skill with a Starlark tool; Tools in Starlark | [angebote](spec/angebote.md), [kurioses](spec/kurioses.md), [mealie-cooking](spec/mealie-cooking.md) |
@@ -55,6 +55,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [repairs](spec/repairs.md) | Mira's status; Problems and repairs | [diagnostics](spec/diagnostics.md), [routines](spec/routines.md) |
 | [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
 | [speaker-id](spec/speaker-id.md) | Speaker recognition; speaker-id | [getting-to-know](spec/getting-to-know.md), [speculative-turns](spec/speculative-turns.md) |
+| [versions](spec/versions.md) | The status the integration reads every minute; Versions | [permissions](spec/permissions.md), [service-update](spec/service-update.md) |
 | [database](database.md) | The store | [memory](spec/memory.md) |
 | [glossary](glossary.md) | A skill | [skill-files](spec/skill-files.md) |
 | [calculating](spec/calculating.md) | A tool | [random-pick](spec/random-pick.md) |
@@ -80,7 +81,6 @@ By the spec that describes the block, the most used first; the names are how the
 | [thread-history](spec/thread-history.md) | The record in an own history | [telegram-history](spec/telegram-history.md) |
 | [todo-due](spec/todo-due.md) | The building block `todo.create` | [deadlines](spec/deadlines.md) |
 | [users](spec/users.md) | Persons | [memory](spec/memory.md) |
-| [versions](spec/versions.md) | Versions | [permissions](spec/permissions.md) |
 | [voicemail](spec/voicemail.md) | Playing: as the answering machine plays a recording | [music-quiz](spec/music-quiz.md) |
 | [web-search](spec/web-search.md) | Reading Deezer and MusicBrainz: `web_page` | [music-quiz](spec/music-quiz.md) |
 
@@ -102,6 +102,7 @@ What Home Assistant offers and the specs hang on (CLAUDE.md: do not rebuild what
 - [pictures](spec/pictures.md): Home Assistant's AI task: draws (`ai_task.generate_image`): Mira calls the action herself over the WebSocket, …
 - [repairs](spec/repairs.md): Home Assistant's repairs
 - [routines](spec/routines.md): Home Assistant's recorder and logbook
+- [service-update](spec/service-update.md): Home Assistant's update entity
 - [telegram-streaming](spec/telegram-streaming.md): Home Assistant's `telegram_bot.send_message_draft`
 - [youtube](spec/youtube.md): Home Assistant's YouTube integration: gives sensors per channel (latest upload, subscribers), no search and …
 
@@ -158,6 +159,7 @@ A block without a link to the spec that describes it (a hint to add one):
 - [decision-models](spec/decision-models.md): The integration's status
 - [mealie-cooking](spec/mealie-cooking.md): The cooking page
 - [repairs](spec/repairs.md): The integration's texts
+- [service-update](spec/service-update.md): Whether the service is the HA app
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
 - [usage-reports](spec/usage-reports.md): The conversation engine
 - [usage-reports](spec/usage-reports.md): `mira.yaml` as the one truth
@@ -225,6 +227,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/programs` | Package programs gets the programs skills bring (docs/spec/skill-programs.md): downloaded once per version from the address the skill names, checked against the skill's SHA-256 sum, kept under the config folder's programs/ and started as the skill's MCP server. |
 | `internal/prompt` | Package prompt assembles every request to the model out of fixed layers. |
 | `internal/radio` | Package radio is radio_play: Mira finds a station in Home Assistant's Radio Browser and starts it on the room's speaker (docs/spec/radio.md). |
+| `internal/releasewatch` | Package releasewatch reads the newest release of the Mira service from GitHub once a day, so that Home Assistant can show a newer service as an update (docs/spec/service-update.md). |
 | `internal/removal` | Package removal cleans up what Mira made in Home Assistant when her integration is removed (docs/spec/removal.md): her automations, the skill scripts and the blueprints, through the same config APIs and blueprint commands she made them with. |
 | `internal/retry` | Package retry is Mira's one way to try something again (docs/spec/retry.md): the error is classified first, only a retryable one is tried again, every retry is bounded and waits as its policy says, and a wait the other side names is kept. |
 | `internal/routes` | Package routes puts the service's HTTP interface together from its parts, for the running service and for its description (docs/spec/openapi.md): both build the same mux, so the description is the service's. |
