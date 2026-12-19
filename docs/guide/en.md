@@ -2086,6 +2086,7 @@ Once, on her start page, Mira asks an admin whether she may send the developer a
 - **What is sent:** how many conversations there were the day before (by satellite, companion app, browser or Telegram), how many of them went wrong and how long they took; the versions of Mira, Home Assistant, the integration and Music Assistant; whether Mira runs as an app or a container, with its operating system; language and country; which AI models you use (their name, not their address or key); which skills that come with Mira are on (your own only as a number), skills from a skill source by name, and the names of connected companion services; the number of satellites, persons and characters. **Never** what was said, no names, no rooms, no addresses.
 - **The code:** so that your home's days belong together, the numbers carry a random code. It belongs to nothing else, not to an account or a license either.
 - **Look and switch off:** under **Help → Diagnostics** (admins only) at **Usage statistics**. **What is sent** shows the report as it would look now, and when the last one went. Switching off deletes the numbers and the code, at your place and at the developer's. Switch on again and there is a new code.
+- **Finding your code:** it is under **What is sent**, in the report after `"id"`: 26 characters of small letters and digits. If the developer asks for it, say to follow up a problem, you can tell it to him; then he can look at your home's numbers alone. Whether you tell it is up to you.
 
 ## Security: how Mira and Home Assistant talk
 
