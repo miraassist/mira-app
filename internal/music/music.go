@@ -66,6 +66,7 @@ type texts struct {
 	header, rule, noArea                                     string
 	desc, toDesc, fromDesc                                   string
 	unknown, severalTo, nonePlays, severalFrom, alreadyThere string
+	severalStopped, movedStopped                             string
 	noOwnPlayer, notThere, noneThere, notStarted             string
 	readFailed, moveFailed, watchFailed, moved               string
 }
@@ -76,15 +77,17 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Musik und Radiosender spielst du mit music_play nur auf diesen Playern, mit ihrem " +
 			"Namen; music_play findet das Stück selbst. Andere Lautsprecher können keine Musik aus Music Assistant spielen.",
 		noArea:   "ohne Bereich",
-		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
+		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. Auch Musik, die anderswo angehalten wurde, holt es und spielt sie an der Stelle weiter, an der sie aufgehört hat („Ich habe vorhin im Bad den Podcast gehört, spiel ihn hier weiter“: from ist dann das Bad). „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
 		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht. Der Raum, in dem der Nutzer gerade spricht, steht ebenfalls für dieses Gerät.",
 		fromDesc: "Woher, nur wenn der Nutzer es sagt: ein Raum oder der Name eines Players. Sonst findet das Werkzeug selbst, wo Musik läuft.",
 		unknown:  "Ergebnis: nichts mitgenommen. „%s“ ist weder ein Raum mit einem Music-Assistant-Player noch ein solcher Player. Die Player: %s.",
 		severalTo: "Ergebnis: nichts mitgenommen. Im Raum %s gibt es mehrere Music-Assistant-Player: %s. Nimm einen davon mit " +
 			"seinem Namen; frag nur, wenn nichts dafür spricht.",
-		nonePlays:    "Ergebnis: nichts mitgenommen. Gerade läuft auf keinem Music-Assistant-Player Musik.",
-		severalFrom:  "Ergebnis: nichts mitgenommen. Musik läuft an mehreren Orten: %s. Frag den Nutzer, welche er mitnehmen will, und ruf music_move dann mit from auf.",
-		alreadyThere: "Ergebnis: nichts zu tun. Die Musik läuft schon auf %s.",
+		nonePlays:      "Ergebnis: nichts mitgenommen. Gerade läuft auf keinem Music-Assistant-Player Musik, und keiner hat angehaltene Musik.",
+		severalStopped: "Ergebnis: nichts mitgenommen. Gerade läuft nichts; angehaltene Musik gibt es an mehreren Orten: %s. Frag den Nutzer, welche er weiterhören will, und ruf music_move dann mit from (dem Player) auf.",
+		movedStopped:   "Ergebnis: Die Musik, die auf %[2]s angehalten war, läuft jetzt auf %[1]s weiter, an der Stelle, an der sie aufgehört hat. Sag es kurz auf deine Weise, mit den Räumen.",
+		severalFrom:    "Ergebnis: nichts mitgenommen. Musik läuft an mehreren Orten: %s. Frag den Nutzer, welche er mitnehmen will, und ruf music_move dann mit from auf.",
+		alreadyThere:   "Ergebnis: nichts zu tun. Die Musik läuft schon auf %s.",
 		noOwnPlayer: "Ergebnis: nichts mitgenommen. Das Gerät, mit dem der Nutzer spricht, hat keinen eigenen Music-Assistant-Player. " +
 			"Frag, auf welchem Player die Musik weiterlaufen soll: %s.",
 		notThere:  "Ergebnis: nichts mitgenommen. %s ist gerade nicht erreichbar. Erreichbare Player hier: %s.",
@@ -101,15 +104,17 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Play music and radio stations with music_play only on these players, by their " +
 			"name; music_play finds the item itself. Other speakers cannot play music from Music Assistant.",
 		noArea:   "no area",
-		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
+		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. Music stopped elsewhere it fetches too and plays on from where it stopped (\"I listened to the podcast in the bathroom earlier, play it on here\": from is then the bathroom). \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
 		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to. The room the user speaks in stands for that device as well.",
 		fromDesc: "Where from, only when the user says so: a room or a player's name. Otherwise the tool finds where music plays.",
 		unknown:  "Result: nothing moved. \"%s\" is neither a room with a Music Assistant player nor such a player. The players: %s.",
 		severalTo: "Result: nothing moved. The room %s has several Music Assistant players: %s. Take one of them by its " +
 			"name; ask only when nothing points to one.",
-		nonePlays:    "Result: nothing moved. No Music Assistant player plays music now.",
-		severalFrom:  "Result: nothing moved. Music plays in several places: %s. Ask the user which to take along, then call music_move with from.",
-		alreadyThere: "Result: nothing to do. The music plays on %s already.",
+		nonePlays:      "Result: nothing moved. No Music Assistant player plays music now, and none holds stopped music.",
+		severalStopped: "Result: nothing moved. Nothing plays now; stopped music is in several places: %s. Ask the user which to go on with, then call music_move with from (the player).",
+		movedStopped:   "Result: The music that was stopped on %[2]s goes on on %[1]s, at the place where it stopped. Say it briefly in your words, with the rooms.",
+		severalFrom:    "Result: nothing moved. Music plays in several places: %s. Ask the user which to take along, then call music_move with from.",
+		alreadyThere:   "Result: nothing to do. The music plays on %s already.",
 		noOwnPlayer: "Result: nothing moved. The device the user speaks to has no Music Assistant player of its own. " +
 			"Ask on which player the music should go on: %s.",
 		notThere:  "Result: nothing moved. %s cannot be reached now. Players here that can: %s.",
@@ -126,15 +131,17 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Riproduci musica e stazioni radio con music_play solo su questi player, con il loro " +
 			"nome; music_play trova il brano da solo. Gli altri altoparlanti non possono riprodurre musica di Music Assistant.",
 		noArea:   "senza area",
-		desc:     "Porta la musica in riproduzione in un'altra stanza o su un altro player: il titolo, la coda e il punto del brano si spostano con lei, e dove era si ferma (\"Porta la musica in cucina\", \"Continua la musica in bagno\", \"Porta qui la musica\", \"Sposta la musica qui\"). Anche \"Fai continuare la musica qui\" quando suona in un'altra stanza. \"Qui\" e \"su questo dispositivo\" sono il dispositivo con cui parla l'utente, non la stanza: per questi tralascia to. Una stanza l'utente la dice con il suo nome (\"in soggiorno\"). Solo per la musica di Music Assistant.",
+		desc:     "Porta la musica in riproduzione in un'altra stanza o su un altro player: il titolo, la coda e il punto del brano si spostano con lei, e dove era si ferma (\"Porta la musica in cucina\", \"Continua la musica in bagno\", \"Porta qui la musica\", \"Sposta la musica qui\"). Anche \"Fai continuare la musica qui\" quando suona in un'altra stanza. Anche la musica fermata altrove la prende e la fa continuare dal punto in cui si era fermata (\"Prima ho ascoltato il podcast in bagno, fallo continuare qui\": from è allora il bagno). \"Qui\" e \"su questo dispositivo\" sono il dispositivo con cui parla l'utente, non la stanza: per questi tralascia to. Una stanza l'utente la dice con il suo nome (\"in soggiorno\"). Solo per la musica di Music Assistant.",
 		toDesc:   "Dove: una stanza o il nome di un player di Music Assistant. Tralascialo per \"qui\": allora è il player del dispositivo con cui parla l'utente. Anche la stanza in cui l'utente sta parlando vale per quel dispositivo.",
 		fromDesc: "Da dove, solo quando l'utente lo dice: una stanza o il nome di un player. Altrimenti lo strumento trova da solo dove suona la musica.",
 		unknown:  "Risultato: nulla spostato. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
 		severalTo: "Risultato: nulla spostato. Nella stanza %s ci sono più player di Music Assistant: %s. Prendine uno con il suo " +
 			"nome; chiedi solo quando nulla fa propendere per uno.",
-		nonePlays:    "Risultato: nulla spostato. Al momento nessun player di Music Assistant riproduce musica.",
-		severalFrom:  "Risultato: nulla spostato. La musica suona in più posti: %s. Chiedi all'utente quale spostare, poi chiama music_move con from.",
-		alreadyThere: "Risultato: niente da fare. La musica suona già su %s.",
+		nonePlays:      "Risultato: nulla spostato. Al momento nessun player di Music Assistant riproduce musica, e nessuno ha musica fermata.",
+		severalStopped: "Risultato: nulla spostato. Al momento non suona nulla; c'è musica fermata in più posti: %s. Chiedi all'utente con quale continuare, poi chiama music_move con from (il player).",
+		movedStopped:   "Risultato: La musica che era fermata su %[2]s continua su %[1]s, dal punto in cui si era fermata. Dillo in breve a modo tuo, con le stanze.",
+		severalFrom:    "Risultato: nulla spostato. La musica suona in più posti: %s. Chiedi all'utente quale spostare, poi chiama music_move con from.",
+		alreadyThere:   "Risultato: niente da fare. La musica suona già su %s.",
 		noOwnPlayer: "Risultato: nulla spostato. Il dispositivo con cui parla l'utente non ha un proprio player di Music Assistant. " +
 			"Chiedi su quale player deve continuare la musica: %s.",
 		notThere:  "Risultato: nulla spostato. %s al momento non è raggiungibile. Player raggiungibili qui: %s.",
@@ -202,8 +209,10 @@ type Options struct {
 	// States reads the states of these players (one filtered read): the
 	// state and the group each is in.
 	States func(ctx context.Context, entities []string) (map[string]State, error)
-	// Transfer is music_assistant.transfer_queue from source to target.
-	Transfer func(ctx context.Context, target, source string) error
+	// Transfer is music_assistant.transfer_queue from source to target;
+	// autoPlay sets auto_play, for a source that was stopped (decision 67,
+	// row I2).
+	Transfer func(ctx context.Context, target, source string, autoPlay bool) error
 	// Play is music_assistant.play_media on the player with the item, by
 	// its name (music_play, decision 63).
 	Play func(ctx context.Context, player string, item Item) error
@@ -453,7 +462,7 @@ func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.I
 	if answer != "" {
 		return answer, nil
 	}
-	source, answer := pickSource(t, states, sources, inv.Area)
+	source, stopped, answer := moveSource(t, states, sources, inv.Area, target)
 	if answer != "" {
 		return answer, nil
 	}
@@ -465,7 +474,7 @@ func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.I
 	content := states[source.Entity].Content
 	res, stage, err := waitPlays(ctx, o, target.Entity, func(_, st State) bool {
 		return st.State == "playing" && (content == "" || st.Content == content)
-	}, nil, func(ctx context.Context) error { return o.Transfer(ctx, target.Entity, source.Entity) })
+	}, nil, func(ctx context.Context) error { return o.Transfer(ctx, target.Entity, source.Entity, stopped) })
 	switch stage {
 	case stageWatch:
 		log.Warn("music_move: could not watch the target; nothing moves", "target", target.Entity, "error", err)
@@ -480,11 +489,14 @@ func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.I
 	}
 	if res.plays {
 		log.Info("music moved", "from", source.Entity, "to", target.Entity, "to_given", to, "found_by", how,
-			"waited_ms", res.waited.Milliseconds())
+			"stopped", stopped, "waited_ms", res.waited.Milliseconds())
+		if stopped {
+			return fmt.Sprintf(t.movedStopped, where(target), where(source)), nil
+		}
 		return fmt.Sprintf(t.moved, where(target), where(source)), nil
 	}
 	log.Warn("music_move: the target did not start playing", "from", source.Entity, "to", target.Entity, "to_given", to,
-		"found_by", how, "state", res.state, "waited_ms", res.waited.Milliseconds())
+		"found_by", how, "stopped", stopped, "state", res.state, "waited_ms", res.waited.Milliseconds())
 	return fmt.Sprintf(t.notStarted, where(target), where(source)), nil
 }
 
@@ -668,18 +680,31 @@ func entities(groups ...[]Player) []string {
 	return out
 }
 
-// pickSource is the source among candidates, from their states: the one that
-// plays, else the one paused; with several, the one in the turn's area.
-// answer is the sentence for the model when there is none to take.
-func pickSource(t texts, states map[string]State, candidates []Player, turnArea string) (Player, string) {
-	p, several := source(states, candidates, turnArea)
-	switch {
-	case p.Entity != "":
-		return p, ""
-	case len(several) == 0:
-		return Player{}, t.nonePlays
+// moveSource is music_move's source among candidates: the one that plays
+// or is paused (source); when none does, a player stopped with an item
+// still in its state (idle with a media_content_id, decision 67), never the
+// target itself. Several stopped are named for the model to ask, without
+// preferring the turn's area: there other players often hold an old item.
+// stopped says the source was stopped, to move it with auto_play.
+func moveSource(t texts, states map[string]State, candidates []Player, turnArea string, target Player) (p Player, stopped bool, answer string) {
+	if p, several := source(states, candidates, turnArea); p.Entity != "" {
+		return p, false, ""
+	} else if len(several) > 0 {
+		return Player{}, false, fmt.Sprintf(t.severalFrom, list(several))
 	}
-	return Player{}, fmt.Sprintf(t.severalFrom, list(several))
+	var held []Player
+	for _, c := range candidates {
+		if st := states[c.Entity]; c.Entity != target.Entity && st.State == "idle" && st.Content != "" {
+			held = append(held, c)
+		}
+	}
+	switch len(held) {
+	case 0:
+		return Player{}, false, t.nonePlays
+	case 1:
+		return held[0], true, ""
+	}
+	return Player{}, false, fmt.Sprintf(t.severalStopped, list(held))
 }
 
 // source picks the player that plays among candidates from their states.

@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Steps 18 and 19 (a stopped player as the source, podcasts by type, decisions 67 and 68, after live 2026-12-19): rows I1, I2, N7, N8 tried on the test HA, built 2026-12-19, not released. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -777,6 +777,62 @@ As part 9, and:
 `music_play`: as part 9, one call less in the turn than search and play, and one model round less. `music_queue`
 and `music_more`: as before, without the search before them.
 
+## Part 11: a stopped player as the source, and podcasts by type (added 2026-12-19 after live)
+
+Seen on live (2026-12-19): the podcast "Lanz + Precht", episode #276, played on the Show Bad and was stopped there at
+09:14:26 (`idle`; title and `media_content_id` `…://podcast_episode/980301982` stay in its state, state history).
+At 09:17 at the Dot 2 in the living room, "Ich habe vorhin oben im Bad den Podcast …", then "Ja, genau": the model
+called `music_move` with `from` "Bad"; the tool answered that no Music Assistant player plays, as step 3 of part 2
+counts only players that play or are paused. "Dann spiel es hier neu": `music_play` with `media` "Lanz und Precht
+Folge 276 Harald Lesch" and no `media_type` failed with "Could not resolve … to playable media item" (row N2); in the
+Bad the model had passed `media_type` podcast and Music Assistant had found the podcast. The model then said things
+the tools had not said (the podcast "liegt nur auf dem Bad-Display"; "Folge siebenundsiebzig" for #276); those are
+the model's, not the tools' (chat history of the turns).
+
+### Decided (2026-12-19, the maintainer)
+
+| # | Question | Decision |
+|---|---|---|
+| 67 | A stopped player as the source of `music_move` | Counts, after those that play and those paused (1A): a player `idle` whose state still has a `media_content_id` (its queue is there). Also without `from` (2A): several such players are named by the tool, the model asks which (as step 3 of part 2 does for several that play). Such a source is moved with `auto_play` true (row I2; without it the target takes the queue and stays `idle`, row I1); a source that plays or is paused is moved as before |
+| 68 | Podcasts and audiobooks in `music_play` | The model gives `media_type` podcast or audiobook whenever the user asks for one (2A); the descriptions of `music_play`, `music_queue` and `music_more` say so. Not chosen: Mira retrying with another type after row N2 |
+
+### What Music Assistant does (checked on the test HA, 2026-12-19)
+
+The test HA's Music Assistant is the one of a real house: each row played sound there (with the maintainer's go:
+the Show of the test HA, `media_player.show_2`, as the source, the Show in the kitchen, `media_player.show_five_2`,
+as the target). Before each move the source played "Bohemian Rhapsody" for 12 s and was stopped (`media_stop`:
+`idle`, its `media_content_id` and `media_position` 11 stay).
+
+| # | Transition | Signal | How Mira learns of it | Checked |
+|---|---|---|---|---|
+| I1 | `transfer_queue` from a source `idle` with an item, without `auto_play` | HTTP 200 (27 ms); the target takes the queue (the source's `media_content_id`, position 11) but stays `idle`; the source loses its item | none: nothing plays, so decision 67 sets `auto_play` | 2026-12-19 09:33:02 |
+| I2 | as I1 with `auto_play` true | HTTP 200 (161 ms); the target `playing` with the source's `media_content_id`, from position 11 (where it was stopped); the source `idle` without an item | the subscription of part 2, step 6 (row T2's signal) | 2026-12-19 09:33:28 |
+| N7 | `play_media` of a podcast by the show's name ("Lanz und Precht") with `media_type` podcast | HTTP 200 (1.6 s); `playing` the **oldest** episode ("2021-09-03 - AUSGABE EINS") at 75 s, not the newest | the subscription (decision 66) | 2026-12-19 09:33:42 |
+| N8 | the name of the live case ("Lanz und Precht Folge 276 Harald Lesch") with `media_type` podcast | HTTP 500 "Could not resolve …" (row N2): an episode is not found by a name with its number and guest, with the type or without | the call's error | 2026-12-19 09:33:50; without the type on live 09:17:58 |
+
+So `media_type` podcast plays a show from its oldest episode; it does not find an episode. Decision 68 alone does not
+play "Folge 276": an episode by its number or title is an open question for the maintainer.
+
+### What changes
+
+1. **`music_move`, step 3**: when none of the candidates plays or is paused, those `idle` with a `media_content_id`
+   count; the target itself is none of them. One: that one; several: the tool names them with their areas and the
+   model asks, without preferring the turn's area (in the room the user speaks in, other players often hold an old
+   item, and the music meant comes from elsewhere). Such a source is moved with `auto_play` true (row I2), and the
+   wait of step 6 is the same (row T2's signal).
+2. **The descriptions** of `music_play`, `music_queue` and `music_more` say that a podcast or an audiobook is asked
+   for with `media_type` podcast or audiobook (decision 68). What the code models, the model is told: the tool
+   description of `music_move` says that a room where the music was stopped counts as `from`.
+
+### Its errors
+
+As part 2; a stopped source that does not start on the target gives the sentence of decision 58 (the move was asked
+for, the target has not started playing).
+
+### Its costs
+
+None more: the states are read anyway (part 2, step 3).
+
 ## Errors
 
 | What fails | Who learns of it | What happens |
@@ -839,3 +895,7 @@ prefix.
 17. **By name, in one call** (part 10, decisions 63 to 66; `internal/music`, `cmd/mira`). Scenarios MU-75 to MU-80.
     Rows N1 to N5 tried on the test HA 2026-12-12 with the maintainer's go. Built 2026-12-12; the run on live ("Spiel
     SWR3" at the Dot 2: one call, one model round) is left for the maintainer.
+18. **Rows I1, I2, N7 and N8 on the test HA** (part 11): done 2026-12-19 with the maintainer's go.
+19. **A stopped player as the source, podcasts by type** (decisions 67 and 68; `internal/music`, `cmd/mira`).
+    Scenarios MU-81 to MU-83. Built 2026-12-19, not released; the run on live ("Spiel den Podcast aus dem Bad hier
+    weiter" at the Dot 2 after stopping it in the Bad) is left for the maintainer.

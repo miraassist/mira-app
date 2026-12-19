@@ -857,9 +857,14 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			}
 			return out, nil
 		},
-		Transfer: func(ctx context.Context, target, source string) error {
-			return a.ha.CallService(ctx, "music_assistant", "transfer_queue", map[string]any{"source_player": source},
-				&haws.Target{EntityID: []string{target}})
+		Transfer: func(ctx context.Context, target, source string, autoPlay bool) error {
+			data := map[string]any{"source_player": source}
+			if autoPlay {
+				// A stopped source: without auto_play the target takes
+				// the queue and stays idle (music-players.md, row I1).
+				data["auto_play"] = true
+			}
+			return a.ha.CallService(ctx, "music_assistant", "transfer_queue", data, &haws.Target{EntityID: []string{target}})
 		},
 		// music_play plays by name in one call: Music Assistant finds the
 		// item (docs/spec/music-players.md, decision 63).

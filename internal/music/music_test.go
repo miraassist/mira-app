@@ -42,6 +42,7 @@ type fakeHA struct {
 	states    map[string]string
 	groups    map[string][]string // group_members per player
 	moves     []string
+	autoPlays []bool
 	joins     []string // "leader <- a,b"
 	unjoins   []string
 	contents  map[string]string      // media_content_id per player
@@ -116,20 +117,24 @@ func options(ha *fakeHA, players []music.Player, logs *bytes.Buffer) music.Optio
 			}
 			return out, nil
 		},
-		Transfer: func(_ context.Context, target, source string) error {
+		Transfer: func(_ context.Context, target, source string, autoPlay bool) error {
 			ha.event("transfer")
 			if ha.refuse != nil {
 				return ha.refuse
 			}
 			ha.moves = append(ha.moves, source+" -> "+target)
+			ha.autoPlays = append(ha.autoPlays, autoPlay)
 			// Music Assistant: the target takes the queue and plays, before
-			// the call's answer (row T2).
-			switch ha.start {
-			case "":
+			// the call's answer (row T2); from a stopped source only with
+			// auto_play, else it stays idle (rows I1, I2).
+			switch {
+			case ha.start == "" && ha.state(source) == "idle" && !autoPlay:
+				ha.emit(target, music.State{State: "idle", Content: ha.contents[source]})
+			case ha.start == "":
 				ha.emit(target, music.State{State: "idle", Content: ha.contents[source]})
 				ha.emit(target, music.State{State: "playing", Content: ha.contents[source]})
-			case "never":
-			case "other":
+			case ha.start == "never":
+			case ha.start == "other":
 				ha.emit(target, music.State{State: "playing", Content: "library://other"})
 			default:
 				ha.emit(target, music.State{State: ha.start})

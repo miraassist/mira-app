@@ -529,3 +529,22 @@ Feature: MU Music with Music Assistant
   Scenario: MU-80 The model is told
     Then the descriptions of music_play, music_queue and music_more say the item is given by its name and nothing is searched first
     And neither they nor the section of part 1 name media_player__search_media or media_player__play_media
+
+  @step19
+  Scenario: MU-81 A stopped player is the source
+    Given the kitchen's player stands idle with a podcast episode and no player plays or is paused
+    When music_move runs to the bathroom, with from "Küche" and without from
+    Then the kitchen's queue goes to the bathroom's player with auto_play, the tool waits for it to play, and the answer says it was stopped there
+    And a player idle without an item is no source, and the target itself is none
+
+  @step19
+  Scenario: MU-82 Playing and paused come before stopped; several stopped are named
+    Given one player paused or playing and another stopped with an item
+    When music_move runs
+    Then the one paused or playing is moved, without auto_play
+    And with two stopped, one of them in the turn's area, the tool names both and nothing moves
+
+  @step19
+  Scenario: MU-83 The model is told
+    Then music_move's description says that music stopped elsewhere is fetched and goes on where it stopped
+    And the descriptions of music_play, music_queue and music_more say a podcast is always podcast, an audiobook always audiobook, named without episode or guest
