@@ -779,14 +779,14 @@ and `music_more`: as before, without the search before them.
 
 ## Part 11: a stopped player as the source, and podcasts by type (added 2026-12-19 after live)
 
-Seen on live (2026-12-19): the podcast "Lanz + Precht", episode #276, played on the Show Bad and was stopped there at
-09:14:26 (`idle`; title and `media_content_id` `…://podcast_episode/980301982` stay in its state, state history).
+Seen on live (2026-12-19): an episode of a podcast played on the Show Bad and was stopped there at 09:14:26 (`idle`;
+title and `media_content_id` `…://podcast_episode/…` stay in its state, state history).
 At 09:17 at the Dot 2 in the living room, "Ich habe vorhin oben im Bad den Podcast …", then "Ja, genau": the model
 called `music_move` with `from` "Bad"; the tool answered that no Music Assistant player plays, as step 3 of part 2
-counts only players that play or are paused. "Dann spiel es hier neu": `music_play` with `media` "Lanz und Precht
-Folge 276 Harald Lesch" and no `media_type` failed with "Could not resolve … to playable media item" (row N2); in the
+counts only players that play or are paused. "Dann spiel es hier neu": `music_play` with `media` the show's name, the
+episode's number and its guest, and no `media_type`, failed with "Could not resolve … to playable media item" (row N2); in the
 Bad the model had passed `media_type` podcast and Music Assistant had found the podcast. The model then said things
-the tools had not said (the podcast "liegt nur auf dem Bad-Display"; "Folge siebenundsiebzig" for #276); those are
+the tools had not said (the podcast "liegt nur auf dem Bad-Display"; a wrong number for the episode); those are
 the model's, not the tools' (chat history of the turns).
 
 ### Decided (2026-12-19, the maintainer)
@@ -807,15 +807,15 @@ as the target). Before each move the source played "Bohemian Rhapsody" for 12 s 
 |---|---|---|---|---|
 | I1 | `transfer_queue` from a source `idle` with an item, without `auto_play` | HTTP 200 (27 ms); the target takes the queue (the source's `media_content_id`, position 11) but stays `idle`; the source loses its item | none: nothing plays, so decision 67 sets `auto_play` | 2026-12-19 09:33:02 |
 | I2 | as I1 with `auto_play` true | HTTP 200 (161 ms); the target `playing` with the source's `media_content_id`, from position 11 (where it was stopped); the source `idle` without an item | the subscription of part 2, step 6 (row T2's signal) | 2026-12-19 09:33:28 |
-| N7 | `play_media` of a podcast by the show's name ("Lanz und Precht") with `media_type` podcast | HTTP 200 (1.6 s); `playing` the **oldest** episode ("2021-09-03 - AUSGABE EINS") at 75 s, not the newest | the subscription (decision 66) | 2026-12-19 09:33:42 |
-| N8 | the name of the live case ("Lanz und Precht Folge 276 Harald Lesch") with `media_type` podcast | HTTP 500 "Could not resolve …" (row N2): an episode is not found by a name with its number and guest, with the type or without | the call's error | 2026-12-19 09:33:50; without the type on live 09:17:58 |
-| N9 | `play_media` with `media_type` podcast_episode and the episode's title ("Wintergespräch mit Harald Lesch", also "#276 (…)", also with `artist`) | HTTP 500 "The data provided is invalid or could not be processed" in 13 to 30 ms: Home Assistant's check of the call refuses the type before Music Assistant sees it | the call's error | 2026-12-19 09:45:42 |
-| N10 | `play_media` with the episode's URI (`…://podcast_episode/980301982`, as a player's state shows it) | HTTP 200 (1.2 s); `playing` that episode | the subscription | 2026-12-19 09:45:47 |
+| N7 | `play_media` of a podcast by the show's name with `media_type` podcast | HTTP 200 (1.6 s); `playing` the **oldest** episode at 75 s, not the newest | the subscription (decision 66) | 2026-12-19 09:33:42 |
+| N8 | the name of the live case (show, "Folge", number, guest) with `media_type` podcast | HTTP 500 "Could not resolve …" (row N2): an episode is not found by a name with its number and guest, with the type or without | the call's error | 2026-12-19 09:33:50; without the type on live 09:17:58 |
+| N9 | `play_media` with `media_type` podcast_episode and the episode's title (also with its number, also with `artist`) | HTTP 500 "The data provided is invalid or could not be processed" in 13 to 30 ms: Home Assistant's check of the call refuses the type before Music Assistant sees it | the call's error | 2026-12-19 09:45:42 |
+| N10 | `play_media` with the episode's URI (`…://podcast_episode/…`, as a player's state shows it) | HTTP 200 (1.2 s); `playing` that episode | the subscription | 2026-12-19 09:45:47 |
 | N11 | finding an episode through Home Assistant: `music_assistant.search` (types podcast_episode and podcast), `get_library` (type podcast_episode), `media_player/browse_media` of the show | search: only shows, no episodes; `get_library`: "Unsupported media type podcast_episode"; browsing: "Media not found"; Home Assistant's `media_browser.py` says "podcasts are left out because we cannot browse their episodes" | — | 2026-12-19, no sound |
 
 So `media_type` podcast plays a show from its oldest episode, and through Home Assistant an episode can be played
 only by its URI, which only a player's state holds (rows N9 to N11). Decision 68 alone does not
-play "Folge 276"; part 12 does, through Music Assistant's own interface.
+play a numbered episode; part 12 does, through Music Assistant's own interface.
 
 ### What changes
 
@@ -839,6 +839,9 @@ None more: the states are read anyway (part 2, step 3).
 
 ## Part 12: a part of an item (a podcast's episode, an audiobook's chapter) through Music Assistant's own interface (added 2026-12-19)
 
+The names of shows, episodes and books in the examples of parts 11 and 12 are chosen at random; the trials ran with
+other items of the house's library.
+
 Part 11 showed that through Home Assistant an episode cannot be found (rows N9 to N11). Music Assistant's own
 interface (a WebSocket at the server's address, `/ws`) can: it lists a show's episodes and searches them, for every
 provider of Music Assistant. Mira gets an optional token for it; with the token she finds the episode there and plays
@@ -851,7 +854,7 @@ it through Home Assistant as before, without it everything stays as it is (the m
 | 69 | Where Music Assistant's address comes from | From Home Assistant (1B): every Music Assistant player's device has `configuration_url` `{server_url}/#/settings/editplayer/{player_id}` (the integration's `entity.py`); Mira takes the part before `/#/` of the **target player's** device, read from the house structure (no call). Two Music Assistant servers are no problem: each player names its own. No setting for the address |
 | 70 | Where the token lives | `music_assistant.token` in mira.yaml, as a reference `${…}` to the secrets file, which is encrypted with `MIRA_SECRET_KEY` as every token entered on the page ([Editing](editing.md), Secrets). Entered on Mira's page, which shows only whether it is set (1B) |
 | 71 | What the interface is used for | Only for the parts of an item (decision 72), not for searching what to play (1A): for other media Home Assistant's `play_media` by name lets Music Assistant search already (part 10), and a list of hits read out is not wanted (decision 64). Audiobooks were tried (rows B1 to B6): the interface finds them no better than Home Assistant does |
-| 72 | How the model asks for a part | One field `part` ("Teil"), for a podcast's episode and an audiobook's chapter alike (the maintainer: not two fields). In `music_play` (3A; in one call, without a model round more, 2A): with `media_type` podcast an episode by its number ("276"), words of its title ("Harald Lesch") or `newest`; with `media_type` audiobook a chapter by its number. In `music_seek` (1A): a chapter of the audiobook that plays, by its number, `next`, `previous` or `restart` |
+| 72 | How the model asks for a part | One field `part` ("Teil"), for a podcast's episode and an audiobook's chapter alike (the maintainer: not two fields). In `music_play` (3A; in one call, without a model round more, 2A): with `media_type` podcast an episode by its number ("12"), words of its title ("Kompost") or `newest`; with `media_type` audiobook a chapter by its number. In `music_seek` (1A): a chapter of the audiobook that plays, by its number, `next`, `previous` or `restart` |
 | 73 | Whose token | A Music Assistant user with the role `user`, not `admin` (4B): searching and listing episodes need no more (row A1) |
 | 74 | Without the token, or the interface fails | The behaviour of today (2): without the token the tools do not offer `part` at all (their schemas are those of today); with the token and a failure, `part` is left aside and the show plays through Home Assistant's action by its name (part 10, from its oldest episode, row N7), with no word of its own in the turn; a failure of the interface leaves its log line. The guide says what the token adds |
 | 75 | The connection | One per call: connect, `auth`, the commands, close (taken in the build; about 10 ms for `auth`, row A1). No connection is kept: parts are asked for seldom |
@@ -867,32 +870,31 @@ Through the WebSocket `ws://{server}/ws`: the server sends its info first; a com
 |---|---|---|---|
 | A0 | a command without `auth` | `error_code` 20, "Authentication is required." | 2026-12-19 |
 | A1 | `auth` with the token of a user with the role `user` | `result.authenticated` true, the user and its role, in 8 ms | 2026-12-19, user "mira" |
-| A2 | `music/search`, `search_query` the show ("Lanz Precht", "Lanz und Precht"), `media_types` [podcast] | the show, from the library (`library://podcast/2`) or from a provider (`deezer--…://podcast/2923732`), 40 to 670 ms | 2026-12-19 |
+| A2 | `music/search`, `search_query` the show's name (two spellings), `media_types` [podcast] | the show, from the library (`library://podcast/…`) or from a provider (`deezer--…://podcast/…`), 40 to 670 ms | 2026-12-19 |
 | A3 | `music/search` with an episode's title | no hits: the search finds shows, not episodes | 2026-12-19 |
-| A4 | `music/podcasts/podcast_episodes`, `item_id` and `provider_instance_id_or_domain` of the show, `search` "276", "#276" or "Harald Lesch" | exactly that episode, its `uri` `deezer--…://podcast_episode/980301982`, 28 to 650 ms | 2026-12-19 |
-| A5 | the same with `search` "Wintergespräch" | three episodes (#276, 226, 225) | 2026-12-19 |
+| A4 | `music/podcasts/podcast_episodes`, `item_id` and `provider_instance_id_or_domain` of the show, `search` the episode's number, with or without "#", or its guest's name | exactly that episode, its `uri` `deezer--…://podcast_episode/…`, 28 to 650 ms | 2026-12-19 |
+| A5 | the same with `search` a word that is in three titles | those three episodes | 2026-12-19 |
 | A6 | the same without `search`, `limit` 1 | the newest episode first | 2026-12-19 |
 | A7 | `sort_field` `release_date` | `error_code` 3, "invalid": not a sort field; the default order is newest first | 2026-12-19 |
 | A8 | the episode's `uri` played through Home Assistant (`music_assistant.play_media`, row N10) | `playing` that episode | 2026-12-19 09:45:47 |
 
 ### Audiobooks (tried 2026-12-19)
 
-The house's Music Assistant holds 615 audiobooks; radio plays come one item per episode ("001 Das Fohlen" of
-"Bibi und Tina", "010/Robinson Crusoe" of "Die Originale", "01/Das Tor zu einer anderen Welt" of "Commander
-Perkins"); none has chapters (`music/audiobooks/get`: `chapters` empty). Through Home Assistant (`play_media`,
+The house's Music Assistant holds several hundred audiobooks; radio plays come one item per episode, numbered in
+their names in several forms ("001 Title", "Folge 1: Title", "01/Title"); none of those has chapters (`music/audiobooks/get`: `chapters` empty). Through Home Assistant (`play_media`,
 `media_type` audiobook, on the test HA's Show, sound) and through the interface (`music/search`, `media_types`
 [audiobook]):
 
 | # | Asked for | Home Assistant plays | The interface finds |
 |---|---|---|---|
-| B1 | "Das Fohlen" | `library://audiobook/467` "001 Das Fohlen", right | the same first, then Deezer's "Folge 1: Das Fohlen" |
-| B2 | "Das Fohlen", `artist` "Bibi und Tina" | Deezer's "Folge 1: Das Fohlen", right | — |
-| B3 | "Bibi und Tina Folge 1" | "Folge 126: Vorweihnachtschaos", **wrong**, reported as `playing` | Folge 126, 125, 127, 100: Folge 1 not among them |
-| B4 | "Robinson Crusoe" | Deezer's "Robinson Crusoe" (Rufus Beck), not the library's of "Die Originale" | Deezer's first, the library's second |
-| B5 | "Commander Perkins 2" | "08/Der Galaktische Waffenmeister", **wrong** | 08, 07, 02, 01: "02" third |
-| B6 | `music/audiobooks/library_items` with `search` "Bibi und Tina" (the author) | — | nothing: the library's search looks at names only |
+| B1 | an episode of a radio play series by its title | the library's item of that title, right | the same first, then a provider's item of the same title |
+| B2 | the title, with `artist` the series | the provider's item of that title, right | — |
+| B3 | the series and "Folge 1" | another episode (126), **wrong**, reported as `playing` | episodes 126, 125, 127, 100: episode 1 not among them |
+| B4 | a book's title that two editions have | the provider's edition, not the library's | the provider's first, the library's second |
+| B5 | another series and "2" | its episode 8, **wrong** | 8, 7, 2, 1: "2" third |
+| B6 | `music/audiobooks/library_items` with `search` the series (its author) | — | nothing: the library's search looks at names only |
 
-**Chapters of one large file** ("Blutmond: Harry Hole 13", `library://audiobook/12`, an m4b of 61017 s from the
+**Chapters of one large file** (a novel, `library://audiobook/12`, an m4b of about 17 hours from the
 local files):
 
 | # | Step | Result | Checked |
@@ -1038,6 +1040,5 @@ prefix.
     `part` in `music_play` and `music_seek`,
     the setting and its field on the page, and the guide (de, en): what the token adds (a single episode; without
     it a show plays from its first episode) and how to make a token of a user with the role `user`. Scenarios to be
-    written with the build: MU-84 to MU-94. Built 2026-12-19, not released; the run on live ("Spiel Lanz und Precht,
-    Folge 276", "Spiel Blutmond ab Kapitel 12", "Nächstes Kapitel" at the Dot 2, with the token on the page) is left
-    for the maintainer.
+    written with the build: MU-84 to MU-94. Built 2026-12-19, not released; the run on live (a podcast's episode by its number, an audiobook from a
+    chapter on, "Nächstes Kapitel" at the Dot 2, with the token on the page) is left for the maintainer.

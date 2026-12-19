@@ -14,7 +14,7 @@ import (
 	"github.com/miraassist/mira-app/internal/tools"
 )
 
-const hit = "deezer--Wws56Gqn://track/4091937401"
+const hit = "deezer--abc123://track/4091937401"
 
 func queueTool(t *testing.T, ha *fakeHA, players []music.Player, logs *bytes.Buffer) tools.InternalTool {
 	t.Helper()

@@ -48,7 +48,7 @@ func maHouse() structure.Snapshot {
 
 // HC-13 Music Assistant's interface answers as the service relies on
 func TestHC13_MusicAssistantsInterfaceAnswersAsTheServiceReliesOn(t *testing.T) {
-	ep := massapi.Episode{Name: "#276", URI: "x://podcast_episode/1"}
+	ep := massapi.Episode{Name: "#12", URI: "x://podcast_episode/1"}
 	good := func() *maFake {
 		return &maFake{shows: []massapi.Podcast{{Name: "Show"}}, books: []maBook{{Name: "Short", URI: "library://audiobook/1"}, {Name: "Long", URI: "library://audiobook/12"}},
 			newest: []massapi.Episode{ep}, byTitle: []massapi.Episode{ep},

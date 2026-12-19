@@ -15,7 +15,7 @@ import (
 // docs/spec/music-players.md, part 11: a stopped player as the source of
 // music_move (decision 67), podcasts by type (decision 68).
 
-const episode = "deezer--x://podcast_episode/980301982"
+const episode = "deezer--x://podcast_episode/1012"
 
 // MU-81 A stopped player is the source
 func TestMU81_AStoppedPlayerIsTheSource(t *testing.T) {

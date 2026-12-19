@@ -43,10 +43,10 @@ type partTexts struct {
 var partCatalog = map[i18n.Lang]partTexts{
 	i18n.DE: {
 		playDesc: "Ein bestimmter Teil, nur wenn der Nutzer einen will: bei einem Podcast (media_type podcast) die Folge mit ihrer " +
-			"Nummer („276“), mit Wörtern aus ihrem Titel („Harald Lesch“) oder newest für die neueste; bei einem Hörbuch " +
+			"Nummer („12“), mit Wörtern aus ihrem Titel („Kompost“) oder newest für die neueste; bei einem Hörbuch " +
 			"(media_type audiobook) das Kapitel mit seiner Nummer („12“). media ist dann die Sendung oder das Hörbuch.",
 		typeDesc: "Die Art, nur wenn der Nutzer sie sagt oder sie klar ist (ein Radiosender ist radio). Ein Podcast ist immer podcast, " +
-			"ein Hörbuch immer audiobook; media ist dann der Name der Sendung oder des Hörbuchs ohne Folge oder Gast („Lanz und Precht“), " +
+			"ein Hörbuch immer audiobook; media ist dann der Name der Sendung oder des Hörbuchs ohne Folge oder Gast („Gartenfunk“), " +
 			"eine bestimmte Folge oder ein Kapitel gibst du als part an. Sonst weglassen: Music Assistant erkennt sie selbst.",
 		seekDesc: " Bei einem Hörbuch auch zu einem Kapitel mit part („Nächstes Kapitel“, „Spring zu Kapitel 12“, „Das Kapitel noch mal von vorn“).",
 		seekPartDesc: "Ein Kapitel des Hörbuchs, das gerade läuft: seine Nummer („12“), next für das nächste, previous für das vorige, " +
@@ -67,11 +67,11 @@ var partCatalog = map[i18n.Lang]partTexts{
 	},
 	i18n.EN: {
 		playDesc: "A particular part, only when the user wants one: for a podcast (media_type podcast) the episode by its number " +
-			"(\"276\"), by words of its title (\"Harald Lesch\") or newest for the newest; for an audiobook (media_type audiobook) " +
+			"(\"12\"), by words of its title (\"Kompost\") or newest for the newest; for an audiobook (media_type audiobook) " +
 			"the chapter by its number (\"12\"). media is then the show or the audiobook.",
 		typeDesc: "The kind, only when the user says it or it is plain (a radio station is radio). A podcast is always podcast, an " +
-			"audiobook always audiobook; media is then the name of the show or the audiobook without episode or guest (\"Lanz und " +
-			"Precht\"), and a particular episode or chapter goes into part. Otherwise leave it out: Music Assistant tells it itself.",
+			"audiobook always audiobook; media is then the name of the show or the audiobook without episode or guest " +
+			"(\"Gartenfunk\"), and a particular episode or chapter goes into part. Otherwise leave it out: Music Assistant tells it itself.",
 		seekDesc: " For an audiobook also to a chapter with part (\"Next chapter\", \"Go to chapter 12\", \"This chapter again from the start\").",
 		seekPartDesc: "A chapter of the audiobook that plays: its number (\"12\"), next for the next one, previous for the one before, " +
 			"restart for the start of the current one. Instead of seconds or position.",
@@ -91,11 +91,11 @@ var partCatalog = map[i18n.Lang]partTexts{
 	},
 	i18n.IT: {
 		playDesc: "Una parte precisa, solo quando l'utente ne vuole una: per un podcast (media_type podcast) l'episodio con il suo " +
-			"numero (\"276\"), con parole del titolo (\"Harald Lesch\") o newest per il più recente; per un audiolibro (media_type " +
+			"numero (\"12\"), con parole del titolo (\"Kompost\") o newest per il più recente; per un audiolibro (media_type " +
 			"audiobook) il capitolo con il suo numero (\"12\"). media è allora il programma o l'audiolibro.",
 		typeDesc: "Il tipo, solo quando l'utente lo dice o è evidente (una stazione radio è radio). Un podcast è sempre podcast, un " +
-			"audiolibro sempre audiobook; media è allora il nome del programma o dell'audiolibro senza episodio né ospite (\"Lanz und " +
-			"Precht\"), e un episodio o un capitolo preciso va in part. Altrimenti tralascialo: Music Assistant lo riconosce da solo.",
+			"audiolibro sempre audiobook; media è allora il nome del programma o dell'audiolibro senza episodio né ospite " +
+			"(\"Gartenfunk\"), e un episodio o un capitolo preciso va in part. Altrimenti tralascialo: Music Assistant lo riconosce da solo.",
 		seekDesc: " Per un audiolibro anche a un capitolo con part (\"Capitolo successivo\", \"Vai al capitolo 12\", \"Questo capitolo di nuovo dall'inizio\").",
 		seekPartDesc: "Un capitolo dell'audiolibro in riproduzione: il suo numero (\"12\"), next per il successivo, previous per il " +
 			"precedente, restart per l'inizio di quello attuale. Al posto di seconds o position.",

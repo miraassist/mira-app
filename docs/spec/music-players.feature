@@ -557,9 +557,9 @@ Feature: MU Music with Music Assistant
 
   @step20
   Scenario: MU-85 A podcast's episode by its number
-    Given the token, and Music Assistant has the show "Lanz + Precht" with episode #276
-    When music_play runs with media "Lanz und Precht", media_type podcast, part "276"
-    Then the show is searched, its episodes are searched for "276", and the episode's URI plays through Home Assistant
+    Given the token, and Music Assistant has the show "Gartenfunk" with episode #12
+    When music_play runs with media "Gartenfunk", media_type podcast, part "12"
+    Then the show is searched, its episodes are searched for "12", and the episode's URI plays through Home Assistant
     And the answer names the episode's title
 
   @step20

@@ -15,7 +15,7 @@ import (
 )
 
 // playing is the URI of the song the tests' players play.
-const playing = "deezer--Wws56Gqn://track/1109731"
+const playing = "deezer--abc123://track/1109731"
 
 func moreTool(ha *fakeHA, players []music.Player, logs *bytes.Buffer) tools.InternalTool {
 	return music.MoreTool(options(ha, players, logs))

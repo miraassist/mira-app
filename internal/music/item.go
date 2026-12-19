@@ -28,19 +28,19 @@ type itemTexts struct {
 var itemCatalog = map[i18n.Lang]itemTexts{
 	i18n.DE: {
 		mediaDesc:  "Was, mit seinem Namen, wie der Nutzer es sagt („SWR3“, „Queen II“, „Bohemian Rhapsody“), oder eine URL. Music Assistant findet es selbst; vorher wird nichts gesucht.",
-		typeDesc:   "Die Art, nur wenn der Nutzer sie sagt oder sie klar ist (ein Radiosender ist radio). Ein Podcast ist immer podcast, ein Hörbuch immer audiobook; media ist dann der Name der Sendung oder des Hörbuchs ohne Folge oder Gast („Lanz und Precht“): Music Assistant findet eine Folge nicht über ihren Namen. Sonst weglassen: Music Assistant erkennt sie selbst.",
+		typeDesc:   "Die Art, nur wenn der Nutzer sie sagt oder sie klar ist (ein Radiosender ist radio). Ein Podcast ist immer podcast, ein Hörbuch immer audiobook; media ist dann der Name der Sendung oder des Hörbuchs ohne Folge oder Gast („Gartenfunk“): Music Assistant findet eine Folge nicht über ihren Namen. Sonst weglassen: Music Assistant erkennt sie selbst.",
 		artistDesc: "Der Künstler, nur wenn der Nutzer ihn nennt („Bohemian Rhapsody von Queen“).",
 		albumDesc:  "Das Album, nur wenn der Nutzer es nennt.",
 	},
 	i18n.EN: {
 		mediaDesc:  "What, by its name as the user says it (\"SWR3\", \"Queen II\", \"Bohemian Rhapsody\"), or a URL. Music Assistant finds it itself; nothing is searched first.",
-		typeDesc:   "The kind, only when the user says it or it is plain (a radio station is radio). A podcast is always podcast, an audiobook always audiobook; media is then the name of the show or the audiobook without episode or guest (\"Lanz und Precht\"): Music Assistant does not find an episode by its name. Otherwise leave it out: Music Assistant tells it itself.",
+		typeDesc:   "The kind, only when the user says it or it is plain (a radio station is radio). A podcast is always podcast, an audiobook always audiobook; media is then the name of the show or the audiobook without episode or guest (\"Gartenfunk\"): Music Assistant does not find an episode by its name. Otherwise leave it out: Music Assistant tells it itself.",
 		artistDesc: "The artist, only when the user names one (\"Bohemian Rhapsody by Queen\").",
 		albumDesc:  "The album, only when the user names one.",
 	},
 	i18n.IT: {
 		mediaDesc:  "Cosa, con il suo nome come lo dice l'utente (\"SWR3\", \"Queen II\", \"Bohemian Rhapsody\"), oppure un URL. Music Assistant lo trova da solo; prima non si cerca nulla.",
-		typeDesc:   "Il tipo, solo quando l'utente lo dice o è evidente (una stazione radio è radio). Un podcast è sempre podcast, un audiolibro sempre audiobook; media è allora il nome del programma o dell'audiolibro senza episodio né ospite (\"Lanz und Precht\"): Music Assistant non trova un episodio dal suo nome. Altrimenti tralascialo: Music Assistant lo riconosce da solo.",
+		typeDesc:   "Il tipo, solo quando l'utente lo dice o è evidente (una stazione radio è radio). Un podcast è sempre podcast, un audiolibro sempre audiobook; media è allora il nome del programma o dell'audiolibro senza episodio né ospite (\"Gartenfunk\"): Music Assistant non trova un episodio dal suo nome. Altrimenti tralascialo: Music Assistant lo riconosce da solo.",
 		artistDesc: "L'artista, solo quando l'utente ne nomina uno (\"Bohemian Rhapsody dei Queen\").",
 		albumDesc:  "L'album, solo quando l'utente ne nomina uno.",
 	},

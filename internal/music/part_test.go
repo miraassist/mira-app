@@ -38,8 +38,8 @@ func (f *fakeParts) Chapters(_ context.Context, server, uri string) ([]massapi.C
 }
 
 var (
-	lanzShow = massapi.Podcast{ItemID: "2", Provider: "library", Name: "Lanz + Precht", URI: "library://podcast/2"}
-	ep276    = massapi.Episode{Name: "2026-12-18 - #276 (Wintergespräch mit Harald Lesch)", URI: "deezer--x://podcast_episode/980301982"}
+	gardenShow = massapi.Podcast{ItemID: "2", Provider: "library", Name: "Gartenfunk", URI: "library://podcast/2"}
+	epTwelve   = massapi.Episode{Name: "2026-03-04 - #12 (Kompost im Winter)", URI: "deezer--x://podcast_episode/1012"}
 	// The chapters of a book: 0–20, 20–227, 227–477, 477–600.
 	fourChapters = []massapi.Chapter{{Position: 0, Name: "Chapter 1", End: 20.178}, {Position: 1, Name: "Chapter 2", Start: 20.178, End: 227.277},
 		{Position: 2, Name: "Chapter 3", Start: 227.277, End: 477.913}, {Position: 3, Name: "Chapter 4", Start: 477.913, End: 600}}
@@ -93,14 +93,14 @@ func TestMU84_PartIsOfferedOnlyWithMusicAssistantsToken(t *testing.T) {
 func TestMU85_APodcastsEpisodeByItsNumber(t *testing.T) {
 	var logs bytes.Buffer
 	ha := &fakeHA{}
-	parts := &fakeParts{show: lanzShow, episodes: []massapi.Episode{ep276}}
-	out, err := runPart(t, music.PlayTool(partOptions(ha, parts, &logs)), map[string]any{"media": "Lanz und Precht",
-		"media_type": "podcast", "part": "276", "player": "Show Bad"})
-	if err != nil || !slices.Equal(ha.plays, []string{"media_player.show_bad <- deezer--x://podcast_episode/980301982"}) {
+	parts := &fakeParts{show: gardenShow, episodes: []massapi.Episode{epTwelve}}
+	out, err := runPart(t, music.PlayTool(partOptions(ha, parts, &logs)), map[string]any{"media": "Gartenfunk",
+		"media_type": "podcast", "part": "12", "player": "Show Bad"})
+	if err != nil || !slices.Equal(ha.plays, []string{"media_player.show_bad <- deezer--x://podcast_episode/1012"}) {
 		t.Fatalf("%q %v %v", out, err, ha.plays)
 	}
-	if !slices.Equal(parts.calls, []string{maServer + " episodes Lanz und Precht / 276"}) ||
-		!strings.Contains(out, "läuft jetzt die Folge „2026-12-18 - #276 (Wintergespräch mit Harald Lesch)“") {
+	if !slices.Equal(parts.calls, []string{maServer + " episodes Gartenfunk / 12"}) ||
+		!strings.Contains(out, "läuft jetzt die Folge „2026-03-04 - #12 (Kompost im Winter)“") {
 		t.Errorf("%q %v", out, parts.calls)
 	}
 }
@@ -109,23 +109,23 @@ func TestMU85_APodcastsEpisodeByItsNumber(t *testing.T) {
 func TestMU86_SeveralEpisodesNoneTheNewest(t *testing.T) {
 	var logs bytes.Buffer
 	ha := &fakeHA{}
-	parts := &fakeParts{show: lanzShow, episodes: []massapi.Episode{ep276,
-		{Name: "2026-01-02 - AUSGABE 226 (Wintergespräch mit Florence Gaub)"}, {Name: "2025-12-26 - AUSGABE 225 (Wintergespräch mit Leon Windscheid)"}}}
+	parts := &fakeParts{show: gardenShow, episodes: []massapi.Episode{epTwelve,
+		{Name: "2025-11-05 - #8 (Gemüse im Winter)"}, {Name: "2025-10-29 - #7 (Rosen im Winter)"}}}
 	tl := music.PlayTool(partOptions(ha, parts, &logs))
-	args := map[string]any{"media": "Lanz und Precht", "media_type": "podcast", "part": "Wintergespräch", "player": "Show Bad"}
+	args := map[string]any{"media": "Gartenfunk", "media_type": "podcast", "part": "Winter", "player": "Show Bad"}
 	out, err := runPart(t, tl, args)
-	if err != nil || len(ha.plays) != 0 || !strings.Contains(out, "mehrere Folgen") || !strings.Contains(out, "AUSGABE 226") {
+	if err != nil || len(ha.plays) != 0 || !strings.Contains(out, "mehrere Folgen") || !strings.Contains(out, "#8") {
 		t.Errorf("several: %q %v %v", out, err, ha.plays)
 	}
 	parts.episodes = nil
-	if out, _ := runPart(t, tl, args); len(ha.plays) != 0 || !strings.Contains(out, "Im Podcast „Lanz + Precht“ gibt es keine Folge zu „Wintergespräch“") {
+	if out, _ := runPart(t, tl, args); len(ha.plays) != 0 || !strings.Contains(out, "Im Podcast „Gartenfunk“ gibt es keine Folge zu „Winter“") {
 		t.Errorf("none: %q", out)
 	}
 	parts.show = massapi.Podcast{}
-	if out, _ := runPart(t, tl, args); len(ha.plays) != 0 || !strings.Contains(out, "keinen Podcast „Lanz und Precht“") {
+	if out, _ := runPart(t, tl, args); len(ha.plays) != 0 || !strings.Contains(out, "keinen Podcast „Gartenfunk“") {
 		t.Errorf("no show: %q", out)
 	}
-	parts.show, parts.episodes = lanzShow, []massapi.Episode{ep276}
+	parts.show, parts.episodes = gardenShow, []massapi.Episode{epTwelve}
 	args["part"] = "newest"
 	if _, err := runPart(t, tl, args); err != nil || !strings.HasSuffix(parts.calls[len(parts.calls)-1], "/ newest") || len(ha.plays) != 1 {
 		t.Errorf("newest: %v %v %v", err, parts.calls, ha.plays)
@@ -138,7 +138,7 @@ func TestMU87_AnAudiobooksChapterAtTheStart(t *testing.T) {
 	ha := &fakeHA{contents: map[string]string{"media_player.show_bad": "library://audiobook/12"}}
 	parts := &fakeParts{chapters: fourChapters}
 	tl := music.PlayTool(partOptions(ha, parts, &logs))
-	out, err := runPart(t, tl, map[string]any{"media": "Blutmond", "media_type": "audiobook", "part": "3", "player": "Show Bad"})
+	out, err := runPart(t, tl, map[string]any{"media": "Der Leuchtturm", "media_type": "audiobook", "part": "3", "player": "Show Bad"})
 	if err != nil || len(ha.plays) != 1 || !slices.Equal(ha.seeks, []string{"media_player.show_bad -> 227"}) ||
 		!strings.Contains(out, "läuft jetzt Kapitel 3 von 4") {
 		t.Fatalf("%q %v %v %v", out, err, ha.plays, ha.seeks)
@@ -152,12 +152,12 @@ func TestMU87_AnAudiobooksChapterAtTheStart(t *testing.T) {
 	}
 	// A chapter beyond the last: the book plays where it stood.
 	ha.seeks = nil
-	out, err = runPart(t, tl, map[string]any{"media": "Blutmond", "media_type": "audiobook", "part": "9", "player": "Show Bad"})
+	out, err = runPart(t, tl, map[string]any{"media": "Der Leuchtturm", "media_type": "audiobook", "part": "9", "player": "Show Bad"})
 	if err != nil || len(ha.seeks) != 0 || !strings.Contains(out, "ein Kapitel 9 gibt es nicht; es hat 4 Kapitel") {
 		t.Errorf("beyond: %q %v %v", out, err, ha.seeks)
 	}
 	parts.chapters = nil
-	if out, _ := runPart(t, tl, map[string]any{"media": "Das Fohlen", "media_type": "audiobook", "part": "1", "player": "Show Bad"}); len(ha.seeks) != 0 ||
+	if out, _ := runPart(t, tl, map[string]any{"media": "Die Mühle", "media_type": "audiobook", "part": "1", "player": "Show Bad"}); len(ha.seeks) != 0 ||
 		!strings.Contains(out, "es hat keine Kapitel") {
 		t.Errorf("none: %q", out)
 	}
@@ -224,8 +224,8 @@ func TestMU89_NotAnAudiobookOrNoChapters(t *testing.T) {
 func TestMU90_TheInterfaceFailsAsToday(t *testing.T) {
 	asToday := func(t *testing.T, o music.Options, player string, ha *fakeHA, logs *bytes.Buffer, logLine string) {
 		t.Helper()
-		out, err := runPart(t, music.PlayTool(o), map[string]any{"media": "Lanz und Precht", "media_type": "podcast", "part": "276", "player": player})
-		if err != nil || len(ha.plays) != 1 || !strings.HasSuffix(ha.plays[0], "<- Lanz und Precht podcast") ||
+		out, err := runPart(t, music.PlayTool(o), map[string]any{"media": "Gartenfunk", "media_type": "podcast", "part": "12", "player": player})
+		if err != nil || len(ha.plays) != 1 || !strings.HasSuffix(ha.plays[0], "<- Gartenfunk podcast") ||
 			!strings.HasPrefix(out, "Ergebnis: Es läuft jetzt auf") || !strings.Contains(logs.String(), logLine) {
 			t.Errorf("%q %v %v\n%s", out, err, ha.plays, logs.String())
 		}
@@ -236,13 +236,13 @@ func TestMU90_TheInterfaceFailsAsToday(t *testing.T) {
 		"Show Bad", ha, &logs, "Music Assistant's interface failed; the show plays by its name")
 	logs.Reset()
 	ha = &fakeHA{}
-	asToday(t, partOptions(ha, &fakeParts{show: lanzShow, episodes: []massapi.Episode{ep276}}, &logs), "Onkyo", ha, &logs,
+	asToday(t, partOptions(ha, &fakeParts{show: gardenShow, episodes: []massapi.Episode{epTwelve}}, &logs), "Onkyo", ha, &logs,
 		"the player's device names no Music Assistant address")
 	// An audiobook whose chapters cannot be read plays as without part.
 	logs.Reset()
 	ha = &fakeHA{contents: map[string]string{"media_player.show_bad": "library://audiobook/12"}}
 	out, err := runPart(t, music.PlayTool(partOptions(ha, &fakeParts{err: errors.New("connection refused")}, &logs)),
-		map[string]any{"media": "Blutmond", "media_type": "audiobook", "part": "3", "player": "Show Bad"})
+		map[string]any{"media": "Der Leuchtturm", "media_type": "audiobook", "part": "3", "player": "Show Bad"})
 	if err != nil || len(ha.seeks) != 0 || !strings.HasPrefix(out, "Ergebnis: Es läuft jetzt auf") ||
 		!strings.Contains(logs.String(), "the audiobook plays without the chapter") {
 		t.Errorf("book: %q %v\n%s", out, err, logs.String())

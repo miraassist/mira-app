@@ -103,10 +103,10 @@ func serve(t *testing.T, f *fakeMA) (string, *massapi.Client, *bytes.Buffer) {
 		&massapi.Client{Token: "secret", Log: slog.New(slog.NewTextHandler(&logs, nil)), Clock: iclock.NewFake(testNow)}, &logs
 }
 
-var lanz = map[string]any{
-	"music/search": map[string]any{"podcasts": []any{map[string]any{"item_id": "2", "provider": "library", "name": "Lanz + Precht", "uri": "library://podcast/2"}}},
-	"music/podcasts/podcast_episodes": []any{map[string]any{"name": "2026-12-18 - #276 (Wintergespräch mit Harald Lesch)",
-		"uri": "deezer--x://podcast_episode/980301982"}},
+var garden = map[string]any{
+	"music/search": map[string]any{"podcasts": []any{map[string]any{"item_id": "2", "provider": "library", "name": "Gartenfunk", "uri": "library://podcast/2"}}},
+	"music/podcasts/podcast_episodes": []any{map[string]any{"name": "2026-03-04 - #12 (Kompost im Winter)",
+		"uri": "deezer--x://podcast_episode/1012"}},
 	"music/audiobooks/get": map[string]any{"chapters": []any{}, "metadata": map[string]any{"chapters": []any{
 		map[string]any{"position": 0, "name": "Chapter 1", "start": 0.0, "end": 20.178},
 		map[string]any{"position": 1, "name": "Chapter 2", "start": 20.178, "end": 227.277}}}},
@@ -114,21 +114,21 @@ var lanz = map[string]any{
 
 // MU-91 The client of Music Assistant's interface
 func TestMU91_TheClientOfMusicAssistantsInterface(t *testing.T) {
-	f := &fakeMA{token: "secret", answers: lanz}
+	f := &fakeMA{token: "secret", answers: garden}
 	server, c, _ := serve(t, f)
-	pod, eps, err := c.Episodes(context.Background(), server, "Lanz und Precht", "276", 5)
-	if err != nil || pod.Name != "Lanz + Precht" || len(eps) != 1 || eps[0].URI != "deezer--x://podcast_episode/980301982" {
+	pod, eps, err := c.Episodes(context.Background(), server, "Gartenfunk", "12", 5)
+	if err != nil || pod.Name != "Gartenfunk" || len(eps) != 1 || eps[0].URI != "deezer--x://podcast_episode/1012" {
 		t.Fatalf("%+v %+v %v", pod, eps, err)
 	}
 	want := []string{"auth",
-		`music/search {"limit":5,"media_types":["podcast"],"search_query":"Lanz und Precht"}`,
-		`music/podcasts/podcast_episodes {"item_id":"2","limit":5,"provider_instance_id_or_domain":"library","search":"276"}`}
+		`music/search {"limit":5,"media_types":["podcast"],"search_query":"Gartenfunk"}`,
+		`music/podcasts/podcast_episodes {"item_id":"2","limit":5,"provider_instance_id_or_domain":"library","search":"12"}`}
 	if strings.Join(f.commands, "\n") != strings.Join(want, "\n") || f.conns != 1 {
 		t.Errorf("one connection, auth first:\n%s\n%d", strings.Join(f.commands, "\n"), f.conns)
 	}
 	// newest: no search, one.
 	f.commands = nil
-	if _, _, err := c.Episodes(context.Background(), server, "Lanz und Precht", "newest", 5); err != nil ||
+	if _, _, err := c.Episodes(context.Background(), server, "Gartenfunk", "newest", 5); err != nil ||
 		f.commands[2] != `music/podcasts/podcast_episodes {"item_id":"2","limit":1,"provider_instance_id_or_domain":"library"}` {
 		t.Errorf("newest: %v %v", err, f.commands)
 	}
@@ -155,7 +155,7 @@ func TestMU91_TheClientOfMusicAssistantsInterface(t *testing.T) {
 		t.Errorf("auth: %v, connections %d", err, f.conns-conns)
 	}
 	// A lost connection is tried again twice, then given up with a trace.
-	f2 := &fakeMA{token: "secret", answers: lanz, drop: 2}
+	f2 := &fakeMA{token: "secret", answers: garden, drop: 2}
 	server2, c2, logs := serve(t, f2)
 	clk := iclock.NewFake(testNow)
 	c2.Clock = clk
@@ -163,7 +163,7 @@ func TestMU91_TheClientOfMusicAssistantsInterface(t *testing.T) {
 	if err != nil || f2.conns != 3 || strings.Count(logs.String(), "Music Assistant's interface failed, trying again") != 2 {
 		t.Errorf("lost twice: %v, connections %d\n%s", err, f2.conns, logs.String())
 	}
-	f3 := &fakeMA{token: "secret", answers: lanz, drop: 5}
+	f3 := &fakeMA{token: "secret", answers: garden, drop: 5}
 	server3, c3, _ := serve(t, f3)
 	clk = iclock.NewFake(testNow)
 	c3.Clock = clk
@@ -194,7 +194,7 @@ func TestMU92_TheAddressIsThePlayersServer(t *testing.T) {
 			t.Errorf("%q: %q", in, got)
 		}
 	}
-	if p, id, ok := massapi.Item("deezer--Wws56Gqn://audiobook/435313947", "audiobook"); !ok || p != "deezer--Wws56Gqn" || id != "435313947" {
+	if p, id, ok := massapi.Item("deezer--abc123://audiobook/4711", "audiobook"); !ok || p != "deezer--abc123" || id != "4711" {
 		t.Errorf("item: %q %q %v", p, id, ok)
 	}
 }

@@ -35,7 +35,7 @@ about house and persons, and reporting on its own.
 ### Continue listening to an audiobook
 
 Decided 2026-10-25: **nothing to build for now.** Tried in the test HA with Music Assistant, its player in the room:
-Home Assistant's own tools (search media, play media, pause, unpause) are enough. "Spiel mein Hörbuch Robinson Crusoe"
+Home Assistant's own tools (search media, play media, pause, unpause) are enough. "Spiel mein Hörbuch Der Leuchtturm"
 found the library audiobook among the results and played it; "Stopp" paused, "Setze mein Hörbuch fort" went on; after
 radio in between, "Spiel mein Hörbuch weiter" started the book again and Music Assistant went on where it had stopped.
 The position is kept by Music Assistant; Mira needs no state of her own for it.
