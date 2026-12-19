@@ -22,6 +22,7 @@ import (
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/llm"
+	"github.com/miraassist/mira-app/internal/massapi"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/phone"
 	"github.com/miraassist/mira-app/internal/setup"
@@ -44,7 +45,15 @@ type editor struct {
 	timer     clock.Timer
 	// probe tries a model (setup.Probe; tests set their own).
 	probe func(context.Context, setup.LLM) error
+	// maProbe tries Music Assistant's token at the server Home Assistant
+	// names (docs/spec/music-players.md, decision 77): the server, and
+	// errNoMusicAssistant when there is none; tests set their own.
+	maProbe func(ctx context.Context, token string) (string, error)
 }
+
+// errNoMusicAssistant: Home Assistant has no device of a Music Assistant
+// player that names its server.
+var errNoMusicAssistant = errors.New("no Music Assistant player names its server")
 
 // editor is the page's editor, nil (no editing) without a config path.
 func (a *app) editor() ui.Editor {
@@ -52,7 +61,9 @@ func (a *app) editor() ui.Editor {
 		return nil
 	}
 	if a.edit == nil {
-		a.edit = &editor{a: a, file: config.File{Path: a.configPath, Secrets: config.DefaultSecrets()}, probe: setup.Probe}
+		e := &editor{a: a, file: config.File{Path: a.configPath, Secrets: config.DefaultSecrets()}, probe: setup.Probe}
+		e.maProbe = e.tryMusicAssistant
+		a.edit = e
 	}
 	return a.edit
 }
@@ -94,10 +105,28 @@ func (e *editor) State(ctx context.Context) ui.EditState {
 	return st
 }
 
+// tryMusicAssistant tries token at the Music Assistant server of the
+// house structure's first Music Assistant device (decision 77).
+func (e *editor) tryMusicAssistant(ctx context.Context, token string) (string, error) {
+	if e.a.structure == nil {
+		return "", errNoMusicAssistant
+	}
+	snap := e.a.structure.Snapshot()
+	urls := make(map[string]string, len(snap.Devices))
+	for id, d := range snap.Devices {
+		urls[id] = d.ConfigurationURL
+	}
+	server, ok := massapi.ServerOf(urls)
+	if !ok {
+		return "", errNoMusicAssistant
+	}
+	return server, (&massapi.Client{Token: token, Log: e.a.log.With("component", "massapi")}).Check(ctx, server)
+}
+
 // SaveMusicAssistant writes Music Assistant's token into the secrets file
 // and a reference to it into mira.yaml, or takes both away
 // (docs/spec/music-players.md, decision 70); it holds after a restart.
-func (e *editor) SaveMusicAssistant(_ context.Context, m ui.MusicAssistantEdit) error {
+func (e *editor) SaveMusicAssistant(ctx context.Context, m ui.MusicAssistantEdit) error {
 	name := config.MusicAssistantTokenName
 	token := strings.TrimSpace(m.Token)
 	switch {
@@ -108,6 +137,19 @@ func (e *editor) SaveMusicAssistant(_ context.Context, m ui.MusicAssistantEdit) 
 		})
 	case token == "":
 		return errors.New("Trag den Token von Music Assistant ein.")
+	}
+	// A token is tried before it is saved (decision 77).
+	server, err := e.maProbe(ctx, token)
+	var refused *massapi.AuthError
+	switch {
+	case errors.Is(err, errNoMusicAssistant):
+		return errors.New("In Home Assistant gibt es keinen Player von Music Assistant, über den Mira den Token prüfen kann. Der Token ist nicht gespeichert.")
+	case errors.As(err, &refused):
+		e.a.log.Info("Music Assistant refused the token entered on the page; not saved", "server", server, "details", refused.Details)
+		return errors.New("Music Assistant hat den Token abgelehnt. Der Token ist nicht gespeichert.")
+	case err != nil:
+		e.a.log.Warn("Music Assistant could not be asked about the token entered on the page; not saved", "server", server, "error", err)
+		return fmt.Errorf("Music Assistant ist unter %s nicht erreichbar (%w). Der Token ist nicht gespeichert.", server, err)
 	}
 	return e.change(map[string]string{name: token}, func(top *yaml.Node) error {
 		config.MapSet(config.MapChild(top, "music_assistant"), "token", config.Scalar("${"+name+"}"))

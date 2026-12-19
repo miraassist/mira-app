@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +93,31 @@ func ServerURL(configurationURL string) (string, bool) {
 	u.Path = strings.TrimSuffix(u.Path, "/") + "/ws"
 	u.RawQuery, u.Fragment = "", ""
 	return u.String(), true
+}
+
+// ServerOf is the interface's address from the first device, by its id,
+// whose configuration_url is a Music Assistant player's
+// ("{server_url}/#/settings/editplayer/{id}"); false when there is none.
+func ServerOf(configurationURLs map[string]string) (string, bool) {
+	ids := make([]string, 0, len(configurationURLs))
+	for id, u := range configurationURLs {
+		if strings.Contains(u, "/#/settings/editplayer/") {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	for _, id := range ids {
+		if u, ok := ServerURL(configurationURLs[id]); ok {
+			return u, true
+		}
+	}
+	return "", false
+}
+
+// Check connects to server and sends auth: whether the token is taken
+// (docs/spec/music-players.md, decision 77).
+func (c *Client) Check(ctx context.Context, server string) error {
+	return c.Do(ctx, server, func(context.Context, *Session) error { return nil })
 }
 
 // Session is one connection after auth; Call sends a command on it.

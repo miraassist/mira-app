@@ -146,6 +146,10 @@ func TestMU91_TheClientOfMusicAssistantsInterface(t *testing.T) {
 	if !errors.As(err, &e) || e.Code != 3 || !strings.Contains(err.Error(), "invalid") || retry.Retryable(err) || f.conns != conns+1 {
 		t.Errorf("error_code: %v, connections %d", err, f.conns-conns)
 	}
+	// Check: auth alone.
+	if err := c.Check(context.Background(), server); err != nil || f.commands[len(f.commands)-1] != "auth" {
+		t.Errorf("check: %v %v", err, f.commands)
+	}
 	// A refused token is fatal at once.
 	c.Token = "wrong"
 	conns = f.conns
@@ -153,6 +157,9 @@ func TestMU91_TheClientOfMusicAssistantsInterface(t *testing.T) {
 	var ae *massapi.AuthError
 	if !errors.As(err, &ae) || retry.Retryable(err) || f.conns != conns+1 || !strings.Contains(err.Error(), "refused the token") {
 		t.Errorf("auth: %v, connections %d", err, f.conns-conns)
+	}
+	if err := c.Check(context.Background(), server); !errors.As(err, &ae) {
+		t.Errorf("check with a refused token: %v", err)
 	}
 	// A lost connection is tried again twice, then given up with a trace.
 	f2 := &fakeMA{token: "secret", answers: garden, drop: 2}
@@ -193,6 +200,13 @@ func TestMU92_TheAddressIsThePlayersServer(t *testing.T) {
 		if got, ok := massapi.ServerURL(in); ok {
 			t.Errorf("%q: %q", in, got)
 		}
+	}
+	if got, ok := massapi.ServerOf(map[string]string{"router": "http://router.test/", "b": "http://ma.b:8095/#/settings/editplayer/y",
+		"a": "http://ma.a:8095/#/settings/editplayer/x"}); !ok || got != "ws://ma.a:8095/ws" {
+		t.Errorf("server of the devices: %q %v", got, ok)
+	}
+	if _, ok := massapi.ServerOf(map[string]string{"router": "http://router.test/"}); ok {
+		t.Error("a server without a Music Assistant device")
 	}
 	if p, id, ok := massapi.Item("deezer--abc123://audiobook/4711", "audiobook"); !ok || p != "deezer--abc123" || id != "4711" {
 		t.Errorf("item: %q %q %v", p, id, ok)

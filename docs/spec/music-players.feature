@@ -613,3 +613,9 @@ Feature: MU Music with Music Assistant
   @step20
   Scenario: MU-94 The model is told
     Then with the token, music_play's part names episodes and chapters, and music_seek's part names next, previous, restart and a number
+
+  @step20
+  Scenario: MU-95 The token is tried before it is saved
+    When the page saves a token Music Assistant refuses, or Music Assistant cannot be reached, or Home Assistant has no device of a Music Assistant player
+    Then nothing is saved and the page says why
+    And a token Music Assistant takes is saved

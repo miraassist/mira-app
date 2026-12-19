@@ -2958,7 +2958,7 @@ async function connections() {
     const ready = c.client_id && c.secret_set, linked = c.state !== "none";
     const connect = !note && ready ? `<button type="button" class="primary" onclick="connectionStart('${esc(c.skill)}')">${T[linked ? "conn_reconnect" : "conn_connect"]}</button>` : "";
     const disconnect = linked ? `<button type="button" class="secondary" onclick="connectionDrop('${esc(c.skill)}', '${esc(c.name)}')">${T.conn_disconnect}</button>` : "";
-    return cardItem({ kind: "skill", name: esc(c.name), short: esc(c.skill), open: true,
+    return cardItem({ kind: "skill", name: esc(c.name), short: esc(c.skill),
       tags: badge(T["conn_state_" + c.state] || c.state, c.state !== "connected"), attrs: ` data-id="${esc(c.skill)}"` }, `
       <form onsubmit="event.preventDefault(); connectionSave(this, '${esc(c.skill)}')">
         <div class="grid">
@@ -3130,8 +3130,9 @@ async function connectionSave(form, skill) {
     await api("PUT", `/v1/ui/connections/${encodeURIComponent(skill)}`,
       { client_id: form.client_id.value.trim(), client_secret: form.client_secret.value.trim() });
     await connections();
+    // The cards start closed; the one just saved stays open with its note.
     const again = document.querySelector(`details[data-id="${CSS.escape(skill)}"] form`);
-    if (again) applied(again);
+    if (again) { again.closest("details").open = true; applied(again); }
   } catch (e) { message(e.message, false); }
 }
 // connectionStart opens the window at once, on the click (else the browser

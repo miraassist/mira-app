@@ -47,19 +47,16 @@ const maBooks = 25
 // "{server_url}/#/settings/editplayer/{id}" (the integration's entity.py).
 // Any such device counts, exposed or not: the check needs the server only.
 func maServer(snap structure.Snapshot) (string, bool) {
-	ids := make([]string, 0, len(snap.Devices))
+	return massapi.ServerOf(configurationURLs(snap))
+}
+
+// configurationURLs are the devices' configuration_url by their id.
+func configurationURLs(snap structure.Snapshot) map[string]string {
+	out := make(map[string]string, len(snap.Devices))
 	for id, d := range snap.Devices {
-		if strings.Contains(d.ConfigurationURL, "/#/settings/editplayer/") {
-			ids = append(ids, id)
-		}
+		out[id] = d.ConfigurationURL
 	}
-	slices.Sort(ids)
-	for _, id := range ids {
-		if u, ok := massapi.ServerURL(snap.Devices[id].ConfigurationURL); ok {
-			return u, true
-		}
-	}
-	return "", false
+	return out
 }
 
 // checkMusicAssistant: HC-13. Music Assistant's interface answers the

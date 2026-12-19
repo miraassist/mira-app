@@ -858,6 +858,7 @@ it through Home Assistant as before, without it everything stays as it is (the m
 | 73 | Whose token | A Music Assistant user with the role `user`, not `admin` (4B): searching and listing episodes need no more (row A1) |
 | 74 | Without the token, or the interface fails | The behaviour of today (2): without the token the tools do not offer `part` at all (their schemas are those of today); with the token and a failure, `part` is left aside and the show plays through Home Assistant's action by its name (part 10, from its oldest episode, row N7), with no word of its own in the turn; a failure of the interface leaves its log line. The guide says what the token adds |
 | 75 | The connection | One per call: connect, `auth`, the commands, close (taken in the build; about 10 ms for `auth`, row A1). No connection is kept: parts are asked for seldom |
+| 77 | The token is tried before it is saved (2026-12-19, the maintainer: 2A) | On "Übernehmen" the page's save connects to the server of the first device of a Music Assistant player (decision 69) and sends `auth` with the token; only when it is taken, the token is saved. Refused: "Music Assistant hat den Token abgelehnt"; not reachable: the page says so with the address and the error; no such device in Home Assistant: the page says so. Nothing is saved in these cases. As a model's key is tried before it is saved ([Editing](editing.md)) |
 | 76 | Which chapter is "next" | From the place now (`media_position`, as `music_seek` reads it, decision 43): the chapter that holds it is the current one; `next` is the start of the one after it, `previous` of the one before it, `restart` of the current one; a number N is the chapter with `position` N−1 ("Chapter N"). Taken in the build |
 
 ### What Music Assistant's interface does (checked 2026-12-19, server 2.11.0b10, schema 124)
@@ -935,7 +936,9 @@ are found by neither (B3, B5). Picking the number out of the hits would mean rea
    in its `media_content_id`), else the tool says that chapters are there only in audiobooks. Its chapters as in 5,
    the target by decision 76, and `media_seek` to the target's start, as `position` does. No chapters: the tool says
    the book has none; nothing is wound.
-7. **The setting** (decision 70): one field on Mira's page for the token; mira.yaml `music_assistant: token:`.
+7. **The setting** (decision 70): one field on Mira's page for the token; mira.yaml `music_assistant: token:`. It is
+   tried before it is saved (decision 77): one connection with `auth` (with the retry of Its errors when the server
+   is not reached), a log line when it is refused or not reached.
 
 ### What the code models, the model is told
 
