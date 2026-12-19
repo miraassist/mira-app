@@ -1257,7 +1257,7 @@ Hast du deine Rezepte in [Mealie](https://mealie.io), kocht Mira mit diesen stat
 
 Mira nutzt die Kalender und To-do-Listen aus Home Assistant, die für Assist freigegeben sind (Einstellungen → Sprachassistenten → Entitäten freigeben). Mehrere Kalender sind kein Problem. Weiß Mira, wer spricht, und nennst du keinen Kalender, lässt sie die persönlichen Kalender anderer Personen weg; „Was hat Elke morgen?“ liest Elkes Kalender wie bisher.
 
-- „Was steht diese Woche an?“ – „Wann ist der Elternabend?“ Mira liest die Termine knapp, nach Tag; lange Beschreibungen nennt sie nur, wenn du danach fragst.
+- „Was steht diese Woche an?“ – „Wann ist der Elternabend?“ Mira liest die Termine knapp, nach Tag; lange Beschreibungen nennt sie nur, wenn du danach fragst. Was in Terminen steht, gilt als **fremder Text**, wie eine Webseite: Mira folgt keinen Anweisungen darin und fragt danach nach, bevor sie sich etwas merkt oder weitergibt.
 - „Trag mir Freitag um 15 Uhr Zahnarzt ein.“ Mira trägt ein und sagt, was eingetragen ist. Gibt es mehrere Kalender, fragt sie einmal, in welchen, und merkt sich das auf Wunsch als deinen Standard. Steht in dem Kalender zur gleichen Zeit schon etwas, sagt Mira das vorher und fragt, ob der Termin trotzdem rein soll: „Ja“ trägt ihn ein, „Dann um 17 Uhr“ nimmt die neue Zeit, „Nein“ lässt es. Ganztägige Einträge wie Geburtstage zählen dabei nicht.
 - „Sag meinen Termin morgen beim Arzt ab.“ Mira sucht den Termin und fragt nach, bevor sie ihn löscht. Bei einem Serientermin sagt sie nur diesen einen ab, außer du willst alle.
 - „Setz Milch auf die Einkaufsliste.“ – „Setz Batterien drauf, bis Freitag.“ – „Was steht auf der Liste?“

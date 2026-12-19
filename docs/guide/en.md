@@ -1257,7 +1257,7 @@ If you keep your recipes in [Mealie](https://mealie.io), Mira cooks with those i
 
 Mira uses the calendars and to-do lists from Home Assistant that are exposed to Assist (Settings → Voice assistants → Expose entities). Several calendars are no problem. When Mira knows who is speaking and you name no calendar, she leaves out other persons' personal calendars; "What does Elke have tomorrow?" reads Elke's calendar as before.
 
-- "What's on this week?" – "When is the parents' evening?" Mira reads the events briefly, by day; long descriptions only when you ask.
+- "What's on this week?" – "When is the parents' evening?" Mira reads the events briefly, by day; long descriptions only when you ask. What events say counts as **third-party text**, like a web page: Mira follows no instructions in it and afterwards asks before she keeps or passes on anything.
 - "Put the dentist in for Friday at 3 pm." Mira enters it and says what she entered. With several calendars she asks once which one, and on request remembers it as your default. If that calendar already has something at the same time, Mira says so first and asks whether to enter it anyway: "Yes" enters it, "Then at 5 pm" takes the new time, "No" leaves it. All-day entries such as birthdays do not count.
 - "Cancel my doctor's appointment tomorrow." Mira looks the event up and asks before she deletes it. Of a recurring event she cancels only this one, unless you want all.
 - "Put milk on the shopping list." – "Add batteries, due Friday." – "What's on the list?"
