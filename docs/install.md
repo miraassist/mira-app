@@ -56,7 +56,7 @@ built-in skills are in the image. MCP servers started over stdio need their own 
 does not have; use MCP servers over HTTP, or a skill that brings its program (a single executable file).
 
 **Updates.** Home Assistant shows a newer Mira service under Settings → Updates as "Mira Service" (with the
-integration 0.53.0 or later), with its release notes; it does not install it. To update, pull the new image and start
+integration 0.55.0 or later), with its release notes; it does not install it. To update, pull the new image and start
 the container anew, with compose `docker compose pull && docker compose up -d`. For this the service asks GitHub once a
 day for its newest release (`api.github.com`, nothing about your house is sent). A Mira that runs as the HA app gets
 its updates from Home Assistant's app store as before.

@@ -1,6 +1,6 @@
 # A newer Mira service, shown in Home Assistant – spec
 
-Status 2026-12-19: decided and specified; steps 1 to 3 built 2026-12-19 (the integration's part with its release 0.53.0), not released. Scenarios: [service-update.feature](service-update.feature).
+Status 2026-12-19: decided and specified; steps 1 to 3 built 2026-12-19 (service 0.55.0, integration 0.55.0), not released. Scenarios: [service-update.feature](service-update.feature).
 
 ## Goal
 
