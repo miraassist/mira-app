@@ -53,7 +53,10 @@ type Config struct {
 	Memory     Memory              `yaml:"memory"`
 	Skills     Skills              `yaml:"skills"`
 	WebSearch  WebSearch           `yaml:"web_search"`
-	SpeakerID  SpeakerID           `yaml:"speaker_id"`
+	// MusicAssistant is Music Assistant's own interface, for the parts of
+	// an item (docs/spec/music-players.md, part 12).
+	MusicAssistant MusicAssistant `yaml:"music_assistant"`
+	SpeakerID      SpeakerID      `yaml:"speaker_id"`
 	// Speculation starts the model on what a side channel reports while a
 	// satellite still listens (docs/spec/speculative-turns.md).
 	Speculation Speculation `yaml:"speculation"`
@@ -841,6 +844,18 @@ type UsageReports struct {
 type WebSearch struct {
 	Enabled bool `yaml:"enabled"`
 }
+
+// MusicAssistant holds the token of a Music Assistant user with the role
+// user; empty, Mira does not use Music Assistant's own interface
+// (docs/spec/music-players.md, decisions 70 and 74). The address comes from
+// Home Assistant (decision 69).
+type MusicAssistant struct {
+	Token string `yaml:"token"`
+}
+
+// MusicAssistantTokenName is the name of the token in the secrets file, as
+// mira.yaml references it.
+var MusicAssistantTokenName = SecretName("MUSIC_ASSISTANT", "TOKEN")
 
 // Alarm is how Mira's alarms ring: Volume is the alarm volume in percent,
 // for the wake sound and for music (docs/spec/alarm.md, decision 19).

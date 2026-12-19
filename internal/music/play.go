@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/tools"
@@ -104,6 +105,12 @@ func PlayTool(o Options) tools.InternalTool {
 	schema := func(l i18n.Lang) string {
 		props := itemProperties(l)
 		props["player"] = map[string]any{"type": "string", "description": i18n.Pick(playCatalog, l).playerDesc}
+		if o.Parts != nil {
+			// A part only with Music Assistant's token (decision 74).
+			pt := i18n.Pick(partCatalog, l)
+			props["part"] = map[string]any{"type": "string", "description": pt.playDesc}
+			props["media_type"].(map[string]any)["description"] = pt.typeDesc
+		}
 		b, _ := json.Marshal(map[string]any{"type": "object", "properties": props, "required": []string{"media"}})
 		return string(b)
 	}
@@ -122,14 +129,15 @@ func PlayTool(o Options) tools.InternalTool {
 			}
 			var a struct {
 				Player string `json:"player"`
+				Part   string `json:"part"`
 			}
 			_ = json.Unmarshal(inv.Args, &a) // parseItem read it as an object already
-			return play(ctx, o, t, log, inv, it, a.Player)
+			return play(ctx, o, t, i18n.PickIn(ctx, partCatalog, o.Lang), log, inv, it, a.Player, strings.TrimSpace(a.Part))
 		},
 	}
 }
 
-func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv tools.Invocation, it Item, player string) (string, error) {
+func play(ctx context.Context, o Options, t playTexts, pt partTexts, log *slog.Logger, inv tools.Invocation, it Item, player, part string) (string, error) {
 	players := o.Players()
 	targets, areaName, how, answer := targetFor(o, log, t.target, players, inv, player)
 	if answer != "" {
@@ -144,6 +152,27 @@ func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv too
 	target, answer := thereTarget(log, ToolPlay, t.target, states, targets, near, areaName, how)
 	if answer != "" {
 		return answer, nil
+	}
+	// A part (docs/spec/music-players.md, part 12): an episode is found
+	// before the play and plays by its URI; a chapter is jumped to once the
+	// book plays. Without the interface the item plays as without part.
+	var episode, chapter string
+	switch {
+	case part == "":
+	case o.Parts == nil:
+		log.Info("music_play: a part without Music Assistant's token; left aside", "part", part)
+	case it.Type == "podcast":
+		ep, answer, ok := findEpisode(ctx, o, pt, log, target, it, part)
+		if answer != "" {
+			return answer, nil
+		}
+		if ok {
+			it, episode = Item{Media: ep.URI}, ep.Name
+		}
+	case it.Type == "audiobook":
+		chapter = part
+	default:
+		log.Info("music_play: a part only for a podcast or an audiobook; left aside", "part", part, "media_type", it.Type)
 	}
 	// Decision 66: with a name Mira does not know the item's id. A target that
 	// did not play: the first later playing; one that played already: the
@@ -168,6 +197,14 @@ func play(ctx context.Context, o Options, t playTexts, log *slog.Logger, inv too
 	if res.plays {
 		log.Info("music played", "target", target.Entity, "player_given", player, "found_by", how, "media", it.Media,
 			"media_type", it.Type, "waited_ms", res.waited.Milliseconds())
+		switch {
+		case episode != "":
+			return fmt.Sprintf(pt.playingEpisode, where(target), episode), nil
+		case chapter != "":
+			if answer := chapterAtStart(ctx, o, pt, log, target, chapter); answer != "" {
+				return answer, nil
+			}
+		}
 		return fmt.Sprintf(t.playing, where(target)), nil
 	}
 	log.Warn("music_play: the target did not start playing", "target", target.Entity, "player_given", player,

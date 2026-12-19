@@ -27,6 +27,9 @@ type Editor interface {
 	// SaveGettingToKnow switches getting to know on or off
 	// (docs/spec/getting-to-know.md, decision 1); it holds after a restart.
 	SaveGettingToKnow(ctx context.Context, on bool) error
+	// SaveMusicAssistant writes or removes the token of Music Assistant's
+	// interface (docs/spec/music-players.md, decision 70).
+	SaveMusicAssistant(ctx context.Context, m MusicAssistantEdit) error
 	// CheckMCP connects to a skill's MCP server with what the form says.
 	CheckMCP(ctx context.Context, skill string, c MCPCheckRequest) MCPCheckResult
 	// ModelCheck tries a model with a real request and, when it answers,
@@ -65,8 +68,20 @@ type EditState struct {
 	Skills    map[string]SkillEdit `json:"skills"`
 	// GettingToKnow is memory.getting_to_know as the file says now.
 	GettingToKnow bool `json:"getting_to_know"`
+	// MusicAssistant says whether Music Assistant's token is set; never
+	// its value.
+	MusicAssistant MusicAssistantEdit `json:"music_assistant"`
 	// Providers are the cloud providers the model form offers.
 	Providers []llm.Provider `json:"providers"`
+}
+
+// MusicAssistantEdit is the token of Music Assistant's interface
+// (docs/spec/music-players.md, part 12). Token is write only: empty keeps
+// it, Remove takes it away; TokenSet says whether one is set.
+type MusicAssistantEdit struct {
+	Token    string `json:"token,omitempty"`
+	Remove   bool   `json:"remove,omitempty"`
+	TokenSet bool   `json:"token_set"`
 }
 
 // GettingToKnowEdit is the switch of getting to know.
@@ -265,6 +280,13 @@ func (h *Handler) editRoutes() {
 			return errBadBody
 		}
 		return e.SaveGettingToKnow(ctx, g.On)
+	})))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/music-assistant", Right: api.ConfigEdit, Summary: "Set or remove Music Assistant's token", Request: MusicAssistantEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, _ string, raw json.RawMessage) error {
+		var m MusicAssistantEdit
+		if err := json.Unmarshal(raw, &m); err != nil {
+			return errBadBody
+		}
+		return e.SaveMusicAssistant(ctx, m)
 	})))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Right: api.SkillsTry, Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Right: api.SkillsTry, Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))

@@ -91,17 +91,24 @@ var seekCatalog = map[i18n.Lang]seekTexts{
 // SeekTool is music_seek, offered while there is a Music Assistant player.
 // Its texts follow the turn's language (docs/spec/i18n.md, step 5).
 func SeekTool(o Options) tools.InternalTool {
-	describe := func(l i18n.Lang) string { return i18n.Pick(seekCatalog, l).desc }
+	describe := func(l i18n.Lang) string {
+		if o.Parts != nil {
+			// Chapters only with Music Assistant's token (decision 74).
+			return i18n.Pick(seekCatalog, l).desc + i18n.Pick(partCatalog, l).seekDesc
+		}
+		return i18n.Pick(seekCatalog, l).desc
+	}
 	schema := func(l i18n.Lang) string {
 		s := i18n.Pick(seekCatalog, l)
-		b, _ := json.Marshal(map[string]any{
-			"type": "object",
-			"properties": map[string]any{
-				"seconds":  map[string]any{"type": "number", "description": s.secondsDesc},
-				"position": map[string]any{"type": "number", "description": s.positionDesc},
-				"player":   map[string]any{"type": "string", "description": s.playerDesc},
-			},
-		})
+		props := map[string]any{
+			"seconds":  map[string]any{"type": "number", "description": s.secondsDesc},
+			"position": map[string]any{"type": "number", "description": s.positionDesc},
+			"player":   map[string]any{"type": "string", "description": s.playerDesc},
+		}
+		if o.Parts != nil {
+			props["part"] = map[string]any{"type": "string", "description": i18n.Pick(partCatalog, l).seekPartDesc}
+		}
+		b, _ := json.Marshal(map[string]any{"type": "object", "properties": props})
 		return string(b)
 	}
 	log := o.Logger
@@ -117,9 +124,21 @@ func SeekTool(o Options) tools.InternalTool {
 				Seconds  *float64 `json:"seconds"`
 				Position *float64 `json:"position"`
 				Player   string   `json:"player"`
+				Part     string   `json:"part"`
 			}
 			if err := json.Unmarshal(inv.Args, &a); err != nil {
 				return "", fmt.Errorf("the arguments of %s are no JSON object with numbers seconds and position: %.200q", ToolSeek, string(inv.Args))
+			}
+			if part := strings.ToLower(strings.TrimSpace(a.Part)); part != "" && o.Parts != nil {
+				switch {
+				case a.Seconds != nil || a.Position != nil:
+					return "", fmt.Errorf("the arguments of %s have part and seconds or position, give one: %.200q", ToolSeek, string(inv.Args))
+				case !validSeekPart(part):
+					return "", fmt.Errorf("part of %s is %q, not a chapter's number, next, previous or restart", ToolSeek, a.Part)
+				}
+				return seekTo(ctx, o, s, log, inv.Area, a.Player, func(target Player, st State) (string, error) {
+					return seekChapter(ctx, o, i18n.PickIn(ctx, partCatalog, o.Lang), s, log, target, st, part)
+				})
 			}
 			switch {
 			case a.Seconds != nil && a.Position != nil:
@@ -135,6 +154,14 @@ func SeekTool(o Options) tools.InternalTool {
 }
 
 func seek(ctx context.Context, o Options, s seekTexts, log *slog.Logger, turnArea string, seconds, position *float64, player string) (string, error) {
+	return seekTo(ctx, o, s, log, turnArea, player, func(target Player, st State) (string, error) {
+		return seekPlace(ctx, o, s, log, target, st, seconds, position)
+	})
+}
+
+// seekTo finds the player that plays (decision 42) and winds it with wind;
+// a station is not wound.
+func seekTo(ctx context.Context, o Options, s seekTexts, log *slog.Logger, turnArea, player string, wind func(Player, State) (string, error)) (string, error) {
 	players := o.Players()
 	candidates := players
 	if strings.TrimSpace(player) != "" {
@@ -164,6 +191,11 @@ func seek(ctx context.Context, o Options, s seekTexts, log *slog.Logger, turnAre
 	if station(st.Content) {
 		return fmt.Sprintf(s.station, where(target)), nil
 	}
+	return wind(target, st)
+}
+
+// seekPlace winds target by seconds or to position.
+func seekPlace(ctx context.Context, o Options, s seekTexts, log *slog.Logger, target Player, st State, seconds, position *float64) (string, error) {
 	var to float64
 	if position != nil {
 		to = math.Round(*position)

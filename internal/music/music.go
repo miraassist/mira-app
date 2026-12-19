@@ -53,6 +53,9 @@ type Player struct {
 // integration gave it, its manufacturer and its model.
 type Device struct {
 	Name, Manufacturer, Model string
+	// ConfigurationURL is the device's configuration_url: a Music Assistant
+	// player's names its server (docs/spec/music-players.md, decision 69).
+	ConfigurationURL string
 }
 
 func (p Player) label() string {
@@ -239,6 +242,10 @@ type Options struct {
 	// Seek is media_player.media_seek on the player to the position in
 	// seconds (music_seek).
 	Seek func(ctx context.Context, player string, position float64) error
+	// Parts is Music Assistant's own interface for a part of an item (a
+	// podcast's episode, an audiobook's chapter; part 12); nil without its
+	// token, and then no tool offers part (decision 74).
+	Parts Parts
 	// Now is the clock for the current place in the song (music_seek);
 	// nil is time.Now.
 	Now    func() time.Time

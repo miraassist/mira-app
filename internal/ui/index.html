@@ -798,6 +798,10 @@ const I18N = {
   "remote_title": "Miras Adresse für entfernte Agenten",
   "remote_hint": "Ein Agent, der auf einem anderen Gerät läuft, liefert sein Ergebnis meist direkt, solange Mira auf ihn wartet. Manche melden sich aber erst später von selbst bei Mira; dafür brauchen sie diese Adresse, so wie sie Mira im Netz erreichen. Steht bei einem Skill, dass die Adresse fehlt, trag sie hier ein. Danach Mira neu starten.",
   "remote_label": "Adresse",
+  "ma_title": "Music Assistant",
+  "ma_hint": "Mit einem Token von Music Assistant kann Mira eine bestimmte Folge eines Podcasts spielen („Spiel Lanz und Precht, Folge 276“) und in Hörbüchern zu einem Kapitel springen („Nächstes Kapitel“). Ohne ihn spielt ein Podcast ab seiner ersten Folge. Lege in Music Assistant einen Benutzer an, der kein Administrator ist, erzeuge für ihn einen langlebigen Token und trag ihn hier ein. Danach startet Mira neu.",
+  "ma_label": "Token",
+  "ma_remove": "Token entfernen",
   "conn_state_none": "nicht verbunden",
   "conn_state_connected": "verbunden",
   "conn_state_expired": "abgelaufen",
@@ -1449,6 +1453,10 @@ const I18N = {
   "remote_title": "Mira's address for remote agents",
   "remote_hint": "An agent that runs on another device usually delivers its result directly while Mira waits for it. Some, though, report back to Mira later on their own; for that they need this address, as they reach Mira in the network. If a skill says the address is missing, enter it here. Then restart Mira.",
   "remote_label": "Address",
+  "ma_title": "Music Assistant",
+  "ma_hint": "With a token of Music Assistant, Mira can play a particular episode of a podcast (\"Play Lanz und Precht, episode 276\") and jump to a chapter in audiobooks (\"Next chapter\"). Without it, a podcast plays from its first episode. Create a user in Music Assistant who is not an administrator, make a long-lived token for it and enter it here. Mira restarts afterwards.",
+  "ma_label": "Token",
+  "ma_remove": "Remove token",
   "conn_state_none": "not connected",
   "conn_state_connected": "connected",
   "conn_state_expired": "expired",
@@ -2099,6 +2107,10 @@ const I18N = {
   "remote_title": "L'indirizzo di Mira per gli agenti remoti",
   "remote_hint": "Un agente che gira su un altro dispositivo di solito consegna il suo risultato direttamente mentre Mira lo aspetta. Alcuni però riferiscono a Mira più tardi di loro iniziativa; per questo serve loro questo indirizzo, così come raggiungono Mira nella rete. Se una skill dice che manca l'indirizzo, inseriscilo qui. Poi riavvia Mira.",
   "remote_label": "Indirizzo",
+  "ma_title": "Music Assistant",
+  "ma_hint": "Con un token di Music Assistant, Mira può riprodurre un episodio preciso di un podcast («Riproduci Lanz und Precht, episodio 276») e saltare a un capitolo negli audiolibri («Capitolo successivo»). Senza, un podcast parte dal suo primo episodio. Crea in Music Assistant un utente che non sia amministratore, genera per lui un token di lunga durata e inseriscilo qui. Poi Mira si riavvia.",
+  "ma_label": "Token",
+  "ma_remove": "Rimuovi token",
   "conn_state_none": "non connesso",
   "conn_state_connected": "connesso",
   "conn_state_expired": "scaduto",
@@ -2973,8 +2985,49 @@ async function connections() {
         placeholder="http://192.168.1.10:8787" autocomplete="off"></div>
       ${applyRow()}
     </form></section>` : ""}
+  <section class="card" id="music-assistant"></section>
   <section class="card" id="tokens"></section>`;
+  musicAssistant();
   tokens();
+}
+// ---- Music Assistant (docs/spec/music-players.md, part 12) ---------------
+// The token of Music Assistant's own interface: the page shows only whether
+// it is set, never its value.
+async function musicAssistant() {
+  const el = $("#music-assistant");
+  if (!el) return;
+  let set = false;
+  try { set = !!((await api("GET", "/v1/ui/edit")).music_assistant || {}).token_set; }
+  catch (e) {
+    el.innerHTML = `<h2>${T.ma_title}</h2><p class="msg err">${esc(e.message)}</p>`;
+    return;
+  }
+  const remove = set ? `<button type="button" class="secondary" onclick="musicAssistantRemove()">${T.ma_remove}</button>` : "";
+  el.innerHTML = `<h2>${T.ma_title}</h2>
+    <p class="hint">${T.ma_hint}</p>
+    <form onsubmit="event.preventDefault(); musicAssistantSave(this)">
+      <div class="grid"><label>${T.ma_label}</label><input name="token" type="password" autocomplete="new-password"
+        placeholder="${set ? esc(T.ed_token_keep) : ""}"></div>
+      ${applyRow(remove)}
+    </form>`;
+}
+async function musicAssistantSave(form) {
+  const token = form.token.value.trim();
+  if (!token) return;
+  try {
+    await api("PUT", "/v1/ui/edit/music-assistant", { token });
+    if (window.miraEdited) miraEdited();
+    await musicAssistant();
+    const again = $("#music-assistant form");
+    if (again) applied(again);
+  } catch (e) { message(e.message, false); }
+}
+async function musicAssistantRemove() {
+  try {
+    await api("PUT", "/v1/ui/edit/music-assistant", { remove: true });
+    if (window.miraEdited) miraEdited();
+    await musicAssistant();
+  } catch (e) { message(e.message, false); }
 }
 // ---- Zugangs-Tokens (docs/spec/access-tokens.md) -------------------------
 // The named access tokens: the integration's, and others made here and shown

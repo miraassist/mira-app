@@ -51,6 +51,7 @@ import (
 	"github.com/miraassist/mira-app/internal/learning"
 	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/mailcal"
+	"github.com/miraassist/mira-app/internal/massapi"
 	"github.com/miraassist/mira-app/internal/matter"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/mealplan"
@@ -908,6 +909,11 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			return a.ha.CallService(ctx, "media_player", "media_seek", map[string]any{"seek_position": position},
 				&haws.Target{EntityID: []string{player}})
 		},
+	}
+	if token := a.cfg.MusicAssistant.Token; token != "" {
+		// The parts of an item through Music Assistant's own interface
+		// (docs/spec/music-players.md, part 12).
+		musicOptions.Parts = &massapi.Client{Token: token, Log: a.log.With("component", "massapi")}
 	}
 	internal = append(internal, music.Tool(musicOptions), music.GroupTool(musicOptions), music.QueueTool(musicOptions),
 		music.MoreTool(musicOptions), music.SeekTool(musicOptions), music.PlayTool(musicOptions))

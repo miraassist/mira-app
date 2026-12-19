@@ -50,7 +50,7 @@ func mediaPlayers(snap structure.Snapshot) []music.Player {
 // (docs/spec/music-players.md, decision 50).
 func musicDevice(snap structure.Snapshot, id string) (music.Device, bool) {
 	d, ok := snap.Devices[id]
-	return music.Device{Name: string(d.Name), Manufacturer: d.Manufacturer, Model: d.Model}, ok
+	return music.Device{Name: string(d.Name), Manufacturer: d.Manufacturer, Model: d.Model, ConfigurationURL: d.ConfigurationURL}, ok
 }
 
 // groupMembers is a player's attribute group_members: the players of its

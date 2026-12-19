@@ -88,7 +88,31 @@ func (e *editor) State(ctx context.Context) ui.EditState {
 	if on := config.MapGet(config.MapGet(top, "memory"), "getting_to_know"); on != nil {
 		st.GettingToKnow = on.Value == "true"
 	}
+	if tok := config.MapGet(config.MapGet(top, "music_assistant"), "token"); tok != nil && strings.TrimSpace(tok.Value) != "" {
+		st.MusicAssistant.TokenSet = true
+	}
 	return st
+}
+
+// SaveMusicAssistant writes Music Assistant's token into the secrets file
+// and a reference to it into mira.yaml, or takes both away
+// (docs/spec/music-players.md, decision 70); it holds after a restart.
+func (e *editor) SaveMusicAssistant(_ context.Context, m ui.MusicAssistantEdit) error {
+	name := config.MusicAssistantTokenName
+	token := strings.TrimSpace(m.Token)
+	switch {
+	case m.Remove:
+		return e.change(map[string]string{name: ""}, func(top *yaml.Node) error {
+			config.MapDelete(top, "music_assistant")
+			return nil
+		})
+	case token == "":
+		return errors.New("Trag den Token von Music Assistant ein.")
+	}
+	return e.change(map[string]string{name: token}, func(top *yaml.Node) error {
+		config.MapSet(config.MapChild(top, "music_assistant"), "token", config.Scalar("${"+name+"}"))
+		return nil
+	})
 }
 
 // SaveGettingToKnow writes memory.getting_to_know; it holds after a restart

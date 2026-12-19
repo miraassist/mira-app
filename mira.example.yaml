@@ -158,6 +158,13 @@ mcp_servers:
 web_search:
   enabled: true
 
+# Music Assistant's own interface (docs/spec/music-players.md, part 12): with
+# the token of a Music Assistant user who is not an administrator, Mira plays
+# a podcast's episode and jumps to an audiobook's chapters. The address comes
+# from Home Assistant. Mira's page: Setup → Connections → Music Assistant.
+# music_assistant:
+#   token: ${MIRA_MUSIC_ASSISTANT_TOKEN}
+
 # How loud Mira's alarms ring, with the wake sound and with music, in percent
 # (docs/spec/alarm.md); afterwards the volume goes back. Mira's page:
 # Setup → Satellites → Alarm. Alarms already set take a change.

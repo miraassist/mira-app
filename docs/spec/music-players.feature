@@ -548,3 +548,68 @@ Feature: MU Music with Music Assistant
   Scenario: MU-83 The model is told
     Then music_move's description says that music stopped elsewhere is fetched and goes on where it stopped
     And the descriptions of music_play, music_queue and music_more say a podcast is always podcast, an audiobook always audiobook, named without episode or guest
+
+  @step20
+  Scenario: MU-84 part is offered only with Music Assistant's token
+    Given music_assistant.token is not set
+    Then music_play and music_seek have no part in their schemas and descriptions
+    And with the token both have it
+
+  @step20
+  Scenario: MU-85 A podcast's episode by its number
+    Given the token, and Music Assistant has the show "Lanz + Precht" with episode #276
+    When music_play runs with media "Lanz und Precht", media_type podcast, part "276"
+    Then the show is searched, its episodes are searched for "276", and the episode's URI plays through Home Assistant
+    And the answer names the episode's title
+
+  @step20
+  Scenario: MU-86 Several episodes, none, the newest
+    Given the token
+    When the search for the part finds three episodes
+    Then nothing plays and the tool names their titles for the model to ask
+    And with none, the tool says so with the show's name
+    And part "newest" takes the first episode without a search
+
+  @step20
+  Scenario: MU-87 An audiobook's chapter at the start
+    Given the token, and the audiobook has 258 chapters
+    When music_play runs with media_type audiobook and part "3"
+    Then the book plays, and once it plays the player jumps to the start of chapter 3
+    And a chapter beyond the last leaves the book where it stood, and the answer says how many chapters there are
+
+  @step20
+  Scenario: MU-88 The next, previous, current or a numbered chapter
+    Given an audiobook plays at a place within chapter 2
+    When music_seek runs with part next, previous, restart or "5"
+    Then it jumps to the start of chapter 3, chapter 1, chapter 2 or chapter 5
+
+  @step20
+  Scenario: MU-89 Not an audiobook, or no chapters
+    When music_seek runs with part while a song plays, or the audiobook has no chapters
+    Then nothing is wound and the tool says why
+
+  @step20
+  Scenario: MU-90 The interface fails: as today
+    Given the token, and Music Assistant cannot be reached, refuses the token, or the player's device has no address
+    When music_play runs with a podcast's part
+    Then the show plays by its name through Home Assistant as without part, with no word of its own, and a log line says what failed
+
+  @step20
+  Scenario: MU-91 The client of Music Assistant's interface
+    Given a fake Music Assistant server
+    Then a call connects, sends auth with the token, sends its commands and closes
+    And an error_code is the call's error with its details, a refused auth is fatal, a lost connection is tried again twice
+
+  @step20
+  Scenario: MU-92 The address is the player's server
+    Given the player's device has configuration_url "http://ma.local:8095/#/settings/editplayer/x"
+    Then the interface is ws://ma.local:8095/ws
+
+  @step20
+  Scenario: MU-93 The token is set on Mira's page
+    When the page saves a token for Music Assistant
+    Then it goes into the secrets file, mira.yaml gets music_assistant.token as a reference, and the page shows only that it is set
+
+  @step20
+  Scenario: MU-94 The model is told
+    Then with the token, music_play's part names episodes and chapters, and music_seek's part names next, previous, restart and a number
