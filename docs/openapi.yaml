@@ -3195,6 +3195,22 @@ paths:
                         - model
                         - privacy
                         - kind
+                  runs_as_app:
+                    type: boolean
+                  latest_version:
+                    type: string
+                  latest_release:
+                    type:
+                      - "null"
+                      - object
+                    properties:
+                      title:
+                        type: string
+                      url:
+                        type: string
+                    required:
+                      - title
+                      - url
                 required:
                   - inbox_apps
                   - mail_apps

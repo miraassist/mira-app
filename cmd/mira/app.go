@@ -65,6 +65,7 @@ import (
 	"github.com/miraassist/mira-app/internal/programs"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/radio"
+	"github.com/miraassist/mira-app/internal/releasewatch"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/routes"
 	"github.com/miraassist/mira-app/internal/satellite"
@@ -95,6 +96,8 @@ import (
 
 // app is the wired service. Fields are nil for disabled parts.
 type app struct {
+	// releases is the newest release from GitHub (docs/spec/service-update.md); nil when not read.
+	releases *releasewatch.Watch
 	// urgentCalls phone the persons for an urgent message nobody
 	// acknowledged (docs/spec/urgent-calls.md).
 	urgentCalls *urgentcall.Calls
@@ -570,6 +573,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// From here a connection of Home Assistant wakes its server.
 	a.mcpStarted.Store(true)
 	a.goRun(ctx, "mcp", a.mcp.Run)
+	a.startReleaseWatch(ctx)
 
 	if _, err := a.assist.Refresh(ctx); err != nil {
 		a.log.Error("no house structure: home assistant's prompt is missing; mira does not answer until it comes", "error", err)
@@ -2148,7 +2152,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {

@@ -27,6 +27,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/updates"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mailcal"
+	"github.com/miraassist/mira-app/internal/releasewatch"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/tasks"
@@ -114,6 +115,11 @@ type Options struct {
 	// name (docs/spec/usage-reports.md, decision 21); only the integration's
 	// own call is heard.
 	IntegrationVersions func(integration, musicAssistant string)
+	// RunsAsApp: the service is the HA app (docs/spec/service-update.md,
+	// decision 5); LatestRelease the newest release read from GitHub, nil
+	// when none is read or none is asked for.
+	RunsAsApp     bool
+	LatestRelease func() (releasewatch.Release, bool)
 	// Inbox takes Paperless's webhooks (docs/spec/inbox.md) at InboxPath,
 	// checking its own token; nil answers 404 there.
 	Inbox http.Handler
@@ -659,6 +665,18 @@ type Status struct {
 	// of its kind (docs/spec/generation-tasks.md, decision 4); an older
 	// service sends none.
 	AITaskModels []StatusModel `json:"ai_task_models"`
+	// RunsAsApp, LatestVersion and LatestRelease show a newer service in
+	// Home Assistant (docs/spec/service-update.md, step 5); an older
+	// service sends none of them.
+	RunsAsApp     bool           `json:"runs_as_app,omitempty"`
+	LatestVersion string         `json:"latest_version,omitempty"`
+	LatestRelease *StatusRelease `json:"latest_release,omitempty"`
+}
+
+// StatusRelease is the newest release's title and page.
+type StatusRelease struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
@@ -719,6 +737,13 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	status.AITaskModels = []StatusModel{}
 	if s.opts.AITaskModels != nil {
 		status.AITaskModels = append(status.AITaskModels, s.opts.AITaskModels()...)
+	}
+	status.RunsAsApp = s.opts.RunsAsApp
+	if s.opts.LatestRelease != nil {
+		if rel, ok := s.opts.LatestRelease(); ok {
+			status.LatestVersion = rel.Version
+			status.LatestRelease = &StatusRelease{Title: rel.Title, URL: rel.URL}
+		}
 	}
 	writeJSON(w, http.StatusOK, status)
 }

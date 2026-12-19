@@ -1982,6 +1982,8 @@ If you close the dialog in between, opening it again goes on at the overview.
 
 If Mira is not under "Discovered": **Add integration** → Mira, and enter its address, such as `http://192.168.1.20:8787`, with the app `http://localhost:8787`.
 
+**Updates.** Home Assistant shows a new Mira under Settings → Updates: the app like any app, the integration from the Marketplace or HACS, and a Mira on the Docker machine as **Mira Service**, with its release notes. You install that one yourself: in the folder with the `compose.yaml`, `docker compose pull` and `docker compose up -d`. For this Mira asks GitHub once a day for the newest version; nothing about your home goes with it.
+
 Then the integration sets up the rest in Home Assistant by itself:
 - Home Assistant's **MCP server**, if it is missing;
 - **Mira as the conversation agent** of the assistants you ticked.

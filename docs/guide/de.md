@@ -1982,6 +1982,8 @@ Schließt du den Dialog zwischendurch, geht es beim nächsten Öffnen in der Üb
 
 Steht Mira nicht unter „Entdeckt“: **Integration hinzufügen** → Mira, und die Adresse eingeben, etwa `http://192.168.1.20:8787`, bei der App `http://localhost:8787`.
 
+**Updates.** Ein neues Mira zeigt Home Assistant unter Einstellungen → Updates: die App wie jede App, die Integration aus dem Marketplace oder HACS, und ein Mira auf dem Docker-Rechner als **Mira Service**, mit seinen Release Notes. Installieren musst du es dort selbst: im Ordner mit der `compose.yaml` `docker compose pull` und `docker compose up -d`. Dafür fragt Mira einmal am Tag bei GitHub nach der neuesten Version; über dein Zuhause geht dabei nichts mit.
+
 Dabei richtet die Integration alles Übrige in Home Assistant selbst ein:
 - den **MCP-Server** von Home Assistant, falls er noch fehlt;
 - **Mira als Gesprächsagent** in den Assistenten, die du angehakt hast.
