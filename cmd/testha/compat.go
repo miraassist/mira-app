@@ -19,6 +19,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/massapi"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/retry"
@@ -90,7 +91,8 @@ func compatCmd(ctx context.Context, dir string) error {
 		results = append(results, checkTools(host.Tools()), checkPrompt(ctx, host, snap.SatelliteDevices))
 	}
 	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()), checkBlueprintRemoval(ctx, c),
-		checkUserEvents(ctx, c))
+		checkUserEvents(ctx, c),
+		checkMusicAssistant(ctx, snap, maClient{&massapi.Client{Token: e["MA_TOKEN"], Log: quiet}}, e["MA_TOKEN"] != ""))
 	services, err := c.Services(ctx)
 	if err != nil {
 		results = append(results, check{id: "HC-05", what: "actions Mira calls", detail: err.Error()})

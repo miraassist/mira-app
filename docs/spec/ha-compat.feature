@@ -58,3 +58,9 @@ Feature: Compatibility with Home Assistant (docs/spec/ha-compat.md)
     Given a probe user that is no admin
     When it is made an admin
     Then the event user_updated comes with its user id, config/auth/list shows it as an admin, and the probe user is deleted
+
+  @step1
+  Scenario: HC-13 Music Assistant's interface answers as the service relies on
+    Given MA_TOKEN and a device of a Music Assistant player that names its server
+    Then the library's first show has a newest episode, found again by its title, and the first audiobook with chapters has chapters with a length
+    And without the token or such a device the check says skip, and a refused token, a missing episode or a chapter without a length fail it

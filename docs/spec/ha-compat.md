@@ -44,9 +44,10 @@ one failed. The checks, step 1:
 | HC-10 | The weather forecasts ([Weather](weather.md), step 3) | `weather.get_forecasts` of every weather entity, per day and hour by hour where offered, read by Mira's tool `weather_forecast` with a line for tomorrow |
 | HC-11 | The order of Mira's cleanup ([Removing Mira](removal.md)) | a probe blueprint under `mira_compat/` and an automation from it: `blueprint/delete` is refused as "Blueprint in use"; after the automation's delete and `automation.reload` it deletes the blueprint; the probe is removed in any case |
 | HC-12 | Home Assistant reports a change of a user ([Rights and roles](permissions.md), Open 2) | a probe user made, made admin: the event `user_updated` comes with its `user_id`, and `config/auth/list` then shows it as an admin (`is_owner`, or `is_active` and the group `system-admin`); the probe user is deleted | `checkUserEvents`; checked on the test HA 2026-12-12 |
+| HC-13 | Music Assistant's interface answers the service's client ([Music](music-players.md), part 12) | with `MA_TOKEN` from `testenv/.env` (a Music Assistant user who is not an administrator) and the address from the first device whose `configuration_url` is Music Assistant's (`/#/settings/editplayer/`): the library's first show and audiobooks, the show's newest episode, that episode found again by its title, and the chapters of the first of 25 audiobooks that has some (each with a length). Only reads, nothing plays. Without the token or such a device it says "skip" | `checkMusicAssistant`; checked on the test HA 2026-12-19 |
 
 **Costs:** HC-01 to HC-05 are calls to Home Assistant: one MCP connection with its tool list, the prompt once and once
-per satellite, eight websocket calls, and three for HC-08 (which gives the Matter server the Thread network it may have already), and for HC-10 one more and one or two per weather entity, and seven for HC-11. HC-06 reads the container's log (`docker logs`), HC-07 runs one line of Python
+per satellite, eight websocket calls, and three for HC-08 (which gives the Matter server the Thread network it may have already), and for HC-10 one more and one or two per weather entity, and seven for HC-11; HC-13 opens up to 28 connections to Music Assistant (the library, two episode searches, one per audiobook looked at, at most 25). HC-06 reads the container's log (`docker logs`), HC-07 runs one line of Python
 in the container. No model, no device, no download; a few seconds.
 
 **Where a check's logic is tested:** against the fakes (`fakemcp`, `fakeha`), in Go: a check that passes with what
@@ -56,6 +57,6 @@ with recorded lines.
 ## Steps
 
 1. **The checks without a model** HC-01 to HC-08, HC-10 and HC-11, with `testha compat`. Scenarios HC-01 to HC-05 and HC-09 to
-   HC-11. Built (HC-08 and HC-05 2026-11-16, HC-09 2026-11-18, HC-10 2026-12-05, HC-11 2026-12-08, HC-12 2026-12-12).
+   HC-11. Built (HC-08 and HC-05 2026-11-16, HC-09 2026-11-18, HC-10 2026-12-05, HC-11 2026-12-08, HC-12 2026-12-12, HC-13 2026-12-19).
 2. **The turns** (follow-up with the same conversation id; `start_conversation` with Mira's token and an answer by voice
    at a fake satellite), with the model, switchable off. Not built.
