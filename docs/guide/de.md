@@ -1654,6 +1654,8 @@ Das Skript stoppt jeden Wecker von Mira, der gerade klingelt, wie dein Aktivieru
 
 ▶ [Eine zweite Nachricht fürs Haus: Mira hängt sie an die nächste Antwort an](https://mira-assist.com/videos/mira-chat-de.mp4#t=228,265)
 
+**Wer fragt, hört zuerst das Eigene:** Erkennt Mira dich an der Stimme (oder bist du allein zu Hause), sagt sie auf „Was gibt's?“ erst deine Nachrichten, dann die des Hauses. Was für andere wartet, liest sie dir nicht vor; sie sagt nur „Für Anna liegt auch noch etwas.“, denn dafür leuchtet ja der Ring. Dasselbe gilt für „Welche Nachrichten sind offen?“ und für das „Übrigens“ nach einer Antwort. Erkennt sie niemanden, bleibt es wie bisher.
+
 An eine Person geht eine Nachricht über ihre Kanäle (Telegram, Companion App), am Satelliten nur, wenn sie dort als sie erkannt ist. Jede Person stellt ein, von wem sie Nachrichten annimmt: von allen, nur von Personen, die Mira erkennt, oder von niemandem; Miras eigene Nachrichten (Aufgaben, Erinnerungen, Warnungen) kommen immer an. Wer etwas von jemandem im Wohnzimmer hinterlässt, ohne erkannt zu sein, erscheint als „jemand im Bereich Wohnzimmer“. Ob eine Nachricht gehört wurde, erfährt der Absender nicht.
 
 Eine Nachricht fürs Haus, die du an einem Satelliten hinterlässt, wird in genau diesem Raum zehn Minuten lang nicht angesagt oder angezeigt: Du stehst ja dort. Alle anderen Räume bekommen sie sofort. Die Zeit stellst du in Home Assistant unter „Konfigurieren → Allgemein“ ein; 0 heißt: nicht warten. Dringendes und Erinnerungen sind davon nicht betroffen.

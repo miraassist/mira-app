@@ -61,7 +61,7 @@ func TestRQ03_TheRingAndTheAfterword(t *testing.T) {
 	if len(e.lightCalls()) != 2 {
 		t.Fatalf("lights: %+v", e.lightCalls())
 	}
-	if got := e.n.Afterword(context.Background(), "bad", ""); got != "" {
+	if got := e.n.Afterword(context.Background(), "bad", "", ""); got != "" {
 		t.Errorf("an afterword in the quiet room: %q", got)
 	}
 	if e.state("n1") != store.MessagePending {

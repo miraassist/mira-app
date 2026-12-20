@@ -252,7 +252,7 @@ func TestMS44_TheAfterwordIsWordedByTheModel(t *testing.T) {
 	e.foundDevice("th-dg", "Smart Smoke Detector DG")
 	// When an answer in that room gets its afterword, then the model words it
 	// with the message, its kind, entry and thread and the kind's instruction
-	got := e.n.Afterword(context.Background(), "bad", "")
+	got := e.n.Afterword(context.Background(), "bad", "", "")
 	if got != "Neues Gerät gefunden: Smart Smoke Detector DG." || len(asked) != 1 {
 		t.Fatalf("afterword %q, model asked %d times", got, len(asked))
 	}
@@ -270,7 +270,7 @@ func TestMS44_TheAfterwordIsWordedByTheModel(t *testing.T) {
 	// afterword and the message still waits
 	e.foundDevice("th-kg", "Smart Smoke Detector KG")
 	e.n.composer = func(context.Context, string, json.RawMessage) (string, error) { return "kein JSON", nil }
-	if got := e.n.Afterword(context.Background(), "bad", ""); got != "Ich kann gerade nicht antworten. Bitte versuch es gleich noch einmal." {
+	if got := e.n.Afterword(context.Background(), "bad", "", ""); got != "Ich kann gerade nicht antworten. Bitte versuch es gleich noch einmal." {
 		t.Errorf("afterword %q", got)
 	}
 	if e.state("m-th-kg") != store.MessagePending {

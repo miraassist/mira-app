@@ -871,7 +871,7 @@ func TestTheReplyFindsTheAnnouncementAndDoesNotWait(t *testing.T) {
 		t.Fatalf("no announcement to follow up on while it listens: %+v %v", a, err)
 	}
 	afterword := make(chan string, 1)
-	go func() { afterword <- e.n.Afterword(context.Background(), "bad", "") }()
+	go func() { afterword <- e.n.Afterword(context.Background(), "bad", "", "") }()
 	<-afterword // the reply does not wait for the notifier (else go test's timeout names it)
 	e.ha.listening <- struct{}{}
 	if out := <-done; len(out.Announced) != 1 || e.state("inverter") != store.MessageDelivered {

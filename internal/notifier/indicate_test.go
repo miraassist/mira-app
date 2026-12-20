@@ -139,7 +139,7 @@ func TestAfterwordFollowsAnAnswer(t *testing.T) {
 	e.message("n1", 1, func(n *store.Message) { n.Spoken = "Heute hast du einen Zahnarzttermin" })
 	e.tick()
 	// The model words it (echoComposer stands in; decision 32).
-	if got := e.n.Afterword(context.Background(), "kueche", ""); got != "Heute hast du einen Zahnarzttermin." {
+	if got := e.n.Afterword(context.Background(), "kueche", "", ""); got != "Heute hast du einen Zahnarzttermin." {
 		t.Fatalf("afterword: %q", got)
 	}
 	if e.state("n1") != store.MessageDelivered {
@@ -148,12 +148,12 @@ func TestAfterwordFollowsAnAnswer(t *testing.T) {
 	if lights := e.lightCalls(); lights[len(lights)-1].Service != "turn_off" {
 		t.Errorf("light still on: %+v", lights)
 	}
-	if got := e.n.Afterword(context.Background(), "kueche", ""); got != "" {
+	if got := e.n.Afterword(context.Background(), "kueche", "", ""); got != "" {
 		t.Errorf("said twice: %q", got)
 	}
 	e.message("n2", 1, nil)
 	e.clk.Set(at("01:00").Add(24 * time.Hour)) // the next night
-	if got := e.n.Afterword(context.Background(), "kueche", ""); got != "" {
+	if got := e.n.Afterword(context.Background(), "kueche", "", ""); got != "" {
 		t.Errorf("news at night: %q", got)
 	}
 }
@@ -233,7 +233,7 @@ func TestOwnMessageHold(t *testing.T) {
 			t.Errorf("ring in the sender's room: %+v", l)
 		}
 	}
-	if got := e.n.Afterword(context.Background(), "kueche", ""); got != "" {
+	if got := e.n.Afterword(context.Background(), "kueche", "", ""); got != "" {
 		t.Errorf("afterword in the sender's room: %q", got)
 	}
 	if r, _ := e.n.ReadOut(context.Background(), "kueche", "", ""); !r.Empty() {
@@ -251,7 +251,7 @@ func TestOwnMessageHold(t *testing.T) {
 	if lights := e.lightCalls(); len(lights) == 0 || lights[len(lights)-1].Service != "turn_on" {
 		t.Errorf("no ring after the hold: %+v", lights)
 	}
-	if got := e.n.Afterword(context.Background(), "kueche", ""); !strings.Contains(got, "Hinweis n3") {
+	if got := e.n.Afterword(context.Background(), "kueche", "", ""); !strings.Contains(got, "Hinweis n3") {
 		t.Errorf("afterword after the hold: %q", got)
 	}
 }

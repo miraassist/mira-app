@@ -1238,14 +1238,14 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		// No listening while a clip plays (docs/spec/music-quiz.md).
 		Playing:   a.clip.Playing,
 		Languages: a.langs,
-		Afterword: func(ctx context.Context, area, device string) string {
+		Afterword: func(ctx context.Context, area, device, person string) string {
 			a.proactiveMu.Lock()
 			n := a.notifier
 			a.proactiveMu.Unlock()
 			if n == nil {
 				return ""
 			}
-			return n.Afterword(ctx, area, device)
+			return n.Afterword(ctx, area, device, person)
 		},
 	})
 	a.registerAgents(registry)
@@ -1952,10 +1952,10 @@ func (a *app) asker(ctx context.Context, inv tools.Invocation) (area, device str
 
 // openMessages serves messages_list (docs/spec/messages.md, Who sees which
 // open messages).
-func (a *app) openMessages(ctx context.Context, inv tools.Invocation) ([]store.Message, error) {
+func (a *app) openMessages(ctx context.Context, inv tools.Invocation) ([]store.Message, []string, error) {
 	area, _, receiver, err := a.asker(ctx, inv)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	return a.messageNotifier().Open(ctx, area, receiver)
 }
@@ -1970,7 +1970,7 @@ func (a *app) readMessages(ctx context.Context, inv tools.Invocation) (tools.Rea
 	if err != nil {
 		return tools.Reading{}, err
 	}
-	r := tools.Reading{Text: got.Text}
+	r := tools.Reading{Text: got.Text, Others: got.Others}
 	for _, ld := range got.Leads {
 		r.Leads = append(r.Leads, tools.Lead{Line: ld.Line, Skill: ld.Skill, Thread: ld.Thread, Instruction: ld.Instruction})
 	}

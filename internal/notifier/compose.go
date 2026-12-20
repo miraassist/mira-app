@@ -50,6 +50,21 @@ func (n *Notifier) compose(ctx context.Context, messages []store.Message) (strin
 	return n.composeAs(ctx, messages, false)
 }
 
+// forSpeaker is how a reading is worded for a recognised speaker: in the
+// order given, and naming the others whose messages wait
+// (docs/spec/whats-new-speaker.md, decision 6).
+type forSpeaker struct {
+	ordered bool
+	others  []string
+}
+
+type speakerKey struct{}
+
+// withSpeaker carries a recognised speaker's wording to composeAs.
+func withSpeaker(ctx context.Context, s forSpeaker) context.Context {
+	return context.WithValue(ctx, speakerKey{}, s)
+}
+
 // composeAs is compose, for an afterword added to an answer when afterword
 // is set (docs/spec/messages.md, decision 32).
 func (n *Notifier) composeAs(ctx context.Context, messages []store.Message, afterword bool) (string, error) {
@@ -61,6 +76,14 @@ func (n *Notifier) composeAs(ctx context.Context, messages []store.Message, afte
 	instruction := n.composeInstruction(ctx, messages, now)
 	if afterword {
 		instruction += t.composeAfterword
+	}
+	if s, ok := ctx.Value(speakerKey{}).(forSpeaker); ok {
+		if s.ordered {
+			instruction += t.composeOrder
+		}
+		if len(s.others) > 0 {
+			instruction += fmt.Sprintf(t.composeOthers, strings.Join(s.others, ", "))
+		}
 	}
 	if name, persona := n.speakerOf(ctx); name != "" {
 		instruction += fmt.Sprintf(t.composeCharacter, name, name, persona)

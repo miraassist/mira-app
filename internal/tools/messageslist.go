@@ -11,7 +11,10 @@ import (
 
 // MessageLister returns the open messages the asker of inv may hear
 // (docs/spec/messages.md, Who sees which open messages).
-type MessageLister func(ctx context.Context, inv Invocation) ([]store.Message, error)
+// (docs/spec/messages.md, Who sees which open messages), and the persons
+// something else waits for, named for a recognised speaker
+// (docs/spec/whats-new-speaker.md, decision 4).
+type MessageLister func(ctx context.Context, inv Invocation) ([]store.Message, []string, error)
 
 // MessagesList is the tool for "Welche Nachrichten sind offen?": what the
 // asker may hear, with ids for message_ack.
@@ -28,12 +31,16 @@ func messagesList(l i18n.Lang, list MessageLister) InternalTool {
 		Schema:      `{"type":"object","properties":{}}`,
 		ReadOnly:    true,
 		Run: func(ctx context.Context, inv Invocation) (string, error) {
-			messages, err := list(ctx, inv)
+			messages, others, err := list(ctx, inv)
 			if err != nil {
 				return "", err
 			}
+			named := ""
+			if len(others) > 0 {
+				named = fmt.Sprintf(t.messagesOthers, strings.Join(others, ", "))
+			}
 			if len(messages) == 0 {
-				return t.noMessages, nil
+				return t.noMessages + named, nil
 			}
 			// One line per entry, with the entry's id: message_ack takes
 			// one entry out (docs/spec/messages.md, decision 18).
@@ -50,7 +57,7 @@ func messagesList(l i18n.Lang, list MessageLister) InternalTool {
 					b.WriteByte('\n')
 				}
 			}
-			return strings.TrimRight(b.String(), "\n"), nil
+			return strings.TrimRight(b.String(), "\n") + named, nil
 		},
 	}
 }

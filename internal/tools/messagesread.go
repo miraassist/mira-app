@@ -16,6 +16,10 @@ const ToolMessagesRead = "messages_read"
 type Reading struct {
 	Text  string
 	Leads []Lead
+	// Others are the persons something else waits for, named for a
+	// recognised speaker instead of read out
+	// (docs/spec/whats-new-speaker.md, decision 3).
+	Others []string
 }
 
 // Lead is an entry that goes on in a skill, in its thread ("" for none).
@@ -49,11 +53,17 @@ func messagesRead(l i18n.Lang, read MessageReader) InternalTool {
 			if err != nil {
 				return "", err
 			}
+			others := ""
+			if len(r.Others) > 0 {
+				others = fmt.Sprintf(t.messagesOthers, strings.Join(r.Others, ", "))
+			}
 			switch {
+			case r.Text == "" && len(r.Leads) == 0 && others != "":
+				return t.messagesOnlyOthers + others, nil
 			case r.Text == "" && len(r.Leads) == 0:
 				return t.messagesNothing, nil
 			case len(r.Leads) == 0:
-				return t.messagesReadOut + r.Text, nil
+				return t.messagesReadOut + r.Text + others, nil
 			}
 			var b strings.Builder
 			b.WriteString(t.messagesChoose)
@@ -74,6 +84,7 @@ func messagesRead(l i18n.Lang, read MessageReader) InternalTool {
 			if r.Text != "" {
 				b.WriteString(t.messagesAlso + r.Text)
 			}
+			b.WriteString(others)
 			return strings.TrimRight(b.String(), "\n"), nil
 		},
 	}

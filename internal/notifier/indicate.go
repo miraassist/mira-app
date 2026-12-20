@@ -3,6 +3,7 @@ package notifier
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -333,6 +334,10 @@ func (n *Notifier) SyncIndicators(ctx context.Context) {
 type Reading struct {
 	Text  string
 	Leads []Lead
+	// Others are the persons something else waits for in the room, named
+	// for a recognised speaker instead of read out
+	// (docs/spec/whats-new-speaker.md, decision 3).
+	Others []string
 }
 
 // Lead is an entry of a kind with a skill: what it is, the skill that goes
@@ -346,7 +351,37 @@ type Lead struct {
 }
 
 // Empty reports whether nothing waits.
-func (r Reading) Empty() bool { return r.Text == "" && len(r.Leads) == 0 }
+func (r Reading) Empty() bool { return r.Text == "" && len(r.Leads) == 0 && len(r.Others) == 0 }
+
+// forPerson is what waits in a room for a recognised speaker
+// (docs/spec/whats-new-speaker.md): the speaker's own messages first, then
+// the house's (every message to no person: the house and its parts), and
+// the names of the persons the others are for, sorted, each once. Without
+// a speaker the list stays as it is and nobody is named.
+func (n *Notifier) forPerson(list []store.Message, person string) (out []store.Message, others []string) {
+	if person == "" {
+		return list, nil
+	}
+	var house []store.Message
+	named := map[string]bool{}
+	for _, m := range list {
+		switch who := m.Receiver.Person(); {
+		case who == person:
+			out = append(out, m)
+		case who == "":
+			house = append(house, m)
+		case !named[who]:
+			named[who] = true
+			name := who
+			if p, ok := n.persons[who]; ok && p.Name != "" {
+				name = p.Name
+			}
+			others = append(others, name)
+		}
+	}
+	slices.Sort(others)
+	return append(out, house...), others
+}
 
 // ReadOut is the answer to "Hab ich neue Nachrichten?": the messages
 // waiting for area (asked by voice) or for receiver (asked on Telegram),
@@ -361,17 +396,23 @@ func (n *Notifier) ReadOut(ctx context.Context, area, device string, receiver st
 	defer n.mu.Unlock()
 
 	var list []store.Message
+	var others []string
 	var err error
 	if area != "" {
 		list, err = n.waiting(ctx, area)
+		list, others = n.forPerson(list, receiver.Person())
+		ctx = withSpeaker(ctx, forSpeaker{ordered: receiver.Person() != "", others: others})
 	} else {
 		list, err = n.forReceiver(ctx, receiver)
 	}
-	if err != nil || len(list) == 0 {
+	if err != nil {
 		return Reading{}, err
 	}
+	if len(list) == 0 {
+		return Reading{Others: others}, nil
+	}
 	var said []store.Message
-	var r Reading
+	r := Reading{Others: others}
 	for _, m := range list {
 		skill := store.KindSkill(m.Kind)
 		if skill == "" {
@@ -447,14 +488,14 @@ const maxOpen = 20
 // person's own chat (receiver set, area empty) the house's and the person's;
 // otherwise the house's. Reminders are not among them; at most maxOpen, the
 // most important first.
-func (n *Notifier) Open(ctx context.Context, area string, receiver store.Receiver) ([]store.Message, error) {
+func (n *Notifier) Open(ctx context.Context, area string, receiver store.Receiver) ([]store.Message, []string, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	all, err := n.store.ListMessages(ctx, store.MessageFilter{
 		States: []string{store.MessagePending, store.MessageDelivered}, MinImportance: n.cfg.MinImportance,
 	})
 	if err != nil || len(all) == 0 {
-		return nil, err
+		return nil, nil, err
 	}
 	all = n.important(n.knownReceivers(all))
 	var home map[string]bool
@@ -477,11 +518,17 @@ func (n *Notifier) Open(ctx context.Context, area string, receiver store.Receive
 		if may {
 			out = append(out, nt)
 		}
-		if len(out) == maxOpen {
-			break
-		}
 	}
-	return out, nil
+	// At a satellite a recognised speaker gets theirs first and the others
+	// only named (docs/spec/whats-new-speaker.md, decision 4).
+	var others []string
+	if area != "" {
+		out, others = n.forPerson(out, receiver.Person())
+	}
+	if len(out) > maxOpen {
+		out = out[:maxOpen]
+	}
+	return out, others, nil
 }
 
 // forReceiver is what a person may read on Telegram: everything pending for
@@ -510,7 +557,7 @@ func (n *Notifier) forReceiver(ctx context.Context, receiver store.Receiver) ([]
 // at night wants no news) or in a room in quiet mode, and nothing urgent, which was spoken already. When
 // the wording fails, the sentence of a failed model and the messages wait
 // (decision 31). device is the satellite's device the answer is spoken on.
-func (n *Notifier) Afterword(ctx context.Context, area, device string) string {
+func (n *Notifier) Afterword(ctx context.Context, area, device, person string) string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if len(n.sats[area]) == 0 || n.inQuietHours(n.clock.Now()) {
@@ -527,9 +574,14 @@ func (n *Notifier) Afterword(ctx context.Context, area, device string) string {
 		n.log.Error("could not check waiting messages", "area", area, "error", err)
 		return ""
 	}
+	// A recognised speaker: theirs first, then the house's, the others only
+	// named; with nothing for the speaker or the house, no afterword at all
+	// (docs/spec/whats-new-speaker.md, decision 7).
+	list, others := n.forPerson(list, person)
 	if len(list) == 0 {
 		return ""
 	}
+	ctx = withSpeaker(ctx, forSpeaker{ordered: person != "", others: others})
 	if max := n.cfg.MaxItemsPerAnnouncement; max > 0 && len(list) > max {
 		list = list[:max] // the rest waits for the next occasion
 	}

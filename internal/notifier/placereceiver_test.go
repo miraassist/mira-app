@@ -142,10 +142,10 @@ func TestRE05_OnlyInItsRooms(t *testing.T) {
 	if got, err := e.n.ReadOut(ctx, "bad", "", ""); err != nil || !got.Empty() {
 		t.Errorf("read out in the Bad: %+v, %v", got, err)
 	}
-	if got := e.n.Afterword(ctx, "bad", ""); got != "" {
+	if got := e.n.Afterword(ctx, "bad", "", ""); got != "" {
 		t.Errorf("afterword in the Bad: %q", got)
 	}
-	if got := e.n.Afterword(ctx, "kueche", ""); !strings.Contains(got, "Hinweis wm") {
+	if got := e.n.Afterword(ctx, "kueche", "", ""); !strings.Contains(got, "Hinweis wm") {
 		t.Errorf("afterword in the Küche: %q", got)
 	}
 }

@@ -1,6 +1,6 @@
 # "What's new?" for the recognised speaker – spec
 
-Status 2026-12-20: specified, nothing built. Scenarios: [whats-new-speaker.feature](whats-new-speaker.feature).
+Status 2026-12-20: steps 1 and 2 built (service 0.56.0). Scenarios: [whats-new-speaker.feature](whats-new-speaker.feature).
 Builds on [Messages](messages.md) (reading out, Who sees which open messages) and
 [Speaker recognition at the satellite](speaker-id.md). From issue #16 of the integration's repository.
 
@@ -21,7 +21,7 @@ is for them**: their own messages first, then the house's, and of the others' on
 | 3 | The others' messages (2026-12-20, maintainer) | **Not read out, only named**: "Für Anna liegt auch noch etwas." Left out completely, the ring would still light for Anna's message while Ben hears there is nothing new. No setting. Named are only the persons whose messages would be spoken in that room (the same choice the ring shows); never what or how many |
 | 4 | `messages_list` (2026-12-20, maintainer) | **The same choice**: with a recognised speaker it lists the speaker's and the house's, and names the others' persons only, as reading out does. Both tools keep showing the same ([Messages](messages.md), Who sees which open messages) |
 | 5 | What counts as heard (2026-12-20) | Only what was read out. A message only named in the hint stays waiting for its person (its ring stays lit), as today an unread one does |
-| 7 | The afterword ("Übrigens: …") (2026-12-20, maintainer) | **The same split**: after an answer to a recognised speaker, the afterword says the speaker's messages first, then the house's, and only names the others' persons. Else Ben would hear Anna's message there instead of at "Was gibt's?" |
+| 7 | The afterword ("Übrigens: …") (2026-12-20, maintainer) | **The same split**: after an answer to a recognised speaker, the afterword says the speaker's messages first, then the house's, and only names the others' persons. Else Ben would hear Anna's message there instead of at "Was gibt's?". With nothing for the speaker or the house there is no afterword (decided while building, 2026-12-20): an afterword only to name Anna would come after every answer, as nothing of hers is heard |
 | 6 | Where the order is made (2026-12-20) | In the code: the reading gives the speaker's messages and leads first, the house's after; the wording (`notify.compose`) is told to keep that order and to end with the hint. The model does not sort |
 
 ## What it does, step by step
@@ -58,7 +58,7 @@ to the wording's prompt and answer.
 | What fails | What happens | Who learns of it |
 |---|---|---|
 | The database cannot be read | as today: the tool's error | the user, Mira says she cannot see the messages |
-| A person entity's state cannot be read | as today (towards privacy): that person's messages are not spoken in the room, so they are neither read out nor named | log line as today |
+| A person entity's state cannot be read | as today: that person might be there (`whoIsHome` marks them unknown), so their normal messages wait in the room and the ring shows them; for a recognised speaker they are named, not read out (corrected while building: the spec said neither; only a confidential message errs towards privacy) | log line as today |
 | The wording fails | as today (Messages, decision 31): the sentence of a failed model; nothing is marked heard | log warning as today |
 | The turn's person is not among the persons of `mira.yaml` any more | the turn counts as without a person: as today | — |
 
@@ -66,8 +66,10 @@ to the wording's prompt and answer.
 
 1. **The service**: the split in `ReadOut`, `Open` and `Afterword` by the turn's person, `Others` in the reading and in the list,
    the order and the hint in the wording, the tools' descriptions (what the model is told comes in this step).
+   Built 2026-12-20; WN-01 to WN-09 in Go; the eval `114-was-gibts-sprecher.yaml` (the order and the hint, as the
+   model says them).
 2. **The guide**: a sentence in the messages' chapter (both languages): with a recognised voice, "Was gibt's?" brings
-   your own messages first, then the house's, and only names that something waits for others.
+   your own messages first, then the house's, and only names that something waits for others. Built 2026-12-20.
 
 ## Open
 

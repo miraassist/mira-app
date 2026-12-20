@@ -9,7 +9,7 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-func noMessages(context.Context, Invocation) ([]store.Message, error) { return nil, nil }
+func noMessages(context.Context, Invocation) ([]store.Message, []string, error) { return nil, nil, nil }
 
 // perLangRegistry is a registry with Mira's own tools built in German, as
 // after a start while the house last spoke German.

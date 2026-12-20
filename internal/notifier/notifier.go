@@ -639,6 +639,9 @@ type texts struct {
 	composeTask, composeMorning, importance string
 	// One message, entry, thread and kind instruction in the model's list.
 	composeMessage, composeEntry, composeThread, composeDetails, composeKind, composeKinds, composeAfterword string
+	// composeOrder and composeOthers word a reading for a recognised
+	// speaker (docs/spec/whats-new-speaker.md, decision 6).
+	composeOrder, composeOthers string
 	// composeCharacter: %s the character's name twice, %s its persona.
 	composeCharacter string
 	// The sentences of a failed model (docs/spec/messages.md, decision 31):
@@ -679,6 +682,8 @@ Regeln:
 		composeKind:      "\nArt %s (Skill %s):\n%s\n",
 		composeKinds:     "\n\nAnweisungen für die Arten:",
 		composeAfterword: "\nDie Ansage wird an deine Antwort auf etwas anderes angehängt: Beginne mit „Übrigens“.",
+		composeOrder:     "\nDie Nachrichten stehen in der Reihenfolge, in der du sie sagst: erst die für die Person, die fragt, dann die des Hauses.",
+		composeOthers:    "\nSchließ mit einem Satz, dass für %s auch noch etwas liegt (z. B. „Für Anna liegt auch noch etwas.“). Sag nicht, was es ist oder wie viel.",
 		composeCharacter: "\n\nAn diesem Satelliten spricht %s. Formuliere die Ansage so, wie %s spricht, nicht in deiner eigenen Art. Seine Art:\n%s",
 		keyRefused:       "Mein KI-Modell lehnt meinen Schlüssel ab. Das muss auf meiner Seite unter Modelle behoben werden.",
 		unreachable:      "Ich erreiche mein KI-Modell gerade nicht.",
@@ -712,6 +717,8 @@ Rules:
 		composeKind:      "\nKind %s (skill %s):\n%s\n",
 		composeKinds:     "\n\nInstructions for the kinds:",
 		composeAfterword: "\nThe announcement is added to your answer to something else: start with \"By the way\".",
+		composeOrder:     "\nThe messages are in the order you say them: first those for the person asking, then the house's.",
+		composeOthers:    "\nEnd with one sentence that something is waiting for %s too (e.g. \"There is something for Anna too.\"). Do not say what it is or how much.",
 		composeCharacter: "\n\nAt this satellite %s speaks. Word the announcement the way %s speaks, not in your own manner. Its manner:\n%s",
 		keyRefused:       "My AI model refuses my key. It has to be fixed on my page under Models.",
 		unreachable:      "I can't reach my AI model right now.",
@@ -745,6 +752,8 @@ Regole:
 		composeKind:      "\nTipo %s (skill %s):\n%s\n",
 		composeKinds:     "\n\nIstruzioni per i tipi:",
 		composeAfterword: "\nL'annuncio viene aggiunto alla tua risposta a qualcos'altro: inizia con \"A proposito\".",
+		composeOrder:     "\nI messaggi sono nell'ordine in cui li dici: prima quelli per la persona che chiede, poi quelli della casa.",
+		composeOthers:    "\nChiudi con una frase che c'è qualcosa anche per %s (ad es. \"C'è qualcosa anche per Anna.\"). Non dire che cosa né quanto.",
 		composeCharacter: "\n\nA questo satellite parla %s. Formula l'annuncio come parla %s, non nel tuo modo. Il suo modo:\n%s",
 		keyRefused:       "Il mio modello di IA rifiuta la mia chiave. Va sistemato nella mia pagina, sotto Modelli.",
 		unreachable:      "Al momento non riesco a raggiungere il mio modello di IA.",

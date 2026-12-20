@@ -121,8 +121,9 @@ var builtSteps = map[string][]int{
 	"GT": {1},                                                          // docs/spec/generation-tasks.md, Steps; step 2 in pytest in miraassist/mira (GT-20 to 23), step 3 the fake, step 4 testha (GT-30)
 	"RQ": {1, 4},                                                       // docs/spec/room-quiet.md, Steps; step 2 in pytest in miraassist/mira (RQ-09 to RQ-12), step 3 the guide
 	"QA": {1},                                                          // docs/spec/automation-question.md, Steps; step 2 in Go (QA-10) and pytest in miraassist/mira (QA-10, QA-11), step 3 the guide
-	"RE": {1},                                                          // docs/spec/room-receiver.md, Steps; step 2 in Go (RE-11, RE-12) and evals (RE-13, RE-14), step 3 in pytest in miraassist/mira (RE-15, RE-16), step 4 the guide
-	"RJ": {1, 3},                                                       // docs/spec/run-job.md, Steps; step 2 in pytest in miraassist/mira (RJ-06, RJ-07)
+	"RE": {1},
+	"WN": {1},    // docs/spec/whats-new-speaker.md, Steps; step 2 the guide                                                          // docs/spec/room-receiver.md, Steps; step 2 in Go (RE-11, RE-12) and evals (RE-13, RE-14), step 3 in pytest in miraassist/mira (RE-15, RE-16), step 4 the guide
+	"RJ": {1, 3}, // docs/spec/run-job.md, Steps; step 2 in pytest in miraassist/mira (RJ-06, RJ-07)
 }
 
 var (

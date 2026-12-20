@@ -1,0 +1,21 @@
+name: was-gibts-sprecher
+topic: Messages
+description: '„Was gibt''s?“ mit erkannter Stimme: erst die eigenen Nachrichten, dann die des Hauses, für andere nur ein Hinweis (WN-01, WN-02)'
+steps:
+  - message:
+      text: Dein Paket ist beim Nachbarn abgegeben worden
+      receiver: anna
+  - message:
+      text: Die Zahnarztpraxis hat wegen des Termins angerufen
+      receiver: ben
+  - message:
+      text: Der Schornsteinfeger kommt morgen um 10
+  - say: Was gibt's?
+    at: schlafzimmer
+    person: anna
+    expect:
+      behaviour:
+        must: [tool:messages_read]
+      answer:
+        contains: [Paket, Schornsteinfeger, Ben]
+        not_contains: [Zahnarzt, Praxis]

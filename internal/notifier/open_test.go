@@ -18,7 +18,7 @@ func withAnna(c *config.Config) {
 
 func (e *env) open(area string, receiver store.Receiver) []string {
 	e.t.Helper()
-	list, err := e.n.Open(context.Background(), area, receiver)
+	list, _, err := e.n.Open(context.Background(), area, receiver)
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestMS04_AMessageHeardButNotDoneIsStillListed(t *testing.T) {
 	}
 	// When messages_list runs at the kitchen's satellite
 	// Then it is listed as heard
-	list, err := e.n.Open(context.Background(), "kueche", "")
+	list, _, err := e.n.Open(context.Background(), "kueche", "")
 	if err != nil || len(list) != 1 || list[0].ID != "heard" || list[0].State != store.MessageDelivered {
 		t.Fatalf("%+v, %v", list, err)
 	}

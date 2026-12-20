@@ -155,7 +155,7 @@ type Options struct {
 	// Afterword returns the messages waiting for an area as a closing
 	// sentence spoken on the satellite's device, marking them heard, or ""
 	// when none wait.
-	Afterword func(ctx context.Context, area, device string) string
+	Afterword func(ctx context.Context, area, device, person string) string
 	// Counted gets every turn once it is over: where it came from, when it
 	// started, how long it took and whether it failed, for the usage report
 	// (docs/spec/usage-reports.md, decision 10). Nil counts nothing.
@@ -243,7 +243,7 @@ type Engine struct {
 	music       func(i18n.Lang) string
 	deviceHints func(ctx context.Context, device string) (string, error)
 	deviceTools func(ctx context.Context, device string) error
-	afterword   func(ctx context.Context, area, device string) string
+	afterword   func(ctx context.Context, area, device, person string) string
 	learn       func(ctx context.Context, t LearnTurn)
 	counted     func(ctx context.Context, t TurnCount)
 	talk        TalkingPoints
@@ -979,7 +979,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	if !ended && !silent && req.Channel == config.ChannelVoice && sess.AreaID != "" && e.afterword != nil &&
 		!expectsReply(final.Content) && !ts.ConfirmationRequested() && !calledTool(added, tools.ToolMessagesRead) &&
 		!calledTool(added, tools.ToolKeepListening) {
-		if extra := e.afterword(ctx, sess.AreaID, req.DeviceID); extra != "" {
+		if extra := e.afterword(ctx, sess.AreaID, req.DeviceID, ts.Person); extra != "" {
 			final.Content = strings.TrimSpace(final.Content) + " " + extra
 			if pass != nil {
 				pass.add(extra)

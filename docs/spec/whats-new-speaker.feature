@@ -50,10 +50,11 @@ Feature: WN "What's new?" for the recognised speaker
     And names Anna without her message
 
   @step1
-  Scenario: WN-08 A person whose state cannot be read is not named
+  Scenario: WN-08 A person whose state cannot be read is named, not read out
     Given Anna's person entity cannot be read
     When Ben, recognised, asks in the Küche "Was gibt's?"
-    Then Anna's message is neither read out nor named
+    Then Anna's message is not read out and Anna is named, as her message waits in the room
+    And when Anna is away, her message is not named
 
   @step1
   Scenario: WN-09 The afterword splits the same way

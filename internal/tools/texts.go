@@ -21,6 +21,7 @@ type texts struct {
 	reminderBadTime, reminderPast, reminderTooFar, reminderSaved                                  string // reminderSaved: time, id
 	reminderListDesc, noReminders, reminderCancelDesc, noSuchReminder, reminderCancelled          string
 	messagesReadDesc, messagesNothing, messagesReadOut                                            string
+	messagesOthers, messagesOnlyOthers                                                            string
 	messagesChoose, leadLine, leadLineNoThread, messagesAlso, leadInstruction                     string // leadLine: line, skill, thread
 
 	denyStoreFailed   string
@@ -45,7 +46,7 @@ var catalog = map[i18n.Lang]texts{
 		memoryForgetDesc:   "Löscht eine gespeicherte Tatsache anhand ihrer id (aus memory_search).",
 		memoryForgotten:    "Gelöscht.",
 		noSuchFact:         "keine Tatsache mit dieser id",
-		messagesListDesc:   "Listet offene Nachrichten (z.B. Gerätestörungen, Abfuhrtermine, Nachrichten von anderen), die noch nicht erledigt sind.",
+		messagesListDesc:   "Listet offene Nachrichten (z.B. Gerätestörungen, Abfuhrtermine, Nachrichten von anderen), die noch nicht erledigt sind. Ist bekannt, wer spricht, nur seine und die des Hauses; für andere Personen nennt es nur, dass etwas wartet.",
 		noMessages:         "Keine offenen Nachrichten.",
 		messageLine:        "- [%s] Wichtigkeit %d, %s: %s",
 		messageDetails:     " Details: %s",
@@ -85,8 +86,10 @@ var catalog = map[i18n.Lang]texts{
 		reminderCancelDesc: "Löscht eine offene Erinnerung anhand ihrer id (aus reminder_list).",
 		noSuchReminder:     "keine offene Erinnerung mit dieser id",
 		reminderCancelled:  "Erinnerung gelöscht.",
-		messagesReadDesc:   "Liest die wartenden Nachrichten für diesen Raum oder diese Person und markiert sie als gehört. Ruf es immer zuerst auf, wenn der Nutzer nach Neuem fragt (\"Hab ich neue Nachrichten?\", \"Gibt es was Neues?\", \"Was gibt's?\"), auch wenn es um Post, den Anrufbeantworter oder neue Geräte gehen könnte: Es sagt, was wartet, und wie es weitergeht.",
+		messagesReadDesc:   "Liest die wartenden Nachrichten für diesen Raum oder diese Person und markiert sie als gehört. Ruf es immer zuerst auf, wenn der Nutzer nach Neuem fragt (\"Hab ich neue Nachrichten?\", \"Gibt es was Neues?\", \"Was gibt's?\"), auch wenn es um Post, den Anrufbeantworter oder neue Geräte gehen könnte: Es sagt, was wartet, und wie es weitergeht. Ist bekannt, wer spricht, kommen erst seine Nachrichten, dann die des Hauses; für andere Personen nennt es nur, dass etwas wartet: das nicht vorlesen und nicht raten, was es ist.",
 		messagesNothing:    "Keine neuen Nachrichten.",
+		messagesOthers:     "\nFür %s wartet auch etwas; sag nur das, nicht was es ist.",
+		messagesOnlyOthers: "Für den Sprecher und das Haus gibt es nichts Neues.",
 		messagesChoose:     "Es wartet etwas, das mit einem Skill weitergeht. Ist es nur eine Art, sag es so, wie die Anweisung ihres Skills unten es sagt, und biete an, was sie sagt. Sind es mehrere Arten, nenn jede kurz nach ihrer Anweisung und frag, womit du anfangen sollst. Wählt er etwas, nimm seinen Vorgang mit thread_take (die id steht dabei) und mach in dem Skill weiter; ohne Vorgang öffne den Skill. Eins nach dem anderen.\n",
 		leadLine:           "- %s (Skill %s, Vorgang %s)\n",
 		leadLineNoThread:   "- %s (Skill %s)\n",
@@ -112,7 +115,7 @@ var catalog = map[i18n.Lang]texts{
 		memoryForgetDesc:   "Deletes a saved fact by its id (from memory_search).",
 		memoryForgotten:    "Deleted.",
 		noSuchFact:         "no fact with this id",
-		messagesListDesc:   "Lists open messages (e.g. device faults, collection days, messages from others) that are not done yet.",
+		messagesListDesc:   "Lists open messages (e.g. device faults, collection days, messages from others) that are not done yet. When it is known who speaks, only theirs and the house's; for other persons it only names that something waits.",
 		noMessages:         "No open messages.",
 		messageLine:        "- [%s] importance %d, %s: %s",
 		messageDetails:     " Details: %s",
@@ -152,8 +155,10 @@ var catalog = map[i18n.Lang]texts{
 		reminderCancelDesc: "Deletes an open reminder by its id (from reminder_list).",
 		noSuchReminder:     "no open reminder with this id",
 		reminderCancelled:  "Reminder deleted.",
-		messagesReadDesc:   "Reads the waiting messages for this room or person and marks them as heard. Always call it first when the user asks for news (\"Do I have new messages?\", \"Anything new?\", \"What's up?\"), also when it might be about mail, the answering machine or new devices: it says what waits and how it goes on.",
+		messagesReadDesc:   "Reads the waiting messages for this room or person and marks them as heard. Always call it first when the user asks for news (\"Do I have new messages?\", \"Anything new?\", \"What's up?\"), also when it might be about mail, the answering machine or new devices: it says what waits and how it goes on. When it is known who speaks, their messages come first, then the house's; for other persons it only names that something waits: do not read that out or guess what it is.",
 		messagesNothing:    "No new messages.",
+		messagesOthers:     "\nSomething is waiting for %s too; say only that, not what it is.",
+		messagesOnlyOthers: "Nothing new for the speaker or the house.",
 		messagesChoose:     "Something waits that goes on in a skill. If it is one kind, say it as its skill's instruction below says and offer what it says. If there are several kinds, name each briefly as its instruction says and ask what to start with. When they choose, take its thread with thread_take (the id is given) and go on in the skill; without a thread, open the skill. One after the other.\n",
 		leadLine:           "- %s (skill %s, thread %s)\n",
 		leadLineNoThread:   "- %s (skill %s)\n",
@@ -179,7 +184,7 @@ var catalog = map[i18n.Lang]texts{
 		memoryForgetDesc:   "Cancella un fatto salvato tramite il suo id (da memory_search).",
 		memoryForgotten:    "Cancellato.",
 		noSuchFact:         "nessun fatto con questo id",
-		messagesListDesc:   "Elenca i messaggi aperti (ad es. guasti di dispositivi, giorni di raccolta rifiuti, messaggi di altri) non ancora sbrigati.",
+		messagesListDesc:   "Elenca i messaggi aperti (ad es. guasti di dispositivi, giorni di raccolta rifiuti, messaggi di altri) non ancora sbrigati. Quando si sa chi parla, solo i suoi e quelli della casa; per altre persone dice solo che c'è qualcosa.",
 		noMessages:         "Nessun messaggio aperto.",
 		messageLine:        "- [%s] importanza %d, %s: %s",
 		messageDetails:     " Dettagli: %s",
@@ -219,8 +224,10 @@ var catalog = map[i18n.Lang]texts{
 		reminderCancelDesc: "Cancella un promemoria aperto tramite il suo id (da reminder_list).",
 		noSuchReminder:     "nessun promemoria aperto con questo id",
 		reminderCancelled:  "Promemoria cancellato.",
-		messagesReadDesc:   "Legge i messaggi in attesa per questa stanza o questa persona e li segna come ascoltati. Chiamalo sempre per primo quando l'utente chiede novità (\"Ho nuovi messaggi?\", \"Ci sono novità?\", \"Che c'è di nuovo?\"), anche quando potrebbe trattarsi di posta, della segreteria telefonica o di nuovi dispositivi: dice cosa attende e come si va avanti.",
+		messagesReadDesc:   "Legge i messaggi in attesa per questa stanza o questa persona e li segna come ascoltati. Chiamalo sempre per primo quando l'utente chiede novità (\"Ho nuovi messaggi?\", \"Ci sono novità?\", \"Che c'è di nuovo?\"), anche quando potrebbe trattarsi di posta, della segreteria telefonica o di nuovi dispositivi: dice cosa attende e come si va avanti. Quando si sa chi parla, prima i suoi messaggi, poi quelli della casa; per altre persone dice solo che c'è qualcosa: non leggerlo e non indovinare cos'è.",
 		messagesNothing:    "Nessun nuovo messaggio.",
+		messagesOthers:     "\nC'è qualcosa anche per %s; di' solo questo, non che cosa.",
+		messagesOnlyOthers: "Niente di nuovo per chi parla né per la casa.",
 		messagesChoose:     "C'è qualcosa in attesa che prosegue in una skill. Se è di un solo tipo, dillo come dice l'istruzione della sua skill qui sotto e offri ciò che dice. Se sono di più tipi, nomina ciascuno brevemente secondo la sua istruzione e chiedi da cosa cominciare. Quando l'utente sceglie, prendi la sua pratica con thread_take (l'id è indicato) e prosegui nella skill; senza pratica, apri la skill. Una cosa alla volta.\n",
 		leadLine:           "- %s (skill %s, pratica %s)\n",
 		leadLineNoThread:   "- %s (skill %s)\n",

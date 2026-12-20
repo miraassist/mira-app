@@ -1654,6 +1654,8 @@ The script stops every alarm of Mira's that is ringing, as your wake word does: 
 
 ▶ [A second message for the house: Mira adds it to her next answer (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=228,265)
 
+**Whoever asks hears their own first:** when Mira recognises you by your voice (or you are alone at home), "What's new?" brings your messages first, then the house's. What waits for others she does not read out to you; she only says "There is something for Anna too.", since the ring shows it anyway. The same holds for "Which messages are open?" and for the "By the way" after an answer. When she recognises nobody, it stays as before.
+
 A message to a person goes over their channels (Telegram, companion app), at a satellite only when they are recognised there. Each person sets whose messages they take: everyone, only persons Mira recognises, or nobody; Mira's own messages (tasks, reminders, warnings) always arrive. Someone who leaves a message in the living room without being recognised appears as "someone in Living room". The sender never learns whether a message was heard.
 
 A message for the house that you leave at a satellite is not announced or shown in that same room for ten minutes: you are standing there. All other rooms get it at once. You set the time in Home Assistant under "Configure → General"; 0 means no waiting. Urgent messages and reminders are not affected.
