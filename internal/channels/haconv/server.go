@@ -137,6 +137,10 @@ type Options struct {
 	// with skill, docs/spec/remote-agents.md, F): its id, or an error; a
 	// SkillRefused is the caller's (400).
 	StartSkill func(ctx context.Context, skill, request, receiver string) (string, error)
+	// RunJob queues a scheduled job as "run now" (mira.run_job,
+	// docs/spec/run-job.md); ErrJobUnknown and ErrJobRunning as named,
+	// any other error is the job's issue. nil turns /v1/jobs off.
+	RunJob func(skill, job string) error
 	// Backup writes Mira's snapshot for Home Assistant's backup, Restore
 	// puts one in place (docs/spec/backup.md); nil turns them off.
 	Backup func(ctx context.Context, w io.Writer) error

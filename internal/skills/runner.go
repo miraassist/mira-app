@@ -107,6 +107,16 @@ const (
 // ErrRunning: the job runs or waits to run already.
 var ErrRunning = errors.New("it is running")
 
+// ErrNoJob: there is no such skill among the running ones, or it has no
+// such job; the error's text names both.
+var ErrNoJob = errors.New("no such job")
+
+// noJob is an ErrNoJob with its own text.
+type noJob struct{ text string }
+
+func (e noJob) Error() string        { return e.text }
+func (e noJob) Is(target error) bool { return target == ErrNoJob }
+
 // Person is someone a per_person schedule runs for: the receiver key of
 // their messages, their name, the login name of their Home Assistant user
 // ("" if unknown), the name of their own calendar ("" if none) and their
@@ -179,7 +189,7 @@ func (r *Runner) find(skill, name string) (job, *Schedule, error) {
 				return job{sys: sj}, nil, nil
 			}
 		}
-		return job{}, nil, fmt.Errorf("Mira has no schedule %q", name)
+		return job{}, nil, noJob{fmt.Sprintf("Mira has no schedule %q", name)}
 	}
 	for si := range r.Set.Skills {
 		sk := &r.Set.Skills[si]
@@ -191,9 +201,9 @@ func (r *Runner) find(skill, name string) (job, *Schedule, error) {
 				return job{skill: *sk, index: i, sched: sk.Schedules[i]}, &sk.Schedules[i], nil
 			}
 		}
-		return job{}, nil, fmt.Errorf("skill %s has no schedule %q", skill, name)
+		return job{}, nil, noJob{fmt.Sprintf("skill %s has no schedule %q", skill, name)}
 	}
-	return job{}, nil, fmt.Errorf("no skill %s", skill)
+	return job{}, nil, noJob{fmt.Sprintf("no skill %s", skill)}
 }
 
 // Change gives a skill's named schedule a new time or switches it on or off

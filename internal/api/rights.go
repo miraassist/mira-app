@@ -10,6 +10,7 @@ const (
 	Conversation      Right = "conversation"
 	MessagesSend      Right = "messages.send"
 	QuietModeSet      Right = "quiet_mode.set"
+	JobsRun           Right = "jobs.run"
 	TasksJudge        Right = "tasks.judge"
 	AgentsRun         Right = "agents.run"
 	ModelsEvaluate    Right = "models.evaluate"
@@ -44,7 +45,7 @@ const (
 )
 
 // AllRights are every right, in the order of the spec.
-var AllRights = []Right{StatusRead, Conversation, MessagesSend, QuietModeSet, TasksJudge, AgentsRun, ModelsEvaluate,
+var AllRights = []Right{StatusRead, Conversation, MessagesSend, QuietModeSet, JobsRun, TasksJudge, AgentsRun, ModelsEvaluate,
 	ModelsGenerate, ModelsComplete, MailDeliver, InboxDeliver, HARead, HAAct, SkillsConnect, SkillsReload,
 	CompanionRegister, ServiceSetup, ServiceBackup, DiagnosticsRead, EvalReset, PageView, MeRead, MemoryOwn, MemoryAll,
 	PlansOwn, MessagesOwn, VoiceOwn, VoiceAll, TasksManage, SkillsTry, ConfigEdit, AccessManage, HAConfig, MessagesAck,

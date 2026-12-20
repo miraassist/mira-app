@@ -36,6 +36,10 @@ func (s *Server) routes() {
 		Response:    removal.Result{}, Errors: []int{404, 503}}, s.cleanup)
 	m.Handle(api.Route{Method: http.MethodPut, Path: "/v1/quiet_mode", Right: api.QuietModeSet, Tag: tag,
 		Summary: "Turn quiet mode on or off", Request: QuietModeRequest{}, Response: QuietMode{}, Errors: []int{400, 500}}, s.quietMode)
+	m.HandleIf(s.opts.RunJob != nil, api.Route{Method: http.MethodPost, Path: "/v1/jobs/{skill}/{job}/run", Right: api.JobsRun, Tag: api.TagSkills, Only: "with scheduled jobs",
+		Summary:     "mira.run_job: start a scheduled job now (docs/spec/run-job.md)",
+		Description: "Queued as \"run now\" on the page: also a job that is off. 202 at once; the run's result is the job's message. 404: no such skill or job; 400: the job's issue; 409: it runs or waits already.",
+		Response:    JobStarted{}, Status: http.StatusAccepted, Errors: []int{400, 404, 409}}, s.runJob)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/messages", Right: api.MessagesSend, Tag: tag,
 		Summary:     "Leave a message for a person or the house",
 		Description: "201 when the message was made, 200 when it was there already.",

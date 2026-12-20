@@ -2152,7 +2152,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill,
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(),
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {

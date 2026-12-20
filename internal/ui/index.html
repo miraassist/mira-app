@@ -78,6 +78,7 @@ table.facts th { width: 11em; }
 .job-line { margin: 8px 0; padding-bottom: 6px; border-bottom: 1px solid var(--divider-color, #ddd); }
 .try-url { font-family: monospace; overflow-wrap: anywhere; }
 .try-result pre.setup-answer { max-height: 20em; overflow: auto; white-space: pre-wrap; }
+pre.run-job { user-select: all; margin: 0.3em 0; }
 main { max-width: 940px; margin: 0 auto; padding: 20px 16px 48px; }
 section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow); }
 h2 { font-size: 17px; font-weight: 750; margin: 0 0 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -951,6 +952,8 @@ const I18N = {
   "cat_program": "Programm", "cat_program_loading": "wird geladen", "cat_data_dir": "Ordner des Skills",
   "setup_head": "Einrichten", "setup_hint": "Nur für Admins: Diese Schritte richten das Programm des Skills ein. Ein Modell bekommt sie nie.",
   "setup_offline": "Das Programm ist noch nicht verbunden; die Felder kommen, sobald es läuft.", "setup_empty": "nichts",
+  "job_from_ha": "Aus Home Assistant starten, etwa in einer Automation (zum Kopieren):",
+  "job_off_runs": "Ein ausgeschalteter Auftrag läuft nicht zu seiner Uhrzeit, aber trotzdem, wenn Home Assistant oder „Jetzt ausführen“ ihn startet.",
   "job_head": "Geplante Aufträge", "job_hint": "Was der Skill zu festen Zeiten tut. Änderungen gelten nach einem Neustart von Mira; die Uhrzeit lässt sich auch unter Zeitplan ändern, sofort.",
   "job_none": "Noch kein geplanter Auftrag.", "job_new": "Neuer Auftrag", "job_delete": "Löschen", "job_template": "Vorlage", "job_uses": "nutzt", "job_model": "Modell", "job_model_default": "wie die anderen Aufträge",
   "job_name": "Name", "job_name_hint": "z. B. morgens", "job_cron_only": c => `Die Zeit (${c}) lässt sich nur in der mira.yaml ändern.`,
@@ -1605,6 +1608,8 @@ const I18N = {
   "cat_program": "Program", "cat_program_loading": "being downloaded", "cat_data_dir": "The skill's folder",
   "setup_head": "Set up", "setup_hint": "Admins only: these steps set up the skill's program. A model never gets them.",
   "setup_offline": "The program is not connected yet; the fields come once it runs.", "setup_empty": "nothing",
+  "job_from_ha": "Start it from Home Assistant, for example in an automation (to copy):",
+  "job_off_runs": "A job that is switched off does not run at its time, but still runs when Home Assistant or “Run now” starts it.",
   "job_head": "Scheduled jobs", "job_hint": "What the skill does at fixed times. Changes hold after Mira's restart; the time can also be changed under Schedules, at once.",
   "job_none": "No scheduled job yet.", "job_new": "New job", "job_delete": "Delete", "job_template": "Template", "job_uses": "uses", "job_model": "Model", "job_model_default": "as the other jobs",
   "job_name": "Name", "job_name_hint": "e.g. morning", "job_cron_only": c => `The time (${c}) can only be changed in mira.yaml.`,
@@ -2259,6 +2264,8 @@ const I18N = {
   "cat_program": "Programma", "cat_program_loading": "download in corso", "cat_data_dir": "La cartella della skill",
   "setup_head": "Configura", "setup_hint": "Solo per amministratori: questi passaggi configurano il programma della skill. Un modello non li riceve mai.",
   "setup_offline": "Il programma non è ancora connesso; i campi arrivano quando gira.", "setup_empty": "niente",
+  "job_from_ha": "Avvialo da Home Assistant, per esempio in un'automazione (da copiare):",
+  "job_off_runs": "Un lavoro spento non gira al suo orario, ma gira comunque quando Home Assistant o «Esegui ora» lo avvia.",
   "job_head": "Lavori programmati", "job_hint": "Quello che la skill fa a orari fissi. Le modifiche valgono dopo il riavvio di Mira; l'orario si può cambiare anche in Orari, subito.",
   "job_none": "Ancora nessun lavoro programmato.", "job_new": "Nuovo lavoro", "job_delete": "Elimina", "job_template": "Modello di partenza", "job_uses": "usa", "job_model": "Modello", "job_model_default": "come gli altri lavori",
   "job_name": "Nome", "job_name_hint": "p. es. mattina", "job_cron_only": c => `L'orario (${c}) si può cambiare solo in mira.yaml.`,

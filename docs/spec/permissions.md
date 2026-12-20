@@ -90,6 +90,7 @@ voice, plans, messages), `.all` everyone's.
 | `conversation` | `POST /v1/conversation`, `POST /v1/conversation/reset` |
 | `messages.send` | `POST /v1/messages` |
 | `quiet_mode.set` | `PUT /v1/quiet_mode` |
+| `jobs.run` | `POST /v1/jobs/{skill}/{job}/run`: `mira.run_job` ([Starting a scheduled job from Home Assistant](run-job.md)) |
 | `tasks.judge` | `POST /v1/assess`, `POST /v1/decide`, `POST /v1/check` |
 | `agents.run` | `POST /v1/agent`, `/v1/agent/result`, `/v1/agent/cancel`, `/v1/agent/skill` |
 | `models.evaluate` | `POST /v1/evaluate` |
@@ -137,8 +138,8 @@ interface's description (`/v1/openapi.*`) secure one process each, not a caller;
 | Role | Who has it | Rights |
 |---|---|---|
 | `admin` | a Home Assistant admin, through the integration | every right |
-| `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `messages.ack`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set`, `memory.compact` |
-| `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `messages.ack`, `quiet_mode.set`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `memory.compact` |
+| `user` | a Home Assistant user who is no admin | `status.read`, `conversation`, `me.read`, `memory.own`, `plans.own`, `messages.own`, `messages.ack`, `voice.own`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `messages.send`, `quiet_mode.set`, `jobs.run`, `memory.compact` |
+| `automation` | a call of the integration without a user: an automation, a script it started | `status.read`, `conversation`, `messages.send`, `messages.ack`, `quiet_mode.set`, `jobs.run`, `tasks.judge`, `agents.run`, `models.evaluate`, `models.generate`, `memory.compact` |
 | `voice` | a turn at a satellite | `conversation` |
 | `integration` | the integration's own calls | `status.read`, `service.setup`, `service.backup`, `diagnostics.read`, `mail.deliver`, `skills.connect`, `ha.config`; `page.view` and `config.edit` for the integration's options flow, which only an admin opens in Home Assistant (found building step 2) |
 | `partner` | a partner token | `status.read` |

@@ -30,7 +30,7 @@ const (
 var tagTexts = []struct{ name, text string }{
 	{TagIntegration, "The Home Assistant integration's interface: conversations, messages, tasks, agents, backup."},
 	{TagHA, "Home Assistant through Mira's interface (docs/spec/ha-api.md): read an entity, call an action, with Mira's own connection."},
-	{TagSkills, "Skills' connections and starting a skill's thread."},
+	{TagSkills, "Skills' connections, starting a skill's thread and its scheduled jobs."},
 	{TagAccess, "Who calls (docs/spec/access-tokens.md)."},
 	{TagSetup, "Pairing and setup of the service (docs/spec/setup.md)."},
 	{TagPage, "Mira's page's own routes (/v1/ui/…): they serve the page and may change between versions."},

@@ -13,6 +13,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
+	"github.com/miraassist/mira-app/internal/channels/haconv"
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/ui"
@@ -271,6 +272,46 @@ func (s schedules) RunNow(skill, name string) error {
 		return ui.ErrScheduleRunning
 	}
 	return err
+}
+
+// jobStarter starts a scheduled job from Home Assistant (mira.run_job,
+// docs/spec/run-job.md); nil without a scheduler.
+func (a *app) jobStarter() func(skill, job string) error {
+	if a.runner == nil {
+		return nil
+	}
+	return a.runJob
+}
+
+// runJob queues a job as "run now" does, also one that is off. A skill
+// that is off is the job's issue (400), not an unknown job (404).
+func (a *app) runJob(skill, job string) error {
+	err := a.runner.RunNow(skill, job)
+	switch {
+	case errors.Is(err, skills.ErrRunning):
+		return fmt.Errorf("the job %s of %s runs already: %w", job, skill, haconv.ErrJobRunning)
+	case errors.Is(err, skills.ErrNoJob):
+		if skill != skills.SystemSkill && a.skillOff(skill) {
+			return fmt.Errorf("the skill %s is off; switch it on on Mira's page to run its job %s", skill, job)
+		}
+		return fmt.Errorf("%s has no job %q (%w)", skill, job, haconv.ErrJobUnknown)
+	}
+	return err
+}
+
+// skillOff reports whether a skill is installed but switched off.
+func (a *app) skillOff(skill string) bool {
+	if a.skills != nil {
+		if _, on := a.skills.Get(skill); on {
+			return false
+		}
+	}
+	for _, info := range skills.Available(a.cfg.Skills.Dirs, a.cfg.Skills.Enabled) {
+		if info.Name == skill {
+			return true
+		}
+	}
+	return false
 }
 
 // dailyCron is a cron expression the fields can show: one minute, one

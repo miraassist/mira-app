@@ -9,7 +9,7 @@ tags:
   - name: home-assistant
     description: 'Home Assistant through Mira''s interface (docs/spec/ha-api.md): read an entity, call an action, with Mira''s own connection.'
   - name: skills
-    description: Skills' connections and starting a skill's thread.
+    description: Skills' connections, starting a skill's thread and its scheduled jobs.
   - name: access
     description: Who calls (docs/spec/access-tokens.md).
   - name: setup
@@ -1999,6 +1999,74 @@ paths:
                 $ref: '#/components/schemas/Error'
         "405":
           description: Method Not Allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/jobs/{skill}/{job}/run:
+    post:
+      tags:
+        - skills
+      summary: 'mira.run_job: start a scheduled job now (docs/spec/run-job.md)'
+      description: |-
+        Queued as "run now" on the page: also a job that is off. 202 at once; the run's result is the job's message. 404: no such skill or job; 400: the job's issue; 409: it runs or waits already.
+
+        Only with scheduled jobs.
+
+        Right: jobs.run (roles: admin, automation, user).
+      operationId: postV1JobsSkillJobRun
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: jobs.run
+      x-mira-roles:
+        - admin
+        - automation
+        - user
+      parameters:
+        - in: path
+          name: skill
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: job
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  started:
+                    type: boolean
+                required:
+                  - started
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: Conflict
           content:
             application/json:
               schema:

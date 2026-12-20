@@ -599,6 +599,21 @@ Manche Skills melden sich zu festen Zeiten von selbst: das Morgen-Briefing um 5:
 - **Aufgeklappt** stehen dort der **letzte Lauf** (erledigt mit dem, was Mira sagen wird, „nichts zu melden“ oder der Fehler; beim persönlichen Briefing für jede Person), der **nächste Lauf**, die **Uhrzeit mit den Wochentagen** zum Ändern und **Jetzt ausführen**, um ihn sofort auszuprobieren. Ein zweiter Lauf am selben Tag ersetzt die Nachricht des ersten, statt eine zweite zu schicken. Der Name des Skills führt zu seiner Karte unter **Skills**.
 - **Eine Änderung gilt nach dem Speichern**; braucht sie einen Neustart, macht Mira ihn von selbst (siehe „Ändern auf der Seite“). Sie steht in der `mira.yaml` beim geplanten Auftrag des Skills unter `jobs`, etwa `briefing: { jobs: { morgen: { template: morgen, cron: "45 6 * * 1-5" } } }`; mit `model: smart` läuft ein Auftrag auf einem eigenen Modell; ein ausgeschalteter Auftrag hat dort `enabled: false` und behält seine Zeit. Hat ein Skill noch keine Aufträge in der `mira.yaml`, gelten die, die er mitbringt. Einträge unter `schedules` aus älteren Versionen gelten weiter und wandern beim nächsten Speichern auf der Seite nach `jobs`.
 - **Geplante Aufträge verwaltest du beim Skill**: unter **Skills** beim Skill im Abschnitt **Geplante Aufträge**. Dort legst du mit **Neuer Auftrag** einen an (Vorlage, Name, ihre Werte, Uhrzeit und Wochentage, auf Wunsch ein eigenes **Modell**, etwa ein großes für eine lange Arbeit in der Nacht), änderst, schaltest aus, löschst oder führst ihn sofort aus. Ein Skill wie `youtube` kann so mehrere Listen haben, morgens zu anderen Themen als abends. Neue, geänderte und gelöschte Aufträge gelten nach einem Neustart von Mira; die Uhrzeit hier unter Zeitplan gilt sofort. Beim Einschalten eines Skills schreibt Mira seine ersten Aufträge in die `mira.yaml`; einer, dem ein Pflichtwert fehlt (etwa die Themen), wird nicht angelegt.
+- **Aus Home Assistant starten**: Ein Auftrag lässt sich auch aus einer Automation starten, mit der Aktion **Mira: Geplanten Auftrag starten** (`mira.run_job`) und den beiden Schlüsseln, die beim Auftrag stehen (aufgeklappt unter Zeitplan und in seinem Formular, zum Kopieren). So startet ihn der Moment, den Home Assistant kennt, statt einer festen Uhrzeit. Ein Beispiel, zufällig gewählt: Das Briefing kommt, wenn ein Schalter „Schlafmodus“ ausgeht:
+
+  ```yaml
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.schlafmodus
+      to: "off"
+  actions:
+    - action: mira.run_job
+      data:
+        skill: briefing
+        job: morgen
+  ```
+
+  Soll der Auftrag nur so laufen, schalte ihn auf der Seite **aus**: Zu seiner Uhrzeit läuft er dann nicht, gestartet aber trotzdem. Die Aktion wartet nur auf den Start; das Ergebnis kommt wie sonst als Nachricht. Läuft der Auftrag gerade, meldet die Aktion einen Fehler; in einer Automation, die das treffen kann, hilft `continue_on_error: true`.
 - **Miras eigene Zeitpläne** lassen sich verschieben, aber nicht ausschalten.
 - Eine Zeit wie „jede Stunde“ lässt sich hier nicht als Uhrzeit einstellen; sie steht in Worten da, ändern geht nur in der `mira.yaml`. Ausschalten geht trotzdem.
 - Bei einem Skill unter **Skills** stehen seine Aufträge im Abschnitt **Geplante Aufträge**; **Ändern** öffnet dort das Formular des Auftrags mit seinen Werten, der Uhrzeit und den Wochentagen.

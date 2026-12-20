@@ -360,6 +360,14 @@ const row = (label, value) => value === undefined || value === null || value ===
   ? nothing : html`<tr><th>${label}</th><td>${value}</td></tr>`;
 const code = list => list.map((x, i) => html`${i ? ", " : ""}<code>${x}</code>`);
 
+// How Home Assistant starts a job (docs/spec/run-job.md, step 3): the
+// action mira.run_job with the skill's and the job's key, to copy.
+const runFromHA = (skill, job) => html`<div class="hint">${T.job_from_ha}</div>
+  <pre class="run-job">action: mira.run_job
+data:
+  skill: ${skill}
+  job: ${job}</pre>`;
+
 // cronWords says a daily cron expression in words ("täglich 07:00, 12:00");
 // anything else stays as it is.
 function cronWords(cron) {
@@ -541,6 +549,8 @@ class MiraSkills extends EditPage {
       ${f.cron ? html`<p class="hint">${T.job_cron_only(f.cron)}</p>` : html`<div class="schedule-time">
         <input type="time" .value=${f.time} @input=${e => set({ time: e.target.value })}>${[1, 2, 3, 4, 5, 6, 0].map(dayBox)}</div>`}
       <label class="setup-field"><input type="checkbox" .checked=${f.enabled} @change=${e => set({ enabled: e.target.checked })}>${T.ed_enabled}</label>
+      <p class="hint">${T.job_off_runs}</p>
+      ${f.old ? runFromHA(s.name, f.old) : nothing}
       <div class="actions left">
         <button class="primary" ?disabled=${!f.name || !f.template || missing || !!f.cron || !f.time || !f.days.length}
           @click=${e => { e.preventDefault(); this.saveJob(s, f); }}>${buttonIcon("save")}${T.ed_save}</button>
@@ -904,7 +914,8 @@ class MiraSchedules extends Light {
       </table>
       ${it.name && !it.skill_off ? html`<div class="actions"><button class="secondary" ?disabled=${!!it.state}
         @click=${() => this.runNow(it)}>${buttonIcon("run")}${T.sch_run_now}</button>
-        <span class="hint">${T.sch_run_now_hint}</span></div>` : nothing}`);
+        <span class="hint">${T.sch_run_now_hint}</span></div>
+        ${switchable ? html`<p class="hint">${T.job_off_runs}</p>` : nothing}${runFromHA(it.skill, it.name)}` : nothing}`);
   }
 }
 customElements.define("mira-schedules", MiraSchedules);

@@ -26,8 +26,8 @@ const (
 var roleRights = map[string][]api.Right{
 	RoleAdmin: api.AllRights,
 	RoleUser: {api.StatusRead, api.Conversation, api.MeRead, api.MemoryOwn, api.PlansOwn, api.MessagesOwn, api.VoiceOwn, api.TasksJudge, api.AgentsRun,
-		api.ModelsEvaluate, api.ModelsGenerate, api.MessagesSend, api.QuietModeSet, api.MessagesAck, api.MemoryCompact},
-	RoleAutomation: {api.StatusRead, api.Conversation, api.MessagesSend, api.QuietModeSet, api.TasksJudge, api.AgentsRun, api.ModelsEvaluate,
+		api.ModelsEvaluate, api.ModelsGenerate, api.MessagesSend, api.QuietModeSet, api.JobsRun, api.MessagesAck, api.MemoryCompact},
+	RoleAutomation: {api.StatusRead, api.Conversation, api.MessagesSend, api.QuietModeSet, api.JobsRun, api.TasksJudge, api.AgentsRun, api.ModelsEvaluate,
 		api.ModelsGenerate, api.MessagesAck, api.MemoryCompact},
 	RoleVoice: {api.Conversation},
 	RoleIntegration: {api.StatusRead, api.ServiceSetup, api.ServiceBackup, api.DiagnosticsRead, api.MailDeliver, api.SkillsConnect, api.HAConfig,
