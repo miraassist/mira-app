@@ -323,8 +323,9 @@ func (n *Notifier) Tick(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return sent, err
 	}
-	// Indicators also during quiet hours: a light wakes nobody, and what came
-	// in at night is shown in the morning.
+	// Indicators also during quiet hours, dimmed and steady; this round also
+	// switches them at the quiet hours' edges (docs/spec/messages.md, The ring
+	// at night).
 	defer n.syncIndicators(ctx)
 	if n.inQuietHours(now) {
 		return sent, nil

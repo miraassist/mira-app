@@ -47,6 +47,9 @@ type fakeHA struct {
 	statesErr error
 	// onCall, when set, runs at the start of every service call.
 	onCall func()
+	// refuse, when set, is what one service call returns, after it is
+	// recorded: a lamp that refuses some data.
+	refuse func(domain, service string, data map[string]any) error
 	// platforms are the integrations of entities, as the entity registry
 	// has them; an entity not there is not found.
 	platforms map[string]string
@@ -187,6 +190,11 @@ func (f *fakeHA) CallService(_ context.Context, domain, service string, data map
 	}
 	f.calls = append(f.calls, call{domain, service, data, target})
 	f.notify()
+	if f.refuse != nil {
+		if err := f.refuse(domain, service, data); err != nil {
+			return err
+		}
+	}
 	return f.callErr
 }
 

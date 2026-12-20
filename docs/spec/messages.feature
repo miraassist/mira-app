@@ -297,3 +297,26 @@ Feature: Messages
     When Mira speaks German, English or Italian
     Then the kind's instruction is the skill's announce in that language
     And no skill has a problem for it
+
+  @step9
+  Scenario: MS-48 Mira's messages dim at night
+    Given quiet hours from 22:30 to 06:30 and a simple message waiting for the house
+    When it is 03:00
+    Then every ring of a room where it waits is on, dimmed and steady, with no effect
+    And at 06:30 the next minute's round switches it to the indicator's style
+
+  @step9
+  Scenario: MS-49 An urgent message shows as by day
+    Given an urgent message waiting in quiet hours
+    Then the rings show it in the indicator's style, as outside quiet hours
+
+  @step9
+  Scenario: MS-50 The answering machine waits for the morning
+    Given a new recording or a missed call, and no message of Mira waiting, in quiet hours
+    Then the rings are off until the quiet hours end, then amber or red
+
+  @step9
+  Scenario: MS-51 A ring that cannot dim stays off
+    Given a light that refuses the dimmed call in quiet hours
+    Then it is switched off and a warning names the light and the error
+    And it is shown again in the indicator's style when the quiet hours end

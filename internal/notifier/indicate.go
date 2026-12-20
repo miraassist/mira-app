@@ -91,12 +91,21 @@ func (n *Notifier) unheld(nt store.Message, area string) (store.Message, bool) {
 }
 
 // What an indicator shows, by rank: Mira's own messages, then the
-// answering machine, then missed calls (docs/spec/voicemail.md).
+// answering machine, then missed calls (docs/spec/voicemail.md). In quiet
+// hours Mira's own show dimmed and steady, unless one is urgent, and the
+// answering machine's wait for the morning (docs/spec/messages.md, The ring
+// at night).
 const (
 	indicatorMira      = "mira"
+	indicatorMiraNight = "mira-night"
 	indicatorVoicemail = "voicemail"
 	indicatorMissed    = "missed"
 )
+
+// nightBrightness is the ring's brightness in quiet hours, of 255: chosen by
+// the maintainer at a real Dot 2's ring (docs/spec/messages.md, The ring at
+// night, row N1).
+const nightBrightness = 20
 
 // The answering machine's colours, fixed: amber for messages, red for
 // missed calls; Mira's own stay in the configured colour.
@@ -128,6 +137,7 @@ func (n *Notifier) syncIndicators(ctx context.Context) {
 		n.log.Error("could not check waiting messages", "error", err)
 		return
 	}
+	night := n.inQuietHours(n.clock.Now())
 	for area, lights := range n.cfg.Indicators {
 		if n.speakingIn[area] {
 			continue // speaking restores it when the text ends
@@ -136,18 +146,26 @@ func (n *Notifier) syncIndicators(ctx context.Context) {
 		// The colour by kind (docs/spec/messages.md, decision 22): the
 		// answering machine's message is amber, anything else Mira's; the
 		// box's sensors are amber where no message is, and red.
-		mira, voicemail := 0, 0
+		mira, voicemail, urgent := 0, 0, 0
 		for _, m := range list {
-			if m.Kind == store.KindVoicemail {
+			switch m.Kind {
+			case store.KindVoicemail:
 				voicemail++
-			} else {
+			case store.KindUrgent:
+				urgent++
+				mira++
+			default:
 				mira++
 			}
 		}
 		want := ""
 		switch {
+		case mira > 0 && night && urgent == 0:
+			want = indicatorMiraNight
 		case mira > 0:
 			want = indicatorMira
+		case night:
+			// The answering machine's colours wait for the morning.
 		case voicemail > 0 || phone.Messages > 0:
 			want = indicatorVoicemail
 		case phone.Missed > 0:
@@ -178,7 +196,35 @@ func (n *Notifier) setIndicator(ctx context.Context, light, shows string) error 
 	if shows == "" {
 		return n.ha.CallService(ctx, "light", "turn_off", nil, &haws.Target{EntityID: []string{light}})
 	}
+	if shows == indicatorMiraNight {
+		return n.dim(ctx, light)
+	}
 	return n.lightUpIn(ctx, light, n.cfg.Indicator.Effect, phoneColours[shows])
+}
+
+// dim shows Mira's waiting messages in quiet hours: the indicator's colour,
+// steady, at nightBrightness. A lamp without effects or colour is tried with
+// the brightness alone (it is steady by itself); one that refuses that too
+// stays off until the quiet hours end, never plainly on, which would be
+// bright (docs/spec/messages.md, The ring at night).
+func (n *Notifier) dim(ctx context.Context, light string) error {
+	target := &haws.Target{EntityID: []string{light}}
+	data := map[string]any{"effect": "None", "brightness": nightBrightness}
+	if c := n.cfg.Indicator.RGBColor; len(c) == 3 {
+		data["rgb_color"] = c
+	}
+	styled := n.ha.CallService(ctx, "light", "turn_on", data, target)
+	if styled == nil {
+		return nil
+	}
+	plain := n.ha.CallService(ctx, "light", "turn_on", map[string]any{"brightness": nightBrightness}, target)
+	if plain == nil {
+		n.log.Debug("indicator dimmed without effect and colour", "light", light, "error", styled)
+		return nil
+	}
+	n.log.Warn("could not dim the indicator; it stays off until the quiet hours end",
+		"light", light, "error", errors.Join(styled, plain))
+	return n.ha.CallService(ctx, "light", "turn_off", nil, target)
 }
 
 // lightUp turns a light on in the indicator's colour with the given effect;

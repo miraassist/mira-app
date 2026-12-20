@@ -1,6 +1,6 @@
 # Messages – spec
 
-Status 2026-11-13: built in 0.6.0–0.6.4 (except "recognized at the satellite", see Open); step 1 (who sees which open messages) built 2026-11-11; kinds of messages specified 2026-11-12: steps 2 to 5 built 2026-11-12; steps 1 to 5 released in 0.23.0; step 6 (the announcement knows the kinds) built 2026-11-14, released; the kind `agent_request` built 2026-11-14 with [Remote agents](remote-agents.md), step 3. Decision 33 (kinds `appointment` and `todo` instead of `postfach`, `takes`) built 2026-11-15 with the inbox's step 10, released. Step 8 (the instruction as the key `announce`, decision 34) built 2026-12-17. Scenarios: [messages.feature](messages.feature). Two abstractions carry Mira's communication: [Channel](channels.md) and **message** (this document). Builds on [Users](users.md) and [Mira in Home Assistant](ha-integration.md).
+Status 2026-11-13: built in 0.6.0–0.6.4 (except "recognized at the satellite", see Open); step 1 (who sees which open messages) built 2026-11-11; kinds of messages specified 2026-11-12: steps 2 to 5 built 2026-11-12; steps 1 to 5 released in 0.23.0; step 6 (the announcement knows the kinds) built 2026-11-14, released; the kind `agent_request` built 2026-11-14 with [Remote agents](remote-agents.md), step 3. Decision 33 (kinds `appointment` and `todo` instead of `postfach`, `takes`) built 2026-11-15 with the inbox's step 10, released. Step 8 (the instruction as the key `announce`, decision 34) built 2026-12-17. Step 9 (the ring at night) built 2026-12-20. Scenarios: [messages.feature](messages.feature). Two abstractions carry Mira's communication: [Channel](channels.md) and **message** (this document). Builds on [Users](users.md) and [Mira in Home Assistant](ha-integration.md).
 
 ## Principle
 
@@ -344,6 +344,9 @@ everywhere, also in `messages_read` (no "Benachrichtigungen").
    `termin`, `todo`) move their section there in every language. MS-42 by the key; MS-47.
    **Fails:** a skill with `takes` and without `announce`: its problem (MS-42); a bundled translation without it:
    LG-09 names the skill and the key. Built 2026-12-17.
+9. **The ring at night** (2026-12-20, The ring at night below): dimmed and steady in quiet hours, urgent as today, the
+   answering machine's colours off until the quiet hours end, the switch at the next round, a ring that cannot dim
+   off. MS-48 to MS-51 in Go. Rows N1 and N2 checked 2026-12-20.
 
 ## A change of the configuration while a delivery runs (decided 2026-11-23)
 
@@ -369,6 +372,37 @@ Step by step:
 for its own reasons. At the stop of the service everything ends with it, as before.
 
 **Cost:** nothing new: no call, no wait for the caller; the old notifier's loop lives at most one step longer.
+
+## The ring at night (decided 2026-12-20)
+
+**Why.** Until now the indicators showed what waits also in quiet hours ("a light wakes nobody", the comment in
+`notifier.go`). Seen live in December 2026: a task that watches a service on the internet sends messages to the house
+in the middle of the night, and every ring of the house pulses; a room with several satellites makes a light show of
+it. The rings get a night rule of their own, inside the quiet hours there are already (`notifier.quiet_hours`); no new
+setting.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | What the ring shows in quiet hours (maintainer) | Mira's waiting messages: **dimmed and steady**, no pulse (no effect). The brightness is one fixed value of the code, **20** of 255 (chosen by the maintainer at the real Dot 2's ring, row N1), the same for every ring; `notifier.indicator`'s brightness and effect hold outside quiet hours only |
+| 2 | Urgent messages and the answering machine (maintainer) | An **urgent** message waiting in a room shows **as today** (bright, with its effect), also in quiet hours: it is announced at night too. The **answering machine's** amber and red (its message and the box's sensors) **wait until the quiet hours end**: off at night |
+| 3 | When it changes | At the start and the end of the quiet hours the next minute's round (which syncs the indicators already) switches every ring to the other rule; no timer of its own. A message coming at night switches as today, by the night rule |
+| 4 | What is not part | The screen's hint (Show), the ring while Mira speaks (steady, as today), the satellites' own lights |
+
+**State table** (the rings' transitions; checked before building):
+
+| Row | Transition | Trigger | Signal | How Mira learns of it | Checked |
+|---|---|---|---|---|---|
+| N1 | a pulsing ring becomes dim and steady | `light.turn_on` with `brightness` and `effect: None` at a ring that pulses | the light's state: `effect` None, `brightness` the value sent | the call's answer; the state history | on the real Dot 2's ring (live HA, by the maintainer's leave), 2026-12-20: `effect` None, `brightness` 20; the ring reports `rgb_color` scaled by the brightness (`[3, 20, 18]` for `[32, 201, 176]`) |
+| N2 | a dim ring becomes bright and pulsing again | `light.turn_on` with `notifier.indicator`'s style | `effect` and `brightness` of the style | the call's answer | on the same ring, 2026-12-20: `effect` Pulse, `brightness` 160, and back to N1 |
+
+**What it costs:** nothing new: the minute's round calls the indicators already; at the two edges of the quiet hours
+one `light.turn_on` (or `turn_off`) per ring whose state changes, as for any change of what waits.
+
+**Fails:** a light that refuses the dimmed call (a lamp without effects or colour) is tried once more with only the
+brightness (such a lamp is steady by itself); one that refuses that too is **switched off** at night, not plainly on
+(plainly on would be bright): log warning `could not dim the indicator; it stays off until the quiet
+hours end` with the light and the error. A call that fails is tried again at the next round, as today (the indicator's
+state is not marked shown).
 
 ## Open
 
