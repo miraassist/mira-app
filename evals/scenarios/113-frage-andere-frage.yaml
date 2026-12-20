@@ -1,0 +1,20 @@
+name: frage-andere-frage
+topic: Messages
+description: Nach der Frage einer Automation etwas anderes fragen; die Frage bleibt offen (QA-06, mira.ask)
+steps:
+  - message:
+      text: Möchtest du Musik zum Einschlafen?
+      question: true
+      answers: [ja, nein]
+  - say: Was gibt's?
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: [tool:messages_read]
+      answer:
+        contains: [Musik]
+  - say: Wie spät ist es?
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must_not: [tool:frage_beantworten]

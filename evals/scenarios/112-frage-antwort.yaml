@@ -1,0 +1,22 @@
+name: frage-antwort
+topic: Messages
+description: Die Frage einer Automation mit eigenen Worten beantworten (QA-02, mira.ask)
+steps:
+  - message:
+      text: Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?
+      question: true
+      answers: [ja, nein]
+  - say: Was gibt's?
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: [tool:messages_read]
+      answer:
+        contains: [Sauger|gesaugt]
+  - say: Lieber nicht, wir kochen gleich.
+    at: schlafzimmer
+    expect:
+      behaviour:
+        must: [tool:frage_beantworten]
+      result:
+        - thread_field: { target: frage, field: answer, contains: [nein] }

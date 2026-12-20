@@ -1767,6 +1767,26 @@ Bevor Mira etwas löscht, fragt sie nach:
 - **Gerät „Mira“** mit dem Schalter **Ruhemodus**, dem Sensor **Wartende Nachrichten** und der Taste **Profil verdichten**; die Versionen der Integration und von Mira stehen in den Geräte-Informationen.
 - Mira ist ein Gesprächsagent, jeder weitere Charakter ein eigener (siehe „Mehrere Charaktere“): Unter Einstellungen → Sprachassistenten wählst du sie für deine Satelliten aus.
 - Automationen können Mira Nachrichten geben: mit HAs eigener Aktion `notify.send_message` an **Mira Haus** oder **Mira ‹Person›** (je eine notify-Entität fürs Haus und pro Person), oder mit `mira.send_message`, wenn es mehr braucht (Wichtigkeit, vertraulich, Ablauf, oder nur ein Raum, eine Etage oder ein Label mit `area`, `floor` oder `label`).
+- **Fragen aus Automationen**: Mit `mira.ask` stellt eine Automation über Mira eine Frage, etwa „Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?“ mit den Antworten `ja` und `nein` und `area: kueche`. Mira stellt sie wie eine Nachricht zu: wenn jemand im Raum ist, mit Ruhezeit und Ruhemodus. Was geantwortet wird, ordnet sie einer der Antworten zu, auch „Klar, mach mal“. Die Aktion kehrt sofort mit `question_id` zurück; die Antwort kommt als Ereignis `mira_answer` mit dieser ID, mit `answer` (eine der Antworten oder `none`, wenn niemand antwortet oder nichts passt) und `text` (das Gesagte). Im selben Ablauf wartest du darauf mit „Auf einen Auslöser warten“ (`wait_for_trigger`, Ereignis `mira_answer`, Bedingung `question_id`); `expires_in` sagt, wie lange die Frage gilt. Ausgedacht als Beispiel:
+
+  ```yaml
+  - action: mira.ask
+    data:
+      question: "Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?"
+      answers: [ja, nein]
+      area: kueche
+      expires_in: { hours: 1 }
+    response_variable: frage
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mira_answer
+        event_data: { question_id: "{{ frage.question_id }}" }
+    timeout: { hours: 1, minutes: 5 }
+  - if: "{{ wait.trigger and wait.trigger.event.data.answer == 'ja' }}"
+    then:
+      - action: vacuum.start
+        target: { entity_id: vacuum.sauger }
+  ```
 - **Mira im Seitenmenü** (siehe oben). Ausschalten in den Optionen der Integration; jeder kann sie auch nur in seinem eigenen Seitenmenü ausblenden.
 
 ![Das Gerät „Mira“ in Home Assistant](img/ha-geraet-de.png)

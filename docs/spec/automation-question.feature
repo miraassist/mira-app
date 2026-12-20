@@ -44,7 +44,7 @@ Feature: QA Questions of an automation
     Given the question was announced in the Küche
     When the user there asks "Wie spät ist es?"
     Then frage_beantworten is not called
-    And the question still waits
+    And the question's thread stays open until it is answered or expires
 
   @step1
   Scenario: QA-07 An answer outside the allowed ones is refused
@@ -67,11 +67,10 @@ Feature: QA Questions of an automation
     And on giving up a warning names the question's id, the answer and the error
 
   @step2
-  Scenario: QA-10 mira.ask answers with the id, and the event arrives in Home Assistant
-    Given the test HA with the Mira integration and its service
+  Scenario: QA-10 mira.ask answers with the id, and the event is fired with it
     When an automation calls mira.ask with a response variable
     Then the response holds question_id
-    And when the question's thread ends, mira_answer with that question_id arrives on Home Assistant's event bus
+    And when the question's thread ends, the service fires mira_answer with that question_id over its connection
 
   @step2
   Scenario: QA-11 An older service is refused by the integration

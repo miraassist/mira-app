@@ -9,6 +9,7 @@ import (
 	"github.com/miraassist/mira-app/internal/inbox"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/oauth"
+	"github.com/miraassist/mira-app/internal/question"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/tasks"
 )
@@ -48,6 +49,10 @@ func (s *Server) routes() {
 		Summary:     "Leave a message for a person or the house",
 		Description: "201 when the message was made, 200 when it was there already.",
 		Request:     messageRequest{}, Response: MessageMade{}, Errors: []int{400, 500}}, s.addMessage)
+	m.HandleIf(s.opts.Ask != nil, api.Route{Method: http.MethodPost, Path: "/v1/questions", Right: api.MessagesSend, Tag: tag, Only: "with threads",
+		Summary:     "mira.ask: an automation's question, its answer later as the event mira_answer (docs/spec/automation-question.md)",
+		Description: "201 with the question's id at once. 400: a field is wrong (named); 503: the skill frage is off.",
+		Request:     question.Request{}, Response: question.Asked{}, Status: http.StatusCreated, Errors: []int{400, 500, 503}}, s.ask)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/assess", Right: api.TasksJudge, Tag: tag,
 		Summary: "mira.assess: judge a situation for an automation, maybe notify", Request: tasks.Request{}, Response: tasks.Verdict{},
 		Errors: []int{400, 503}}, s.assess)

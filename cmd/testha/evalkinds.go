@@ -19,6 +19,10 @@ import (
 type StepMessage struct {
 	Text     string `yaml:"text"`
 	Receiver string `yaml:"receiver"`
+	// Question makes it an automation's question (mira.ask,
+	// docs/spec/automation-question.md) with Answers, waiting an hour.
+	Question bool     `yaml:"question"`
+	Answers  []string `yaml:"answers"`
 }
 
 // StepDevice is a device the fake discovery adds, as a maker's app would.
@@ -42,6 +46,10 @@ func (r *evalRun) postMessage(ctx context.Context, m StepMessage) error {
 	receiver := m.Receiver
 	if receiver == "" {
 		receiver = "house"
+	}
+	if m.Question {
+		return r.agent(ctx, "POST", "/v1/questions", map[string]any{"question": m.Text, "answers": m.Answers,
+			"receiver": receiver, "expires_in": 3600}, nil)
 	}
 	return r.agent(ctx, "POST", "/v1/messages", map[string]any{"text": m.Text, "receiver": receiver, "importance": 2}, nil)
 }

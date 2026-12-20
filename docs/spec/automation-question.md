@@ -1,6 +1,6 @@
 # Questions of an automation – spec
 
-Status 2026-12-20: specified, nothing built. Scenarios: [automation-question.feature](automation-question.feature).
+Status 2026-12-20: steps 1 to 3 built (service 0.56.0 and the integration that names it, `QUESTION_SERVICE`). Scenarios: [automation-question.feature](automation-question.feature).
 Builds on [Messages](messages.md) (a kind that waits, an answer that finds its thread through the announcement),
 [Threads](threads.md) (Started by code, with fields; Assignment) and
 [Messages to rooms, floors and labelled areas](room-receiver.md) (its receivers), which is built first. From issue #15
@@ -22,13 +22,13 @@ takes the spoken answer to one of the answers the automation allows, and Home As
 
 | # | Question | Decision |
 |---|---|---|
-| 1 | What it builds on (2026-12-20, maintainer) | A **thread of its own kind** with a **message that waits**, as a remote agent's question does (kind `agent_request`, [Messages](messages.md), decision 33): the message brings the question to its receiver, its entry leads to the thread, and an answer after the announcement finds the thread as every answer to an announced thread does ([Messages](messages.md), step 8). Not a plain message with answer options (asked again 2026-12-20, maintainer: A): an announced message counts as done once the next turn at that satellite is answered, so a "Wie spät ist es?" in between would close the question unanswered, while an entry leading to a thread stays until its thread ends; the thread brings the question, the allowed answers and `frage_beantworten` into exactly the turns that concern it, instead of a tool in every turn; its end has a hook (`Ended`) for the event `none`, a message's expiry has none; and its summary keeps the answer on the Plans tab and in the participants' history |
+| 1 | What it builds on (2026-12-20, maintainer) | A **thread of its own kind** with a **message that waits**, as a remote agent's question does (kind `agent_request`, [Messages](messages.md), decision 33): the message brings the question to its receiver, its entry leads to the thread, and an answer after the announcement finds the thread as every answer to an announced thread does ([Messages](messages.md), step 8). Not a plain message with answer options (asked again 2026-12-20, maintainer: A): an announced message counts as done once the next turn at that satellite is answered, so a "Wie spät ist es?" in between would close the question unanswered, while the thread stays open until it is answered or expires (corrected while building: the message is marked heard all the same, as every announced one; what stays open is the thread, see step 4); the thread brings the question, the allowed answers and `frage_beantworten` into exactly the turns that concern it, instead of a tool in every turn; its end has a hook (`Ended`) for the event `none`, a message's expiry has none; and its summary keeps the answer on the Plans tab and in the participants' history |
 | 2 | How the answer comes back (2026-12-20, maintainer) | **As an event** `mira_answer`; `mira.ask` returns at once. No action that waits: it would hold the automation's run open for hours, would be gone with a restart of Home Assistant, and would keep an automation in mode `single` from starting again. An automation that goes on in the same run waits with `wait_for_trigger` on the event |
 | 3 | What the answer is (2026-12-20, maintainer) | `answer`: one of the automation's `answers`, or `none` (nobody answered, the question expired or was dismissed, or what was said fits none of them); and always `text`, what was said, word for word (empty when nobody answered). Without `answers` the answer is `none` and `text` carries what was said. No asking back when an answer fits none: the automation sees the words and decides |
 | 4 | How long it waits (2026-12-20, maintainer) | `expires_in` is **required**: an automation knows how long its question makes sense ("shall it go now?" not tomorrow). No default |
 | 5 | When it is built (2026-12-20, maintainer) | **After** [Messages to rooms, floors and labelled areas](room-receiver.md): a question goes to a room, a floor or a label from the start |
 | 6 | How an automation knows its answer (2026-12-20, maintainer) | **Only by its id**: `mira.ask` answers with `question_id`, the event carries it. No tag of the automation's own besides it: waiting on a tag or on an id is the same; a tag would only help a second automation catch an answer after a restart of Home Assistant, a nuisance not worth a second field |
-| 7 | The thread's kind and where its instruction lives (2026-12-20) | A bundled skill **`frage`** (the skills stay German) with a target whose threads Mira's code starts (Started by code, with fields): the fields `question` and `answers`, its source the integration's call. It **takes the kind `question`** (`takes: question`) and carries the announcement's instruction (`announce`), as `todo` and `termin` do ([Messages](messages.md), decisions 33, 34). The question's id is the thread's id |
+| 7 | The thread's kind and where its instruction lives (2026-12-20) | A bundled skill **`frage`** (the skills stay German), always on as Mira's own targets are, with a **plan** target whose threads only Mira's code starts (built so 2026-12-20: a field target started by code is a proposal that waits for a yes, and its `thread_fill`/`thread_confirm` are what decision 8 avoids): the fields `question` and `answers`, the plan the question and the allowed answers, its source `mira.ask`. It **takes the kind `question`** (`takes: question`) and carries the announcement's instruction (`announce`), as `todo` and `termin` do ([Messages](messages.md), decisions 33, 34). The question's id is the thread's id |
 | 8 | How the model gives the answer (2026-12-20) | A tool of the skill, **`frage_beantworten`** (`answer`, `text`), not `thread_fill` and `thread_confirm`: to those a "nein" reads as declining a proposal, and the thread would be cancelled instead of answering "nein". The tool takes `answer` only from the thread's `answers` (or `none`) and ends the thread as done |
 | 9 | The kind of the message (2026-12-20) | A kind of its own, **`question`**: it waits for an answer like `agent_request`, gathers per receiver like the kinds that wait and counts in the line "Wartet noch"; its entry leads to the question's thread. Not `reply` (that one does not wait) and not `agent_request` (its answer goes to a remote agent) |
 | 10 | Who may send it (2026-12-20) | The right **`messages.send`**, as `mira.send_message`: a question is a message that waits. No right of its own |
@@ -50,8 +50,10 @@ Words and names are made up. The automation asked with `answers: [ja, nein]`, `a
    Mira: "Ich sag's weiter." The automation decides what that means.
 5. **Something else after the announcement**: User: "Wie spät ist es?" → the model answers the time and does not call
    `frage_beantworten`; the question stays open and waits, as an unanswered announcement does.
-6. **Later**: User, half an hour later at the Küche: "Was gibt's?" → `messages_read` gives the question; Mira asks
-   it again; the answer goes on as in 2.
+6. **Later** (corrected while building): after the turn of 5 the message counts as heard, so "Was gibt's?" no longer
+   reads it out. The thread stays open: the next turn of the same conversation still has it, and for a room's
+   question every later turn in that room is shown it as waiting; an answer there goes on as in 2. A question to
+   the house, a floor or a label is not shown again after that; it ends with its expiry (`none`).
 7. **Dismissed**: User: "Frag mich das nicht mehr." → `frage_beantworten(answer: none, text: "Frag mich das nicht
    mehr.")`; the thread ends.
 8. **Nobody answers**: after an hour the thread expires; the event `answer: none`, `text: ""`.
@@ -66,7 +68,7 @@ Words and names are made up. The automation asked with `answers: [ja, nein]`, `a
    "label"}` and the caller's context. It answers the action with `{"question_id": "…"}` (`SupportsResponse.OPTIONAL`).
 2. **The service** checks the fields (decision 13; `expires_in` above 0; the receiver as for messages) and starts the
    thread of `frage` by code (decision 7): fields `question`, `answers`, its place by decision 12, its expiry
-   `expires_in` from now, the source `ha:<context id>`. It puts the message of kind `question` with one entry, the
+   `expires_in` from now, the source `mira.ask` (the service does not get Home Assistant's context id). It puts the message of kind `question` with one entry, the
    question, leading to the thread, for the receiver and with the thread's expiry. It answers `201` with the thread's
    id.
 3. **Delivery** is the message's: announced on entering one of the receiver's rooms (or at once where the receiver is
@@ -111,10 +113,11 @@ Nothing grows with the number of questions beyond one thread and one message eac
 |---|---|---|
 | The service is older than questions | the integration refuses the action: "Mira {version} kennt keine Fragen; bitte den Mira-Service aktualisieren." | the caller's error (the automation's trace) |
 | A field is wrong (empty question, `expires_in` ≤ 0 or missing, more than 10 answers, too long, two receivers, a place without a room, an unknown person) | refused, `400` with what is wrong; nothing started | the caller's error, naming the field and its value; a log line with the caller |
-| The thread or the message cannot be stored | `500`; a thread started without its message is ended at once (it would wait for nobody) | the caller's error; log line with the error and the question's start |
+| The thread or the message cannot be stored | `500`; a thread started without its message is ended at once (it would wait for nobody), marked so that no event goes out | the caller's error; log line with the error and the question's start |
+| The skill `frage` is switched off (`enabled: false` in `mira.yaml`) | `503`, nothing started | the caller's error "the skill frage is switched off; questions cannot be asked"; a log warning with the question's start |
 | `frage_beantworten` with an answer not in `answers` | refused; the tool says the allowed answers | the model, from the tool's answer |
 | `frage_beantworten` outside a `frage` thread, or the thread has ended | refused, as every target tool outside its thread | the model |
-| `fire_event` fails | retried as [Retries](retry.md) says for a call to Home Assistant (a lost connection, a timeout: up to 3 tries, exponential from 1 s); a refusal is fatal. Giving up: the answer stays in the thread's summary | log warning `could not tell Home Assistant the answer` with the question's id, the answer and the error; the automation's `wait_for_trigger` runs into its own timeout |
+| `fire_event` fails | retried as [Retries](retry.md), row 13 says (a lost connection, a timeout: up to 3 attempts, exponential from 1 s); a refusal is fatal. Giving up: the answer stays in the thread's summary | log warning `could not tell Home Assistant the answer` with the question's id, the answer and the error; the automation's `wait_for_trigger` runs into its own timeout |
 | The service restarts while a question is open | the thread and its message are stored and go on; its expiry is checked as every thread's | — |
 | Home Assistant restarts while a question is open | the event still comes when it is answered; a run waiting in `wait_for_trigger` is gone (decision 6) | — |
 
@@ -122,12 +125,17 @@ Nothing grows with the number of questions beyond one thread and one message eac
 
 1. **The service**: the kind `question`; the skill `frage` (target, `takes`, `announce`, the tool
    `frage_beantworten`, its texts in German, English and Italian); `POST /v1/questions` with its checks; the event at
-   the thread's end. What the model is told comes in this step (CLAUDE.md, design rules).
+   the thread's end. What the model is told comes in this step (CLAUDE.md, design rules). Built 2026-12-20
+   (`internal/question`); QA-01 to QA-09 in Go; evals `112-frage-antwort.yaml` (QA-02) and
+   `113-frage-andere-frage.yaml` (QA-06), the runner's message step got `question` and `answers`.
 2. **The integration**: `mira.ask` (fields with selectors, the response, the version check, texts in German,
    English and Italian), its `services.yaml`; a coded e2e test on the test HA that the event arrives with its
-   `question_id`.
+   `question_id`. Built 2026-12-20; QA-10 and QA-11 in pytest, QA-10's call `fire_event` in Go. No e2e test on the test
+   HA (corrected while building): that `fire_event` reaches Home Assistant's bus is Home Assistant's own, and the
+   service already relies on it with the same call for the urgent calls and the alarm; the action and its response
+   run in pytest against Home Assistant's own code.
 3. **The guide**: a paragraph in the automations' chapter (both languages) with a made-up example, `mira.ask` and an
-   automation that waits for `mira_answer`.
+   automation that waits for `mira_answer`. Built 2026-12-20 (chapter "In Home Assistant").
 
 ## Open
 

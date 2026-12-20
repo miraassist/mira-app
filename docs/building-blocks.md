@@ -227,6 +227,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/profile` | Package profile compacts the remembered facts into the user profile, prompt layer 5. |
 | `internal/programs` | Package programs gets the programs skills bring (docs/spec/skill-programs.md): downloaded once per version from the address the skill names, checked against the skill's SHA-256 sum, kept under the config folder's programs/ and started as the skill's MCP server. |
 | `internal/prompt` | Package prompt assembles every request to the model out of fixed layers. |
+| `internal/question` | Package question is a question an automation asks through Mira (mira.ask, docs/spec/automation-question.md): a thread of the skill frage started by code with a message of kind question that waits; the answer comes with frage_beantworten, and at the thread's end Home Assistant gets the event mira_answer. |
 | `internal/radio` | Package radio is radio_play: Mira finds a station in Home Assistant's Radio Browser and starts it on the room's speaker (docs/spec/radio.md). |
 | `internal/releasewatch` | Package releasewatch reads the newest release of the Mira service from GitHub once a day, so that Home Assistant can show a newer service as an update (docs/spec/service-update.md). |
 | `internal/removal` | Package removal cleans up what Mira made in Home Assistant when her integration is removed (docs/spec/removal.md): her automations, the skill scripts and the blueprints, through the same config APIs and blueprint commands she made them with. |
@@ -298,6 +299,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `essensplan` | essensplan | `internal/mealplan/mealplan.go` |
 | `essensplan_einkauf` | essensplan | `internal/mealplan/shopping.go` |
 | `essensplan_eintragen` | essensplan | `internal/mealplan/mealplan.go` |
+| `frage_beantworten` | frage | `internal/question/question.go` |
 | `frist_anlegen` | fristen | `internal/deadline/deadline.go` |
 | `fristen` | fristen | `internal/deadline/deadline.go` |
 | `hook_delete` | (set by its caller) | `internal/hooks/rules.go` |
@@ -387,6 +389,7 @@ Tools whose name is made at run time, not a constant, so not listed above: in `c
 | `fahrplan` | Nachrichten und Infos |  |  |  | `fahrplan__abfahrten` |
 | `ferien` | Kalender und Alltag |  |  |  |  |
 | `flug` | Nachrichten und Infos |  |  |  |  |
+| `frage` | Haus und Geräte | plan |  |  |  |
 | `fristen` | Kalender und Alltag | plan, bound to the person |  |  |  |
 | `fussball` | Nachrichten und Infos |  |  |  |  |
 | `geraet-einbinden` | Haus und Geräte | plan, bound to the room |  | `geraet-einbinden.frage` |  |

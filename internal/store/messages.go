@@ -73,6 +73,11 @@ const (
 	// by the call, gathered like the kinds that wait; it ends with its
 	// thread.
 	KindAgentRequest = "agent_request"
+	// KindQuestion is an automation's question (mira.ask,
+	// docs/spec/automation-question.md, decision 9): it waits for an answer
+	// like agent_request, gathers per receiver, and its entry leads to the
+	// question's thread of the skill frage, which takes the kind.
+	KindQuestion = "question"
 )
 
 // KindFor is the kind a caller's fields say (decision 17): private,
@@ -93,7 +98,7 @@ func KindFor(importance int, confidentiality string) string {
 // message: what comes while it is unheard becomes an entry of it (decision
 // 3). The others are one message per entry (decision 6).
 var gathering = map[string]bool{KindSimple: true, KindAppointment: true, KindTodo: true, KindVoicemail: true, KindDevice: true,
-	KindAgentRequest: true}
+	KindAgentRequest: true, KindQuestion: true}
 
 // takers are the switched-on skills that take a kind up, by kind
 // (docs/spec/messages.md, decision 33): each skill says so with takes in
@@ -261,7 +266,7 @@ func (s *Store) PutMessage(ctx context.Context, n Message) (Message, bool, error
 	}
 	switch n.Kind {
 	case KindSimple, KindReminder, KindUrgent, KindPrivate, KindConfidential, KindAppointment, KindTodo, KindDeadline,
-		KindVoicemail, KindDevice, KindReply, KindAgentRequest:
+		KindVoicemail, KindDevice, KindReply, KindAgentRequest, KindQuestion:
 	case "":
 		return Message{}, false, fmt.Errorf("message %q needs a kind", excerpt.Of(n.Spoken))
 	default:

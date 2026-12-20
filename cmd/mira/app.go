@@ -65,6 +65,7 @@ import (
 	"github.com/miraassist/mira-app/internal/profile"
 	"github.com/miraassist/mira-app/internal/programs"
 	"github.com/miraassist/mira-app/internal/prompt"
+	"github.com/miraassist/mira-app/internal/question"
 	"github.com/miraassist/mira-app/internal/radio"
 	"github.com/miraassist/mira-app/internal/releasewatch"
 	"github.com/miraassist/mira-app/internal/removal"
@@ -177,6 +178,7 @@ type app struct {
 	todo     *todo.Todo
 	// deadlines are the skill fristen's part (docs/spec/deadlines.md).
 	deadlines *deadline.Deadlines
+	questions *question.Questions
 	// mail keeps the mail calendars (mail.go); nil without a mail skill.
 	mail *mailcal.Service
 	// inbox is Mira's inbox in Paperless (docs/spec/inbox.md); nil when off.
@@ -642,6 +644,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.deadlines = deadline.New(deadline.Options{Lang: a.lang, Clock: a.clock, Logger: a.log, Store: a.store,
 		Threads: lateThreads{a}, Create: a.todo.Create, Act: a.callAction})
 	internal = append(internal, a.deadlines.Tools()...)
+	// Questions of an automation (docs/spec/automation-question.md): the
+	// skill frage's tool.
+	a.questions = a.newQuestions()
+	internal = append(internal, a.questions.Tools()...)
 	// Routines (docs/spec/routines.md, step 3): the nightly job's tools.
 	internal = append(internal, a.routineTools()...)
 	// The meal plan (docs/spec/meal-plan.md): the skill essensplan's tools
@@ -1093,7 +1099,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Answer:        a.remoteAnswer(),
 		// A watch offer is started by watch_wait only.
 		// So is a deadline thread, by frist_anlegen (docs/spec/deadlines.md).
-		CodeStarted: []string{watch.OfferSkill, deadline.Skill, RoutineSkill},
+		// So is an automation's question, by mira.ask
+		// (docs/spec/automation-question.md).
+		CodeStarted: []string{watch.OfferSkill, deadline.Skill, RoutineSkill, question.Skill},
 		// Bound late: the engine is built after the threads
 		// (docs/spec/thread-history.md, the summary).
 		Record: a.record,
@@ -1108,6 +1116,10 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 			}
 		},
 		Ended: func(ctx context.Context, th store.Thread) {
+			// An automation's question tells Home Assistant its answer.
+			if a.questions != nil {
+				a.questions.Ended(ctx, th)
+			}
 			if a.cookPages != nil {
 				a.cookPages.Ended(th)
 			}
@@ -1897,7 +1909,7 @@ func boundSkills(internal []tools.InternalTool, all []skills.Skill) map[string]b
 // builtinTargets are the goal skills that are always on.
 func builtinTargets() []string {
 	return []string{"aufgabe", "aufgabe-aendern", "merken", "wecker", "termin", "termin-absagen", "todo", "kochen", "regel",
-		"ueberwachung-anbieten", RoutineSkill}
+		"ueberwachung-anbieten", RoutineSkill, question.Skill}
 }
 
 // builtinSkills are Mira's own skills beside the goals and the mail that
@@ -2171,7 +2183,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
-		Persons: a.persons, Places: a.messagePlaces, HAUser: a.haUser, Tasks: a.tasks,
+		Persons: a.persons, Places: a.messagePlaces, Ask: a.ask, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(), Rooms: a.roomAreas,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,

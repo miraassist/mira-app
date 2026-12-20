@@ -1767,6 +1767,26 @@ Before Mira deletes something, she asks:
 - **Device "Mira"** with the **Quiet mode** switch, the **Pending messages** sensor and the **Compact profile** button; the versions of the integration and of Mira are in the device info.
 - Mira is a conversation agent, and every other character one of its own (see "Several characters"): choose them for your satellites under Settings → Voice assistants.
 - Automations can give Mira messages: with HA's own action `notify.send_message` to **Mira House** or **Mira ‹person›** (one notify entity for the house and one per person), or with `mira.send_message` when they need more (importance, confidential, expiry, or only one room, floor or label with `area`, `floor` or `label`).
+- **Questions from automations**: with `mira.ask` an automation asks a question through Mira, for example "The kitchen has not been vacuumed for a while. Shall the vacuum go now?" with the answers `yes` and `no` and `area: kitchen`. Mira delivers it like a message: when someone is in the room, with quiet hours and quiet mode. She takes what is said to one of the answers, also "Sure, go ahead". The action returns at once with `question_id`; the answer comes as the event `mira_answer` with that id, with `answer` (one of the answers, or `none` when nobody answers or nothing fits) and `text` (what was said). In the same run you wait for it with "Wait for a trigger" (`wait_for_trigger`, event `mira_answer`, matching `question_id`); `expires_in` says how long the question holds. A made-up example:
+
+  ```yaml
+  - action: mira.ask
+    data:
+      question: "The kitchen has not been vacuumed for a while. Shall the vacuum go now?"
+      answers: [yes, no]
+      area: kitchen
+      expires_in: { hours: 1 }
+    response_variable: question
+  - wait_for_trigger:
+      - trigger: event
+        event_type: mira_answer
+        event_data: { question_id: "{{ question.question_id }}" }
+    timeout: { hours: 1, minutes: 5 }
+  - if: "{{ wait.trigger and wait.trigger.event.data.answer == 'yes' }}"
+    then:
+      - action: vacuum.start
+        target: { entity_id: vacuum.robot }
+  ```
 - **Mira in the sidebar** (see above). Switch it off in the integration's options; anyone can also hide it in just their own sidebar.
 
 ![The "Mira" device in Home Assistant](img/ha-geraet-en.png)

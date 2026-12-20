@@ -29,6 +29,7 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/places"
+	"github.com/miraassist/mira-app/internal/question"
 	"github.com/miraassist/mira-app/internal/releasewatch"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/store"
@@ -84,6 +85,8 @@ type Options struct {
 	// Places are the parts of the house a message can go to
 	// (docs/spec/room-receiver.md); nil: none, only the house and persons.
 	Places func() places.Places
+	// Ask is mira.ask (docs/spec/automation-question.md); nil: no route.
+	Ask func(ctx context.Context, r question.Request, source string) (question.Asked, error)
 	// TurnTimeout bounds one conversation request.
 	TurnTimeout time.Duration
 	// Tasks serves mira.assess and mira.decide.

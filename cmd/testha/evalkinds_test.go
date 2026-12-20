@@ -31,7 +31,7 @@ func TestScenarioFilesParse(t *testing.T) {
 			}
 		}
 	}
-	if kinds != 12 { // the four of the inbox put mails
-		t.Errorf("%d scenarios put a message, a device or a recording, want 12", kinds)
+	if kinds != 14 { // the four of the inbox put mails; two put a question (docs/spec/automation-question.md)
+		t.Errorf("%d scenarios put a message, a device or a recording, want 14", kinds)
 	}
 }

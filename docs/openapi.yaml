@@ -2666,6 +2666,92 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/questions:
+    post:
+      tags:
+        - integration
+      summary: 'mira.ask: an automation''s question, its answer later as the event mira_answer (docs/spec/automation-question.md)'
+      description: |-
+        201 with the question's id at once. 400: a field is wrong (named); 503: the skill frage is off.
+
+        Only with threads.
+
+        Right: messages.send (roles: admin, automation, user).
+      operationId: postV1Questions
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: messages.send
+      x-mira-roles:
+        - admin
+        - automation
+        - user
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question:
+                  type: string
+                answers:
+                  type:
+                    - "null"
+                    - array
+                  items:
+                    type: string
+                expires_in:
+                  type: integer
+                receiver:
+                  type: string
+                area:
+                  type: string
+                floor:
+                  type: string
+                label:
+                  type: string
+              required:
+                - question
+                - expires_in
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  question_id:
+                    type: string
+                required:
+                  - question_id
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "503":
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/quiet_mode:
     put:
       tags:
