@@ -436,6 +436,18 @@ played in that language. Decided 2026-12-14 by the maintainer (1A, 2A, 3A, 4A). 
 Later, not in these steps: the test HA's language switched with the run (decision 4), then also Mira's writing into
 Home Assistant checked in the language.
 
+## Tool calls in the log (added 2026-12-20)
+
+Decided 2026-12-20 by the maintainer, after a failed task scenario could not be followed: the log named a tool only
+when it failed with what it was given. **In eval mode (`server.eval`) every tool call of a turn is logged with its
+arguments** (`tool done … args=…`, cut as every logged input is, [Silent fallbacks](fallbacks.md), decision 5);
+outside eval mode as before (the arguments only with a failed call). Scenarios: ET-01, ET-02 in
+[evals.feature](evals.feature).
+
+### Steps
+
+1. The line `tool done` carries `args` for every call in eval mode. Built 2026-12-20.
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now; the answer's language is checked by word lists (Scenarios in more than one

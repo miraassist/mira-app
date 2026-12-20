@@ -100,6 +100,7 @@ var builtSteps = map[string][]int{
 	"HE": {1, 2},                                                       // docs/spec/ha-api.md, Steps
 	"OA": {1, 2},                                                       // docs/spec/openapi.md, Steps
 	"SV": {1, 4},                                                       // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
+	"ET": {1},                                                          // docs/spec/evals.md, Tool calls in the log, Steps
 	"GH": {1},                                                          // docs/spec/evals.md, Requests on GitHub, Steps
 	"SL": {1, 2, 3, 4, 7, 8, 9, 10, 11},                                // docs/spec/api-tools.md, Steps
 	"YT": {2},                                                          // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA

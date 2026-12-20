@@ -1226,9 +1226,16 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 		}
 		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
 			"error", true, "args", excerpt.Bytes(args), "said", excerpt.Of(detail))
+	} else if e.cfg.Server.Eval {
+		// In eval mode every call with what it was given, to follow a
+		// failed scenario (docs/spec/evals.md, The service in eval mode).
+		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
+			"error", false, "args", excerpt.Bytes(args))
 	} else {
 		e.log.Info("tool done", "session", ts.SessionKey, "tool", name, "ms", e.clock().Sub(began).Milliseconds(),
 			"error", false)
+	}
+	if err == nil && !isError {
 		e.noteUserActions(ctx, ts, name, args, text, e.clock())
 		if !spec.ReadOnly {
 			ts.NoteDid(name, args)

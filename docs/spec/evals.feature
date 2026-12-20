@@ -119,3 +119,15 @@ Feature: Scenarios in more than one language
     And the model the setup lacks is added, the one the setup names stays the setup's
     And a key besides skills, persons and models ends the run naming it
 
+
+  @step1
+  Scenario: ET-01 In eval mode every tool call is logged with its arguments
+    Given the service runs in eval mode
+    When a turn calls a tool that succeeds
+    Then the line "tool done" names the tool and its arguments
+
+  @step1
+  Scenario: ET-02 Outside eval mode a call that succeeds is logged without them
+    Given the service does not run in eval mode
+    When a turn calls a tool that succeeds
+    Then the line "tool done" names the tool and not its arguments
