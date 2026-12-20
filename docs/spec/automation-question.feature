@@ -78,3 +78,9 @@ Feature: QA Questions of an automation
     When mira.ask is called
     Then it fails saying the Mira service must be updated
     And nothing is sent to the service
+
+  @step2
+  Scenario: QA-12 An unquoted yes or no is refused with a hint
+    When mira.ask is called with answers: [yes, no] without quotes, which YAML reads as true and false
+    Then it fails saying to put the answers in quotes
+    And nothing is sent to the service

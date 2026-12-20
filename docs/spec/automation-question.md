@@ -111,6 +111,7 @@ Nothing grows with the number of questions beyond one thread and one message eac
 
 | What fails | What happens | Who learns of it |
 |---|---|---|
+| An answer is a boolean (`answers: [yes, no]` without quotes: YAML reads yes, no, on, off as true and false; found 2026-12-20 in the guide's cross-check) | the integration refuses the action: the answer was read as true or false, put the answers in quotes; nothing is sent. Not taken as the text "True": no automation would match it | the caller's error, naming the value (QA-12) |
 | The service is older than questions | the integration refuses the action: "Mira {version} kennt keine Fragen; bitte den Mira-Service aktualisieren." | the caller's error (the automation's trace) |
 | A field is wrong (empty question, `expires_in` ≤ 0 or missing, more than 10 answers, too long, two receivers, a place without a room, an unknown person) | refused, `400` with what is wrong; nothing started | the caller's error, naming the field and its value; a log line with the caller |
 | The thread or the message cannot be stored | `500`; a thread started without its message is ended at once (it would wait for nobody), marked so that no event goes out | the caller's error; log line with the error and the question's start |
