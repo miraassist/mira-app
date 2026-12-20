@@ -109,7 +109,7 @@ Faustregeln:
 - "Ungewöhnlich viel/wenig" eines Zählers oder Messwerts: einmal pro Stunde, also trigger time_pattern mit minutes: 15 (die Zahl 15, nicht "/15": das wäre alle 15 Minuten und vier Bewertungen pro Stunde), und mira.assess mit view same_hour, cooldown "6h".
 - Zeitfenster wie "nachts" sind conditions (condition: time, after/before), keine eigene Logik.
 - Nimm nur Entitäten aus der Liste, und nur so viele, wie die Aufgabe braucht.
-- Home-Assistant-Syntax: triggers mit "trigger:", conditions mit "condition:", actions mit "action:".
+- Home-Assistant-Syntax: die Schlüssel im Plural, triggers:, conditions:, actions:; jeder Eintrag darin beginnt mit trigger:, condition: bzw. action:.
 
 Gibt es in der Liste keine Entität, mit der sich die Aufgabe erfüllen lässt, erfinde nichts und baue keine Ersatz-Automation: antworte dann nur {"error": ein Satz an den Nutzer, was fehlt}.
 
@@ -147,7 +147,7 @@ Rules of thumb:
 - "Unusually much/little" of a counter or measurement: once an hour, i.e. trigger time_pattern with minutes: 15 (the number 15, not "/15": that would be every 15 minutes and four judgements an hour), and mira.assess with view same_hour, cooldown "6h".
 - Time windows like "at night" are conditions (condition: time, after/before), not logic of your own.
 - Use only entities from the list, and only as many as the task needs.
-- Home Assistant syntax: triggers with "trigger:", conditions with "condition:", actions with "action:".
+- Home Assistant syntax: the keys in the plural, triggers:, conditions:, actions:; each entry in them starts with trigger:, condition: or action:.
 
 If no entity in the list can fulfil the task, invent nothing and build no substitute automation: then answer only {"error": one sentence to the user saying what is missing}.
 
@@ -515,7 +515,7 @@ Regole pratiche:
 - "Insolitamente tanto/poco" di un contatore o di una misura: una volta all'ora, cioè trigger time_pattern con minutes: 15 (il numero 15, non "/15": sarebbe ogni 15 minuti e quattro valutazioni all'ora), e mira.assess con view same_hour, cooldown "6h".
 - Fasce orarie come "di notte" sono conditions (condition: time, after/before), non logica tua.
 - Usa solo entità della lista, e solo quante ne servono al compito.
-- Sintassi di Home Assistant: triggers con "trigger:", conditions con "condition:", actions con "action:".
+- Sintassi di Home Assistant: le chiavi al plurale, triggers:, conditions:, actions:; ogni voce al loro interno inizia con trigger:, condition: o action:.
 
 Se nessuna entità della lista può svolgere il compito, non inventare nulla e non costruire un'automazione sostitutiva: rispondi allora solo {"error": una frase all'utente che dice cosa manca}.
 

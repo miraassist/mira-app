@@ -111,9 +111,29 @@ func readDraft(raw string) (Draft, error) {
 		if err != nil {
 			return Draft{}, errYAML{err}
 		}
+		pluralKeys(m)
 		d.Automation = m
 	}
 	return d, nil
+}
+
+// pluralKeys moves an automation's top-level trigger, condition and action
+// to triggers, conditions and actions, as Home Assistant itself reads the
+// older spelling (seen 2026-12-20: the planner wrote trigger: and its draft
+// was refused as having no trigger). Where both are given the plural stays
+// and Home Assistant's check names the conflict.
+func pluralKeys(m map[string]any) {
+	for _, k := range []string{"trigger", "condition", "action"} {
+		v, ok := m[k]
+		if !ok {
+			continue
+		}
+		if _, both := m[k+"s"]; both {
+			continue
+		}
+		m[k+"s"] = v
+		delete(m, k)
+	}
 }
 
 // errYAML is an automation that could not be read as YAML.
