@@ -36,7 +36,7 @@ Feature: RE Messages to rooms, floors and labelled areas
   @step1
   Scenario: RE-05 Only in its rooms
     Given a message for "area:kueche" waits
-    Then the ring, the screen, the afterword, messages_read, messages_list and "Wartet noch" show it in the Küche
+    Then the ring, the screen, the afterword, messages_read and messages_list show it in the Küche
     And in the Bad none of them shows it
     And a person's own chat and a turn without a room do not list it
 

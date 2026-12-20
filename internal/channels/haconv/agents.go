@@ -65,7 +65,7 @@ func (req agentRequest) callContext() (agent.CallContext, error) {
 	case "message":
 		cc.Mode.Delivery = agent.Delivery{Route: agent.ToMessage, Receiver: req.Receiver}
 		if cc.Mode.Delivery.Receiver == "" {
-			cc.Mode.Delivery.Receiver = store.ReceiverHouse
+			cc.Mode.Delivery.Receiver = store.ReceiverHouse.String()
 		}
 	default:
 		return cc, fmt.Errorf("delivery is event or message, not %q", req.Delivery)

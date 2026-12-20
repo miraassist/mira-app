@@ -43,6 +43,7 @@ func (r *registryReads) Areas(context.Context) ([]haws.Area, error) {
 }
 func (r *registryReads) Devices(context.Context) ([]haws.Device, error) { return nil, nil }
 func (r *registryReads) Labels(context.Context) ([]haws.Label, error)   { return nil, nil }
+func (r *registryReads) Floors(context.Context) ([]haws.Floor, error)   { return nil, nil }
 func (r *registryReads) Entities(context.Context) ([]haws.Entity, error) {
 	return []haws.Entity{{EntityID: "todo.einkaufsliste", AreaID: "kueche", Name: "Einkaufsliste"}}, nil
 }

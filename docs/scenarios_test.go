@@ -119,7 +119,8 @@ var builtSteps = map[string][]int{
 	"DM": {2, 3},                                                       // docs/spec/decision-models.md, Steps; step 1 was the trial; step 4 in Go (DM-50 to 53), pytest in miraassist/mira (DM-54 to 57) and testha (DM-58)
 	"PM": {1, 4, 5, 9, 10},                                             // docs/spec/permissions.md, Steps; step 2 in Go and pytest in miraassist/mira (PM-33)
 	"GT": {1},                                                          // docs/spec/generation-tasks.md, Steps; step 2 in pytest in miraassist/mira (GT-20 to 23), step 3 the fake, step 4 testha (GT-30)
-	"RQ": {1},                                                          // docs/spec/room-quiet.md, Steps; step 2 in pytest in miraassist/mira (RQ-09 to RQ-12), step 3 the guide, step 4 with the room receiver
+	"RQ": {1, 4},                                                       // docs/spec/room-quiet.md, Steps; step 2 in pytest in miraassist/mira (RQ-09 to RQ-12), step 3 the guide
+	"RE": {1},                                                          // docs/spec/room-receiver.md, Steps; step 2 in Go (RE-11, RE-12) and evals (RE-13, RE-14), step 3 in pytest in miraassist/mira (RE-15, RE-16), step 4 the guide
 	"RJ": {1, 3},                                                       // docs/spec/run-job.md, Steps; step 2 in pytest in miraassist/mira (RJ-06, RJ-07)
 }
 

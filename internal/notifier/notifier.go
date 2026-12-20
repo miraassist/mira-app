@@ -26,9 +26,11 @@ import (
 	"github.com/oklog/ulid/v2"
 
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/retry"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/telemetry"
@@ -279,9 +281,13 @@ func (n *Notifier) OnPresenceAt(ctx context.Context, area, sat string) (Outcome,
 		return Outcome{Skipped: "nothing pending"}, nil
 	}
 	home := n.whoIsHome(ctx)
+	pl := n.places()
 
 	var voice, private []store.Message
 	for _, nt := range pending {
+		if nt.Receiver.IsPlace() && !pl.Covers(nt.Receiver, area) {
+			continue // heard only in its rooms (docs/spec/room-receiver.md)
+		}
 		switch n.route(nt, home) {
 		case routeVoice:
 			if m, ok := n.unheld(nt, area); ok {
@@ -346,6 +352,11 @@ func (n *Notifier) Tick(ctx context.Context) ([]string, error) {
 	afterToday := local.Hour()*60+local.Minute() >= esc.After.MinutesOfDay()
 
 	for _, nt := range pending {
+		if nt.Receiver.IsPlace() {
+			// No private route: it waits in its rooms until heard or
+			// expired (docs/spec/room-receiver.md, decision 4).
+			continue
+		}
 		neverSpoken := nt.Private() || nt.Confidential() && n.cfg.ConfidentialVoice == config.ConfidentialVoiceNever
 		escalate := nt.Importance >= esc.MinImportance && afterToday &&
 			now.Sub(nt.CreatedAt) >= esc.Grace.Duration()
@@ -387,6 +398,15 @@ func (n *Notifier) deliverUrgent(ctx context.Context) ([]string, error) {
 		if nt.Importance < urgent.MinImportance {
 			continue
 		}
+		if nt.Receiver.IsPlace() {
+			// At once in its rooms, also in quiet hours; nothing private,
+			// no call (docs/spec/room-receiver.md, decision 4).
+			if urgent.Announce && n.announceIn(ctx, nt, n.places().Rooms(nt.Receiver)) {
+				n.log.Warn("urgent message delivered in its rooms", "message", nt.ID, "receiver", nt.Receiver)
+				sent = append(sent, nt.ID)
+			}
+			continue
+		}
 		// The private part waits for its next attempt (docs/spec/retry.md,
 		// row 1); the announcement does not.
 		due := nt.RetryAt.IsZero() || !now.Before(nt.RetryAt)
@@ -417,12 +437,17 @@ func (n *Notifier) deliverUrgent(ctx context.Context) ([]string, error) {
 
 // announceEverywhere speaks one message once in each room, at its primary.
 func (n *Notifier) announceEverywhere(ctx context.Context, nt store.Message) bool {
+	return n.announceIn(ctx, nt, sortedKeys(n.sats))
+}
+
+// announceIn speaks one message once in each of areas, at its primary.
+func (n *Notifier) announceIn(ctx context.Context, nt store.Message, areas []string) bool {
 	// Worded as Mira in every room, whoever stands there
 	// (docs/spec/characters.md, decision 9).
 	ctx = asMira(ctx)
 	done := map[string]bool{}
 	spoken := false
-	for _, area := range sortedKeys(n.sats) {
+	for _, area := range areas {
 		sat := n.primary(area)
 		if sat == "" || done[sat] {
 			continue
@@ -450,7 +475,47 @@ func (n *Notifier) pending(ctx context.Context) ([]store.Message, error) {
 	msgs, err := n.store.ListMessages(ctx, store.MessageFilter{
 		States: []string{store.MessagePending}, MinImportance: n.cfg.MinImportance,
 	})
-	return n.important(msgs), err
+	return n.important(n.knownReceivers(msgs)), err
+}
+
+// knownReceivers leaves out the messages whose receiver the store does not
+// know (a prefix of a newer service, a damaged row): they are in no
+// delivery and no list (docs/spec/room-receiver.md, Errors).
+func (n *Notifier) knownReceivers(msgs []store.Message) []store.Message {
+	out := msgs[:0:0]
+	for _, m := range msgs {
+		if m.Receiver.Kind() == store.ToUnknown {
+			n.log.Warn("a message has a receiver Mira does not know; it is left out", "message", m.ID,
+				"receiver", excerpt.Of(m.Receiver.String()))
+			continue
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// places are the parts of the house as receivers: the rooms with a
+// satellite, and the floors and labels of their areas as the house
+// structure knows them now (docs/spec/room-receiver.md, decision 8).
+func (n *Notifier) places() places.Places {
+	var snap structure.Snapshot
+	if n.structure != nil {
+		snap = n.structure()
+	}
+	return places.New(sortedKeys(n.sats), snap)
+}
+
+// firstRoom is a place's first room by name; "" when it has none.
+func (n *Notifier) firstRoom(r store.Receiver) string {
+	pl := n.places()
+	rooms := pl.Rooms(r)
+	if len(rooms) == 0 {
+		return ""
+	}
+	sort.SliceStable(rooms, func(i, j int) bool {
+		return pl.Name(store.AreaReceiver(rooms[i])) < pl.Name(store.AreaReceiver(rooms[j]))
+	})
+	return rooms[0]
 }
 
 // important keeps of each message the entries at or above the importance
@@ -481,8 +546,8 @@ func (n *Notifier) route(nt store.Message, home map[string]bool) route {
 	if nt.Private() {
 		return routePrivate // never spoken, whoever is in the room
 	}
-	if nt.Receiver != store.ReceiverHouse {
-		if p, ok := n.persons[nt.Receiver]; ok && p.Entity != "" && !home[nt.Receiver] && !home["?"+nt.Receiver] {
+	if who := nt.Receiver.Person(); who != "" {
+		if p, ok := n.persons[who]; ok && p.Entity != "" && !home[who] && !home["?"+who] {
 			// The recipient is away: whoever walked in is someone else.
 			return routeWait
 		}
@@ -495,8 +560,8 @@ func (n *Notifier) route(nt store.Message, home map[string]bool) route {
 		return routeVoice
 	case config.ConfidentialVoiceWhenAlone:
 		alone := len(home) == 1
-		if nt.Receiver != store.ReceiverHouse {
-			alone = alone && home[nt.Receiver]
+		if who := nt.Receiver.Person(); who != "" {
+			alone = alone && home[who]
 		}
 		if alone {
 			return routeVoice
@@ -1040,7 +1105,12 @@ func (n *Notifier) sendPrivate(ctx context.Context, nt store.Message) error {
 		text += "\n\n" + nt.Details
 	}
 	var recipients []string
-	if nt.Receiver == store.ReceiverHouse {
+	if nt.Receiver.IsPlace() {
+		// A part of the house has no private route: it waits in its rooms
+		// (docs/spec/room-receiver.md, decision 4).
+		return retry.Fatal(fmt.Errorf("the message to %s goes over no private channel; it waits in its rooms", nt.Receiver))
+	}
+	if nt.Receiver.IsHouse() {
 		// The house privately: every person with a channel
 		// (docs/spec/group-watch.md, decision 20).
 		for id, p := range n.persons {
@@ -1050,7 +1120,7 @@ func (n *Notifier) sendPrivate(ctx context.Context, nt store.Message) error {
 		}
 		sort.Strings(recipients)
 	} else {
-		recipients = []string{nt.Receiver}
+		recipients = []string{nt.Receiver.Person()}
 	}
 
 	var used []string
@@ -1061,7 +1131,7 @@ func (n *Notifier) sendPrivate(ctx context.Context, nt store.Message) error {
 	// the house (several persons) never (private-choices.md, decision 2).
 	question := ""
 	var proposals []string
-	if n.asks != nil && nt.Receiver != store.ReceiverHouse {
+	if n.asks != nil && nt.Receiver.Person() != "" {
 		if th := threadOf(nt); th != "" {
 			if props, ok := n.asks(ctx, th); ok {
 				question, proposals = th, props
@@ -1257,8 +1327,14 @@ func (n *Notifier) forMessage(ctx context.Context, m store.Message) context.Cont
 		return ctx
 	case m.AreaID != "":
 		return n.inArea(ctx, m.AreaID)
-	case m.Receiver != "" && m.Receiver != store.ReceiverHouse:
-		return i18n.WithLang(ctx, n.langs.ForPerson(ctx, m.Receiver))
+	case m.Receiver.Person() != "":
+		return i18n.WithLang(ctx, n.langs.ForPerson(ctx, m.Receiver.Person()))
+	case m.Receiver.IsPlace():
+		// A part of the house: the language of its first room by name
+		// (docs/spec/room-receiver.md, Delivering).
+		if room := n.firstRoom(m.Receiver); room != "" {
+			return n.inArea(ctx, room)
+		}
 	}
 	return ctx
 }

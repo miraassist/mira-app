@@ -16,7 +16,7 @@ func withAnna(c *config.Config) {
 	c.Persons["anna"] = config.Person{Entity: "person.anna", Channels: []string{"notify.anna"}}
 }
 
-func (e *env) open(area, receiver string) []string {
+func (e *env) open(area string, receiver store.Receiver) []string {
 	e.t.Helper()
 	list, err := e.n.Open(context.Background(), area, receiver)
 	if err != nil {

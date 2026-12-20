@@ -69,13 +69,13 @@ func (m *Manager) AgentRequest(ctx context.Context, id, into, callID, label, que
 
 // owner is whom a thread's messages go to, and the room they are said in:
 // where the thread began, even when it belongs to a person.
-func (m *Manager) owner(th store.Thread) (receiver, area string) {
+func (m *Manager) owner(th store.Thread) (receiver store.Receiver, area string) {
 	area = th.Area
 	receiver = store.ReceiverHouse
 	if a, ok := strings.CutPrefix(th.Place, "area:"); ok {
 		area = a
 	} else if p, ok := strings.CutPrefix(th.Place, "person:"); ok {
-		receiver = p
+		receiver = store.PersonReceiver(p)
 	} else if th.Place != store.PlaceHouse {
 		receiver = m.chatReceiver(th.Place)
 	}
@@ -84,7 +84,7 @@ func (m *Manager) owner(th store.Thread) (receiver, area string) {
 
 // chatReceiver is whom a thread of a chat belongs to: the chat's person,
 // else the house.
-func (m *Manager) chatReceiver(place string) string {
+func (m *Manager) chatReceiver(place string) store.Receiver {
 	var persons map[string]config.Person
 	if m.opts.Persons != nil {
 		persons = m.opts.Persons()

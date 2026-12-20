@@ -26,6 +26,7 @@ func (n *Notifier) Run(ctx context.Context, sub Subscriber) error {
 		return ctx.Err()
 	}
 	work := n.shared.Work
+	n.placesWithoutRoom(ctx)
 	// A motion sensor speaks at its satellite: the one SpeakAt names, else
 	// the room's primary (docs/spec/satellites-rooms.md).
 	type motionAt struct{ area, sat string }
@@ -83,6 +84,29 @@ func (n *Notifier) Run(ctx context.Context, sub Subscriber) error {
 			if _, err := n.Tick(work); err != nil && work.Err() == nil {
 				n.log.Error("notifier tick failed", "error", err)
 			}
+		}
+	}
+}
+
+// placesWithoutRoom names, at the start, each waiting message whose part of
+// the house has no room any more (a satellite removed, an area moved, a
+// label taken off): it waits until its expiry (docs/spec/room-receiver.md,
+// Errors).
+func (n *Notifier) placesWithoutRoom(ctx context.Context) {
+	pending, err := n.pending(ctx)
+	if err != nil {
+		n.log.Warn("could not read the waiting messages to check their places", "error", err)
+		return
+	}
+	pl := n.places()
+	if !pl.Built() {
+		n.log.Warn("could not read the floors and labels of the rooms; their messages wait until the house structure is read")
+		return
+	}
+	for _, m := range pending {
+		if m.Receiver.IsPlace() && len(pl.Rooms(m.Receiver)) == 0 {
+			n.log.Warn("a message waits for a part of the house that has no room; it waits until it expires",
+				"message", m.ID, "receiver", m.Receiver, "expires", m.ExpiresAt)
 		}
 	}
 }

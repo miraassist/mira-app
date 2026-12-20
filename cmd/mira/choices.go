@@ -95,7 +95,7 @@ func (a *app) threadLabels(ctx context.Context, id string, lang i18n.Lang) choic
 // tellPrivately leaves a private message for a person: a tap's outcome.
 func (a *app) tellPrivately(ctx context.Context, person, text string) error {
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindPrivate,
-		Source: store.SourceTask, DedupeKey: "choice:" + ulid.Make().String(), Importance: 1, Receiver: person, Spoken: text})
+		Source: store.SourceTask, DedupeKey: "choice:" + ulid.Make().String(), Importance: 1, Receiver: store.PersonReceiver(person), Spoken: text})
 	return err
 }
 
@@ -123,7 +123,7 @@ func (a *app) askThreadPrivately(ctx context.Context, th store.Thread, text stri
 		return fmt.Errorf("%s has no private channel", th.Person)
 	}
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindPrivate,
-		Source: store.SourceTask, DedupeKey: "ask:" + th.ID, Importance: 1, Receiver: th.Person, Spoken: text,
+		Source: store.SourceTask, DedupeKey: "ask:" + th.ID, Importance: 1, Receiver: store.PersonReceiver(th.Person), Spoken: text,
 		ThreadID: th.ID, ExpiresAt: th.ExpiresAt})
 	return err
 }

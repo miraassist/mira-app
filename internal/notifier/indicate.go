@@ -9,6 +9,7 @@ import (
 	"github.com/oklog/ulid/v2"
 
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/store"
 )
 
@@ -33,6 +34,7 @@ type waitingNow struct {
 	n       *Notifier
 	pending []store.Message
 	home    map[string]bool
+	places  places.Places
 }
 
 func (n *Notifier) readWaiting(ctx context.Context) (waitingNow, error) {
@@ -40,7 +42,7 @@ func (n *Notifier) readWaiting(ctx context.Context) (waitingNow, error) {
 	if err != nil {
 		return waitingNow{}, err
 	}
-	w := waitingNow{n: n, pending: pending}
+	w := waitingNow{n: n, pending: pending, places: n.places()}
 	if len(pending) > 0 {
 		w.home = n.whoIsHome(ctx)
 	}
@@ -57,6 +59,9 @@ func (w waitingNow) in(area string) []store.Message {
 		}
 		if n.route(nt, home) != routeVoice {
 			continue
+		}
+		if nt.Receiver.IsPlace() && !w.places.Covers(nt.Receiver, area) {
+			continue // heard only in its rooms (docs/spec/room-receiver.md)
 		}
 		if m, ok := n.unheld(nt, area); ok {
 			out = append(out, m)
@@ -351,7 +356,7 @@ func (r Reading) Empty() bool { return r.Text == "" && len(r.Leads) == 0 }
 // Read out by voice, it counts as an announcement on that satellite, so a
 // follow-up question ("Was genau?") gets the details as after any other.
 // device is the satellite's device the turn came from.
-func (n *Notifier) ReadOut(ctx context.Context, area, device, receiver string) (Reading, error) {
+func (n *Notifier) ReadOut(ctx context.Context, area, device string, receiver store.Receiver) (Reading, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
@@ -442,7 +447,7 @@ const maxOpen = 20
 // person's own chat (receiver set, area empty) the house's and the person's;
 // otherwise the house's. Reminders are not among them; at most maxOpen, the
 // most important first.
-func (n *Notifier) Open(ctx context.Context, area, receiver string) ([]store.Message, error) {
+func (n *Notifier) Open(ctx context.Context, area string, receiver store.Receiver) ([]store.Message, error) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	all, err := n.store.ListMessages(ctx, store.MessageFilter{
@@ -451,11 +456,12 @@ func (n *Notifier) Open(ctx context.Context, area, receiver string) ([]store.Mes
 	if err != nil || len(all) == 0 {
 		return nil, err
 	}
-	all = n.important(all)
+	all = n.important(n.knownReceivers(all))
 	var home map[string]bool
 	if area != "" {
 		home = n.whoIsHome(ctx)
 	}
+	pl := n.places()
 	var out []store.Message
 	for _, nt := range all {
 		if nt.Source == store.SourceReminder {
@@ -464,9 +470,9 @@ func (n *Notifier) Open(ctx context.Context, area, receiver string) ([]store.Mes
 		var may bool
 		if area != "" {
 			nt, may = n.unheld(nt, area)
-			may = may && n.route(nt, home) == routeVoice
+			may = may && n.route(nt, home) == routeVoice && (!nt.Receiver.IsPlace() || pl.Covers(nt.Receiver, area))
 		} else {
-			may = nt.Receiver == store.ReceiverHouse || receiver != "" && receiver != store.ReceiverHouse && nt.Receiver == receiver
+			may = nt.Receiver.IsHouse() || receiver.Person() != "" && nt.Receiver == receiver
 		}
 		if may {
 			out = append(out, nt)
@@ -481,7 +487,7 @@ func (n *Notifier) Open(ctx context.Context, area, receiver string) ([]store.Mes
 // forReceiver is what a person may read on Telegram: everything pending for
 // the household or for them, confidential ones included (the chat is
 // private).
-func (n *Notifier) forReceiver(ctx context.Context, receiver string) ([]store.Message, error) {
+func (n *Notifier) forReceiver(ctx context.Context, receiver store.Receiver) ([]store.Message, error) {
 	pending, err := n.pending(ctx)
 	if err != nil {
 		return nil, err

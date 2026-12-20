@@ -74,7 +74,7 @@ func (a *app) newUrgentCalls() *urgentcall.Calls {
 }
 
 func urgentMessage(m store.Message) urgentcall.Message {
-	return urgentcall.Message{ID: m.ID, Receiver: m.Receiver, Text: m.Spoken, Delivered: m.DeliveredAt}
+	return urgentcall.Message{ID: m.ID, Receiver: m.Receiver.String(), Text: m.Spoken, Delivered: m.DeliveredAt}
 }
 
 // urgentLine finds the line's event entity of its calls in the registry, by

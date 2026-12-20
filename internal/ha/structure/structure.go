@@ -19,6 +19,7 @@ type Registry struct {
 	Devices  []haws.Device
 	Entities []haws.Entity
 	Labels   []haws.Label
+	Floors   []haws.Floor
 	// Exposed is the set of entity ids exposed to the conversation assistant.
 	// A nil map means exposure could not be determined.
 	Exposed map[string]bool
@@ -85,6 +86,12 @@ type Snapshot struct {
 	// LabelNames maps every label's id to its name, for a hook's has_label
 	// (docs/spec/hooks.md, step 5).
 	LabelNames map[string]string
+	// FloorNames maps every floor's id to its name; AreaFloor each area's
+	// floor, AreaLabels each area's labels: which rooms a message to a
+	// floor or a label has (docs/spec/room-receiver.md, decision 8).
+	FloorNames map[string]string
+	AreaFloor  map[string]string
+	AreaLabels map[string][]string
 	// Counts for logging and telemetry.
 	AreaCount, EntityCount int
 }
@@ -121,6 +128,9 @@ func Build(reg Registry) Snapshot {
 		AreaKeys:        map[string]string{},
 		Confirm:         map[string]bool{},
 		LabelNames:      make(map[string]string, len(reg.Labels)),
+		FloorNames:      make(map[string]string, len(reg.Floors)),
+		AreaFloor:       map[string]string{},
+		AreaLabels:      map[string][]string{},
 		Private:         map[string]bool{},
 		MusicPlayers:    map[string]bool{},
 		ExposureKnown:   reg.Exposed != nil,
@@ -164,8 +174,17 @@ func Build(reg Registry) Snapshot {
 	}
 	slices.Sort(snap.AskingDevices)
 
+	for _, f := range reg.Floors {
+		snap.FloorNames[f.FloorID] = f.Name
+	}
 	for _, a := range reg.Areas {
 		snap.AreaNames[a.AreaID] = a.Name
+		if a.FloorID != "" {
+			snap.AreaFloor[a.AreaID] = a.FloorID
+		}
+		if len(a.Labels) > 0 {
+			snap.AreaLabels[a.AreaID] = slices.Sorted(slices.Values(a.Labels))
+		}
 		if slices.Contains(a.Labels, LabelPrivate) {
 			snap.Private[a.AreaID] = true
 		}
@@ -333,7 +352,7 @@ func Domain(entityID string) string {
 }
 
 // Same reports whether two snapshots know the same house: the same areas,
-// names, aliases, exposure, labels, satellites and asking devices. Only then is a rebuild a
+// names, aliases, floors, exposure, labels, satellites and asking devices. Only then is a rebuild a
 // change worth fetching Home Assistant's prompt again for. A device's
 // manufacturer or model is not compared: the prompt does not depend on it,
 // and what reads it (ducking, docs/spec/music-players.md, decision 39) takes
@@ -346,5 +365,7 @@ func Same(a, b Snapshot) bool {
 		reflect.DeepEqual(a.EntityNames, b.EntityNames) && reflect.DeepEqual(a.EntityLabel, b.EntityLabel) &&
 		reflect.DeepEqual(a.Confirm, b.Confirm) && reflect.DeepEqual(a.Private, b.Private) &&
 		reflect.DeepEqual(a.MusicPlayers, b.MusicPlayers) && reflect.DeepEqual(a.LabelNames, b.LabelNames) &&
+		reflect.DeepEqual(a.FloorNames, b.FloorNames) && reflect.DeepEqual(a.AreaFloor, b.AreaFloor) &&
+		reflect.DeepEqual(a.AreaLabels, b.AreaLabels) &&
 		slices.Equal(a.SatelliteDevices, b.SatelliteDevices) && slices.Equal(a.AskingDevices, b.AskingDevices)
 }

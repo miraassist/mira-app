@@ -61,6 +61,7 @@ import (
 	"github.com/miraassist/mira-app/internal/oauth"
 	"github.com/miraassist/mira-app/internal/phone"
 	"github.com/miraassist/mira-app/internal/picture"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/profile"
 	"github.com/miraassist/mira-app/internal/programs"
 	"github.com/miraassist/mira-app/internal/prompt"
@@ -585,6 +586,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	internal = append(internal, tools.Reminders(tools.ReminderOptions{
 		Lang: a.lang, Store: a.store,
 		Persons: a.persons,
+		Places:  a.messagePlaces,
 		AreaName: func(id string) string {
 			if name := a.structure.Snapshot().AreaNames[id]; name != "" {
 				return name
@@ -1006,6 +1008,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Forbidden: func() ([]string, []string) { return a.hooks.Forbidden(snapshot()) },
 		Hooks:     a.taskEditDecision,
 		Persons:   a.persons,
+		Places:    a.messagePlaces,
 		Satellite: a.satelliteOn,
 		Upcoming: func(ctx context.Context, entity string, from, to time.Time) (string, error) {
 			return a.calendar.Render(ctx, calendar.Query{From: from, To: to, Calendar: entity})
@@ -1920,7 +1923,7 @@ func (a *app) messageNotifier() *notifier.Notifier {
 
 // asker is where the message tools' asker is: a voice turn's room and
 // satellite, and the person whose messages they may read elsewhere.
-func (a *app) asker(ctx context.Context, inv tools.Invocation) (area, device, receiver string, err error) {
+func (a *app) asker(ctx context.Context, inv tools.Invocation) (area, device string, receiver store.Receiver, err error) {
 	device = inv.DeviceID
 	if inv.Channel == config.ChannelVoice {
 		sess, err := a.store.GetSession(ctx, inv.SessionKey)
@@ -2168,7 +2171,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
-		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
+		Persons: a.persons, Places: a.messagePlaces, HAUser: a.haUser, Tasks: a.tasks,
 		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(), Rooms: a.roomAreas,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
@@ -3012,4 +3015,11 @@ func (a *app) haLang() i18n.Lang {
 		return a.lang
 	}
 	return a.serverLang
+}
+
+// places are the parts of the house a message can go to: the rooms of the
+// configuration now, with the floors and labels of the house structure
+// (docs/spec/room-receiver.md).
+func (a *app) messagePlaces() places.Places {
+	return places.New(a.roomAreas(), a.structure.Snapshot())
 }

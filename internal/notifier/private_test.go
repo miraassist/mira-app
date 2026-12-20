@@ -16,7 +16,7 @@ import (
 
 // Private messages: docs/spec/schedule-receiver.md, step 1.
 
-func private(receiver string) func(*store.Message) {
+func private(receiver store.Receiver) func(*store.Message) {
 	return func(n *store.Message) {
 		n.Confidentiality = store.ConfidentialityPrivate
 		n.Receiver = receiver

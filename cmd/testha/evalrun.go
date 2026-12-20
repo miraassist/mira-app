@@ -182,6 +182,10 @@ type StateCheck struct {
 
 type TaskCheck struct {
 	Contains string `yaml:"contains"`
+	// Config are texts the task's automation must hold, case ignored; an
+	// entry may give alternatives with "|" (a receiver's field,
+	// docs/spec/room-receiver.md, RE-14).
+	Config []string `yaml:"config"`
 }
 
 // Behaviour checks the turn's trace. An entry is "tool:NAME" (for
@@ -695,6 +699,9 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		}
 		if !strings.Contains(strings.ToLower(tpl), strings.ToLower(c.TaskExists.Contains)) {
 			return fmt.Sprintf("no task like %q (have %s)", c.TaskExists.Contains, tpl)
+		}
+		if len(c.TaskExists.Config) > 0 {
+			return r.checkTaskConfig(ctx, *c.TaskExists)
 		}
 	case c.Plan != nil:
 		return r.checkPlan(ctx, *c.Plan)

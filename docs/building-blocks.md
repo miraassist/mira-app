@@ -223,6 +223,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/peek` | Package peek marks a context as read-only: code that would change state (a link, a skill opened, a note taken) leaves it and says what it left, so a speculative run can build a turn's request without changing anything (docs/spec/speculative-turns.md, decision 5). |
 | `internal/phone` | Package phone is phone_call (docs/spec/phone.md): Mira calls a contact of the FRITZ!Box's phone book, a device in the house or a number from the satellite being spoken at. |
 | `internal/picture` | Package picture is draw_picture (docs/spec/pictures.md): Mira draws a picture with Home Assistant's AI task and shows it where the turn is, as a card on the asking satellite's screen or as a photo in the Telegram chat. |
+| `internal/places` | Package places knows the parts of the house a message can go to (docs/spec/room-receiver.md): a room (an area with a satellite), a floor, or the areas carrying one label of Home Assistant, and which rooms each of them has. |
 | `internal/profile` | Package profile compacts the remembered facts into the user profile, prompt layer 5. |
 | `internal/programs` | Package programs gets the programs skills bring (docs/spec/skill-programs.md): downloaded once per version from the address the skill names, checked against the skill's SHA-256 sum, kept under the config folder's programs/ and started as the skill's MCP server. |
 | `internal/prompt` | Package prompt assembles every request to the model out of fixed layers. |

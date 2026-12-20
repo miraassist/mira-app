@@ -15,6 +15,7 @@ import (
 	"github.com/miraassist/mira-app/internal/excerpt"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/store"
 )
 
@@ -35,9 +36,14 @@ type Request struct {
 	// Notify false makes a dry run: the verdict, no message.
 	Notify *bool `json:"notify"`
 	// Task is the automation's id; the drafts pass {{ this.attributes.id }}.
-	Task            string `json:"task"`
-	Owner           string `json:"owner"`
-	Receiver        string `json:"receiver"`
+	Task     string `json:"task"`
+	Owner    string `json:"owner"`
+	Receiver string `json:"receiver"`
+	// Area, Floor and Label name a part of the house as the receiver, at
+	// most one of them (docs/spec/room-receiver.md, decision 10).
+	Area            string `json:"area,omitempty"`
+	Floor           string `json:"floor,omitempty"`
+	Label           string `json:"label,omitempty"`
 	Confidentiality string `json:"confidentiality"`
 	DedupeKey       string `json:"dedupe_key"`
 	ExpiresIn       string `json:"expires_in"`
@@ -99,6 +105,12 @@ func (m *Manager) Assess(ctx context.Context, r Request) (Verdict, error) {
 	} else if d > 0 {
 		expiry = d
 	}
+	// The receiver is checked before the model judges: a wrong one is the
+	// caller's error, whatever the verdict (docs/spec/room-receiver.md).
+	receiver, err := m.receiver(r)
+	if err != nil {
+		return Verdict{}, err
+	}
 	t := m.textsIn(ctx)
 	key := taskKey(r.Task, r.Goal)
 	data := m.render(ctx, r.Data)
@@ -136,10 +148,6 @@ func (m *Manager) Assess(ctx context.Context, r Request) (Verdict, error) {
 		dedupe := r.DedupeKey
 		if dedupe == "" {
 			dedupe = "task:" + key
-		}
-		receiver := r.Receiver
-		if receiver == "" {
-			receiver = store.ReceiverHouse
 		}
 		n, _, err := m.opts.Store.PutMessage(ctx, store.Message{
 			ID: ulid.Make().String(), Kind: store.KindFor(v.Importance, r.Confidentiality), Source: store.SourceTask,
@@ -425,4 +433,21 @@ func optionalDuration(s string) (time.Duration, error) {
 		return 0, fmt.Errorf("%q is not a duration like 6h", s)
 	}
 	return d, nil
+}
+
+// receiver is the receiver an assessment names: the house, a person, or a
+// part of the house (docs/spec/room-receiver.md, step 1).
+func (m *Manager) receiver(r Request) (store.Receiver, error) {
+	var pl places.Places
+	if m.opts.Places != nil {
+		pl = m.opts.Places()
+	}
+	to, err := pl.Choose(places.Named{Receiver: r.Receiver, Area: r.Area, Floor: r.Floor, Label: r.Label,
+		Confidentiality: r.Confidentiality})
+	if err != nil {
+		m.log.Info("assess refused: its receiver", "task", r.Task, "receiver", r.Receiver, "area", r.Area,
+			"floor", r.Floor, "label", r.Label, "error", err)
+		return "", err
+	}
+	return to, nil
 }

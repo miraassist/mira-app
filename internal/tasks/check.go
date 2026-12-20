@@ -104,12 +104,14 @@ func (m *Manager) Check(ctx context.Context, call CheckCall) (CheckAnswer, error
 		return CheckAnswer{}, ErrNoWatch
 	}
 	t := m.checkTexts()
-	receiver := strings.TrimSpace(call.Receiver)
+	receiver := store.Receiver(strings.TrimSpace(call.Receiver))
 	if receiver == "" {
 		receiver = store.ReceiverHouse
 	}
-	if receiver != store.ReceiverHouse {
-		if _, ok := m.persons()[receiver]; !ok {
+	if !receiver.IsHouse() {
+		// mira.check's receiver is the house or a person; a place is not
+		// part of it (docs/spec/room-receiver.md, Open 1).
+		if _, ok := m.persons()[receiver.Person()]; !ok {
 			return CheckAnswer{}, watch.ErrBadCheck{Reason: fmt.Sprintf(t.badReceiver, receiver)}
 		}
 	}

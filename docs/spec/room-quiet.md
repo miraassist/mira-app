@@ -1,6 +1,6 @@
 # Quiet mode per room – spec
 
-Status 2026-12-20: steps 1 to 3 built (service 0.56.0 and the integration that names it, `ROOM_QUIET_SERVICE`); step 4 waits for [the room receiver](room-receiver.md). Scenarios: [room-quiet.feature](room-quiet.feature). Builds on the
+Status 2026-12-20: steps 1 to 4 built (service 0.56.0 and the integration that names it, `ROOM_QUIET_SERVICE`); step 4 with [the room receiver](room-receiver.md). Scenarios: [room-quiet.feature](room-quiet.feature). Builds on the
 house's quiet mode (`switch.mira_quiet_mode`, `PUT /v1/quiet_mode`), the quiet hours (`notifier.quiet_hours`), the
 ring at night ([Messages](messages.md), The ring at night) and the rooms ([Rooms with several satellites](satellites-rooms.md)).
 From issue #14 of the integration's repository, point 3; goes with [Messages to rooms, floors and labelled areas](room-receiver.md).
@@ -88,4 +88,5 @@ returns to its style at the next minute's round.
    glossary's rows "quiet mode" and "quiet hours". Built 2026-12-20.
 4. **With the room receiver** ([Messages to rooms, floors and labelled areas](room-receiver.md)): a message to a room
    in quiet mode waits until the quiet mode ends. RQ-06 in Go, built with the room receiver (found building
-   step 1: messages to rooms do not exist yet).
+   step 1: messages to rooms do not exist yet). Built 2026-12-20: nothing new was needed; a room in quiet mode
+   announces nothing, and a due message to a part of the house is spoken only in its rooms not in quiet mode.

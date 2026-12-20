@@ -19,6 +19,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/tools"
 	"github.com/miraassist/mira-app/internal/watch"
@@ -61,6 +62,9 @@ type Options struct {
 	Model, Decider, Planner Model
 	QuietHours              config.QuietHours
 	Persons                 func() map[string]config.Person
+	// Places are the parts of the house a task's message can go to
+	// (docs/spec/room-receiver.md); nil: none, only the house and persons.
+	Places func() places.Places
 	// Satellite is an area's satellite on a device, else its primary, for
 	// where a task was asked.
 	Satellite func(area, device string) string

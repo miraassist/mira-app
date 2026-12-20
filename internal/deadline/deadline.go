@@ -173,7 +173,7 @@ func (d *Deadlines) setUp(ctx context.Context, inv tools.Invocation) (string, er
 	}
 	receiver := store.ReceiverHouse
 	if inv.Person != "" {
-		receiver = inv.Person
+		receiver = store.PersonReceiver(inv.Person)
 	}
 	var times []string
 	for _, r := range dl.Reminders {
@@ -302,7 +302,7 @@ func (d *Deadlines) Ended(ctx context.Context, th store.Thread) {
 	}
 	receiver := store.ReceiverHouse
 	if th.Person != "" {
-		receiver = th.Person
+		receiver = store.PersonReceiver(th.Person)
 	}
 	name := th.Fields[fieldListName]
 	if name == "" {

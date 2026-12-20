@@ -1650,12 +1650,15 @@ Das Skript stoppt jeden Wecker von Mira, der gerade klingelt, wie dein Aktivieru
 - „Hinterlass fürs Haus: Der Schornsteinfeger kommt um 10.“ – wer als Nächstes in einen Raum kommt, hört es (oder die Anzeige zeigt es).
 - „Erinnere Ben morgen um 7 an den Müll.“ – eine Nachricht, die erst dann zugestellt wird.
 - „Schick mir das aufs Handy.“ – kommt über deine Kanäle.
+- „Sag in der Küche, dass das Essen fertig ist.“ – nur wer in die Küche kommt, hört es.
 
 ▶ [Eine zweite Nachricht fürs Haus: Mira hängt sie an die nächste Antwort an](https://mira-assist.com/videos/mira-chat-de.mp4#t=228,265)
 
 An eine Person geht eine Nachricht über ihre Kanäle (Telegram, Companion App), am Satelliten nur, wenn sie dort als sie erkannt ist. Jede Person stellt ein, von wem sie Nachrichten annimmt: von allen, nur von Personen, die Mira erkennt, oder von niemandem; Miras eigene Nachrichten (Aufgaben, Erinnerungen, Warnungen) kommen immer an. Wer etwas von jemandem im Wohnzimmer hinterlässt, ohne erkannt zu sein, erscheint als „jemand im Bereich Wohnzimmer“. Ob eine Nachricht gehört wurde, erfährt der Absender nicht.
 
 Eine Nachricht fürs Haus, die du an einem Satelliten hinterlässt, wird in genau diesem Raum zehn Minuten lang nicht angesagt oder angezeigt: Du stehst ja dort. Alle anderen Räume bekommen sie sofort. Die Zeit stellst du in Home Assistant unter „Konfigurieren → Allgemein“ ein; 0 heißt: nicht warten. Dringendes und Erinnerungen sind davon nicht betroffen.
+
+**Nachrichten an einen Teil des Hauses**: Eine Nachricht kann statt ans ganze Haus an einen Raum, eine Etage oder an alle Bereiche mit einem Label gehen, etwa „Sag im Obergeschoss Bescheid …“ oder in einer Automation `mira.send_message` mit `floor: obergeschoss`. Sie wird nur in diesen Räumen angesagt und angezeigt, und wer sie in einem davon gehört hat, hat sie für alle gehört. Privat (Telegram, Companion App) geht sie nie, auch nicht, wenn sie wichtig ist und niemand sie hört; dann wartet sie in ihren Räumen. Wohnen zwei Haushalte in einem Haus, gib in Home Assistant den Bereichen einer Wohnung ein gemeinsames Label, zum Beispiel „Wohnung oben“ (Einstellungen → Bereiche, Labels & Zonen), und schick deren Nachrichten mit `label` dorthin. Ein Raum ist dabei immer ein Bereich mit Satellit; ein Bereich ohne Satellit (etwa der Garten) kann keine Nachricht bekommen, denn dort hört sie niemand.
 
 Eine **Durchsage** („Sag allen, das Essen ist fertig“) ist etwas anderes: Sie geht sofort über alle Satelliten und wird nicht gespeichert.
 
@@ -1763,7 +1766,7 @@ Bevor Mira etwas löscht, fragt sie nach:
 
 - **Gerät „Mira“** mit dem Schalter **Ruhemodus**, dem Sensor **Wartende Nachrichten** und der Taste **Profil verdichten**; die Versionen der Integration und von Mira stehen in den Geräte-Informationen.
 - Mira ist ein Gesprächsagent, jeder weitere Charakter ein eigener (siehe „Mehrere Charaktere“): Unter Einstellungen → Sprachassistenten wählst du sie für deine Satelliten aus.
-- Automationen können Mira Nachrichten geben: mit HAs eigener Aktion `notify.send_message` an **Mira Haus** oder **Mira ‹Person›** (je eine notify-Entität fürs Haus und pro Person), oder mit `mira.send_message`, wenn es mehr braucht (Wichtigkeit, vertraulich, Ablauf).
+- Automationen können Mira Nachrichten geben: mit HAs eigener Aktion `notify.send_message` an **Mira Haus** oder **Mira ‹Person›** (je eine notify-Entität fürs Haus und pro Person), oder mit `mira.send_message`, wenn es mehr braucht (Wichtigkeit, vertraulich, Ablauf, oder nur ein Raum, eine Etage oder ein Label mit `area`, `floor` oder `label`).
 - **Mira im Seitenmenü** (siehe oben). Ausschalten in den Optionen der Integration; jeder kann sie auch nur in seinem eigenen Seitenmenü ausblenden.
 
 ![Das Gerät „Mira“ in Home Assistant](img/ha-geraet-de.png)

@@ -53,7 +53,7 @@ func (e *env) mail(t *testing.T, person, line string) store.Thread {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := e.st.PutMessage(ctx, store.Message{ID: "m-" + th.ID, Kind: store.KindAppointment, Receiver: person,
+	if _, _, err := e.st.PutMessage(ctx, store.Message{ID: "m-" + th.ID, Kind: store.KindAppointment, Receiver: store.Receiver(person),
 		Spoken: line, ThreadID: th.ID}); err != nil {
 		t.Fatal(err)
 	}

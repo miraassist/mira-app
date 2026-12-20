@@ -649,11 +649,11 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 	receiver, confidentiality := store.ReceiverHouse, store.ConfidentialityNormal
 	if p.Key != "" {
 		dedupe += ":" + p.Key
-		receiver = p.Key
+		receiver = store.PersonReceiver(p.Key)
 	}
 	if to != "" {
 		dedupe += ":" + to
-		receiver, confidentiality = to, store.ConfidentialityPrivate
+		receiver, confidentiality = store.PersonReceiver(to), store.ConfidentialityPrivate
 	}
 	_, _, err = r.Store.PutMessage(ctx, store.Message{
 		ID: ulid.Make().String(), Kind: store.KindFor(res.Importance, confidentiality), Source: store.SourceSchedule,

@@ -19,6 +19,9 @@ var registryEvents = []string{
 	// A label's rename changes what a hook's has_label finds by name
 	// (docs/spec/hooks.md, step 5).
 	"label_registry_updated",
+	// A floor's name, and an area moved to another floor, change which
+	// rooms a message to a floor has (docs/spec/room-receiver.md).
+	"floor_registry_updated",
 }
 
 // Source reads the registries. The real implementation is the WebSocket
@@ -28,6 +31,7 @@ type Source interface {
 	Devices(context.Context) ([]haws.Device, error)
 	Entities(context.Context) ([]haws.Entity, error)
 	Labels(context.Context) ([]haws.Label, error)
+	Floors(context.Context) ([]haws.Floor, error)
 }
 
 // Subscriber is the part of the WebSocket client the cache needs for
@@ -135,6 +139,10 @@ func (c *Cache) read(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("reading the labels (%s): %w", haws.CmdLabelRegistryList, err)
 	}
+	floors, err := c.src.Floors(ctx)
+	if err != nil {
+		return false, fmt.Errorf("reading the floors (%s): %w", haws.CmdFloorRegistryList, err)
+	}
 	var exposed map[string]bool
 	known := false
 	if c.exposed != nil {
@@ -144,7 +152,7 @@ func (c *Cache) read(ctx context.Context) (bool, error) {
 		exposed = nil
 	}
 
-	snap := Build(Registry{Areas: areas, Devices: devices, Entities: entities, Labels: labels, Exposed: exposed})
+	snap := Build(Registry{Areas: areas, Devices: devices, Entities: entities, Labels: labels, Floors: floors, Exposed: exposed})
 
 	c.mu.Lock()
 	changed := !Same(c.snap, snap)

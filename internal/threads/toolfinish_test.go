@@ -337,7 +337,7 @@ func agentChoiceEnv(t *testing.T, askErr error) (*env, *[]string, *[]string, *[]
 			return nil
 		},
 		Deliver: func(_ context.Context, n store.Message, _ string) error {
-			told = append(told, n.Receiver+": "+n.Spoken)
+			told = append(told, n.Receiver.String()+": "+n.Spoken)
 			return nil
 		},
 		AskPrivately: func(_ context.Context, th store.Thread, text string) error {
@@ -429,7 +429,7 @@ func draftEnv(t *testing.T, askErr error) (*env, *[]string, *[]string, *[]string
 			return nil
 		},
 		Deliver: func(_ context.Context, n store.Message, _ string) error {
-			told = append(told, n.Receiver+": "+n.Spoken)
+			told = append(told, n.Receiver.String()+": "+n.Spoken)
 			return nil
 		},
 		AskPrivately: func(_ context.Context, th store.Thread, text string) error {

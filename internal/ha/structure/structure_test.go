@@ -158,6 +158,7 @@ func (f *fakeSource) Entities(context.Context) ([]haws.Entity, error) {
 	return f.get().Entities, nil
 }
 func (f *fakeSource) Labels(context.Context) ([]haws.Label, error) { return f.get().Labels, nil }
+func (f *fakeSource) Floors(context.Context) ([]haws.Floor, error) { return f.get().Floors, nil }
 
 // fakeSubscriber hands out the registered handlers so the test can fire them.
 type fakeSubscriber struct {

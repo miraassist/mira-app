@@ -21,7 +21,7 @@ const deviceAnsage = "Nenn die Geräte mit ihrem Namen und biete an, sie einzubi
 func (e *env) foundDevice(thread, name string) {
 	e.t.Helper()
 	ctx := context.Background()
-	th := &store.Thread{ID: thread, Target: "geraet-einbinden", Place: store.ReceiverHouse, State: "collecting",
+	th := &store.Thread{ID: thread, Target: "geraet-einbinden", Place: store.PlaceHouse, State: "collecting",
 		Request: name, Content: json.RawMessage(`{"plan":"# Neues Gerät\n- [ ] Einbinden\n- [ ] Raum\n- [ ] Name"}`),
 		ExpiresAt: e.clk.Now().Add(24 * time.Hour)}
 	if err := e.st.PutThread(ctx, th); err != nil {

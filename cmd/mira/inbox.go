@@ -55,7 +55,7 @@ func (a *app) newInbox(cfg config.Config, loaded []skills.Skill) *inbox.Service 
 	}
 	o := inbox.Options{Model: a.inboxRead(),
 		Extract: postfach.Inbox.Extract, Person: a.inboxPerson,
-		Kinds: a.inboxKinds, KindExtracts: a.inboxKindExtracts, Ask: a.inboxAsk, Drop: a.inboxDrop, Tell: a.inboxTell, House: store.ReceiverHouse,
+		Kinds: a.inboxKinds, KindExtracts: a.inboxKindExtracts, Ask: a.inboxAsk, Drop: a.inboxDrop, Tell: a.inboxTell, House: store.ReceiverHouse.String(),
 		Learn: a.inboxLearn, Owner: a.inboxOwner,
 		Open: func(ctx context.Context, key string) bool {
 			return a.threads != nil && a.threads.OpenFrom(ctx, key)
@@ -204,7 +204,7 @@ func (a *app) inboxAsk(ctx context.Context, q inbox.Question) error {
 		return nil
 	}
 	_, _, err = a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: q.Kind, Source: store.SourceTask,
-		DedupeKey: "inbox:" + th.ID, Importance: 1, Receiver: q.Person, Spoken: q.Line, ThreadID: th.ID,
+		DedupeKey: "inbox:" + th.ID, Importance: 1, Receiver: store.Receiver(q.Person), Spoken: q.Line, ThreadID: th.ID,
 		ExpiresAt: th.ExpiresAt})
 	return err
 }
@@ -220,7 +220,7 @@ func (a *app) inboxDrop(ctx context.Context, key string) {
 // inboxTell leaves a message of the inbox for a person or the house.
 func (a *app) inboxTell(ctx context.Context, receiver, text string) error {
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindSimple, Source: store.SourceTask,
-		DedupeKey: "inbox:" + ulid.Make().String(), Importance: 1, Receiver: receiver, Spoken: text,
+		DedupeKey: "inbox:" + ulid.Make().String(), Importance: 1, Receiver: store.Receiver(receiver), Spoken: text,
 		ExpiresAt: a.store.Now().Add(72 * time.Hour)})
 	return err
 }

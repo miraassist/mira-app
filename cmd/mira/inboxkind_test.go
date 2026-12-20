@@ -63,7 +63,7 @@ func askMail(t *testing.T, a *app, person, line string) store.Thread {
 func postfachMessages(t *testing.T, a *app, person string) []store.Message {
 	t.Helper()
 	all, err := a.store.ListMessages(context.Background(), store.MessageFilter{
-		States: []string{store.MessagePending}, Receiver: person})
+		States: []string{store.MessagePending}, Receiver: store.Receiver(person)})
 	if err != nil {
 		t.Fatal(err)
 	}

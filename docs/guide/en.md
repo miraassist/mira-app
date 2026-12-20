@@ -1650,12 +1650,15 @@ The script stops every alarm of Mira's that is ringing, as your wake word does: 
 - "Leave a note for the house: the chimney sweep comes at 10." – whoever next comes into a room hears it (or the indicator shows it).
 - "Remind Ben tomorrow at 7 to take out the trash." – a message that is only delivered then.
 - "Send that to my phone." – it comes over your channels.
+- "Tell the kitchen that dinner is ready." – only whoever comes into the kitchen hears it.
 
 ▶ [A second message for the house: Mira adds it to her next answer (in German)](https://mira-assist.com/videos/mira-chat-de.mp4#t=228,265)
 
 A message to a person goes over their channels (Telegram, companion app), at a satellite only when they are recognised there. Each person sets whose messages they take: everyone, only persons Mira recognises, or nobody; Mira's own messages (tasks, reminders, warnings) always arrive. Someone who leaves a message in the living room without being recognised appears as "someone in Living room". The sender never learns whether a message was heard.
 
 A message for the house that you leave at a satellite is not announced or shown in that same room for ten minutes: you are standing there. All other rooms get it at once. You set the time in Home Assistant under "Configure → General"; 0 means no waiting. Urgent messages and reminders are not affected.
+
+**Messages to a part of the house**: instead of the whole house, a message can go to one room, one floor, or all areas with one label, for example "Let upstairs know …", or in an automation `mira.send_message` with `floor: upstairs`. It is announced and shown only in those rooms, and once heard in one of them it is heard for all. It never goes privately (Telegram, companion app), not even when it is important and nobody hears it; then it waits in its rooms. If two households share a house, give the areas of one flat a common label in Home Assistant, for example "Upper flat" (Settings → Areas, labels & zones), and send their messages there with `label`. A room is always an area with a satellite; an area without one (such as the garden) cannot get a message, because nobody would hear it there.
 
 A **broadcast** ("Tell everyone dinner is ready") is something else: it goes out on all satellites at once and is not kept.
 
@@ -1763,7 +1766,7 @@ Before Mira deletes something, she asks:
 
 - **Device "Mira"** with the **Quiet mode** switch, the **Pending messages** sensor and the **Compact profile** button; the versions of the integration and of Mira are in the device info.
 - Mira is a conversation agent, and every other character one of its own (see "Several characters"): choose them for your satellites under Settings → Voice assistants.
-- Automations can give Mira messages: with HA's own action `notify.send_message` to **Mira House** or **Mira ‹person›** (one notify entity for the house and one per person), or with `mira.send_message` when they need more (importance, confidential, expiry).
+- Automations can give Mira messages: with HA's own action `notify.send_message` to **Mira House** or **Mira ‹person›** (one notify entity for the house and one per person), or with `mira.send_message` when they need more (importance, confidential, expiry, or only one room, floor or label with `area`, `floor` or `label`).
 - **Mira in the sidebar** (see above). Switch it off in the integration's options; anyone can also hide it in just their own sidebar.
 
 ![The "Mira" device in Home Assistant](img/ha-geraet-en.png)

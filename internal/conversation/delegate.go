@@ -31,7 +31,7 @@ func (e *Engine) AgentCall(ctx context.Context) agent.CallContext {
 		}
 		receiver := conv.Person
 		if receiver == "" {
-			receiver = store.ReceiverHouse
+			receiver = store.ReceiverHouse.String()
 		}
 		cc.Mode = agent.Mode{Timeout: wait, OnTimeout: agent.RunOn,
 			Delivery: agent.Delivery{Route: agent.ToMessage, Receiver: receiver, Area: conv.Place, Device: conv.DeviceID}}

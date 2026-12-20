@@ -11,7 +11,7 @@ import (
 	"github.com/miraassist/mira-app/internal/store"
 )
 
-func (e *env) reminder(id string, due time.Time, area, receiver string) {
+func (e *env) reminder(id string, due time.Time, area string, receiver store.Receiver) {
 	e.t.Helper()
 	if _, err := e.st.ScheduleMessage(context.Background(), store.Message{ID: id, Kind: store.KindReminder, Source: store.SourceReminder, Importance: 2,
 		DeliverAt: due, Spoken: "Müll rausbringen", AreaID: area, Receiver: receiver}); err != nil {

@@ -553,7 +553,7 @@ func (h *Handler) messages(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusOK, MessagePage{Items: []messageJSON{}, Page: page, More: false})
 			return
 		}
-		f.Receiver = v.person
+		f.Receiver = store.PersonReceiver(v.person)
 	case v.limited && !v.admin:
 		f.Receiver = store.ReceiverHouse
 	}
@@ -573,7 +573,7 @@ func (h *Handler) messages(w http.ResponseWriter, r *http.Request) {
 		if state == store.MessagePending && !n.ExpiresAt.IsZero() && n.ExpiresAt.Before(now) {
 			state = store.MessageExpired
 		}
-		out = append(out, messageJSON{ID: n.ID, State: state, Importance: n.Importance, Receiver: n.Receiver,
+		out = append(out, messageJSON{ID: n.ID, State: state, Importance: n.Importance, Receiver: n.Receiver.String(),
 			Confidentiality: n.Confidentiality, Spoken: n.Spoken, Details: n.Details, Source: n.Source,
 			CreatedAt: localTime(n.CreatedAt), DeliveredVia: n.DeliveredVia})
 		if !n.DeliverAt.IsZero() {
@@ -614,7 +614,7 @@ func (h *Handler) ackMessage(w http.ResponseWriter, r *http.Request) {
 	// Someone who is no admin marks only their own messages done.
 	if v := h.viewer(r); v.limited && !v.admin {
 		n, err := h.opts.Store.GetMessage(r.Context(), r.PathValue("id"))
-		if errors.Is(err, store.ErrNotFound) || (err == nil && (v.person == "" || n.Receiver != v.person)) {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && (v.person == "" || n.Receiver.Person() != v.person)) {
 			writeError(w, http.StatusNotFound, "no such message")
 			return
 		}

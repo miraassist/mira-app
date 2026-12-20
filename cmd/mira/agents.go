@@ -172,10 +172,10 @@ func (a *app) resultMessage(ctx context.Context, rec store.AgentRun, d agent.Del
 	t := i18n.Pick(resultCatalog, a.lang)
 	// The receiver stays as the run named it: a person not known (yet)
 	// waits for that person, never the house (docs/spec/fallbacks.md, FB-02).
-	receiver := d.Receiver
+	receiver := store.Receiver(d.Receiver)
 	if receiver == "" {
 		receiver = store.ReceiverHouse
-	} else if _, ok := a.persons()[receiver]; !ok && receiver != store.ReceiverHouse {
+	} else if _, ok := a.persons()[receiver.Person()]; !ok && !receiver.IsHouse() {
 		a.log.Warn("a run's result is for a person not known; it waits for them", "receiver", receiver, "call_id", rec.CallID)
 	}
 	about := rec.Output
@@ -500,7 +500,7 @@ func (a *app) startSkill(ctx context.Context, skill, request, receiver string) (
 	switch {
 	case receiver == "":
 		return "", refuse("receiver is missing: a person, a room (its area id) or house")
-	case receiver == store.ReceiverHouse:
+	case store.Receiver(receiver).IsHouse():
 	default:
 		key, isPerson := strings.CutPrefix(receiver, "person:")
 		room, isRoom := strings.CutPrefix(receiver, "area:")

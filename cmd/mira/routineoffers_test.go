@@ -362,6 +362,7 @@ type routineRegistry []string
 func (routineRegistry) Areas(context.Context) ([]haws.Area, error)     { return nil, nil }
 func (routineRegistry) Devices(context.Context) ([]haws.Device, error) { return nil, nil }
 func (routineRegistry) Labels(context.Context) ([]haws.Label, error)   { return nil, nil }
+func (routineRegistry) Floors(context.Context) ([]haws.Floor, error)   { return nil, nil }
 func (r routineRegistry) Entities(context.Context) ([]haws.Entity, error) {
 	var out []haws.Entity
 	for _, id := range r {

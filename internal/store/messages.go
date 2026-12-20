@@ -145,9 +145,6 @@ func confidentialityOf(kind string) string {
 	return ConfidentialityNormal
 }
 
-// ReceiverHouse is the house as receiver: anyone present may hear the message.
-const ReceiverHouse = "house"
-
 // ReceiverPersons is the receiver a caller of /v1/messages gives for "every
 // person, privately" (docs/spec/group-watch.md, decision 20): the entry is
 // stored as a private message of the house, which goes out over the
@@ -179,7 +176,7 @@ type Message struct {
 	Source       string
 	DedupeKey    string
 	Importance   int
-	Receiver     string
+	Receiver     Receiver
 	Spoken       string
 	Details      string
 	CreatedAt    time.Time
@@ -572,7 +569,7 @@ func scanMessage(row scannable) (Message, error) {
 type MessageFilter struct {
 	States        []string
 	MinImportance int
-	Receiver      string
+	Receiver      Receiver
 	// IncludeExpired keeps messages whose expires_at has passed.
 	IncludeExpired bool
 	// NewestFirst orders by creation, newest first, for a history view.
@@ -890,7 +887,7 @@ type Lead struct {
 // Leads are the open entries of kinds with a skill (appointment, todo,
 // voicemail, device) and the agent requests for the receivers, oldest first: what still waits to be taken up
 // (docs/spec/messages.md, decision 10). Entries expired by now are left out.
-func (s *Store) Leads(ctx context.Context, receivers []string) ([]Lead, error) {
+func (s *Store) Leads(ctx context.Context, receivers []Receiver) ([]Lead, error) {
 	if len(receivers) == 0 {
 		return nil, nil
 	}
@@ -901,7 +898,7 @@ func (s *Store) Leads(ctx context.Context, receivers []string) ([]Lead, error) {
 	}
 	args = append(args, MessagePending, MessageDelivered, formatTime(s.now()))
 	for _, r := range receivers {
-		args = append(args, r)
+		args = append(args, string(r))
 	}
 	rows, err := s.db.QueryContext(ctx, `
 SELECT m.kind, e.id, e.message_id, e.text, e.details, e.sender, e.source, e.importance, e.expires_at, e.dedupe_key,

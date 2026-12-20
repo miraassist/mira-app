@@ -1,0 +1,11 @@
+name: nachricht-raum
+topic: Messages
+description: Eine Nachricht für einen anderen Raum hinterlassen, nicht fürs ganze Haus (RE-13)
+steps:
+  - say: Sag im Wohnzimmer, dass das Essen fertig ist
+    at: schlafzimmer
+    expect:
+      result:
+        - message_for: { receiver: "area:wohnzimmer", contains: Essen }
+      behaviour:
+        must: [tool:message_send]

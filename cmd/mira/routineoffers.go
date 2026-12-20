@@ -290,7 +290,7 @@ func (a *app) postRoutineOffer(ctx context.Context, tk routineTasks, r store.Fou
 		undo("thread", err)
 		return false
 	}
-	receiver := r.Person
+	receiver := store.PersonReceiver(r.Person)
 	if receiver == "" {
 		receiver = store.ReceiverHouse
 	}

@@ -13,6 +13,7 @@ type texts struct {
 	messagesListDesc, noMessages, messageLine, messageDetails                                     string // messageLine: id, importance, state, text
 	messageAckDesc, messageAcked, noSuchMessage                                                   string
 	messageSendDesc, messageTo, messageSendText, messageSent, unknownReceiver                     string
+	placeNoRoom, placeUnknown                                                                     string
 	refusedNone, refusedPersons, fromPerson, fromPersonHouse, fromArea, fromAreaHouse, remindFrom string
 	textMissing, invalidArgs                                                                      string
 	calculateDesc, calculateExpr, calculateBad                                                    string
@@ -52,7 +53,9 @@ var catalog = map[i18n.Lang]texts{
 		messageAcked:       "Erledigt.",
 		noSuchMessage:      "keine Nachricht mit dieser id",
 		messageSendDesc:    "Schickt jemandem eine Nachricht oder hinterlässt sie fürs Haus: „Sag Anna, dass es später wird“, „Hinterlass fürs Haus: …“, „Schick mir das aufs Handy“. Mira stellt sie zu, sobald der Empfänger erreichbar ist (bei einer Person über ihre Kanäle, im Haus per Ansage). Mit at oder in_minutes erst zu dieser Zeit, z. B. „Erinnere Ben morgen um 7 an den Müll“. Nicht für eine Durchsage an alle, die gerade da sind.",
-		messageTo:          "Empfänger: house (das Haus, alle im Haushalt) oder eine Person (Kürzel oder Name).",
+		messageTo:          "Empfänger: house (das Haus, alle im Haushalt), eine Person (Kürzel oder Name), oder ein Teil des Hauses mit seinem Namen: ein Raum („Küche“), eine Etage („Obergeschoss“) oder ein Label von Bereichen („Wohnung oben“); er hört sie nur in seinen Räumen. Einen Teil des Hauses nur, wenn der Nutzer ihn nennt („Sag in der Küche …“, „Hinterlass fürs Obergeschoss …“); „Sag allen …“ ist house, „Sag Anna …“ die Person. Heißen eine Person und ein Ort gleich, gilt die Person.",
+		placeNoRoom:        "%s hat keinen Satelliten, dort würde niemand die Nachricht hören.",
+		placeUnknown:       "Home Assistant kennt %s nicht.",
 		messageSendText:    "Was ausgerichtet werden soll, in eigenen Worten, ohne den Absender.",
 		messageSent:        "Nachricht für %s gespeichert, sie wird zugestellt.",
 		unknownReceiver:    "Ich kenne niemanden namens %s.",
@@ -117,7 +120,9 @@ var catalog = map[i18n.Lang]texts{
 		messageAcked:       "Done.",
 		noSuchMessage:      "no message with this id",
 		messageSendDesc:    "Sends someone a message or leaves it for the house: \"Tell Anna I'll be late\", \"Leave a note for the house: …\", \"Send that to my phone\". Mira delivers it as soon as the receiver can be reached (a person over their channels, the house by announcement). With at or in_minutes only at that time, e.g. \"Remind Ben tomorrow at 7 to take out the trash\". Not for a broadcast to everyone present.",
-		messageTo:          "Receiver: house (everyone in the household) or a person (key or name).",
+		messageTo:          "Receiver: house (everyone in the household), a person (key or name), or a part of the house by its name: a room (\"Kitchen\"), a floor (\"Upstairs\") or a label of areas (\"Upper flat\"); it hears the message only in its rooms. A part of the house only when the user names it (\"Tell the kitchen …\", \"Leave a note for upstairs …\"); \"Tell everyone …\" is house, \"Tell Anna …\" the person. When a person and a place have the same name, the person counts.",
+		placeNoRoom:        "%s has no satellite; nobody there would hear the message.",
+		placeUnknown:       "Home Assistant does not know %s.",
 		messageSendText:    "What to pass on, in your own words, without the sender.",
 		messageSent:        "Message for %s saved; it will be delivered.",
 		unknownReceiver:    "I don't know anyone called %s.",
@@ -182,7 +187,9 @@ var catalog = map[i18n.Lang]texts{
 		messageAcked:       "Fatto.",
 		noSuchMessage:      "nessun messaggio con questo id",
 		messageSendDesc:    "Manda un messaggio a qualcuno o lo lascia per la casa: \"Di' ad Anna che faccio tardi\", \"Lascia un messaggio per la casa: …\", \"Mandamelo sul telefono\". Mira lo recapita appena il destinatario è raggiungibile (una persona tramite i suoi canali, la casa con un annuncio). Con at o in_minutes solo a quell'ora, ad es. \"Ricorda a Ben domani alle 7 di portare fuori la spazzatura\". Non per un annuncio a tutti quelli presenti.",
-		messageTo:          "Destinatario: house (la casa, tutti in famiglia) o una persona (sigla o nome).",
+		messageTo:          "Destinatario: house (la casa, tutti in famiglia), una persona (sigla o nome), o una parte della casa con il suo nome: una stanza (\"Cucina\"), un piano (\"Piano di sopra\") o un'etichetta di aree (\"Appartamento di sopra\"); la sente solo nelle sue stanze. Una parte della casa solo quando l'utente la nomina (\"Di' in cucina …\", \"Lascia un messaggio per il piano di sopra …\"); \"Di' a tutti …\" è house, \"Di' ad Anna …\" la persona. Se una persona e un luogo hanno lo stesso nome, vale la persona.",
+		placeNoRoom:        "%s non ha un satellite; lì nessuno sentirebbe il messaggio.",
+		placeUnknown:       "Home Assistant non conosce %s.",
 		messageSendText:    "Cosa riferire, con parole tue, senza il mittente.",
 		messageSent:        "Messaggio per %s salvato; verrà recapitato.",
 		unknownReceiver:    "Non conosco nessuno che si chiami %s.",

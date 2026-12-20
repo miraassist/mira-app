@@ -154,7 +154,7 @@ func (a *app) diagnoseView(ctx context.Context) any {
 	} else {
 		for _, m := range diag.Cut(&v, "messages", msgs) {
 			v.Messages = append(v.Messages, diag.ViewMessage{ID: m.ID, Kind: m.Kind, Importance: m.Importance,
-				Receiver: m.Receiver, Text: m.Spoken, Created: m.CreatedAt, Expires: m.ExpiresAt})
+				Receiver: m.Receiver.String(), Text: m.Spoken, Created: m.CreatedAt, Expires: m.ExpiresAt})
 		}
 	}
 	if as, err := a.store.RecentAssessments(ctx, diag.ViewRows+1); err != nil {

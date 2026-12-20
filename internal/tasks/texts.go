@@ -19,10 +19,14 @@ type texts struct {
 	yes, no, nobody                               string
 	earlierDecide, earlierQuiet, earlierSaid      string
 	// Drafting.
-	draftSystem, draftIntro, draftRules, redraft                           string
-	fillBlueprint                                                          string
-	draftFields, draftArea, draftPerson                                    string
-	draftForbidden, alsoSwitches                                           string
+	draftSystem, draftIntro, draftRules, redraft string
+	fillBlueprint                                string
+	draftFields, draftArea, draftPerson          string
+	draftForbidden, alsoSwitches                 string
+	// placeRooms, placeFloors, placeLabels head the parts of the house a
+	// task's message can go to; placesNone stands for none
+	// (docs/spec/room-receiver.md, step 2).
+	placeRooms, placeFloors, placeLabels, placesNone                       string
 	conditionsAre, judgesItself, noCondition                               string
 	blueprintValues, valuesChange                                          string
 	groupMembers, groupExcluded, andMore, noMembers, labelFailed           string
@@ -65,6 +69,13 @@ func (m *Manager) draftInstruction(goal string, cat []Entity, memory string) str
 		fmt.Fprintf(&b, "\n\n"+t.secMemory, memory)
 	}
 	rules := strings.Replace(t.draftRules, "<forbidden>", forbidden, 1)
+	listed := t.placesNone
+	if m.opts.Places != nil {
+		if l := m.opts.Places().Listed(t.placeRooms, t.placeFloors, t.placeLabels); l != "" {
+			listed = l
+		}
+	}
+	rules = strings.Replace(rules, "<places>", listed, 1)
 	b.WriteString(rules)
 	return b.String()
 }
@@ -85,8 +96,12 @@ Miras Aktionen:
     view day: heute bis jetzt gegen dieselben Wochentage der Vorwochen
     view upcoming: nur für Kalender (calendar.*): die Termine von jetzt bis Ende morgen
   cooldown: optional, z. B. "6h": innerhalb dieser Zeit meldet die Aufgabe nur, wenn es wichtiger wird
-- mira.send_message: feste Nachricht ohne Urteil, wenn klar ist, dass es immer gesagt werden soll (z. B. Wassermelder). data: text, importance (1 nebenbei, 2 wichtig, 3 dringend). Der Text wird oft erst später vorgelesen: nenne die Uhrzeit per Vorlage und sprich in der Vergangenheit, z. B. "Um {{ now().strftime('%H:%M') }} ging das Licht im Schlafzimmer an."
+  area, floor oder label: optional, höchstens eines, nur wenn der Nutzer einen Raum, eine Etage oder einen Teil des Hauses nennt, der die Meldung hören soll („sag oben Bescheid“): die ID aus der Liste unten. Ohne sie hört das ganze Haus die Meldung.
+- mira.send_message: feste Nachricht ohne Urteil, wenn klar ist, dass es immer gesagt werden soll (z. B. Wassermelder). data: text, importance (1 nebenbei, 2 wichtig, 3 dringend), optional area, floor oder label wie bei mira.assess. Der Text wird oft erst später vorgelesen: nenne die Uhrzeit per Vorlage und sprich in der Vergangenheit, z. B. "Um {{ now().strftime('%H:%M') }} ging das Licht im Schlafzimmer an."
 - mira.decide: Ja/Nein-Urteil mit response_variable, danach condition: template auf {{ d.answer }}, wenn erst Mira entscheiden soll, ob geschaltet wird.
+
+Teile des Hauses für area, floor und label:
+<places>
 
 Andere Aktionen (Licht, Radio, Push-Nachricht mit notify.*) nur, wenn der Nutzer ausdrücklich darum bittet, und nur mit ausdrücklich genannten Entitäten. Ein Skript nur, wenn es für Assist freigegeben ist (aus dem Katalog). Niemals: Aktionen ohne Entität als Ziel (mqtt.publish, rest_command.*, scene.apply), Shell-Befehle, Neustarts und was Mira nur mit ausdrücklichem Ja im Gespräch schaltet: <forbidden>.
 Faustregeln:
@@ -119,8 +134,12 @@ Mira's actions:
     view day: today so far against the same weekdays of earlier weeks
     view upcoming: calendars only (calendar.*): the events from now to the end of tomorrow
   cooldown: optional, e.g. "6h": within it the task only reports again when it gets more important
-- mira.send_message: a fixed message without judgement, when it should always be said (e.g. a leak sensor). data: text, importance (1 in passing, 2 important, 3 urgent). The text is often read out later: give the time with a template and use the past tense, e.g. "At {{ now().strftime('%H:%M') }} the bedroom light went on."
+  area, floor or label: optional, at most one, only when the user names a room, a floor or a part of the house that should hear it ("tell upstairs"): the id from the list below. Without one the whole house hears it.
+- mira.send_message: a fixed message without judgement, when it should always be said (e.g. a leak sensor). data: text, importance (1 in passing, 2 important, 3 urgent), optional area, floor or label as for mira.assess. The text is often read out later: give the time with a template and use the past tense, e.g. "At {{ now().strftime('%H:%M') }} the bedroom light went on."
 - mira.decide: a yes/no judgement with response_variable, then condition: template on {{ d.answer }}, when Mira should first decide whether to switch.
+
+Parts of the house for area, floor and label:
+<places>
 
 Other actions (lights, radio, a push with notify.*) only when the user asks for them explicitly, and only with entities named explicitly. A script only if it is exposed to Assist (from the catalog). Never: actions without an entity as their target (mqtt.publish, rest_command.*, scene.apply), shell commands, restarts and what Mira only switches after an explicit yes in conversation: <forbidden>.
 Rules of thumb:
@@ -180,15 +199,16 @@ JSON-Objekt:
 		earlierQuiet:   "- %s: nichts gemeldet\n",
 		earlierSaid:    "- %s: Wichtigkeit %d – %s\n",
 
-		draftSystem:      "Du schreibst Home-Assistant-Automationen für Mira, die Assistentin eines Haushalts. Antworte nur mit JSON.",
-		draftIntro:       "Aufgabe des Nutzers: %q\n\nEntitäten (id | Name | Bereich | device_class | state_class | Einheit | Zustand jetzt):",
-		draftRules:       draftRulesDE,
-		redraft:          "\n\nDein letzter Entwurf wurde abgelehnt: %s. Mach einen neuen, der das behebt.",
-		fillBlueprint:    "\n\nDu hast den Blueprint %s gewählt. Fülle jetzt seine Eingaben: antworte mit title (ein bis drei Wörter), summary (ein Satz an den Nutzer in der Du-Form, was du beobachtest und dass du Bescheid sagst, mit den Werten in Worten) und inputs. Lass eine Eingabe mit Standard weg, wenn der Wunsch nichts dazu sagt.",
-		draftFields:      "\n\nWas im Gespräch dazu geklärt ist (hat Vorrang vor deinen Annahmen):",
-		draftArea:        "\n\nDer Auftrag kam am Satelliten im Bereich %s (%s, Satellit %s). „Hier“ heißt dieser Bereich.",
-		draftPerson:      "\n\nGesprochen hat %s. „Ich“, „mich“ und „mir“ meinen diese Person; was Mira über sie weiß, steht oben mit.",
-		draftForbidden:   "nichts weiter",
+		draftSystem:    "Du schreibst Home-Assistant-Automationen für Mira, die Assistentin eines Haushalts. Antworte nur mit JSON.",
+		draftIntro:     "Aufgabe des Nutzers: %q\n\nEntitäten (id | Name | Bereich | device_class | state_class | Einheit | Zustand jetzt):",
+		draftRules:     draftRulesDE,
+		redraft:        "\n\nDein letzter Entwurf wurde abgelehnt: %s. Mach einen neuen, der das behebt.",
+		fillBlueprint:  "\n\nDu hast den Blueprint %s gewählt. Fülle jetzt seine Eingaben: antworte mit title (ein bis drei Wörter), summary (ein Satz an den Nutzer in der Du-Form, was du beobachtest und dass du Bescheid sagst, mit den Werten in Worten) und inputs. Lass eine Eingabe mit Standard weg, wenn der Wunsch nichts dazu sagt.",
+		draftFields:    "\n\nWas im Gespräch dazu geklärt ist (hat Vorrang vor deinen Annahmen):",
+		draftArea:      "\n\nDer Auftrag kam am Satelliten im Bereich %s (%s, Satellit %s). „Hier“ heißt dieser Bereich.",
+		draftPerson:    "\n\nGesprochen hat %s. „Ich“, „mich“ und „mir“ meinen diese Person; was Mira über sie weiß, steht oben mit.",
+		draftForbidden: "nichts weiter",
+		placeRooms:     "Räume", placeFloors: "Etagen", placeLabels: "Labels", placesNone: "keine",
 		alsoSwitches:     "Dabei schaltet sie außerdem: %s.",
 		conditionsAre:    "Bedingung: %s.",
 		blueprintValues:  "Werte: %s.",
@@ -288,15 +308,16 @@ JSON object:
 		earlierQuiet:   "- %s: nothing reported\n",
 		earlierSaid:    "- %s: importance %d – %s\n",
 
-		draftSystem:      "You write Home Assistant automations for Mira, the assistant of a household. Answer only with JSON.",
-		draftIntro:       "The user's task: %q\n\nEntities (id | name | area | device_class | state_class | unit | state now):",
-		draftRules:       draftRulesEN,
-		redraft:          "\n\nYour last draft was refused: %s. Make a new one that fixes it.",
-		fillBlueprint:    "\n\nYou chose the blueprint %s. Now fill its inputs: answer with title (one to three words), summary (one sentence to the user saying what you watch and that you tell them, with the values in words) and inputs. Leave out an input with a default when the wish says nothing about it.",
-		draftFields:      "\n\nWhat the conversation settled (takes precedence over your assumptions):",
-		draftArea:        "\n\nThe task came at the satellite in the area %s (%s, satellite %s). \"Here\" means this area.",
-		draftPerson:      "\n\n%s was speaking. \"I\", \"me\" and \"my\" mean this person; what Mira knows about them is included above.",
-		draftForbidden:   "nothing else",
+		draftSystem:    "You write Home Assistant automations for Mira, the assistant of a household. Answer only with JSON.",
+		draftIntro:     "The user's task: %q\n\nEntities (id | name | area | device_class | state_class | unit | state now):",
+		draftRules:     draftRulesEN,
+		redraft:        "\n\nYour last draft was refused: %s. Make a new one that fixes it.",
+		fillBlueprint:  "\n\nYou chose the blueprint %s. Now fill its inputs: answer with title (one to three words), summary (one sentence to the user saying what you watch and that you tell them, with the values in words) and inputs. Leave out an input with a default when the wish says nothing about it.",
+		draftFields:    "\n\nWhat the conversation settled (takes precedence over your assumptions):",
+		draftArea:      "\n\nThe task came at the satellite in the area %s (%s, satellite %s). \"Here\" means this area.",
+		draftPerson:    "\n\n%s was speaking. \"I\", \"me\" and \"my\" mean this person; what Mira knows about them is included above.",
+		draftForbidden: "nothing else",
+		placeRooms:     "Rooms", placeFloors: "Floors", placeLabels: "Labels", placesNone: "none",
 		alsoSwitches:     "It also switches: %s.",
 		conditionsAre:    "Condition: %s.",
 		blueprintValues:  "Values: %s.",
@@ -396,15 +417,16 @@ Oggetto JSON:
 		earlierQuiet:   "- %s: nulla segnalato\n",
 		earlierSaid:    "- %s: importanza %d – %s\n",
 
-		draftSystem:      "Scrivi automazioni di Home Assistant per Mira, l'assistente di una famiglia. Rispondi solo con JSON.",
-		draftIntro:       "Il compito dell'utente: %q\n\nEntità (id | nome | area | device_class | state_class | unità | stato attuale):",
-		draftRules:       draftRulesIT,
-		redraft:          "\n\nLa tua ultima bozza è stata rifiutata: %s. Fanne una nuova che lo risolva.",
-		fillBlueprint:    "\n\nHai scelto il blueprint %s. Ora compila i suoi input: rispondi con title (da una a tre parole), summary (una frase all'utente, dandogli del tu, che dice cosa sorvegli e che glielo dirai, con i valori a parole) e inputs. Tralascia un input con un valore predefinito quando il desiderio non dice nulla al riguardo.",
-		draftFields:      "\n\nCiò che la conversazione ha chiarito (ha la precedenza sulle tue ipotesi):",
-		draftArea:        "\n\nIl compito è arrivato dal satellite nell'area %s (%s, satellite %s). \"Qui\" significa quest'area.",
-		draftPerson:      "\n\nHa parlato %s. \"Io\", \"me\", \"mi\" e \"mio\" indicano questa persona; ciò che Mira sa di lei è incluso sopra.",
-		draftForbidden:   "nient'altro",
+		draftSystem:    "Scrivi automazioni di Home Assistant per Mira, l'assistente di una famiglia. Rispondi solo con JSON.",
+		draftIntro:     "Il compito dell'utente: %q\n\nEntità (id | nome | area | device_class | state_class | unità | stato attuale):",
+		draftRules:     draftRulesIT,
+		redraft:        "\n\nLa tua ultima bozza è stata rifiutata: %s. Fanne una nuova che lo risolva.",
+		fillBlueprint:  "\n\nHai scelto il blueprint %s. Ora compila i suoi input: rispondi con title (da una a tre parole), summary (una frase all'utente, dandogli del tu, che dice cosa sorvegli e che glielo dirai, con i valori a parole) e inputs. Tralascia un input con un valore predefinito quando il desiderio non dice nulla al riguardo.",
+		draftFields:    "\n\nCiò che la conversazione ha chiarito (ha la precedenza sulle tue ipotesi):",
+		draftArea:      "\n\nIl compito è arrivato dal satellite nell'area %s (%s, satellite %s). \"Qui\" significa quest'area.",
+		draftPerson:    "\n\nHa parlato %s. \"Io\", \"me\", \"mi\" e \"mio\" indicano questa persona; ciò che Mira sa di lei è incluso sopra.",
+		draftForbidden: "nient'altro",
+		placeRooms:     "Stanze", placeFloors: "Piani", placeLabels: "Etichette", placesNone: "nessuno",
 		alsoSwitches:     "Inoltre comanda: %s.",
 		conditionsAre:    "Condizione: %s.",
 		blueprintValues:  "Valori: %s.",
@@ -480,8 +502,12 @@ Le azioni di Mira:
     view day: oggi fino ad ora confrontato con gli stessi giorni della settimana delle settimane precedenti
     view upcoming: solo per i calendari (calendar.*): gli eventi da adesso alla fine di domani
   cooldown: facoltativo, p. es. "6h": entro questo tempo il compito segnala di nuovo solo se diventa più importante
-- mira.send_message: un messaggio fisso senza valutazione, quando va detto sempre (p. es. un sensore di perdite d'acqua). data: text, importance (1 di passaggio, 2 importante, 3 urgente). Il testo spesso viene letto più tardi: indica l'ora con un template e usa il passato, p. es. "Alle {{ now().strftime('%H:%M') }} si è accesa la luce della camera da letto."
+  area, floor o label: facoltativo, al massimo uno, solo quando l'utente nomina una stanza, un piano o una parte della casa che deve sentirlo ("avvisa di sopra"): l'id dall'elenco qui sotto. Senza, lo sente tutta la casa.
+- mira.send_message: un messaggio fisso senza valutazione, quando va detto sempre (p. es. un sensore di perdite d'acqua). data: text, importance (1 di passaggio, 2 importante, 3 urgente), facoltativo area, floor o label come per mira.assess. Il testo spesso viene letto più tardi: indica l'ora con un template e usa il passato, p. es. "Alle {{ now().strftime('%H:%M') }} si è accesa la luce della camera da letto."
 - mira.decide: una valutazione sì/no con response_variable, poi condition: template su {{ d.answer }}, quando Mira deve prima decidere se comandare qualcosa.
+
+Parti della casa per area, floor e label:
+<places>
 
 Altre azioni (luci, radio, una notifica push con notify.*) solo quando l'utente le chiede esplicitamente, e solo con entità nominate esplicitamente. Uno script solo se è esposto ad Assist (dal catalogo). Mai: azioni senza un'entità come destinazione (mqtt.publish, rest_command.*, scene.apply), comandi di shell, riavvii e ciò che Mira comanda solo dopo un sì esplicito nella conversazione: <forbidden>.
 Regole pratiche:

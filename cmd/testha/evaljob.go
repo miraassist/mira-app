@@ -200,3 +200,30 @@ func (r *evalRun) checkRoutineTask(ctx context.Context, c RoutineTaskCheck) stri
 	}
 	return ""
 }
+
+// checkTaskConfig reads the config of the task whose name holds c.Contains
+// and wants c.Config in it.
+func (r *evalRun) checkTaskConfig(ctx context.Context, c TaskCheck) string {
+	var ids string
+	tpl := `{% for e in label_entities('mira') %}{% if '` + strings.ReplaceAll(strings.ToLower(c.Contains), "'", "") +
+		`' in (state_attr(e, 'friendly_name') or '') | lower %}{{ state_attr(e, 'id') }};{% endif %}{% endfor %}`
+	if err := r.ha(ctx, "POST", "/api/template", map[string]any{"template": tpl}, &ids); err != nil {
+		return fmt.Sprintf("the task like %q: %v", c.Contains, err)
+	}
+	var seen []string
+	for _, id := range strings.Split(strings.TrimSpace(ids), ";") {
+		if id == "" {
+			continue
+		}
+		var config map[string]any
+		if err := r.ha(ctx, "GET", "/api/config/automation/config/"+id, nil, &config); err != nil {
+			return fmt.Sprintf("the task %s: %v", id, err)
+		}
+		raw, _ := json.Marshal(config)
+		if len(containsAll(string(raw), c.Config)) == 0 {
+			return ""
+		}
+		seen = append(seen, string(raw))
+	}
+	return fmt.Sprintf("no task like %q holds %s: %s", c.Contains, strings.Join(c.Config, ", "), strings.Join(seen, " | "))
+}

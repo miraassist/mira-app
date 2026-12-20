@@ -152,7 +152,7 @@ func TestMessageSend(t *testing.T) {
 	msgs, _ := st.ListMessages(context.Background(), store.MessageFilter{States: []string{store.MessagePending}})
 	got := map[string]store.Message{}
 	for _, m := range msgs {
-		got[m.Receiver] = m
+		got[m.Receiver.String()] = m
 	}
 	if m := got["ben"]; m.Spoken != "Anna lässt dir ausrichten: Es wird später." || m.Sender != "person:anna" {
 		t.Errorf("to ben: %+v", m)
@@ -222,7 +222,7 @@ func TestRC09_ReminderSetTakesATimeExpression(t *testing.T) {
 // decision 18), a person is found by key or name.
 func TestResolveReceiverTakesTheHouseByItsIdentifier(t *testing.T) {
 	persons := map[string]config.Person{"anna": {Name: "Anna"}}
-	for in, want := range map[string]string{"": store.ReceiverHouse, "house": store.ReceiverHouse, " House ": store.ReceiverHouse,
+	for in, want := range map[string]store.Receiver{"": store.ReceiverHouse, "house": store.ReceiverHouse, " House ": store.ReceiverHouse,
 		"Haus": "", "household": "", "anna": "anna", "Anna": "anna"} {
 		if got := resolveReceiver(in, persons); got != want {
 			t.Errorf("resolveReceiver(%q) = %q, want %q", in, got, want)

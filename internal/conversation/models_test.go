@@ -333,7 +333,7 @@ func TestAG99_AnAgentAsAToolAtASatelliteAnswersLate(t *testing.T) {
 	}
 	// And the run goes on and its result comes as a message to the room or the person
 	if d := <-delivered; d.rec.Status != "done" || d.rec.Output != "Montag Suppe, Dienstag Nudeln." || d.cc.Mode.Delivery.Route != agent.ToMessage ||
-		d.cc.Mode.Delivery.Receiver != store.ReceiverHouse {
+		d.cc.Mode.Delivery.Receiver != store.ReceiverHouse.String() {
 		t.Errorf("delivered %+v, %+v", d.rec, d.cc.Mode.Delivery)
 	}
 }

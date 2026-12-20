@@ -28,6 +28,7 @@ import (
 	"github.com/miraassist/mira-app/internal/ha/updates"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/mailcal"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/releasewatch"
 	"github.com/miraassist/mira-app/internal/removal"
 	"github.com/miraassist/mira-app/internal/store"
@@ -80,6 +81,9 @@ type Options struct {
 	// Persons returns the valid personal receivers of a message. A function,
 	// because the web UI can change them while the service runs.
 	Persons func() map[string]config.Person
+	// Places are the parts of the house a message can go to
+	// (docs/spec/room-receiver.md); nil: none, only the house and persons.
+	Places func() places.Places
 	// TurnTimeout bounds one conversation request.
 	TurnTimeout time.Duration
 	// Tasks serves mira.assess and mira.decide.
@@ -862,7 +866,13 @@ type messageRequest struct {
 	Details    string `json:"details"`
 	Importance int    `json:"importance"`
 	Receiver   string `json:"receiver"`
-	DedupeKey  string `json:"dedupe_key"`
+	// Area, Floor and Label name a part of the house as the receiver, at
+	// most one of them and without a person as Receiver
+	// (docs/spec/room-receiver.md, decision 10).
+	Area      string `json:"area,omitempty"`
+	Floor     string `json:"floor,omitempty"`
+	Label     string `json:"label,omitempty"`
+	DedupeKey string `json:"dedupe_key"`
 	// Confidentiality is "normal" (default) or "confidential".
 	Confidentiality string `json:"confidentiality"`
 	// ExpiresIn is a Go duration such as "12h". Default 24h.
@@ -913,12 +923,25 @@ func (s *Server) addMessage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if a := req.Receiver; a != "" && a != store.ReceiverHouse && !persons {
-		var persons map[string]config.Person
+	var pl places.Places
+	if s.opts.Places != nil {
+		pl = s.opts.Places()
+	}
+	named := places.Named{Receiver: req.Receiver, Area: req.Area, Floor: req.Floor, Label: req.Label,
+		Confidentiality: req.Confidentiality}
+	to, err := pl.Choose(named)
+	if err != nil {
+		s.log.Info("a message was refused: its receiver", "receiver", req.Receiver, "area", req.Area, "floor", req.Floor,
+			"label", req.Label, "text", excerpt.Of(req.Text), "task", req.Task, "error", err)
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if p := to.Person(); p != "" && !persons {
+		var known map[string]config.Person
 		if s.opts.Persons != nil {
-			persons = s.opts.Persons()
+			known = s.opts.Persons()
 		}
-		if _, ok := persons[a]; !ok {
+		if _, ok := known[p]; !ok {
 			writeError(w, http.StatusBadRequest, "receiver must be house or a person")
 			return
 		}
@@ -942,7 +965,7 @@ func (s *Server) addMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	msg := store.Message{
 		ID: ulid.Make().String(), Kind: store.KindFor(req.Importance, req.Confidentiality), Source: source,
-		DedupeKey: req.DedupeKey, Importance: req.Importance, Receiver: req.Receiver, Spoken: strings.TrimSpace(req.Text),
+		DedupeKey: req.DedupeKey, Importance: req.Importance, Receiver: to, Spoken: strings.TrimSpace(req.Text),
 		Details: req.Details, ExpiresAt: s.opts.Store.Now().Add(ttl),
 	}
 	if persons {

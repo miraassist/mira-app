@@ -31,6 +31,7 @@ const (
 	CmdDeviceRegistryList = "config/device_registry/list"
 	CmdEntityRegistryList = "config/entity_registry/list"
 	CmdLabelRegistryList  = "config/label_registry/list"
+	CmdFloorRegistryList  = "config/floor_registry/list"
 	CmdEntityRegistryGet  = "config/entity_registry/get"
 	CmdCallService        = "call_service"
 	CmdSubscribeEvents    = "subscribe_events"
@@ -59,6 +60,13 @@ type wsError struct {
 // Area is one row of the area registry.
 // Label is one label of Home Assistant's label registry: its id, made once
 // from its first name, and its name, which may change.
+// Floor is one row of the floor registry.
+type Floor struct {
+	FloorID string `json:"floor_id"`
+	Name    string `json:"name"`
+	Level   *int   `json:"level"`
+}
+
 type Label struct {
 	LabelID string `json:"label_id"`
 	Name    string `json:"name"`

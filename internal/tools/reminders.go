@@ -12,6 +12,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/when"
 )
@@ -32,6 +33,9 @@ type ReminderOptions struct {
 	Persons func() map[string]config.Person
 	// AreaName names an area, for the sender "someone in the kitchen".
 	AreaName func(id string) string
+	// Places are the parts of the house a message can go to: rooms, floors
+	// and labels (docs/spec/room-receiver.md, step 2). Nil: none.
+	Places func() places.Places
 }
 
 // Reminders returns the reminder tools. They are always there, not part of
@@ -64,6 +68,9 @@ func reminders(o ReminderOptions) []InternalTool {
 	if o.AreaName == nil {
 		o.AreaName = func(id string) string { return id }
 	}
+	if o.Places == nil {
+		o.Places = func() places.Places { return places.Places{} }
+	}
 	t := textsFor(o.Lang)
 	decode := func(raw json.RawMessage, v any) error { return decodeArgs(t, raw, v) }
 	return []InternalTool{
@@ -88,9 +95,23 @@ func reminders(o ReminderOptions) []InternalTool {
 					return "", errors.New(t.textMissing)
 				}
 				persons := o.Persons()
+				pl := o.Places()
 				receiver := resolveReceiver(a.To, persons)
 				if receiver == "" {
-					return "", fmt.Errorf(t.unknownReceiver, a.To)
+					// A person first, then a room, a floor, a label
+					// (docs/spec/room-receiver.md, step 4 of Sending).
+					found, ok := pl.Find(a.To)
+					if !ok {
+						return "", fmt.Errorf(t.unknownReceiver, a.To)
+					}
+					var bad *places.Error
+					if err := pl.Check(found); errors.As(err, &bad) {
+						if bad.Unknown {
+							return "", fmt.Errorf(t.placeUnknown, a.To)
+						}
+						return "", fmt.Errorf(t.placeNoRoom, bad.Name)
+					}
+					receiver = found
 				}
 				if err := accepts(t, persons, receiver, inv); err != nil {
 					return "", err
@@ -98,15 +119,18 @@ func reminders(o ReminderOptions) []InternalTool {
 				from := senderName(t, persons, o.AreaName, inv)
 				format := t.fromPerson
 				switch {
-				case receiver == store.ReceiverHouse && senderOf(inv) != "" && !strings.HasPrefix(senderOf(inv), "area:"):
+				case !receiver.IsHouse() && !receiver.IsPlace():
+					// a person: as below
+					if strings.HasPrefix(senderOf(inv), "area:") || senderOf(inv) == "" {
+						format = t.fromArea
+					}
+				case senderOf(inv) != "" && !strings.HasPrefix(senderOf(inv), "area:"):
 					format = t.fromPersonHouse
-				case receiver == store.ReceiverHouse:
+				default:
 					format = t.fromAreaHouse
-				case strings.HasPrefix(senderOf(inv), "area:") || senderOf(inv) == "":
-					format = t.fromArea
 				}
 				spoken := fmt.Sprintf(format, from, text) + "."
-				if receiver == inv.Person {
+				if receiver.Person() != "" && receiver.Person() == inv.Person {
 					// "Send that to my phone": no "you ask me to tell you".
 					spoken = text + "."
 				}
@@ -129,7 +153,11 @@ func reminders(o ReminderOptions) []InternalTool {
 				} else if _, _, err := o.Store.PutMessage(ctx, m); err != nil {
 					return "", err
 				}
-				return fmt.Sprintf(t.messageSent, receiverName(persons, receiver)), nil
+				name := receiverName(persons, receiver.String())
+				if receiver.IsPlace() {
+					name = pl.Name(receiver)
+				}
+				return fmt.Sprintf(t.messageSent, name), nil
 			},
 		},
 		{
@@ -174,7 +202,7 @@ func reminders(o ReminderOptions) []InternalTool {
 				m := store.Message{ID: ulid.Make().String(), Kind: store.KindReminder, Source: store.SourceReminder, Importance: 2,
 					Spoken: strings.TrimSpace(a.Text), DeliverAt: due, SessionKey: inv.SessionKey,
 					Receiver: receiver}
-				if m.Receiver != store.ReceiverHouse && m.Receiver != inv.Person {
+				if !m.Receiver.IsHouse() && m.Receiver.Person() != inv.Person {
 					// A reminder for someone else is a message from the
 					// speaker: their settings decide, and it says who.
 					persons := o.Persons()
@@ -275,12 +303,12 @@ func dueTime(now time.Time, at string, inMinutes int, loc *time.Location, l i18n
 // ReceiverFor is the person a request is for: the one named, else the
 // one who asked, else the house. A name the caller got from a user goes
 // through resolveReceiver instead, which refuses one it does not know.
-func ReceiverFor(named string, inv Invocation, persons map[string]config.Person) string {
+func ReceiverFor(named string, inv Invocation, persons map[string]config.Person) store.Receiver {
 	if _, ok := persons[named]; ok {
-		return named
+		return store.PersonReceiver(named)
 	}
 	if _, ok := persons[inv.Person]; ok {
-		return inv.Person
+		return store.PersonReceiver(inv.Person)
 	}
 	return store.ReceiverHouse
 }
@@ -318,18 +346,18 @@ func receiverName(persons map[string]config.Person, key string) string {
 // resolveReceiver reads the model's "to": the house as the identifier
 // "house" (or empty; no word of a language: docs/spec/i18n.md, decision 18),
 // a person key or a person's name; "" when nobody fits.
-func resolveReceiver(to string, persons map[string]config.Person) string {
+func resolveReceiver(to string, persons map[string]config.Person) store.Receiver {
 	to = strings.TrimSpace(to)
 	switch strings.ToLower(to) {
 	case "", "house":
 		return store.ReceiverHouse
 	}
 	if _, ok := persons[to]; ok {
-		return to
+		return store.PersonReceiver(to)
 	}
 	for key, p := range persons {
 		if strings.EqualFold(p.Name, to) || strings.EqualFold(key, to) {
-			return key
+			return store.PersonReceiver(key)
 		}
 	}
 	return ""
@@ -339,8 +367,10 @@ func resolveReceiver(to string, persons map[string]config.Person) string {
 // (docs/spec/messages.md): the house takes everything; a person takes
 // all, only messages from persons Mira recognised, or none. A message to
 // oneself is always fine.
-func accepts(t texts, persons map[string]config.Person, receiver string, inv Invocation) error {
-	if receiver == store.ReceiverHouse || receiver == inv.Person {
+func accepts(t texts, persons map[string]config.Person, to store.Receiver, inv Invocation) error {
+	receiver := to.Person()
+	if receiver == "" || receiver == inv.Person {
+		// The house and a part of it take everything.
 		return nil
 	}
 	p := persons[receiver]

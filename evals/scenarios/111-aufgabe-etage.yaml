@@ -1,0 +1,14 @@
+name: aufgabe-etage
+topic: Tasks
+description: Eine Aufgabe, die nur einer Etage Bescheid sagt (RE-14)
+setup:
+  restore: [light.bed_light]
+steps:
+  - say: Sag im Dachgeschoss Bescheid, wenn die Nachttischlampe zwischen 1 und 4 Uhr nachts angeht
+    expect:
+      behaviour:
+        must: [thread:aufgabe:proposed]
+  - say: Ja
+    expect:
+      result:
+        - task_exists: { contains: Nachttischlampe, config: ["dachgeschoss"] }

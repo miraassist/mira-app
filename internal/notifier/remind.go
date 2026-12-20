@@ -29,7 +29,40 @@ func (n *Notifier) Remind(ctx context.Context, m store.Message) error {
 		return err
 	}
 	m.State = store.MessagePending
+	if m.Receiver.IsPlace() {
+		return n.remindPlace(ctx, m)
+	}
 	return n.deliverAsked(ctx, m, m.AreaID, true)
+}
+
+// remindPlace delivers a due message to a part of the house: spoken now in
+// each of its rooms not in quiet mode; where none could speak it, it waits
+// there as any message to it does. Never privately
+// (docs/spec/room-receiver.md, decisions 4, 9). n.mu is held.
+func (n *Notifier) remindPlace(ctx context.Context, m store.Message) error {
+	defer n.syncIndicators(ctx)
+	quiet, err := n.store.GetBool(ctx, store.KeyQuietMode, false)
+	if err != nil {
+		return err
+	}
+	if quiet {
+		n.log.Info("due message waits in its rooms: quiet mode", "message", m.ID, "receiver", m.Receiver)
+		return nil
+	}
+	var rooms []string
+	for _, room := range n.places().Rooms(m.Receiver) {
+		if q, err := n.roomQuiet(ctx, room); err != nil || q {
+			if err != nil {
+				n.log.Error("not spoken in a room: its quiet mode is unknown", "area", room, "message", m.ID, "error", err)
+			}
+			continue
+		}
+		rooms = append(rooms, room)
+	}
+	if !n.announceIn(ctx, m, rooms) {
+		n.log.Info("due message waits in its rooms: spoken in none", "message", m.ID, "receiver", m.Receiver, "rooms", rooms)
+	}
+	return nil
 }
 
 // Tell delivers a message someone asked for and is waiting on, such as the

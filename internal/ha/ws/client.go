@@ -634,6 +634,12 @@ func (c *Client) Labels(ctx context.Context) ([]Label, error) {
 	return callList[Label](ctx, c, CmdLabelRegistryList)
 }
 
+// Floors reads the floor registry: the floors' names, for messages to a
+// floor (docs/spec/room-receiver.md, decision 8).
+func (c *Client) Floors(ctx context.Context) ([]Floor, error) {
+	return callList[Floor](ctx, c, CmdFloorRegistryList)
+}
+
 // EntityEntry is one entity's row of the entity registry, without reading
 // the whole registry.
 func (c *Client) EntityEntry(ctx context.Context, entityID string) (Entity, error) {

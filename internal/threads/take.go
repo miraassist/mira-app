@@ -50,11 +50,11 @@ func (m *Manager) Take(ctx context.Context, inv tools.Invocation, id string) (st
 
 // receiversOf are whose waiting entries a place sees: a person's and the
 // house's, or the house's only.
-func receiversOf(place string) []string {
+func receiversOf(place string) []store.Receiver {
 	if p, ok := strings.CutPrefix(place, "person:"); ok {
-		return []string{p, store.ReceiverHouse}
+		return []store.Receiver{store.PersonReceiver(p), store.ReceiverHouse}
 	}
-	return []string{store.ReceiverHouse}
+	return []store.Receiver{store.ReceiverHouse}
 }
 
 // stillOpen names the waiting entries of th's receiver and the house beyond

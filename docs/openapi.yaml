@@ -407,6 +407,12 @@ paths:
                   type: string
                 receiver:
                   type: string
+                area:
+                  type: string
+                floor:
+                  type: string
+                label:
+                  type: string
                 confidentiality:
                   type: string
                 dedupe_key:
@@ -1258,6 +1264,12 @@ paths:
                 owner:
                   type: string
                 receiver:
+                  type: string
+                area:
+                  type: string
+                floor:
+                  type: string
+                label:
                   type: string
                 confidentiality:
                   type: string
@@ -2197,6 +2209,12 @@ paths:
                 importance:
                   type: integer
                 receiver:
+                  type: string
+                area:
+                  type: string
+                floor:
+                  type: string
+                label:
                   type: string
                 dedupe_key:
                   type: string
