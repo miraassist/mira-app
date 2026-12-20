@@ -273,6 +273,20 @@ What the Echo shows while it listens, thinks and replies is set on the Echo itse
 
 **Quiet mode**: the "Quiet mode" switch in Home Assistant turns off all announcements until you turn it off again.
 
+**Quiet mode per room**: every room with a satellite also has a switch of its own, such as "Quiet mode Bedroom"; Mira puts it into the room's area. While it is on, Mira announces nothing in that room and adds no news to answers, and the LED ring glows only faintly and steadily; reminders then come to the phone. Urgent things are still announced, questions are answered as always, and the other rooms notice nothing. For several rooms at once there is the action **Mira: Set quiet mode** (`mira.set_quiet`): as its target you pick rooms, a floor or a label, and it switches only Mira's quiet mode switches there. An example, made up: at 9 pm the upper floor goes to bed:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "21:00:00"
+actions:
+  - action: mira.set_quiet
+    target:
+      floor_id: upper_floor
+    data:
+      quiet: true
+```
+
 **Confidential and personal**: messages can be meant for one person or be confidential. Mira reads confidential messages out only when the setting allows it (e.g. only when that person is alone at home); otherwise they go privately over that person's channels (Telegram, companion app).
 
 ![Messages: waiting and delivered](img/meldungen-en.png)

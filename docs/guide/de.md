@@ -273,6 +273,20 @@ Was der Echo beim Hören, Denken und Sprechen zeigt, stellst du am Echo selbst e
 
 **Ruhemodus**: Der Schalter „Ruhemodus“ in Home Assistant stellt alle Ansagen ab, bis du ihn wieder ausschaltest.
 
+**Ruhemodus je Raum**: Jeder Raum mit einem Satelliten hat dazu einen eigenen Schalter, etwa „Ruhemodus Schlafzimmer“; Mira legt ihn im Bereich des Raums an. Ist er an, sagt Mira in diesem Raum nichts an und hängt keine Hinweise an Antworten, der LED-Ring leuchtet nur schwach und ruhig; Erinnerungen kommen dann aufs Handy. Dringendes sagt sie trotzdem an, Fragen beantwortet sie wie immer, und die anderen Räume merken nichts davon. Für mehrere Räume auf einmal gibt es die Aktion **Mira: Ruhemodus setzen** (`mira.set_quiet`): Als Ziel wählst du Räume, eine Etage oder ein Label, und sie schaltet dort nur Miras Ruhemodus-Schalter. Ein Beispiel, zufällig gewählt: Um 21 Uhr geht das Obergeschoss schlafen:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "21:00:00"
+actions:
+  - action: mira.set_quiet
+    target:
+      floor_id: obergeschoss
+    data:
+      quiet: true
+```
+
 **Vertrauliches und Persönliches**: Nachrichten können für eine Person bestimmt oder vertraulich sein. Vertrauliches liest Mira nur vor, wenn die Einstellung es erlaubt (z. B. nur wenn die Person allein zu Hause ist); sonst kommt es privat über die Kanäle der Person (Telegram, Companion App).
 
 ![Nachrichten: wartende und zugestellte](img/meldungen-de.png)

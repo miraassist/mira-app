@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +17,66 @@ const (
 	KeyQuietMode  = "quiet_mode"
 	KeyInstanceID = "instance_id"
 )
+
+// QuietRoomKey is the key of a room's quiet mode (docs/spec/room-quiet.md,
+// decision 6): "quiet_mode:<area>".
+func QuietRoomKey(area string) string { return KeyQuietMode + ":" + area }
+
+// QuietRooms are the areas whose quiet mode is on, sorted.
+func (s *Store) QuietRooms(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT key FROM kv WHERE key GLOB ? AND value IN ('true', '1') ORDER BY key`, KeyQuietMode+":*")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		out = append(out, strings.TrimPrefix(k, KeyQuietMode+":"))
+	}
+	return out, rows.Err()
+}
+
+// DropQuietRooms deletes the quiet mode of every room not in keep, on or
+// off, and says which it dropped (docs/spec/room-quiet.md, decision 8).
+func (s *Store) DropQuietRooms(ctx context.Context, keep []string) ([]string, error) {
+	all, err := s.quietRoomKeys(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var gone []string
+	for _, area := range all {
+		if slices.Contains(keep, area) {
+			continue
+		}
+		if _, err := s.db.ExecContext(ctx, `DELETE FROM kv WHERE key = ?`, QuietRoomKey(area)); err != nil {
+			return gone, err
+		}
+		gone = append(gone, area)
+	}
+	return gone, nil
+}
+
+// quietRoomKeys are the areas with a quiet mode key, on or off.
+func (s *Store) quietRoomKeys(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT key FROM kv WHERE key GLOB ? ORDER BY key`, KeyQuietMode+":*")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		out = append(out, strings.TrimPrefix(k, KeyQuietMode+":"))
+	}
+	return out, rows.Err()
+}
 
 // InstanceID returns the service's stable id, created on first use. Home
 // Assistant recognises the service by it, whatever its address.

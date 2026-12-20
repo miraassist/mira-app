@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -137,6 +138,10 @@ type Options struct {
 	// with skill, docs/spec/remote-agents.md, F): its id, or an error; a
 	// SkillRefused is the caller's (400).
 	StartSkill func(ctx context.Context, skill, request, receiver string) (string, error)
+	// Rooms are the areas that are rooms (with a satellite) now, for
+	// PUT /v1/rooms/{area}/quiet_mode (docs/spec/room-quiet.md); nil turns
+	// the route off.
+	Rooms func() []string
 	// RunJob queues a scheduled job as "run now" (mira.run_job,
 	// docs/spec/run-job.md); ErrJobUnknown and ErrJobRunning as named,
 	// any other error is the job's issue. nil turns /v1/jobs off.
@@ -658,6 +663,9 @@ type Status struct {
 	PendingMessages int       `json:"pending_messages"`
 	Problems        []Problem `json:"problems"`
 	QuietMode       bool      `json:"quiet_mode"`
+	// QuietRooms are the rooms (area ids) in quiet mode of their own
+	// (docs/spec/room-quiet.md, decision 6); an older service sends none.
+	QuietRooms []string `json:"quiet_rooms"`
 	// MinIntegration is the oldest integration the service works with
 	// (docs/spec/versions.md, decision 4); an older service sends none.
 	MinIntegration string `json:"min_integration"`
@@ -700,6 +708,11 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	quietRooms, err := s.opts.Store.QuietRooms(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	problems := []Problem{}
 	if s.opts.Problems != nil {
 		problems = append(problems, s.opts.Problems()...)
@@ -712,7 +725,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	}
 	// version lets the integration say when it and the service do not match
 	// (docs/spec/versions.md).
-	status := Status{PendingMessages: pending, QuietMode: quiet, Problems: problems, Version: s.opts.Version,
+	status := Status{PendingMessages: pending, QuietMode: quiet, QuietRooms: quietRooms, Problems: problems, Version: s.opts.Version,
 		MinIntegration: updates.MinIntegration,
 		HATokenRefused: s.opts.HATokenRepair && s.haRefused.Load()}
 	if s.opts.ExposedHash != nil {
@@ -814,6 +827,34 @@ func (s *Server) quietMode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, QuietMode{QuietMode: *req.Enabled})
+}
+
+// RoomQuietMode is PUT /v1/rooms/{area}/quiet_mode's answer: the room's
+// quiet mode as it is now.
+type RoomQuietMode struct {
+	Area      string `json:"area"`
+	QuietMode bool   `json:"quiet_mode"`
+}
+
+// roomQuietMode switches a room's quiet mode (docs/spec/room-quiet.md,
+// step 2); an area that is no room is 404, naming it.
+func (s *Server) roomQuietMode(w http.ResponseWriter, r *http.Request) {
+	area := r.PathValue("area")
+	if !slices.Contains(s.opts.Rooms(), area) {
+		writeError(w, http.StatusNotFound, fmt.Sprintf("area %q is no room of Mira's (a room is an area with a satellite)", area))
+		return
+	}
+	var req QuietModeRequest
+	if err := decode(r, &req); err != nil || req.Enabled == nil {
+		writeError(w, http.StatusBadRequest, `body must be {"enabled": true|false}`)
+		return
+	}
+	if err := s.opts.Store.SetBool(r.Context(), store.QuietRoomKey(area), *req.Enabled); err != nil {
+		writeError(w, http.StatusInternalServerError, fmt.Sprintf("quiet mode of room %s not saved: %v", area, err))
+		return
+	}
+	s.log.Info("quiet mode of a room switched", "area", area, "on", *req.Enabled)
+	writeJSON(w, http.StatusOK, RoomQuietMode{Area: area, QuietMode: *req.Enabled})
 }
 
 type messageRequest struct {

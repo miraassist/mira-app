@@ -142,6 +142,18 @@ func (n *Notifier) syncIndicators(ctx context.Context) {
 		if n.speakingIn[area] {
 			continue // speaking restores it when the text ends
 		}
+		// A room in quiet mode of its own shows its ring as at night
+		// (docs/spec/room-quiet.md); unread, the ring keeps what it shows
+		// until the next round.
+		dark := night
+		if !dark {
+			quiet, err := n.roomQuiet(ctx, area)
+			if err != nil {
+				n.log.Error("ring left as it is until the next round", "area", area, "error", err)
+				continue
+			}
+			dark = quiet
+		}
 		list := w.in(area)
 		// The colour by kind (docs/spec/messages.md, decision 22): the
 		// answering machine's message is amber, anything else Mira's; the
@@ -160,11 +172,11 @@ func (n *Notifier) syncIndicators(ctx context.Context) {
 		}
 		want := ""
 		switch {
-		case mira > 0 && night && urgent == 0:
+		case mira > 0 && dark && urgent == 0:
 			want = indicatorMiraNight
 		case mira > 0:
 			want = indicatorMira
-		case night:
+		case dark:
 			// The answering machine's colours wait for the morning.
 		case voicemail > 0 || phone.Messages > 0:
 			want = indicatorVoicemail
@@ -489,13 +501,19 @@ func (n *Notifier) forReceiver(ctx context.Context, receiver string) ([]store.Me
 // Afterword is what follows an answer on a satellite: the messages waiting
 // for its area, worded by the model as "Übrigens: ..." (docs/spec/messages.md,
 // decision 32), marked heard. Nothing during quiet hours (a light switched
-// at night wants no news) and nothing urgent, which was spoken already. When
+// at night wants no news) or in a room in quiet mode, and nothing urgent, which was spoken already. When
 // the wording fails, the sentence of a failed model and the messages wait
 // (decision 31). device is the satellite's device the answer is spoken on.
 func (n *Notifier) Afterword(ctx context.Context, area, device string) string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if len(n.sats[area]) == 0 || n.inQuietHours(n.clock.Now()) {
+		return ""
+	}
+	if quiet, err := n.roomQuiet(ctx, area); err != nil || quiet {
+		if err != nil {
+			n.log.Error("no afterword: the room's quiet mode is unknown", "area", area, "error", err)
+		}
 		return ""
 	}
 	list, err := n.waiting(ctx, area)

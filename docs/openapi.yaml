@@ -2782,6 +2782,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/rooms/{area}/quiet_mode:
+    put:
+      tags:
+        - integration
+      summary: Turn a room's quiet mode on or off (docs/spec/room-quiet.md)
+      description: |-
+        404: the area is no room (an area with a satellite).
+
+        Only with rooms.
+
+        Right: quiet_mode.set (roles: admin, automation, user).
+      operationId: putV1RoomsAreaQuietMode
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: quiet_mode.set
+      x-mira-roles:
+        - admin
+        - automation
+        - user
+      parameters:
+        - in: path
+          name: area
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/PartnerUser'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type:
+                    - "null"
+                    - boolean
+              required:
+                - enabled
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  area:
+                    type: string
+                  quiet_mode:
+                    type: boolean
+                required:
+                  - area
+                  - quiet_mode
+        "400":
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/setup:
     post:
       tags:
@@ -3223,6 +3302,12 @@ paths:
                         - text
                   quiet_mode:
                     type: boolean
+                  quiet_rooms:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: string
                   min_integration:
                     type: string
                   version:
@@ -3285,6 +3370,7 @@ paths:
                   - pending_messages
                   - problems
                   - quiet_mode
+                  - quiet_rooms
                   - min_integration
                   - version
                   - characters

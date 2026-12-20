@@ -248,6 +248,13 @@ func (n *Notifier) OnPresenceAt(ctx context.Context, area, sat string) (Outcome,
 		return Outcome{Skipped: "no announcing on entry"}, nil
 	}
 	now := n.clock.Now()
+	if quiet, err := n.roomQuiet(ctx, area); err != nil {
+		// Errs towards quiet: nothing is announced here now
+		// (docs/spec/room-quiet.md, Errors); the caller logs it with the room.
+		return Outcome{}, err
+	} else if quiet {
+		return Outcome{Skipped: "room quiet mode"}, nil
+	}
 	if quiet, err := n.store.GetBool(ctx, store.KeyQuietMode, false); err != nil {
 		return Outcome{}, err
 	} else if quiet {
@@ -534,6 +541,16 @@ func (n *Notifier) whoIsHome(ctx context.Context) map[string]bool {
 		}
 	}
 	return home
+}
+
+// roomQuiet reports whether a room's own quiet mode is on
+// (docs/spec/room-quiet.md); an error names the room.
+func (n *Notifier) roomQuiet(ctx context.Context, area string) (bool, error) {
+	quiet, err := n.store.GetBool(ctx, store.QuietRoomKey(area), false)
+	if err != nil {
+		return false, fmt.Errorf("quiet mode of room %s not read: %w", area, err)
+	}
+	return quiet, nil
 }
 
 func (n *Notifier) inQuietHours(t time.Time) bool {

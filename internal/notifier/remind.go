@@ -52,7 +52,8 @@ func (n *Notifier) Tell(ctx context.Context, nt store.Message, areaID string) er
 	return n.deliverAsked(ctx, nt, areaID, false)
 }
 
-// deliverAsked speaks nt in the area unless quiet mode is on, else, or when
+// deliverAsked speaks nt in the area unless quiet mode is on (the house's or
+// the room's), else, or when
 // speaking fails, sends it privately (decided: docs/spec/fallbacks.md, row
 // 11): at the satellite it was asked at, while that is in the room, else at
 // the room's primary. n.mu is held.
@@ -60,6 +61,13 @@ func (n *Notifier) deliverAsked(ctx context.Context, nt store.Message, areaID st
 	quiet, err := n.store.GetBool(ctx, store.KeyQuietMode, false)
 	if err != nil {
 		return err
+	}
+	if !quiet {
+		// A room in quiet mode of its own gets the reminder privately too
+		// (docs/spec/room-quiet.md, A room in quiet mode).
+		if quiet, err = n.roomQuiet(ctx, areaID); err != nil {
+			return err
+		}
 	}
 	defer n.syncIndicators(ctx)
 	if sat := n.satOn(ctx, areaID, nt.OriginDevice); sat != "" && !quiet {

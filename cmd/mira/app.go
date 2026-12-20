@@ -2005,6 +2005,23 @@ func (a *app) restartProactive(parent context.Context) {
 	a.log.Info("notifier restarted with the changed config")
 }
 
+// roomAreas are the rooms now: the areas with a satellite, sorted
+// (docs/spec/room-quiet.md).
+func (a *app) roomAreas() []string {
+	sats := a.liveConfig().Satellites
+	if sats == nil {
+		sats = a.cfg.Satellites // the chat command has no live config
+	}
+	out := make([]string, 0, len(sats))
+	for area, list := range sats {
+		if len(list) > 0 {
+			out = append(out, area)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (a *app) liveConfig() config.Config {
 	a.liveMu.Lock()
 	defer a.liveMu.Unlock()
@@ -2152,7 +2169,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(),
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(), Rooms: a.roomAreas,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {

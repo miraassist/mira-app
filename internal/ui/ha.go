@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"github.com/miraassist/mira-app/internal/config"
@@ -212,7 +213,31 @@ func (h *Handler) putHA(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.log.Info("config changed by Home Assistant", "rooms", len(in.Rooms), "exposed", len(in.Exposed))
+	h.dropQuietRooms(r.Context(), in.Rooms)
 	h.getHA(w, r)
+}
+
+// dropQuietRooms deletes the quiet mode of the rooms Home Assistant no
+// longer sends (docs/spec/room-quiet.md, decision 8). A failure is logged;
+// the rooms are saved all the same, and the next sync tries again.
+func (h *Handler) dropQuietRooms(ctx context.Context, rooms []Room) {
+	if h.opts.Store == nil {
+		return
+	}
+	var keep []string
+	for _, room := range rooms {
+		if room.Satellite != "" {
+			keep = append(keep, room.Area)
+		}
+	}
+	gone, err := h.opts.Store.DropQuietRooms(ctx, keep)
+	if err != nil {
+		h.log.Error("could not drop the quiet mode of rooms that are gone; tried again at the next sync", "rooms", keep, "error", err)
+		return
+	}
+	for _, area := range gone {
+		h.log.Info("room gone, its quiet mode dropped", "area", area)
+	}
 }
 
 // haSections turns what the integration sends into config sections.

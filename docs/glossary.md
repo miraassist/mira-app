@@ -58,6 +58,8 @@ is used in a spec; a term that is not here is not a term yet.
 | agent request | Agentenanfrage | A remote agent's question to the owner of its thread, because input is missing; a kind of message; the answer goes back to the agent | kind `agent_request` | reply (that is what comes back to a request), question |
 | urgent call | Anruf bei Dringendem | Mira phoning the household's persons one after the other through Mira FRITZ!Box's line when nobody acknowledged an urgent message after five minutes, until one says in the call that they take care of it ([Calls for urgent messages](spec/urgent-calls.md)) | `internal/urgentcall` | emergency call (Mira calls no emergency service) |
 | receiver | Empfänger | Whom a message is for: a person, a room, the house | `messages.receiver` | audience |
+| quiet hours | Ruhezeiten | The night's hours of the house: no announcements and no afterword, the rings dimmed; urgent messages are announced all the same | `notifier.quiet_hours` in `mira.yaml` | night mode |
+| quiet mode | Ruhemodus | A switch that silences the announcements: the house's, or one room's ([Quiet mode per room](spec/room-quiet.md)) | `switch.mira_quiet_mode`, `kv` `quiet_mode`; a room's `quiet_mode:<area>`, `PUT /v1/rooms/{area}/quiet_mode` | do not disturb |
 | sender | Absender | Who put an entry: a person, a task, a skill | `message_entries.sender` | author (of a message) |
 | announcement | Ansage | Mira saying waiting messages at a satellite | table `announcements`, `notify.compose` | Durchsage |
 | broadcast | Durchsage | "Sag allen …": at once over all satellites, not stored | Home Assistant's own (Assist); nothing of Mira's | announcement |
