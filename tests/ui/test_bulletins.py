@@ -21,7 +21,7 @@ def test_bu12_the_start_page_shows_the_cards(admin):
     expect(security.locator(".bulletin-mark")).to_be_visible()
     expect(security.locator(".bulletin-close")).to_have_count(0)
     expect(security.locator("a[target=_blank]")).to_have_count(1)
-    expect(admin.locator('mira-home section.bulletin[data-bulletin="test-2026-12-16-fritz-release"]')).to_have_count(0)
+    expect(admin.locator('mira-home section.bulletin[data-bulletin="test-2026-12-16-fritz-release"]')).to_have_count(1)
 
 
 def test_bu13_dismissing_on_the_page(admin):

@@ -274,7 +274,7 @@ No error stops the service, the status or the start page: a bulletin is a note, 
    released together (decision 9).
 6. **The test stack:** `testenv/mira.yaml` sets `bulletins.url` to the test HA's `/local/bulletins.json`; the test
    file is `testenv/ha/www/bulletins.json` (tracked like the waste calendar beside it), with bulletins of each kind
-   that apply to the test stack and one that does not (Mira FRITZ!Box's, until step 3), so Mira's page on the test HA
+   that apply to the test stack and one about Mira FRITZ!Box (the fake in the test HA is 0.2.0), so Mira's page on the test HA
    shows them.
 7. **The first file on mira-assist.com**, uploaded by the maintainer before the release, with one bulletin `info`
    that says what bulletins are; the first start after the release reads it (its log line "bulletins read").

@@ -69,10 +69,10 @@
       "kind": "release",
       "published": "2026-12-16",
       "applies": [{ "component": "fritz", "below": "9.0.0" }],
-      "title": { "de": "Test: Mira FRITZ!Box (nicht sichtbar)", "en": "Test: Mira FRITZ!Box (not shown)" },
+      "title": { "de": "Test: Mira FRITZ!Box 9.0.0 ist da", "en": "Test: Mira FRITZ!Box 9.0.0 is out" },
       "text": {
-        "de": "Erscheint erst, wenn der Service die Version von Mira FRITZ!Box kennt (Schritt 3).",
-        "en": "Shows only once the service knows Mira FRITZ!Box's version (step 3)."
+        "de": "Ein ausgedachtes Release, nur für die Test-HA: Es erscheint, weil die Integration die Version von Mira FRITZ!Box mitschickt.",
+        "en": "A made-up release, for the test HA only: it shows because the integration sends Mira FRITZ!Box's version."
       }
     }
   ]
