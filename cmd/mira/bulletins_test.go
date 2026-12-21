@@ -201,14 +201,14 @@ func TestBU16_TheServiceReadsSpeakerIDsVersion(t *testing.T) {
 	answer = ""
 	a.readSpeakerIDVersion(context.Background())
 	a.readSpeakerIDVersion(context.Background())
-	if v := a.house().Versions["speaker_id"]; v != "0.0.0" || strings.Count(logs.String(), "older than /api/version") != 1 {
+	if v := a.house().Versions["speaker_id"]; v != "0.11.0" || strings.Count(logs.String(), "older than /api/version") != 1 {
 		t.Errorf("an older speaker-id: %v\n%s", a.house().Versions, logs.String())
 	}
 	h := a.house()
 	below := bulletins.Bulletin{Applies: []bulletins.Condition{{Component: "speaker_id", Below: "0.13.0"}}}
 	from := bulletins.Bulletin{Applies: []bulletins.Condition{{Component: "speaker_id", From: "0.12.0"}}}
 	if !below.Matches(h) || from.Matches(h) {
-		t.Errorf("an older speaker-id is 0.0.0: below 0.13.0 matches, from 0.12.0 does not")
+		t.Errorf("an older speaker-id is 0.11.0: below 0.13.0 matches, from 0.12.0 does not")
 	}
 	srv.Close()
 	a.readSpeakerIDVersion(context.Background())

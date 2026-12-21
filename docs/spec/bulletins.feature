@@ -112,7 +112,7 @@ Feature: BU Bulletins for every Mira installation
     Given speaker_id.url is set and speaker-id answers /api/version with 0.13.0
     When the service reads the bulletins
     Then the component speaker_id is 0.13.0 for matching
-    And a speaker-id that answers 404 counts as 0.0.0, and the log says so once
+    And a speaker-id that answers 404 counts as 0.11.0, and the log says so once
     And a speaker-id that cannot be reached has no version
 
   @step4

@@ -64,7 +64,7 @@ Decided after the build (2026-12-21, by the maintainer):
 
 | # | Question | Decision |
 |---|---|---|
-| 18 | A speaker-id older than `/api/version` | It counts as version `0.0.0`. A 404 at `/api/version` is no unknown version but the clear answer "older than the first version with the endpoint"; no release of speaker-id before had it, so without this rule a bulletin about speaker-id would reach none of them. A speaker-id that cannot be reached, or answers otherwise, still has no version and matches nothing |
+| 18 | A speaker-id older than `/api/version` | It counts as version `0.11.0`, the last release without the endpoint. A 404 at `/api/version` is no unknown version but the clear answer "older than the first version with the endpoint"; no release of speaker-id before had it, so without this rule a bulletin about speaker-id would reach none of them. The only release before, 0.10.0, was the newest for one day (2026-10-26), so practically every older speaker-id is a 0.11.0; the page shows it as such. A speaker-id that cannot be reached, or answers otherwise, still has no version and matches nothing |
 
 ## The format
 
@@ -154,7 +154,7 @@ The fields (the examples above are made up):
   - `app`: the Mira service when it runs as the HA app (`SUPERVISOR_TOKEN` set); its own version.
   - `integration`: the version the integration sends with every status read.
   - `fritz`: Mira FRITZ!Box's version, as the integration sends it (step 3).
-  - `speaker_id`: speaker-id's version from its `/api/version` (step 4); `0.0.0` for a speaker-id older than that
+  - `speaker_id`: speaker-id's version from its `/api/version` (step 4); `0.11.0` for a speaker-id older than that
     endpoint (decision 18).
   - A component that does not run here, or whose version is unknown or not `X.Y.Z`, does not match.
 - **A model**: `model` is the model's id as it stands in a model entry of `mira.yaml` (`model:`), compared exactly;
@@ -178,7 +178,7 @@ The fields (the examples above are made up):
    restart it reads again (step 1). A failed read keeps the last good list.
 5. **speaker-id's version** (with `speaker_id.url` set): read at the start and with every read of step 2, `GET
    <speaker_id.url>/api/version` with the token it uses for speaker-id, bounded by 5 s. A speaker-id without the
-   endpoint (a 404: older than step 4) counts as `0.0.0` (decision 18); the log says so once.
+   endpoint (a 404: older than step 4) counts as `0.11.0` (decision 18); the log says so once.
 6. **Which apply:** asked by the page, the service matches the kept bulletins against the versions it knows at that
    moment (its own, the HA app, the integration's and Mira FRITZ!Box's from the last status read, speaker-id's from
    step 5) and the model entries of the running configuration; drops those past `until`; leaves out those the asking
@@ -196,8 +196,7 @@ The fields (the examples above are made up):
 8. **The start page** asks `GET /v1/ui/bulletins` when it opens and shows the bulletins below the card "Ich" (the
    maintainer, 2026-12-21: that card stays at the top) and above the groups. Above the bulletins one line says which
    versions run here ("Bei dir läuft: Mira-Service (HA-App) 0.56.0 · Integration 0.56.0 · …"), so the admin sees what
-   they have (the maintainer, 2026-12-21); it shows only with bulletins. A speaker-id older than `/api/version`
-   (`0.0.0`, decision 18) shows as "ältere Version" / "older version", not as a number. Each bulletin is a card: the title, the text, "Mehr dazu" / "More" when there is a link (opens in a new tab), and a cross
+   they have (the maintainer, 2026-12-21); it shows only with bulletins. Each bulletin is a card: the title, the text, "Mehr dazu" / "More" when there is a link (opens in a new tab), and a cross
    to dismiss when it is dismissable. The tone gives the card's colour; `security` has a mark of its own ("Sicherheit"
    / "Security"). No bulletins, no cards. A failed request shows nothing and writes nothing on the page: the start
    page is not about bulletins.
@@ -221,8 +220,8 @@ The fields (the examples above are made up):
 
 - **An older integration** sends no `fritz`: the component `fritz` does not match; everything else works.
 - **An older service** ignores the parameter `fritz`.
-- **An older speaker-id** answers 404 at `/api/version`: the component `speaker_id` is `0.0.0` (decision 18), so a
-  bulletin with `below` reaches it and one with `from` does not.
+- **An older speaker-id** answers 404 at `/api/version`: the component `speaker_id` is `0.11.0` (decision 18), so a
+  bulletin `below` a newer version reaches it.
 - **A file of a newer schema** is not read by an older service (Errors); a new kind, tone or component inside schema
   1 is left out or does not match there (decision 14). The format grows within schema 1 only by optional fields.
 - No minimum version rises.
@@ -242,7 +241,7 @@ The fields (the examples above are made up):
 | A `link` to another host, or not `https` | the log: one line with the `id` and the link | shown without the link (decision 5) |
 | `bulletins.url` is no http or https address | the log: an error at the start naming the value; no repair (the setting is only for the test stack) | nothing is read |
 | speaker-id not reached, or an answer without a version | the log: one line with the URL and the error, per read | no version: `speaker_id` does not match until the next read |
-| speaker-id answers 404 at `/api/version` | the log: one line, once per start | version `0.0.0` (older speaker-id, decision 18) |
+| speaker-id answers 404 at `/api/version` | the log: one line, once per start | version `0.11.0` (older speaker-id, decision 18) |
 | The database refuses a dismissal | the page: the service's error as for every other save | the card stays |
 | `GET /v1/ui/bulletins` fails | the log of the service, where it fails | the start page shows no cards (step 8) |
 
