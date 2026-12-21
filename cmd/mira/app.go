@@ -24,6 +24,7 @@ import (
 	"github.com/miraassist/mira-app/internal/alarm"
 	"github.com/miraassist/mira-app/internal/announce"
 	"github.com/miraassist/mira-app/internal/backup"
+	"github.com/miraassist/mira-app/internal/bulletins"
 	"github.com/miraassist/mira-app/internal/calc"
 	"github.com/miraassist/mira-app/internal/calendar"
 	"github.com/miraassist/mira-app/internal/channels/haconv"
@@ -100,6 +101,17 @@ import (
 type app struct {
 	// releases is the newest release from GitHub (docs/spec/service-update.md); nil when not read.
 	releases *releasewatch.Watch
+	// bulletins are the news from mira-assist.com (docs/spec/bulletins.md);
+	// nil when not read.
+	bulletins *bulletins.Watch
+	// integrationVersion is the version the integration named with its last
+	// status call, for the bulletins.
+	integrationVersion atomic.Value
+	// fritzVersion is Mira FRITZ!Box's version from the same call,
+	// speakerIDVersion speaker-id's from its /api/version (step 5).
+	fritzVersion     atomic.Value
+	speakerIDVersion atomic.Value
+	speakerIDOld     atomic.Bool
 	// urgentCalls phone the persons for an urgent message nobody
 	// acknowledged (docs/spec/urgent-calls.md).
 	urgentCalls *urgentcall.Calls
@@ -577,6 +589,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	a.mcpStarted.Store(true)
 	a.goRun(ctx, "mcp", a.mcp.Run)
 	a.startReleaseWatch(ctx)
+	a.startBulletins(ctx)
 
 	if _, err := a.assist.Refresh(ctx); err != nil {
 		a.log.Error("no house structure: home assistant's prompt is missing; mira does not answer until it comes", "error", err)
@@ -2254,7 +2267,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
-		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView, Usage: a.usageSwitch(),
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView, Usage: a.usageSwitch(), Bulletins: bulletinBoard{a},
 		GettingToKnow: cfg.Memory.GettingToKnow,
 		Store:         a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},

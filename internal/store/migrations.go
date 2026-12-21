@@ -728,6 +728,18 @@ CREATE TABLE model_sign_ins (
     updated_at TEXT NOT NULL
 );`,
 	},
+	{
+		// The bulletins an admin dismissed on Mira's page, per HA user
+		// (docs/spec/bulletins.md, decision 12).
+		name: "0049_bulletin_dismissals",
+		stmt: `
+CREATE TABLE bulletin_dismissals (
+    ha_user      TEXT NOT NULL,
+    bulletin     TEXT NOT NULL,
+    dismissed_at TEXT NOT NULL,
+    PRIMARY KEY (ha_user, bulletin)
+);`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

@@ -87,6 +87,9 @@ type Options struct {
 	// Usage is the usage reports' switch (docs/spec/usage-reports.md); nil:
 	// 404.
 	Usage UsageSwitch
+	// Bulletins are the bulletins on the start page
+	// (docs/spec/bulletins.md); nil: an empty list.
+	Bulletins BulletinBoard
 	// UrgentCalls are the persons' numbers for an urgent call
 	// (docs/spec/urgent-calls.md); nil: 404.
 	UrgentCalls func(ctx context.Context) any
@@ -243,6 +246,7 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Right: api.SkillsTry, Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.learningRoutes()
 	h.usageRoutes()
+	h.bulletinRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Right: api.PageView, Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Right: api.PageView, Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/diagnose", Right: api.PageView, Summary: "What the tab Diagnose shows", Response: diag.View{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.Diagnose })))

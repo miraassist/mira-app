@@ -17,6 +17,7 @@ is used in a spec; a term that is not here is not a term yet.
 | integration | Integration | Mira's part inside Home Assistant: the conversation agent for Assist, the actions `mira.*`, the device "Mira" | `custom_components/mira` | component |
 | Mira's page | Miras Seite | Mira's web pages in Home Assistant's sidebar | `internal/ui`, `/v1/ui/*` | dashboard, UI |
 | service update | Service-Update | A newer release of the Mira service than the one that runs, shown in Home Assistant as the update entity "Mira-Service" where the service runs as a container of its own, not as the HA app ([Service update](spec/service-update.md)) | the status fields `latest_version`, `latest_release`, `runs_as_app`; `update.mira_service` (new) | integration update (that is the Marketplace's) |
+| bulletin | Rundmeldung | A note the maintainer publishes for every Mira installation on mira-assist.com: a release, a security update, news of a model (a very good one, one being retired), or another note. Mira's page shows admins the bulletins that apply to the house: its versions of Mira's parts and the models it uses ([Bulletins](spec/bulletins.md)) | `bulletins.json` on mira-assist.com; `internal/bulletins` (new) | notice, Hinweis, news, message |
 
 ## Conversation
 

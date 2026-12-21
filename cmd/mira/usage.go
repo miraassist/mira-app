@@ -117,8 +117,13 @@ func (a *app) usageSwitch() ui.UsageSwitch {
 }
 
 // integrationVersions takes the versions the integration names with its
-// status call, for the usage report (decision 21).
-func (a *app) integrationVersions(integration, musicAssistant string) {
+// status call, for the usage report (decision 21) and the bulletins
+// (docs/spec/bulletins.md, step 9).
+func (a *app) integrationVersions(integration, musicAssistant, fritz string) {
+	// The last call decides: one without fritz (no Mira FRITZ!Box, or an
+	// older integration) leaves it without a version (BU-14).
+	a.integrationVersion.Store(integration)
+	a.fritzVersion.Store(fritz)
 	if a.usage != nil {
 		a.usage.Versions(integration, musicAssistant)
 	}

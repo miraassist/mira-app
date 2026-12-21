@@ -188,3 +188,8 @@ skills:
   # Off: kochen is on; the eval runner switches it on for its scenarios (docs/spec/mealie-cooking.md, step 7).
   kochen-mealie: {enabled: false, url: '${MEALIE_URL}', token: '${MEALIE_TOKEN}'}
   kurioses: {}
+
+# Bulletins from the test HA instead of mira-assist.com (docs/spec/bulletins.md,
+# decision 17): testenv/ha/www/bulletins.json, served at /local/.
+bulletins:
+  url: "http://localhost:8123/local/bulletins.json"

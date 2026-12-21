@@ -6,6 +6,8 @@ GET  /api/match      ?text=...&within=10: every utterance of this text just now,
                      is. With all=1 also those without one (too short, recognition failed): the text was spoken
 GET  /api/heard      ?since=<unix seconds>: the utterances since then, for enrolling (at most 5 minutes)
 GET  /api/profiles   the enrolled persons and their number of samples
+GET  /api/version    {"version": "X.Y.Z"}: the version this image was built as ("dev" for a local build), for Mira's
+                     bulletins (docs/spec/bulletins.md, step 4)
 POST /api/assign     {"id": "...", "name": "<person id>"}: enroll an utterance for a person
 POST /api/delete     {"name": "<person id>"}: delete a person's voice
 """
@@ -21,7 +23,7 @@ from speaker_store import SpeakerStore
 HEARD_MAX = 300.0
 
 
-def make_app(store: SpeakerStore, token: str = "") -> web.Application:
+def make_app(store: SpeakerStore, token: str = "", version: str = "dev") -> web.Application:
     @web.middleware
     async def auth(request, handler):
         if token:
@@ -63,11 +65,15 @@ def make_app(store: SpeakerStore, token: str = "") -> web.Application:
     async def now(_):
         return web.json_response({"now": time.time()})
 
+    async def get_version(_):
+        return web.json_response({"version": version})
+
     app = web.Application(middlewares=[auth])
     app.router.add_get("/api/match", match)
     app.router.add_get("/api/heard", heard)
     app.router.add_get("/api/now", now)
     app.router.add_get("/api/profiles", profiles)
+    app.router.add_get("/api/version", get_version)
     app.router.add_post("/api/assign", assign)
     app.router.add_post("/api/delete", delete)
     return app

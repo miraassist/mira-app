@@ -30,10 +30,10 @@ By the spec that describes the block, the most used first; the names are how the
 | Block, described in | Named | Used by |
 |---|---|---|
 | [threads](spec/threads.md) | A resting thread; A thread bound to the person; A thread started by code with a plan; A thread with a plan; A thread with a plan, written by Mira's code; A tool of a skill; A tool of the conversation; An announcement of the thread; Ending a thread; Setting up by a tool, not by a thread the model starts; The Plans tab; The answer to an announced message; The concept: a thread with a plan; The thread's link to a conversation; Threads with targets; Tools of a skill | [calculating](spec/calculating.md), [deadlines](spec/deadlines.md), [device-onboarding](spec/device-onboarding.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [list-walk](spec/list-walk.md), [meal-plan](spec/meal-plan.md), [mealie-cooking](spec/mealie-cooking.md), [music-quiz](spec/music-quiz.md), [plan-end](spec/plan-end.md), [private-choices](spec/private-choices.md), [target-tools](spec/target-tools.md), [telegram-history](spec/telegram-history.md), [thread-history](spec/thread-history.md), [waiting-indicator](spec/waiting-indicator.md) |
+| [retry](spec/retry.md) | Retries; The retry; `internal/retry` | [bulletins](spec/bulletins.md), [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [service-update](spec/service-update.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [agents](spec/agents.md) | A background agent of a skill; An agent's run with an output schema; An isolated agent with JSON checked in code; The model's places; The own history; The run view | [diagnostics](spec/diagnostics.md), [generation-tasks](spec/generation-tasks.md), [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md), [speculative-turns](spec/speculative-turns.md), [telegram-history](spec/telegram-history.md) |
 | [context](spec/context.md) | A turn's history; Layer 1 of the prompt; The house structure; The persona; The prompt's layers; The turn as it is | [characters](spec/characters.md), [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [music-players](spec/music-players.md), [speculative-turns](spec/speculative-turns.md), [thread-history](spec/thread-history.md) |
 | [messages](spec/messages.md) | A kind taken by a skill; A message to the house; A message with a delivery time; A new kind `deadline`, not `reminder`; An entry that leads to a thread; Messages; Messages of a thread; The message's confidentiality; The urgent message | [deadlines](spec/deadlines.md), [found-devices](spec/found-devices.md), [inbox](spec/inbox.md), [routines](spec/routines.md), [schedule-receiver](spec/schedule-receiver.md), [urgent-calls](spec/urgent-calls.md) |
-| [retry](spec/retry.md) | Retries; The retry; `internal/retry` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [inbox](spec/inbox.md), [service-update](spec/service-update.md), [speculative-turns](spec/speculative-turns.md), [usage-reports](spec/usage-reports.md) |
 | [editing](spec/editing.md) | A skill's entry in `mira.yaml`; Mira's page; The page's rights; The page's write path; `mira.yaml` is the one truth, the page writes it | [companions](spec/companions.md), [getting-to-know](spec/getting-to-know.md), [main-in-file](spec/main-in-file.md), [permissions](spec/permissions.md), [scheduled-jobs](spec/scheduled-jobs.md) |
 | [schedules](spec/schedules.md) | A scheduled job of Mira's own; Skill schedules with `per_person`; The concept: a skill's schedule with its message; The skills' schedules | [getting-to-know](spec/getting-to-know.md), [memory](spec/memory.md), [schedule-receiver](spec/schedule-receiver.md), [scheduled-jobs](spec/scheduled-jobs.md), [todo-due](spec/todo-due.md) |
 | [satellite](spec/satellite.md) | A tool of Mira's; Mira's sounds; Reveal and end: `display_card`, `sound_play`, `thread_cancel`; The card; The sounds' way to the satellite | [alarm](spec/alarm.md), [music-quiz](spec/music-quiz.md), [pictures](spec/pictures.md), [waiting-indicator](spec/waiting-indicator.md) |
@@ -72,6 +72,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [openapi](spec/openapi.md) | The description of the interface | [permissions](spec/permissions.md) |
 | [phone](spec/phone.md) | The phone book | [urgent-calls](spec/urgent-calls.md) |
 | [scheduled-actions](spec/scheduled-actions.md) | Scheduled actions | [alarm](spec/alarm.md) |
+| [service-update](spec/service-update.md) | The newest-release watch | [bulletins](spec/bulletins.md) |
 | [setup](spec/setup.md) | The setup and the pairing | [permissions](spec/permissions.md) |
 | [skill-languages](spec/skill-languages.md) | A skill's translation | [random-pick](spec/random-pick.md) |
 | [skill-source](spec/skill-source.md) | Skills | [companions](spec/companions.md) |
@@ -155,6 +156,9 @@ Where a spec departs from a block, builds a new one or did not take one, with it
 
 A block without a link to the spec that describes it (a hint to add one):
 
+- [bulletins](spec/bulletins.md): Comparing versions
+- [bulletins](spec/bulletins.md): Mira's page, its start page and the admin check
+- [bulletins](spec/bulletins.md): The status the integration reads every minute
 - [companions](spec/companions.md): The integration's panel
 - [decision-models](spec/decision-models.md): The integration's status
 - [mealie-cooking](spec/mealie-cooking.md): The cooking page
@@ -177,6 +181,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/announce` | Package announce makes the service findable on the local network: it announces the service _mira._tcp by mDNS, and the Mira integration in Home Assistant lists every service it hears under "Discovered". |
 | `internal/api` | Package api registers the routes of the Mira service's HTTP interface and describes them as OpenAPI (docs/spec/openapi.md). |
 | `internal/backup` | Package backup makes Mira's snapshot for Home Assistant's backups and restores one (docs/spec/backup.md): the database as one consistent copy, mira.yaml, the secrets decrypted, and one's own skill folders, in one tar.gz with a manifest. |
+| `internal/bulletins` | Package bulletins reads the bulletins the maintainer publishes on mira-assist.com once a day, checks them and tells which apply to the house: its versions of Mira's parts and the models it uses (docs/spec/bulletins.md). |
 | `internal/calc` | Package calc is the calculator calculate (docs/spec/calculating.md): the arithmetic and the dates of a person's question, worked out in code instead of in the model's head. |
 | `internal/calendar` | Package calendar lets Mira read and change Home Assistant's calendars (docs/spec/calendar.md): the tool calendar_events, which shows events the way Mira decides (package timeline), the checks for the skills termin and termin_absagen, and the building block calendar.delete, for which Home Assistant has no action. |
 | `internal/channels/haconv` | Package haconv is the HTTP API the Home Assistant integration talks to. |

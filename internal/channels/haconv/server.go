@@ -120,9 +120,10 @@ type Options struct {
 	// IntegrationVersions gets the integration's version (its header
 	// X-Mira-Integration, docs/spec/versions.md) and Music Assistant's (the
 	// parameter music_assistant) from its status call, "" for one it did not
-	// name (docs/spec/usage-reports.md, decision 21); only the integration's
-	// own call is heard.
-	IntegrationVersions func(integration, musicAssistant string)
+	// name (docs/spec/usage-reports.md, decision 21), and Mira FRITZ!Box's
+	// (the parameter fritz, docs/spec/bulletins.md, step 9); only the
+	// integration's own call is heard.
+	IntegrationVersions func(integration, musicAssistant, fritz string)
 	// RunsAsApp: the service is the HA app (docs/spec/service-update.md,
 	// decision 5); LatestRelease the newest release read from GitHub, nil
 	// when none is read or none is asked for.
@@ -702,7 +703,7 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	if s.opts.IntegrationVersions != nil {
 		if c, ok := access.CallerFrom(r.Context()); ok && c.Integration() {
 			q := r.URL.Query()
-			s.opts.IntegrationVersions(r.Header.Get(headerIntegration), q.Get("music_assistant"))
+			s.opts.IntegrationVersions(r.Header.Get(headerIntegration), q.Get("music_assistant"), q.Get("fritz"))
 		}
 	}
 	pending, err := s.opts.Store.CountPendingMessages(r.Context())

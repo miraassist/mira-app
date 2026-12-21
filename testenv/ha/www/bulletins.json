@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "bulletins": [
+    {
+      "id": "test-2026-12-21-service-security",
+      "kind": "security",
+      "published": "2026-12-21",
+      "applies": [{ "component": "service", "from": "0.40.0", "below": "0.56.1" }],
+      "title": {
+        "de": "Test: Sicherheits-Update für den Mira-Service",
+        "en": "Test: security update for the Mira service"
+      },
+      "text": {
+        "de": "Eine ausgedachte Lücke, nur für die Test-HA: Version 0.56.1 schließt sie. Diese Karte bleibt stehen, bis der Service 0.56.1 oder neuer ist.",
+        "en": "A made-up hole, for the test HA only: version 0.56.1 closes it. This card stays until the service is 0.56.1 or newer."
+      },
+      "link": "https://github.com/miraassist/mira-app/releases"
+    },
+    {
+      "id": "test-2026-12-20-integration-release",
+      "kind": "release",
+      "published": "2026-12-20",
+      "applies": [{ "component": "integration", "below": "0.57.0" }],
+      "title": { "de": "Test: Integration 0.57.0 ist da", "en": "Test: integration 0.57.0 is out" },
+      "text": {
+        "de": "Ein ausgedachtes Release der Integration, nur für die Test-HA.",
+        "en": "A made-up release of the integration, for the test HA only."
+      },
+      "link": "https://github.com/miraassist/mira/releases"
+    },
+    {
+      "id": "test-2026-12-19-model-retired",
+      "kind": "model",
+      "tone": "warning",
+      "published": "2026-12-19",
+      "until": "2030-01-01",
+      "applies": [{ "model": "gemini-flash-lite-latest", "uses": true }],
+      "title": { "de": "Test: Ein Modell wird abgeschaltet", "en": "Test: a model is being retired" },
+      "text": {
+        "de": "Ausgedacht, nur für die Test-HA: gemini-flash-lite-latest, das die Test-HA nutzt, wird abgeschaltet.",
+        "en": "Made up, for the test HA only: gemini-flash-lite-latest, which the test HA uses, is being retired."
+      }
+    },
+    {
+      "id": "test-2026-12-18-model-recommended",
+      "kind": "model",
+      "tone": "good",
+      "published": "2026-12-18",
+      "applies": [{ "model": "qwen/qwen4-35b", "host": "openrouter.ai", "uses": false }],
+      "title": { "de": "Test: Qwen4 35B mit sehr guten Ergebnissen", "en": "Test: Qwen4 35B with very good results" },
+      "text": {
+        "de": "Ausgedacht, nur für die Test-HA: ein Modell, das die Test-HA nicht nutzt, hat im Eval-Lauf sehr gut abgeschnitten.",
+        "en": "Made up, for the test HA only: a model the test HA does not use did very well in the eval run."
+      },
+      "link": "https://mira-assist.com"
+    },
+    {
+      "id": "test-2026-12-17-info",
+      "kind": "info",
+      "published": "2026-12-17",
+      "title": { "de": "Test: Rundmeldungen", "en": "Test: bulletins" },
+      "text": {
+        "de": "Hier zeigt Mira Neuigkeiten zu Releases, Sicherheits-Updates und Modellen, die zu deinem Haus passen.",
+        "en": "Here Mira shows news about releases, security updates and models that apply to your house."
+      }
+    },
+    {
+      "id": "test-2026-12-16-fritz-release",
+      "kind": "release",
+      "published": "2026-12-16",
+      "applies": [{ "component": "fritz", "below": "9.0.0" }],
+      "title": { "de": "Test: Mira FRITZ!Box 9.0.0 ist da", "en": "Test: Mira FRITZ!Box 9.0.0 is out" },
+      "text": {
+        "de": "Ein ausgedachtes Release, nur für die Test-HA: Es erscheint, weil die Integration die Version von Mira FRITZ!Box mitschickt.",
+        "en": "A made-up release, for the test HA only: it shows because the integration sends Mira FRITZ!Box's version."
+      }
+    }
+  ]
+}

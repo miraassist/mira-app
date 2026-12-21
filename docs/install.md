@@ -61,6 +61,10 @@ the container anew, with compose `docker compose pull && docker compose up -d`. 
 day for its newest release (`api.github.com`, nothing about your house is sent). A Mira that runs as the HA app gets
 its updates from Home Assistant's app store as before.
 
+**Bulletins.** Once a day the service also fetches `https://mira-assist.com/bulletins.json`, the bulletins for every
+Mira installation (new releases, security updates, news about models); Mira's start page shows admins those that fit
+the house. Only the service's version goes with the request ([Bulletins](spec/bulletins.md)).
+
 ### Requirements
 
 - A language model with an OpenAI-compatible API: a cloud provider (OpenAI, Google Gemini, OpenRouter, Mistral,

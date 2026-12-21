@@ -68,6 +68,8 @@ type Config struct {
 	// UsageReports is the owner's answer to the usage reports
 	// (docs/spec/usage-reports.md).
 	UsageReports UsageReports `yaml:"usage_reports"`
+	// Bulletins are read from mira-assist.com (docs/spec/bulletins.md).
+	Bulletins Bulletins `yaml:"bulletins"`
 	// Alarm is how Mira's alarms ring (docs/spec/alarm.md, decision 19).
 	Alarm Alarm `yaml:"alarm"`
 
@@ -834,6 +836,14 @@ type UsageReports struct {
 	// false when they declined or withdrew. The page writes it.
 	Send *bool `yaml:"send"`
 	// URL replaces Mira Cloud's address, only for the test stack.
+	URL string `yaml:"url"`
+}
+
+// Bulletins are the news for every Mira installation
+// (docs/spec/bulletins.md).
+type Bulletins struct {
+	// URL replaces mira-assist.com's address, only for the test stack
+	// (decision 17).
 	URL string `yaml:"url"`
 }
 
