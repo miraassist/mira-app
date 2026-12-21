@@ -1,6 +1,6 @@
 # Bulletins: news for every Mira installation – spec
 
-Status 2026-12-21: decided and specified; nothing built. Scenarios: [bulletins.feature](bulletins.feature).
+Status 2026-12-21: decided and specified; steps 1 (the service), 2 (Mira's page) and 6 (the test stack) built, not released; steps 3 and 4 (Mira FRITZ!Box's and speaker-id's versions) not built. Scenarios: [bulletins.feature](bulletins.feature).
 
 ## Goal
 
@@ -49,7 +49,7 @@ service reads it once a day, keeps the bulletins that apply to the house (its ve
 | 10 | How the file is written | By hand, the JSON itself (4A). Nothing generates it |
 | 11 | The format | JSON, as below; the maintainer asked for a format to publish and show (2026-12-21) |
 
-Decided while specifying (2026-12-21, to be confirmed):
+Decided while specifying (2026-12-21, confirmed by the maintainer the same day):
 
 | # | Question | Decision |
 |---|---|---|
@@ -152,7 +152,7 @@ The fields (the examples above are made up):
   - A component that does not run here, or whose version is unknown or not `X.Y.Z`, does not match.
 - **A model**: `model` is the model's id as it stands in a model entry of `mira.yaml` (`model:`), compared exactly;
   `host` (optional) is the host of that entry's address (`openrouter.ai`), compared exactly. `uses: true` matches
-  when some entry has it (for a model being retired), `uses: false` when none has it (for a recommendation).
+  when some entry has it (for a model being retired), `uses: false` when none has it (for a recommendation); without `uses` it is `true`.
 - A condition that names a component and a model is no condition (Errors).
 
 ## What it does
@@ -225,7 +225,7 @@ The fields (the examples above are made up):
 | More than 256 KiB | the log: one line with the URL and the size read | as a fatal error |
 | JSON that does not parse, or no object | the log: one line with the URL and the start of the answer | as a fatal error |
 | `schema` missing or not `1` | the log: one line with the URL and the schema found | as a fatal error; the last good list stays |
-| A bulletin without `id`, with an `id` twice, without a valid `kind`, `published`, `title.en` or `text.en`, with a date or a version that does not parse, or with a condition naming a component and a model | the log: one line per bulletin, with its `id` (or its place in the list) and the field | that bulletin is left out; the others are kept |
+| A bulletin without `id`, with an `id` twice, without a valid `kind`, `published`, `title.en` or `text.en`, with a date or a version that does not parse, or with a condition naming a component and a model, or neither | the log: one line per bulletin, with its `id` (or its place in the list) and the field | that bulletin is left out; the others are kept |
 | An unknown `kind` or `tone` | the log: one line per bulletin, Info | left out (decision 14) |
 | An unknown `component` | the log: one line per bulletin, Info | the condition does not match (decision 14) |
 | A `link` to another host, or not `https` | the log: one line with the `id` and the link | shown without the link (decision 5) |
@@ -261,14 +261,17 @@ No error stops the service, the status or the start page: a bulletin is a note, 
 
 1. **The service** (`internal/bulletins`, new: reading, checking, keeping, matching; `internal/config`:
    `bulletins.url`; `cmd/mira`: started, the versions passed in; the store: `bulletin_dismissals`; `internal/ui`: the two endpoints). Scenarios BU-01 to BU-11 and BU-18.
-2. **Mira's page:** the cards at the top of the start page, dismissing (de, en, it). Scenarios BU-12, BU-13.
+2. **Mira's page:** the cards at the top of the start page, dismissing (de, en, it). Scenarios BU-12, BU-13, in the
+   page's acceptance tests (`tests/ui/test_bulletins.py`, Playwright against the test stack; skipped without it).
 3. **The integration and the service's parameter:** `fritz` on the status read (`coordinator.py`), the service keeps
    it (`internal/channels/haconv`). Scenario BU-14 (Go); the integration's part in its pytest (`test_bu15_…`).
 4. **speaker-id:** the version from the build (Dockerfile, `.github/workflows/speaker-id.yml`), `/api/version`, the
    Wyoming description; the service reads it (step 5). Scenarios BU-16 (Go) and BU-17 (speaker-id's own tests).
 5. **The guide, Install, the glossary** (done with this spec), and the release: service, integration and speaker-id
    released together (decision 9).
-6. **The test stack:** `testenv/mira.yaml` sets `bulletins.url` to the test HA's `/local/bulletins.json`, and
-   `testha up` puts a test file there with one bulletin of each kind, so Mira's page on the test HA shows them.
+6. **The test stack:** `testenv/mira.yaml` sets `bulletins.url` to the test HA's `/local/bulletins.json`; the test
+   file is `testenv/ha/www/bulletins.json` (tracked like the waste calendar beside it), with bulletins of each kind
+   that apply to the test stack and one that does not (Mira FRITZ!Box's, until step 3), so Mira's page on the test HA
+   shows them.
 7. **The first file on mira-assist.com**, uploaded by the maintainer before the release, with one bulletin `info`
    that says what bulletins are; the first start after the release reads it (its log line "bulletins read").

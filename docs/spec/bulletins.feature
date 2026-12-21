@@ -1,6 +1,6 @@
 # Scenarios of docs/spec/bulletins.md. Every scenario has a number (BU-01, …); the test that checks it carries the
-# number in its name (TestBU01_…, test_bu15_…). @step1 is the service, @step2 Mira's page (checked by
-# scripts/check-js.mjs), @step3 Mira FRITZ!Box's version, @step4 speaker-id's version.
+# number in its name (TestBU01_…, test_bu15_…). @step1 is the service, @step2 Mira's page (tests/ui,
+# Playwright against the test stack), @step3 Mira FRITZ!Box's version, @step4 speaker-id's version.
 
 Feature: BU Bulletins for every Mira installation
 

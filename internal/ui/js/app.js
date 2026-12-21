@@ -125,6 +125,8 @@ class MiraHome extends Light {
       // The usage reports: asked once, of admins (docs/spec/usage-reports.md,
       // decision 7).
       tries.push(["usage", async () => await api("GET", "/v1/ui/usage")]);
+      // The bulletins that apply to the house (docs/spec/bulletins.md, step 8).
+      tries.push(["bulletins", async () => (await api("GET", `/v1/ui/bulletins?lang=${encodeURIComponent(lang)}`)).bulletins || []]);
       tries.push(
         ["tasks", async () => { const r = await api("GET", "/v1/ui/tasks"); return r.items || r.tasks || []; }],
         ["catalog", async () => await api("GET", "/v1/ui/catalog")]);
@@ -210,6 +212,25 @@ class MiraHome extends Light {
     if ((m && m.person) || this.gtk() === nothing) return nothing;
     return html`<section class="card home-person home-gtk-alone"><div><h2>${T.gtk_title}</h2>${this.gtk()}</div></section>`;
   }
+  // bulletins are the news that apply to the house, for admins, at the top
+  // of the start page (docs/spec/bulletins.md, step 8): a security bulletin
+  // is marked and stays; any other has a cross that dismisses it.
+  bulletins() {
+    const list = this.facts.bulletins || [];
+    if (!list.length) return nothing;
+    const dismiss = async id => {
+      try {
+        const r = await api("POST", "/v1/ui/bulletins/dismiss", { id });
+        this.facts = { ...this.facts, bulletins: r.bulletins || [] };
+      } catch (e) { message(e.message, false); }
+    };
+    return list.map(b => html`<section class="card bulletin tone-${b.tone}" data-bulletin=${b.id}><div>
+      <h3>${b.kind === "security" ? html`<span class="bulletin-mark">${T.bulletin_security}</span>` : nothing}${b.title}</h3>
+      <p>${b.text}</p>
+      ${b.link ? html`<a href=${b.link} target="_blank" rel="noopener noreferrer">${T.bulletin_more}</a>` : nothing}</div>
+      ${b.dismissable ? html`<button class="bulletin-close" title=${T.bulletin_dismiss} aria-label=${T.bulletin_dismiss} @click=${() => dismiss(b.id)}>×</button>` : nothing}
+    </section>`);
+  }
   // usageAsk is the question of the usage reports, once, for admins, until
   // it is answered (docs/spec/usage-reports.md, decision 7).
   usageAsk() {
@@ -236,6 +257,7 @@ class MiraHome extends Light {
           <div><div class="mira-eyebrow">${T.home_eyebrow}</div><h1>Mira Assist<span>.</span></h1></div></div>
       </div>
       <div class="mira-welcome"><h2>${this.greeting(name)}</h2><p>${this.today()}</p></div>
+      ${this.bulletins()}
       ${this.usageAsk()}
       ${this.me()}
       ${this.gtkAlone()}

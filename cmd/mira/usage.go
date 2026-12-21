@@ -117,8 +117,11 @@ func (a *app) usageSwitch() ui.UsageSwitch {
 }
 
 // integrationVersions takes the versions the integration names with its
-// status call, for the usage report (decision 21).
+// status call, for the usage report (decision 21) and the bulletins.
 func (a *app) integrationVersions(integration, musicAssistant string) {
+	if integration != "" {
+		a.integrationVersion.Store(integration)
+	}
 	if a.usage != nil {
 		a.usage.Versions(integration, musicAssistant)
 	}
