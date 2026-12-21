@@ -107,6 +107,11 @@ type app struct {
 	// integrationVersion is the version the integration named with its last
 	// status call, for the bulletins.
 	integrationVersion atomic.Value
+	// fritzVersion is Mira FRITZ!Box's version from the same call,
+	// speakerIDVersion speaker-id's from its /api/version (step 5).
+	fritzVersion     atomic.Value
+	speakerIDVersion atomic.Value
+	speakerIDOld     atomic.Bool
 	// urgentCalls phone the persons for an urgent message nobody
 	// acknowledged (docs/spec/urgent-calls.md).
 	urgentCalls *urgentcall.Calls

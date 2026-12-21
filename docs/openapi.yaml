@@ -3348,6 +3348,11 @@ paths:
           name: music_assistant
           schema:
             type: string
+        - description: Mira FRITZ!Box's version when it is set up, for the bulletins; heard only from the integration (docs/spec/bulletins.md, step 9)
+          in: query
+          name: fritz
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":
@@ -3775,6 +3780,12 @@ paths:
                         - title
                         - text
                         - dismissable
+                  versions:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  runs_as_app:
+                    type: boolean
                 required:
                   - bulletins
         "401":
@@ -3855,6 +3866,12 @@ paths:
                         - title
                         - text
                         - dismissable
+                  versions:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  runs_as_app:
+                    type: boolean
                 required:
                   - bulletins
         "400":

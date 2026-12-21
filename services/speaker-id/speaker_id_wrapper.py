@@ -8,6 +8,7 @@ and the result is logged and shown on the enrollment page (--web-port).
 import argparse
 import asyncio
 import logging
+import os
 from functools import partial
 
 from aiohttp import web
@@ -21,7 +22,9 @@ from web import make_app
 
 _LOGGER = logging.getLogger(__name__)
 
-__version__ = "0.1.0"
+# The version the image was built as (the tag's, passed in by the build,
+# docs/spec/bulletins.md, step 4); a local build without it says dev.
+__version__ = os.environ.get("SPEAKER_ID_VERSION", "").strip() or "dev"
 
 
 async def upstream_info(uri: str) -> Info:
@@ -89,7 +92,7 @@ async def main() -> None:
         ],
     )
 
-    runner = web.AppRunner(make_app(store, args.token))
+    runner = web.AppRunner(make_app(store, args.token, __version__))
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", args.web_port).start()
     _LOGGER.info("API on port %d%s", args.web_port, "" if args.token else ", without a token")

@@ -11,9 +11,14 @@ RUN pip install --no-cache-dir \
     aiohttp \
     sherpa-onnx
 
+# The version this image is built as: the release workflow passes the tag's
+# (docs/spec/bulletins.md, step 4); a local build says dev.
+ARG SPEAKER_ID_VERSION=dev
+ENV SPEAKER_ID_VERSION=$SPEAKER_ID_VERSION
+
 RUN mkdir -p /data/models
 
-COPY speaker_id_wrapper.py speaker_id_handler.py speaker_store.py web.py test_match.py entrypoint.sh /app/
+COPY speaker_id_wrapper.py speaker_id_handler.py speaker_store.py web.py test_match.py test_version.py entrypoint.sh /app/
 RUN chmod +x /app/entrypoint.sh
 
 # Wyoming STT proxy, and the enrollment page

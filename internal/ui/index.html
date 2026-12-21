@@ -480,6 +480,8 @@ section.card.bulletin > div { flex:1; }
 section.card.bulletin h3 { margin:0 0 4px; }
 section.card.bulletin p { margin:0 0 6px; }
 section.card.bulletin .bulletin-mark { display:inline-block; font-size:.8em; font-weight:600; color:var(--accent-text); background:var(--warn); border-radius:8px; padding:1px 8px; margin-right:8px; vertical-align:middle; }
+.bulletin-versions { margin:16px 0 0; color:var(--muted); font-size:.92em; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:baseline; }
+.bulletin-versions b { color:var(--text); }
 section.card.bulletin .bulletin-close { background:none; border:none; font-size:1.3em; line-height:1; cursor:pointer; color:var(--muted); padding:0 4px; }
 .home-person .personal-icon { width:42px; height:42px; display:grid; place-items:center; border-radius:50%; background:var(--panel); color:var(--accent); flex:none; }
 .home-person .personal-icon img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
@@ -759,6 +761,10 @@ const I18N = {
   "bulletin_security": "Sicherheit",
   "bulletin_more": "Mehr dazu",
   "bulletin_dismiss": "Ausblenden",
+  "bulletin_versions": "Bei dir läuft:",
+  "bulletin_service": "Mira-Service",
+  "bulletin_service_app": "Mira-Service (HA-App)",
+  "bulletin_integration": "Integration",
   "usage_ask": "Darf Mira einmal am Tag ein paar Zahlen an den Entwickler schicken? Zum Beispiel, wie viele Gespräche es gab, welche Version läuft und welche Skills an sind. Nie, was gesagt wurde, und keine Namen. Damit die Tage deines Zuhauses zusammengehören, tragen die Zahlen eine zufällige Kennung. Du kannst es jederzeit unter Hilfe → Diagnose wieder ausschalten.",
   "usage_yes": "Ja, teilen",
   "usage_no": "Nein",
@@ -1419,6 +1425,10 @@ const I18N = {
   "bulletin_security": "Security",
   "bulletin_more": "More",
   "bulletin_dismiss": "Dismiss",
+  "bulletin_versions": "Running here:",
+  "bulletin_service": "Mira service",
+  "bulletin_service_app": "Mira service (HA app)",
+  "bulletin_integration": "Integration",
   "usage_ask": "May Mira send a few numbers to the developer once a day? For example how many conversations there were, which version runs and which skills are on. Never what was said, and no names. So that your home's days belong together, the numbers carry a random code. You can switch it off at any time under Help → Diagnostics.",
   "usage_yes": "Yes, share",
   "usage_no": "No",
@@ -2078,6 +2088,10 @@ const I18N = {
   "bulletin_security": "Sicurezza",
   "bulletin_more": "Di più",
   "bulletin_dismiss": "Nascondi",
+  "bulletin_versions": "In uso qui:",
+  "bulletin_service": "Servizio Mira",
+  "bulletin_service_app": "Servizio Mira (app HA)",
+  "bulletin_integration": "Integrazione",
   "usage_ask": "Mira può inviare una volta al giorno alcuni numeri allo sviluppatore? Per esempio quante conversazioni ci sono state, quale versione è in uso e quali skill sono attive. Mai cosa è stato detto, e nessun nome. Perché i giorni della tua casa stiano insieme, i numeri portano un codice casuale. Puoi disattivarlo in qualsiasi momento in Aiuto → Diagnostica.",
   "usage_yes": "Sì, condividi",
   "usage_no": "No",

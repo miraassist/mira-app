@@ -2082,6 +2082,8 @@ Mira besteht aus zwei Teilen: der **Integration** in Home Assistant und dem **Mi
 - **Eigener Container:** im Ordner der `compose.yaml` `docker compose pull && docker compose up -d`. Deine Daten liegen in den Ordnern `config` und `data` und bleiben.
 - **Ist ein Teil zu alt für den anderen**, steht unter Einstellungen → Reparaturen, welcher und auf welche Version er mindestens muss. Sonst dürfen beide verschiedene Versionen haben.
 
+**Rundmeldungen auf Miras Startseite.** Neue Versionen, Sicherheits-Updates und Neues zu Modellen (ein Modell mit sehr guten Ergebnissen, eins, das abgeschaltet wird) zeigt Mira dir als Admin oben auf ihrer Startseite, unter deiner Karte. Darüber steht, welche Versionen bei dir laufen: der Mira-Service, die Integration, Mira FRITZ!Box und speaker-id, soweit du sie hast. Du siehst nur, was zu deinem Zuhause passt: ein Update nur, solange deine Version älter ist, einen Modell-Hinweis nur zu den Modellen, die du nutzt (oder eben nicht). Mit dem Kreuz blendest du eine Meldung aus; eine Sicherheitsmeldung bleibt stehen, bis du aktualisiert hast. Dafür holt Mira einmal am Tag eine kleine Datei von mira-assist.com; über dein Zuhause geht dabei nichts mit außer der Version des Mira-Service.
+
 **Updates für den Container in Home Assistant sehen:** [What's Up Docker (WUD)](https://getwud.github.io/wud/) beobachtet deine Container und meldet neue Versionen. Mit seinem MQTT-Auslöser erscheint ein Update für Mira unter Einstellungen → Updates wie bei der App. Neben Mira, auf demselben Rechner:
 
 ```yaml

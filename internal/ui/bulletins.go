@@ -18,11 +18,17 @@ import (
 type BulletinBoard interface {
 	List(ctx context.Context, user, lang string) ([]bulletins.Shown, error)
 	Dismiss(ctx context.Context, user, id string) error
+	// Versions are the versions of Mira's parts the service knows, by
+	// component, and whether it runs as the HA app.
+	Versions() (map[string]string, bool)
 }
 
-// BulletinList is what the start page shows.
+// BulletinList is what the start page shows: the bulletins and, above
+// them, the versions of Mira's parts that run here (step 8).
 type BulletinList struct {
 	Bulletins []bulletins.Shown `json:"bulletins"`
+	Versions  map[string]string `json:"versions,omitempty"`
+	RunsAsApp bool              `json:"runs_as_app,omitempty"`
 }
 
 // BulletinDismiss is the bulletin an admin dismisses.
@@ -49,6 +55,7 @@ func (h *Handler) bulletinList(w http.ResponseWriter, r *http.Request) {
 	if list != nil {
 		out.Bulletins = list
 	}
+	out.Versions, out.RunsAsApp = h.opts.Bulletins.Versions()
 	writeJSON(w, http.StatusOK, out)
 }
 

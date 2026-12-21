@@ -126,7 +126,7 @@ class MiraHome extends Light {
       // decision 7).
       tries.push(["usage", async () => await api("GET", "/v1/ui/usage")]);
       // The bulletins that apply to the house (docs/spec/bulletins.md, step 8).
-      tries.push(["bulletins", async () => (await api("GET", `/v1/ui/bulletins?lang=${encodeURIComponent(lang)}`)).bulletins || []]);
+      tries.push(["bulletins", async () => await api("GET", `/v1/ui/bulletins?lang=${encodeURIComponent(lang)}`)]);
       tries.push(
         ["tasks", async () => { const r = await api("GET", "/v1/ui/tasks"); return r.items || r.tasks || []; }],
         ["catalog", async () => await api("GET", "/v1/ui/catalog")]);
@@ -212,24 +212,30 @@ class MiraHome extends Light {
     if ((m && m.person) || this.gtk() === nothing) return nothing;
     return html`<section class="card home-person home-gtk-alone"><div><h2>${T.gtk_title}</h2>${this.gtk()}</div></section>`;
   }
-  // bulletins are the news that apply to the house, for admins, at the top
-  // of the start page (docs/spec/bulletins.md, step 8): a security bulletin
-  // is marked and stays; any other has a cross that dismisses it.
+  // bulletins are the news that apply to the house, for admins, below the
+  // card "Ich" (docs/spec/bulletins.md, step 8): above them the versions
+  // that run here, so the admin sees what they have; a security bulletin is
+  // marked and stays, any other has a cross that dismisses it.
   bulletins() {
-    const list = this.facts.bulletins || [];
+    const r = this.facts.bulletins || {};
+    const list = r.bulletins || [];
     if (!list.length) return nothing;
     const dismiss = async id => {
       try {
-        const r = await api("POST", "/v1/ui/bulletins/dismiss", { id });
-        this.facts = { ...this.facts, bulletins: r.bulletins || [] };
+        this.facts = { ...this.facts, bulletins: await api("POST", "/v1/ui/bulletins/dismiss", { id }) };
       } catch (e) { message(e.message, false); }
     };
-    return list.map(b => html`<section class="card bulletin tone-${b.tone}" data-bulletin=${b.id}><div>
+    const v = r.versions || {};
+    const names = [["service", r.runs_as_app ? T.bulletin_service_app : T.bulletin_service], ["integration", T.bulletin_integration],
+      ["fritz", "Mira FRITZ!Box"], ["speaker_id", "speaker-id"]];
+    const parts = names.filter(([k]) => v[k]).map(([k, name]) => html`<span class="bulletin-version">${name} <b>${v[k]}</b></span>`);
+    return html`${parts.length ? html`<p class="bulletin-versions">${T.bulletin_versions} ${parts}</p>` : nothing}
+      ${list.map(b => html`<section class="card bulletin tone-${b.tone}" data-bulletin=${b.id}><div>
       <h3>${b.kind === "security" ? html`<span class="bulletin-mark">${T.bulletin_security}</span>` : nothing}${b.title}</h3>
       <p>${b.text}</p>
       ${b.link ? html`<a href=${b.link} target="_blank" rel="noopener noreferrer">${T.bulletin_more}</a>` : nothing}</div>
       ${b.dismissable ? html`<button class="bulletin-close" title=${T.bulletin_dismiss} aria-label=${T.bulletin_dismiss} @click=${() => dismiss(b.id)}>×</button>` : nothing}
-    </section>`);
+    </section>`)}`;
   }
   // usageAsk is the question of the usage reports, once, for admins, until
   // it is answered (docs/spec/usage-reports.md, decision 7).
@@ -257,10 +263,10 @@ class MiraHome extends Light {
           <div><div class="mira-eyebrow">${T.home_eyebrow}</div><h1>Mira Assist<span>.</span></h1></div></div>
       </div>
       <div class="mira-welcome"><h2>${this.greeting(name)}</h2><p>${this.today()}</p></div>
-      ${this.bulletins()}
-      ${this.usageAsk()}
       ${this.me()}
       ${this.gtkAlone()}
+      ${this.bulletins()}
+      ${this.usageAsk()}
       <div class="mira-label"><span>${T.home_label}</span><span>${T.home_label_side}</span></div>
       <div class="home-grid">${GROUPS.filter(g => tabsOf(g).length).map(g => html`
         <section class="card home-card" data-group=${g.id} role="button" tabindex="0"

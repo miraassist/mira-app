@@ -1,6 +1,6 @@
 # Bulletins: news for every Mira installation – spec
 
-Status 2026-12-21: decided and specified; steps 1 (the service), 2 (Mira's page) and 6 (the test stack) built, not released; steps 3 and 4 (Mira FRITZ!Box's and speaker-id's versions) not built. Scenarios: [bulletins.feature](bulletins.feature).
+Status 2026-12-21: decided and specified; steps 1 to 6 built, not released; step 7 (the first file on mira-assist.com) and the release open. Scenarios: [bulletins.feature](bulletins.feature).
 
 ## Goal
 
@@ -179,14 +179,17 @@ The fields (the examples above are made up):
 7. **The page's API:**
    - `GET /v1/ui/bulletins`: for an admin the bulletins that apply, each with `id`, `kind`, `tone`, `published`,
      `title` and `text` in the page's language (`en` where that language is missing), `link` and `dismissable`
-     (false for `security`); for anyone else an empty list.
+     (false for `security`); beside them `versions`, the versions of Mira's parts the service knows (`service`,
+     `integration`, `fritz`, `speaker_id`; an unknown one left out) and `runs_as_app`; for anyone else an empty list.
    - `POST /v1/ui/bulletins/dismiss` with `id`: an admin dismisses a bulletin that is not `security`; stored in
      `bulletin_dismissals` (HA user, bulletin id, when). A `security` bulletin is refused with 400 and the reason.
 
 ### Mira's page
 
-8. **The start page** asks `GET /v1/ui/bulletins` when it opens and shows each bulletin as a card at its top, above
-   everything else: the title, the text, "Mehr dazu" / "More" when there is a link (opens in a new tab), and a cross
+8. **The start page** asks `GET /v1/ui/bulletins` when it opens and shows the bulletins below the card "Ich" (the
+   maintainer, 2026-12-21: that card stays at the top) and above the groups. Above the bulletins one line says which
+   versions run here ("Bei dir läuft: Mira-Service (HA-App) 0.56.0 · Integration 0.56.0 · …"), so the admin sees what
+   they have (the maintainer, 2026-12-21); it shows only with bulletins. Each bulletin is a card: the title, the text, "Mehr dazu" / "More" when there is a link (opens in a new tab), and a cross
    to dismiss when it is dismissable. The tone gives the card's colour; `security` has a mark of its own ("Sicherheit"
    / "Security"). No bulletins, no cards. A failed request shows nothing and writes nothing on the page: the start
    page is not about bulletins.
@@ -267,7 +270,7 @@ No error stops the service, the status or the start page: a bulletin is a note, 
    it (`internal/channels/haconv`). Scenario BU-14 (Go); the integration's part in its pytest (`test_bu15_…`).
 4. **speaker-id:** the version from the build (Dockerfile, `.github/workflows/speaker-id.yml`), `/api/version`, the
    Wyoming description; the service reads it (step 5). Scenarios BU-16 (Go) and BU-17 (speaker-id's own tests).
-5. **The guide, Install, the glossary** (done with this spec), and the release: service, integration and speaker-id
+5. **The guide** (de, en: "Mira aktualisieren" / "Updating Mira"), **Install**, **the glossary**, and the release: service, integration and speaker-id
    released together (decision 9).
 6. **The test stack:** `testenv/mira.yaml` sets `bulletins.url` to the test HA's `/local/bulletins.json`; the test
    file is `testenv/ha/www/bulletins.json` (tracked like the waste calendar beside it), with bulletins of each kind

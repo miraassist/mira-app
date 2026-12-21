@@ -12,6 +12,10 @@ INFO = "test-2026-12-17-info"
 def test_bu12_the_start_page_shows_the_cards(admin):
     cards = admin.locator("mira-home section.bulletin")
     expect(cards.first).to_be_visible()
+    # The card "Ich" first, then the versions that run here, then the bulletins.
+    order = admin.locator("mira-home .home-person, mira-home .bulletin-versions, mira-home section.bulletin")
+    expect(order.first).to_have_class("card home-person")
+    expect(order.nth(1)).to_have_class("bulletin-versions")
     security = admin.locator(f'mira-home section.bulletin[data-bulletin="{SECURITY}"]')
     expect(security).to_have_class("card bulletin tone-warning")
     expect(security.locator(".bulletin-mark")).to_be_visible()

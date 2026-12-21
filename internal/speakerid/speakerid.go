@@ -165,6 +165,22 @@ func (c *Client) Now(ctx context.Context) (float64, error) {
 	return r.Now, err
 }
 
+// Version is the service's version from its /api/version
+// (docs/spec/bulletins.md, step 11); ErrNotFound from a service older than
+// that endpoint.
+func (c *Client) Version(ctx context.Context) (string, error) {
+	var r struct {
+		Version string `json:"version"`
+	}
+	if err := c.call(ctx, http.MethodGet, "/api/version", nil, &r); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(r.Version) == "" {
+		return "", errors.New("speaker-id: /api/version names no version")
+	}
+	return strings.TrimSpace(r.Version), nil
+}
+
 // Profiles are the enrolled persons with their number of samples.
 func (c *Client) Profiles(ctx context.Context) (map[string]int, error) {
 	out := map[string]int{}

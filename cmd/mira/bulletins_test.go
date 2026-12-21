@@ -15,6 +15,7 @@ import (
 	"github.com/miraassist/mira-app/internal/bulletins"
 	iclock "github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/speakerid"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/store/storetest"
 )
@@ -112,7 +113,7 @@ func TestBU08_TheHouseDecidesWhichApply(t *testing.T) {
 	if shownIDs(got) != "sec" || got[0].Title != "Sicherheit" {
 		t.Errorf("a container without integration: %+v", got)
 	}
-	a.integrationVersions("0.56.0", "")
+	a.integrationVersions("0.56.0", "", "")
 	t.Setenv("SUPERVISOR_TOKEN", "supervisor")
 	got, _ = b.List(context.Background(), "", "en")
 	if shownIDs(got) != "sec,app,int" {
@@ -160,5 +161,47 @@ func TestBU18_BulletinsURLReplacesTheAddress(t *testing.T) {
 	if a.bulletins != nil || !strings.Contains(logs.String(), "bulletins.url is no http or https address") ||
 		!strings.Contains(logs.String(), "ftp://example.com/b.json") {
 		t.Errorf("a wrong url: %v\n%s", a.bulletins, logs.String())
+	}
+}
+
+// BU-14 The service keeps Mira FRITZ!Box's version from the status read
+func TestBU14_TheServiceKeepsMiraFritzBoxsVersion(t *testing.T) {
+	a := &app{}
+	a.integrationVersions("0.57.0", "", "0.8.0")
+	if v := a.house().Versions; v["fritz"] != "0.8.0" || v["integration"] != "0.57.0" {
+		t.Errorf("with fritz: %v", v)
+	}
+	a.integrationVersions("0.57.0", "", "")
+	if v, ok := a.house().Versions["fritz"]; ok {
+		t.Errorf("without fritz: %q", v)
+	}
+}
+
+// BU-16 The service reads speaker-id's version
+func TestBU16_TheServiceReadsSpeakerIDsVersion(t *testing.T) {
+	answer := `{"version":"0.13.0"}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/version" || r.Header.Get("Authorization") != "Bearer tok" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		if answer == "" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(answer))
+	}))
+	t.Cleanup(srv.Close)
+	logs := &syncBuffer{}
+	a := &app{log: slog.New(slog.NewTextHandler(logs, nil)), speaker: speakerid.New(srv.URL, "tok")}
+	a.readSpeakerIDVersion(context.Background())
+	if v := a.house().Versions["speaker_id"]; v != "0.13.0" {
+		t.Fatalf("version %q\n%s", v, logs.String())
+	}
+	answer = ""
+	a.readSpeakerIDVersion(context.Background())
+	a.readSpeakerIDVersion(context.Background())
+	if _, ok := a.house().Versions["speaker_id"]; ok || strings.Count(logs.String(), "older than /api/version") != 1 {
+		t.Errorf("an older speaker-id: %v\n%s", a.house().Versions, logs.String())
 	}
 }

@@ -50,5 +50,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: SPEAKER_ID_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=speaker-id
           cache-to: type=gha,scope=speaker-id,mode=max

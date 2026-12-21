@@ -26,6 +26,10 @@ func (f *fakeBoard) List(_ context.Context, user, lang string) ([]bulletins.Show
 	return []bulletins.Shown{{ID: "sec", Kind: "security", Tone: "warning", Title: "S", Text: "s"}}, nil
 }
 
+func (f *fakeBoard) Versions() (map[string]string, bool) {
+	return map[string]string{"service": "0.56.0", "integration": "0.56.0"}, true
+}
+
 func (f *fakeBoard) Dismiss(_ context.Context, user, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -45,7 +49,8 @@ func TestBU08_OnlyAdminsSeeThem(t *testing.T) {
 	srv := httptest.NewServer(New(Options{Token: "secret", Bulletins: f}))
 	t.Cleanup(srv.Close)
 	admin := map[string]string{HeaderHAUser: "u1", HeaderHAAdmin: "1"}
-	if code, body := callAs(t, srv, "GET", "/v1/ui/bulletins?lang=de", "", admin); code != http.StatusOK || !strings.Contains(body, `"id":"sec"`) {
+	if code, body := callAs(t, srv, "GET", "/v1/ui/bulletins?lang=de", "", admin); code != http.StatusOK || !strings.Contains(body, `"id":"sec"`) ||
+		!strings.Contains(body, `"versions":{"integration":"0.56.0","service":"0.56.0"}`) || !strings.Contains(body, `"runs_as_app":true`) {
 		t.Errorf("admin: %d %s", code, body)
 	}
 	code, body := callAs(t, srv, "GET", "/v1/ui/bulletins?lang=de", "", map[string]string{HeaderHAUser: "u2", HeaderHAAdmin: "0"})

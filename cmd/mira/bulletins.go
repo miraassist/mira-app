@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/url"
+	"sync/atomic"
+	"time"
 
 	"github.com/miraassist/mira-app/internal/bulletins"
 	"github.com/miraassist/mira-app/internal/clock"
+	"github.com/miraassist/mira-app/internal/speakerid"
 )
 
 // The bulletins (docs/spec/bulletins.md): read from mira-assist.com at the
@@ -24,12 +28,37 @@ func (a *app) startBulletins(ctx context.Context) {
 			return
 		}
 	}
-	w := bulletins.New(bulletins.Options{Version: version, URL: addr, Clock: a.clock, Log: a.log.With("component", "bulletins")})
+	w := bulletins.New(bulletins.Options{Version: version, URL: addr, Clock: a.clock, Log: a.log.With("component", "bulletins"),
+		Read: a.readSpeakerIDVersion})
 	a.bulletins = w
 	a.goRun(ctx, "bulletins", func(ctx context.Context) error {
 		w.Run(ctx)
 		return nil
 	})
+}
+
+// readSpeakerIDVersion asks speaker-id for its version, with every read of
+// the bulletins (step 5); a speaker-id older than /api/version has none, and
+// the log says so once per start.
+func (a *app) readSpeakerIDVersion(ctx context.Context) {
+	if a.speaker == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second) // real time: a call to another server
+	defer cancel()
+	v, err := a.speaker.Version(ctx)
+	switch {
+	case errors.Is(err, speakerid.ErrNotFound):
+		a.speakerIDVersion.Store("")
+		if !a.speakerIDOld.Swap(true) {
+			a.log.Info("speaker-id names no version: it is older than /api/version; bulletins about it do not apply")
+		}
+	case err != nil:
+		a.speakerIDVersion.Store("")
+		a.log.Warn("could not read speaker-id's version; bulletins about it do not apply until the next read", "error", err)
+	default:
+		a.speakerIDVersion.Store(v)
+	}
 }
 
 // house is what a bulletin is matched against now: the versions of Mira's
@@ -39,8 +68,10 @@ func (a *app) house() bulletins.House {
 	if runsAsApp() {
 		h.Versions["app"] = version
 	}
-	if v, ok := a.integrationVersion.Load().(string); ok {
-		h.Versions["integration"] = v
+	for name, v := range map[string]*atomic.Value{"integration": &a.integrationVersion, "fritz": &a.fritzVersion, "speaker_id": &a.speakerIDVersion} {
+		if s, ok := v.Load().(string); ok && s != "" {
+			h.Versions[name] = s
+		}
 	}
 	for _, m := range a.liveConfig().Models {
 		if m.Model != "" {
@@ -71,6 +102,15 @@ func (b bulletinBoard) List(ctx context.Context, user, lang string) ([]bulletins
 		return nil, err
 	}
 	return bulletins.Show(list, lang), nil
+}
+
+// Versions are the versions the page shows above the bulletins: the
+// service's, the integration's, Mira FRITZ!Box's and speaker-id's, as far as
+// they are known; "app" is said by runsAsApp.
+func (b bulletinBoard) Versions() (map[string]string, bool) {
+	v := b.a.house().Versions
+	delete(v, "app")
+	return v, runsAsApp()
 }
 
 func (b bulletinBoard) Dismiss(ctx context.Context, user, id string) error {
