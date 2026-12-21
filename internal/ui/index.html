@@ -3422,7 +3422,7 @@ function acceptSelect(current, field = "accept") {
   return `<select data-f="${field}">${["all", "persons", "none"].map(a => opt(a, current || "all", T["accept_" + a])).join("")}</select>`;
 }
 function personRow(key, p, i) {
-  return `<tr data-p="${i}">
+  return `<tr data-p="${i}" data-was="${esc(key)}">
     <td><input data-f="key" value="${esc(key)}"></td>
     <td><input data-f="entity" list="entities" value="${esc(p.entity)}" placeholder="person.…"></td>
     <td><input data-f="channels" value="${esc(csv(p.channels))}" placeholder="notify.mobile_app_…"></td>
@@ -3775,7 +3775,7 @@ function haPersons(people, settings) {
       const s = settings[h.key] || Object.values(settings).find(x => x.entity === h.entity) || {};
       return cardItem({ kind: "person", avatar: avatarHTML(h.entity, h.name), name: esc(h.name), short: esc(h.entity), tags: personTags(s, -1) }, ro
         ? `<table class="facts">${factRow(T.channels, esc(csv(s.channels)) || "–")}${factRow(T.accept_from, T["accept_" + (s.accept_from || "all")])}${factRow(T.alone_is_me, s.alone_is_me ? T.yes : T.no)}${factRow(T.own_calendars, esc(csv(s.calendars)) || "–")}${factRow(T.own_lists, esc(csv(s.todo_lists)) || "–")}</table>`
-        : `<form class="inline-editor" data-p="${esc(h.key)}" data-key="${esc(h.key)}" onsubmit="event.preventDefault(); savePersons()">
+        : `<form class="inline-editor" data-p="${esc(h.key)}" data-key="${esc(h.key)}" data-entity="${esc(h.entity)}" onsubmit="event.preventDefault(); savePersons()">
           <div class="grid">
             <label>${T.channels}</label><input data-f="channels" value="${esc(csv(s.channels))}" placeholder="notify.…">
             <label>${T.accept_from}</label>${acceptSelect(s.accept_from)}
@@ -3790,19 +3790,36 @@ function haPersons(people, settings) {
   </section>`;
 }
 function addPerson() { $("#persons").insertAdjacentHTML("beforeend", personRow("", {}, Date.now())); }
+// personEntry is a person's entry after saving the persons list: the entry as
+// it was, with the fields the form shows replaced (an empty one removed); a
+// field the form does not show, like the voice threshold set on the person's
+// card, is kept.
+function personEntry(old, form) {
+  const p = { ...old };
+  for (const [k, v] of Object.entries(form)) {
+    if (v === undefined || v === "" || v === false || (Array.isArray(v) && !v.length)) delete p[k];
+    else p[k] = v;
+  }
+  return p;
+}
 function savePersons() {
+  const all = val("persons") || {};
   const out = {};
   document.querySelectorAll("[data-p]").forEach(tr => {
+    const has = name => !!tr.querySelector(`[data-f="${name}"]`);
     const f = name => { const el = tr.querySelector(`[data-f="${name}"]`); return el ? el.value.trim() : ""; };
     const key = tr.dataset.key || f("key");
     if (!key) return;
-    const p = {};
-    if (f("entity")) p.entity = f("entity");
-    if (f("channels")) p.channels = fromCsv(f("channels"));
-    if (f("accept") && f("accept") !== "all") p.accept_from = f("accept");
-    if (tr.querySelector('[data-f="alone"]').checked) p.alone_is_me = true;
-    if (f("calendars")) p.calendars = fromCsv(f("calendars"));
-    if (f("todo_lists")) p.todo_lists = fromCsv(f("todo_lists"));
+    const form = {
+      channels: fromCsv(f("channels")),
+      accept_from: f("accept") === "all" ? "" : f("accept"),
+      alone_is_me: tr.querySelector('[data-f="alone"]').checked,
+    };
+    if (has("entity")) form.entity = f("entity");
+    if (has("calendars")) form.calendars = fromCsv(f("calendars"));
+    if (has("todo_lists")) form.todo_lists = fromCsv(f("todo_lists"));
+    const old = tr.dataset.key ? all[key] || Object.values(all).find(x => x.entity === tr.dataset.entity) : all[tr.dataset.was];
+    const p = personEntry(old || {}, form);
     // Without settings a Home Assistant person needs no entry.
     if (tr.dataset.key && !Object.keys(p).length) return;
     out[key] = p;
