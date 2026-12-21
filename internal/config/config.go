@@ -659,6 +659,13 @@ type Person struct {
 	// VoiceThreshold is this person's own speaker_id threshold, for a voice
 	// that scores lower or higher than most (docs/spec/speaker-id.md).
 	VoiceThreshold float64 `yaml:"voice_threshold,omitempty"`
+	// Calendars are the calendar entities that are this person's own
+	// (docs/spec/personal-calendars.md); empty: the one named like them or
+	// their login. A calendar may be several persons' own.
+	Calendars []string `yaml:"calendars,omitempty"`
+	// TodoLists are the to-do list entities that are this person's own, as
+	// Calendars.
+	TodoLists []string `yaml:"todo_lists,omitempty"`
 }
 
 // PersonFields are the keys a person has in mira.yaml, from Person's yaml
@@ -1344,6 +1351,16 @@ func (c Config) Validate() error {
 		for _, ch := range p.Channels {
 			if !strings.HasPrefix(ch, "notify.") {
 				add("persons[%s].channels: %q is not a notify target", id, ch)
+			}
+		}
+		for _, cal := range p.Calendars {
+			if !strings.HasPrefix(cal, "calendar.") {
+				add("persons[%s].calendars: %q is not a calendar entity", id, cal)
+			}
+		}
+		for _, l := range p.TodoLists {
+			if !strings.HasPrefix(l, "todo.") {
+				add("persons[%s].todo_lists: %q is not a to-do list entity", id, l)
 			}
 		}
 		switch p.AcceptFrom {

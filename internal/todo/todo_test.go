@@ -33,16 +33,12 @@ func setup(t *testing.T, lists ...List) (*Todo, *[]acted, *bytes.Buffer, *error)
 	td := New(Options{Lang: i18n.DE, Location: berlin, Logger: slog.New(slog.NewTextHandler(&log, nil)),
 		Clock: func() time.Time { return time.Date(2026, 11, 15, 9, 0, 0, 0, berlin) },
 		Lists: func(context.Context) ([]List, error) { return lists, nil },
-		Owner: func(_ context.Context, name string) string {
-			switch strings.ToLower(name) {
-			case "anna":
-				return "anna"
-			case "ben":
-				return "ben"
-			case "stefan":
-				return "stefan"
+		Owners: func(_ context.Context, l List) []string {
+			switch strings.ToLower(l.Name) {
+			case "anna", "ben", "stefan":
+				return []string{strings.ToLower(l.Name)}
 			}
-			return ""
+			return nil
 		},
 		Act: func(_ context.Context, domain, service string, data map[string]any) error {
 			if refuse != nil {

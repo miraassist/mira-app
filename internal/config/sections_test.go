@@ -166,3 +166,18 @@ func mustJSON(t *testing.T, c Config, name string) json.RawMessage {
 	}
 	return raw
 }
+
+// A person's own calendars and to-do lists name entities of their domain
+// (docs/spec/personal-calendars.md, Errors); the error names the entry.
+func TestPersonsOwnCalendarsAreEntitiesOfTheirDomain(t *testing.T) {
+	c := Default()
+	c.Persons = map[string]Person{"anna": {Entity: "person.anna", Calendars: []string{"calendar.anna"}, TodoLists: []string{"todo.anna"}}}
+	if err := c.Validate(); err != nil {
+		t.Fatalf("valid entries refused: %v", err)
+	}
+	c.Persons["anna"] = Person{Entity: "person.anna", Calendars: []string{"notify.anna"}, TodoLists: []string{"calendar.anna"}}
+	err := c.Validate()
+	if err == nil || !strings.Contains(err.Error(), `"notify.anna"`) || !strings.Contains(err.Error(), `todo_lists: "calendar.anna"`) {
+		t.Fatalf("err = %v", err)
+	}
+}

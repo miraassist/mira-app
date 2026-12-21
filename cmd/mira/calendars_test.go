@@ -1,9 +1,10 @@
 package main
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
-	"github.com/miraassist/mira-app/internal/calendar"
 	"github.com/miraassist/mira-app/internal/config"
 )
 
@@ -19,14 +20,14 @@ func TestReachablePeopleWithTheirOwnCalendar(t *testing.T) {
 		"gast":         {Name: "Gast", Entity: "person.gast"}, // no channel: a message would not reach them
 	}
 	logins := map[string]string{"person.stefan_rinke": "stefan", "person.anna": "anna.m"}
-	cals := []calendar.Info{{Name: "Stefan"}, {Name: "ben "}, {Name: "Familie"}, {Name: ""}}
-	got := reachablePeople(persons, logins, cals, nil)
+	cals := []ownable{{Name: "Stefan"}, {Name: "ben "}, {Name: "Familie"}, {Name: ""}}
+	got, _ := reachablePeople(persons, logins, cals, nil)
 	want := []struct{ key, login, cal string }{{"anna", "anna.m", ""}, {"ben", "", "ben "}, {"stefan_rinke", "stefan", "Stefan"}}
 	if len(got) != len(want) {
 		t.Fatalf("people: %+v", got)
 	}
 	for i, w := range want {
-		if got[i].Key != w.key || got[i].Login != w.login || got[i].Calendar != w.cal {
+		if got[i].Key != w.key || got[i].Login != w.login || strings.Join(got[i].Calendars, ", ") != w.cal {
 			t.Errorf("person %d: %+v, want %s with calendar %q", i, got[i], w.key, w.cal)
 		}
 	}
@@ -35,10 +36,10 @@ func TestReachablePeopleWithTheirOwnCalendar(t *testing.T) {
 // A first name alone is no claim: "Stefan Rinke" without a login "stefan"
 // does not own the calendar "Stefan".
 func TestNoCalendarByFirstName(t *testing.T) {
-	got := reachablePeople(map[string]config.Person{
+	got, _ := reachablePeople(map[string]config.Person{
 		"stefan_rinke": {Name: "Stefan Rinke", Entity: "person.stefan_rinke", AloneIsMe: true},
-	}, nil, []calendar.Info{{Name: "Stefan"}}, nil)
-	if len(got) != 1 || got[0].Calendar != "" {
+	}, nil, []ownable{{Name: "Stefan"}}, nil)
+	if len(got) != 1 || len(got[0].Calendars) != 0 {
 		t.Errorf("matched by first name: %+v", got)
 	}
 }
@@ -50,8 +51,8 @@ func TestTD16_ThePersonalBriefingGetsThePersonsList(t *testing.T) {
 		"anna": {Name: "Anna", Entity: "person.anna", AloneIsMe: true},
 		"ben":  {Name: "Ben", Entity: "person.ben", Channels: []string{"notify.ben_phone"}},
 	}
-	got := reachablePeople(persons, nil, nil, []string{"Anna", "Einkauf"})
-	if len(got) != 2 || got[0].List != "Anna" || got[1].List != "" {
+	got, _ := reachablePeople(persons, nil, nil, []ownable{{Name: "Anna"}, {Name: "Einkauf"}})
+	if len(got) != 2 || !slices.Equal(got[0].Lists, []string{"Anna"}) || len(got[1].Lists) != 0 {
 		t.Fatalf("people: %+v", got)
 	}
 }

@@ -127,20 +127,15 @@ func (c *Calendar) checkEvent(t texts, e *NewEvent) error {
 }
 
 // calendarFor is the calendar by the one rule (docs/spec/calendar.md,
-// Adding): the one named, if writable and no other person's; else the
-// person's own; else the only writable one that is no other person's; else
-// a refusal that asks which.
+// Adding; docs/spec/personal-calendars.md, step 2): the one named, if
+// writable and no other person's; else the person's own if they have one,
+// a question among them if several; else the only writable one that is
+// nobody's own; else a refusal that asks which.
 func (c *Calendar) calendarFor(ctx context.Context, e NewEvent) (Info, error) {
 	t := c.texts(ctx)
 	all, err := c.opts.Calendars(ctx)
 	if err != nil {
 		return Info{}, err
-	}
-	owner := func(cal Info) string {
-		if c.opts.Owner == nil {
-			return ""
-		}
-		return c.opts.Owner(ctx, cal.Name)
 	}
 	// What this person (or Mira's own code) may write to.
 	var may []Info
@@ -148,18 +143,12 @@ func (c *Calendar) calendarFor(ctx context.Context, e NewEvent) (Info, error) {
 		if !cal.Writable {
 			continue
 		}
-		if o := owner(cal); e.Person != "" && o != "" && o != e.Person {
+		if e.Person != "" && c.othersOnly(ctx, cal, e.Person) {
 			continue
 		}
 		may = append(may, cal)
 	}
-	names := func() string {
-		n := make([]string, len(may))
-		for i, cal := range may {
-			n[i] = cal.Name
-		}
-		return strings.Join(n, ", ")
-	}
+	names := func() string { return infoNames(may) }
 	if len(may) == 0 {
 		return Info{}, &Refusal{t.createNoCalendar}
 	}
@@ -171,16 +160,23 @@ func (c *Calendar) calendarFor(ctx context.Context, e NewEvent) (Info, error) {
 		}
 		return Info{}, &Refusal{fmt.Sprintf(t.createNotThat, name, names())}
 	}
-	if e.Person != "" {
-		for _, cal := range may {
-			if owner(cal) == e.Person {
-				return cal, nil
-			}
+	// The person's own: the one, or a question among several
+	// (docs/spec/personal-calendars.md, decision 4).
+	var own []Info
+	for _, cal := range may {
+		if c.mine(ctx, cal, e.Person) {
+			own = append(own, cal)
 		}
+	}
+	switch {
+	case len(own) == 1:
+		return own[0], nil
+	case len(own) > 1:
+		return Info{}, &Refusal{fmt.Sprintf(t.whichOwn, infoNames(own))}
 	}
 	var free []Info
 	for _, cal := range may {
-		if owner(cal) == "" {
+		if len(c.owners(ctx, cal)) == 0 {
 			free = append(free, cal)
 		}
 	}
@@ -188,6 +184,15 @@ func (c *Calendar) calendarFor(ctx context.Context, e NewEvent) (Info, error) {
 		return free[0], nil
 	}
 	return Info{}, &Refusal{fmt.Sprintf(t.whichCalendar, names())}
+}
+
+// infoNames are the calendars' names, joined by ", ".
+func infoNames(cals []Info) string {
+	n := make([]string, len(cals))
+	for i, cal := range cals {
+		n[i] = cal.Name
+	}
+	return strings.Join(n, ", ")
 }
 
 // CreateAction is the building block as a skill's finish names it

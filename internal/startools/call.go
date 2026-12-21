@@ -74,11 +74,13 @@ type Turn struct {
 }
 
 // Speaker is the speaker as mira.turn() gives it: the name Mira knows, the
-// Home Assistant user's login, and the person's own calendar, parcels'
-// calendar ("Pakete <login or name>") and to-do list (found as the jobs find
-// them); "" for what there is not.
+// Home Assistant user's login, the person's own calendars and to-do lists
+// (found as the jobs find them; docs/spec/personal-calendars.md), the first
+// of each as Calendar and List for skills written before, and the parcels'
+// calendar ("Pakete <login or name>"); "" or none for what there is not.
 type Speaker struct {
 	Person, Login, Calendar, Parcels, List string
+	Calendars, Lists                       []string
 }
 
 var (
@@ -425,12 +427,23 @@ func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		sp = c.env.Speaker(c.ctx)
 	}
 	return starlarkstruct.FromStringDict(starlark.String("turn"), starlark.StringDict{
-		"person":   starlark.String(sp.Person),
-		"login":    starlark.String(sp.Login),
-		"calendar": starlark.String(sp.Calendar),
-		"parcels":  starlark.String(sp.Parcels),
-		"list":     starlark.String(sp.List),
+		"person":    starlark.String(sp.Person),
+		"login":     starlark.String(sp.Login),
+		"calendar":  starlark.String(sp.Calendar),
+		"parcels":   starlark.String(sp.Parcels),
+		"list":      starlark.String(sp.List),
+		"calendars": stringList(sp.Calendars),
+		"lists":     stringList(sp.Lists),
 	}), nil
+}
+
+// stringList is a Starlark list of the strings.
+func stringList(ss []string) *starlark.List {
+	l := make([]starlark.Value, len(ss))
+	for i, s := range ss {
+		l[i] = starlark.String(s)
+	}
+	return starlark.NewList(l)
 }
 
 // miraKeepRecipe is mira.keep_recipe(title, picture): the recipe's title and

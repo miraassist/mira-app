@@ -244,6 +244,10 @@ nachfragen" does not apply then.
 
 ## Personal calendars: convention instead of setting
 
+Since 2026-12-21 a person's settings may choose their own calendars, several, and the convention below holds only
+for a person without a choice ([Own calendars](personal-calendars.md)); "a person's calendar" in this spec means
+one of their own calendars by that rule.
+
 An exposed calendar that is named like the **login name** of a person's HA user or like the **person** themselves (case and leading/trailing spaces do not matter) is that person's calendar: "Stefan" belongs to the person "Stefan Rinke" with the login `stefan`, "Ben" belongs to Ben. A first name alone does not count (HA has no field for it). Only an admin may read the login name; the integration therefore sends it with the settings (`logins`, person → login), the service keeps it (`ha_logins`). There is no setting for this. It is used by skill schedules with `per_person: true` (they run per person who receives a personal message, and get that person's calendar, if there is one, and their personal profile; `cmd/mira/calendars.go`, `reachablePeople`) and by the briefing on request.
 
 ## Which calendar: ask and remember

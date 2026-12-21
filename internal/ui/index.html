@@ -683,6 +683,9 @@ const I18N = {
   "key": "Kürzel",
   "person_entity": "Person-Entity",
   "channels": "Kanäle (notify.…, mit Komma)",
+  "own_calendars": "Eigene Kalender (calendar.…, mit Komma)",
+  "own_lists": "Eigene To-do-Listen (todo.…, mit Komma)",
+  "own_hint": "Eigene Kalender und Listen: leer heißt der Kalender und die Liste, die so heißen wie die Person. Ein Kalender darf mehreren Personen gehören; in den einer anderen Person trägt Mira nichts ein.",
   "accept_from": "Nachrichten annehmen von",
   "accept_all": "allen",
   "accept_persons": "Personen",
@@ -1340,6 +1343,9 @@ const I18N = {
   "key": "Key",
   "person_entity": "Person entity",
   "channels": "Channels (notify.…, comma-separated)",
+  "own_calendars": "Own calendars (calendar.…, comma-separated)",
+  "own_lists": "Own to-do lists (todo.…, comma-separated)",
+  "own_hint": "Own calendars and lists: empty means the calendar and the list named like the person. A calendar may belong to several people; Mira adds nothing to another person's.",
   "accept_from": "Take messages from",
   "accept_all": "everyone",
   "accept_persons": "persons",
@@ -1996,6 +2002,9 @@ const I18N = {
   "key": "Chiave",
   "person_entity": "Entità persona",
   "channels": "Canali (notify.…, separati da virgole)",
+  "own_calendars": "Calendari propri (calendar.…, separati da virgole)",
+  "own_lists": "Liste di cose da fare proprie (todo.…, separate da virgole)",
+  "own_hint": "Calendari e liste propri: vuoto significa il calendario e la lista che portano il nome della persona. Un calendario può appartenere a più persone; Mira non aggiunge nulla in quello di un'altra persona.",
   "accept_from": "Ricevi messaggi da",
   "accept_all": "tutti",
   "accept_persons": "persone",
@@ -2695,6 +2704,24 @@ function source(name) {
 const val = name => (config[name] || {}).value;
 const list = v => (Array.isArray(v) ? v : v ? [v] : []);
 const csv = v => list(v).join(", ");
+// ownFields are the inputs of a person's own calendars and to-do lists
+// (docs/spec/personal-calendars.md), completed from the datalists
+// own-calendars and own-lists (ownLists).
+const ownFields = s => `<label>${T.own_calendars}</label><input data-f="calendars" list="own-calendars" value="${esc(csv(s.calendars))}" placeholder="calendar.…">
+  <label>${T.own_lists}</label><input data-f="todo_lists" list="own-lists" value="${esc(csv(s.todo_lists))}" placeholder="todo.…">`;
+// ownLists are the datalists of ownFields: the calendars and lists Home
+// Assistant's integration offers, else the entities the page knows.
+function ownLists(cals, lists) {
+  const known = domain => Object.keys(entityNames).filter(e => e.startsWith(domain + ".")).sort().map(e => ({ id: e, name: entityNames[e] }));
+  const opts = items => items.map(c => typeof c === "string" ? `<option value="${esc(c)}">` : `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  return `<datalist id="own-calendars">${opts(cals || known("calendar"))}</datalist><datalist id="own-lists">${opts(lists || known("todo"))}</datalist>`;
+}
+// ownValues turns the inputs of ownFields into lists.
+function ownValues(v) {
+  if ("calendars" in v) v.calendars = fromCsv(v.calendars || "");
+  if ("todo_lists" in v) v.todo_lists = fromCsv(v.todo_lists || "");
+  return v;
+}
 const fromCsv = s => s.split(",").map(x => x.trim()).filter(Boolean);
 const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
 const num = (s, def) => (s === "" || s === undefined ? def : Number(s));
@@ -3380,9 +3407,10 @@ function personsView() {
   <section class="card">
     <h2>${T.tab_persons} ${source("persons")}</h2>
     <p class="hint">${T.persons_hint}</p>
-    <table id="persons"><tr><th>${T.key}</th><th>${T.person_entity}</th><th>${T.channels}</th><th>${T.accept_from}</th><th title="${T.alone_hint}">${T.alone_is_me}</th><th></th></tr>
+    <table id="persons"><tr><th>${T.key}</th><th>${T.person_entity}</th><th>${T.channels}</th><th>${T.accept_from}</th><th title="${T.alone_hint}">${T.alone_is_me}</th><th>${T.own_calendars}</th><th>${T.own_lists}</th><th></th></tr>
       ${Object.entries(p).sort().map(([k, v], i) => personRow(k, v, i)).join("")}
     </table>
+    <p class="hint">${T.own_hint}</p>${ownLists()}
     <div class="actions">
       <button class="secondary" onclick="addPerson()">${T.add_person}</button>
       <button class="primary" onclick="savePersons()">${T.save}</button>
@@ -3400,6 +3428,8 @@ function personRow(key, p, i) {
     <td><input data-f="channels" value="${esc(csv(p.channels))}" placeholder="notify.mobile_app_…"></td>
     <td>${acceptSelect(p.accept_from)}</td>
     <td><input type="checkbox" data-f="alone" title="${T.alone_hint}"${p.alone_is_me ? " checked" : ""}></td>
+    <td><input data-f="calendars" list="own-calendars" value="${esc(csv(p.calendars))}" placeholder="calendar.…"></td>
+    <td><input data-f="todo_lists" list="own-lists" value="${esc(csv(p.todo_lists))}" placeholder="todo.…"></td>
     <td><button class="danger" onclick="this.closest('tr').remove()">×</button></td></tr>`;
 }
 // ---- Ich, eine Person -----------------------------------------------------
@@ -3435,11 +3465,12 @@ async function cardSettings(key) {
   if (embedded && managed("persons")) {
     const d = await haApi("GET", `${HA_BASE}/settings/persons`);
     cardNotify = d.notify || [];
+    cardOwn = [d.calendars, d.todo_lists];
     return ((d.items || []).find(i => i.entity === personEntityOf(key)) || {}).settings || {};
   }
   return (val("persons") || {})[key] || {};
 }
-let cardNotify = [];
+let cardNotify = [], cardOwn = [];
 async function personCard(key, name, self) {
   $("#view").innerHTML = `<section class="card"><h2>${esc(name)}</h2><p>${T.loading}</p></section>`;
   let s;
@@ -3452,9 +3483,11 @@ async function personCard(key, name, self) {
       <label>${T.accept_from}</label>${acceptSelect(s.accept_from, "accept_from")}
       <label title="${self ? T.alone_hint_self : T.alone_hint}">${self ? T.alone_is_me_long : T.alone_is_me_other(esc(name))}</label><input type="checkbox" data-f="alone_is_me"${s.alone_is_me ? " checked" : ""}>
       ${admin ? `<label>${T.channels}</label><input data-f="channels" list="card-notify" value="${esc(csv(s.channels))}" placeholder="notify.…">
+      ${ownFields(s)}
       ${voice ? `<label>${T.voice_threshold}</label><input type="number" data-f="voice_threshold" min="0.3" max="0.99" step="0.01" value="${esc(s.voice_threshold || "")}" placeholder="0.7">` : ""}` : ""}
     </div>
-    <p class="hint">${self ? T.alone_hint_self : T.alone_hint}${admin && voice ? " " + T.voice_threshold_hint : ""}</p>
+    <p class="hint">${self ? T.alone_hint_self : T.alone_hint}${admin && voice ? " " + T.voice_threshold_hint : ""}${admin ? " " + T.own_hint : ""}</p>
+    ${admin ? ownLists(...cardOwn) : ""}
     <datalist id="card-notify">${cardNotify.map(c => typeof c === "string" ? `<option value="${esc(c)}">` : `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</datalist>
     <div class="actions left"><button class="primary" onclick="saveCard('${esc(key)}')">${buttonIcon("save")} ${T.save}</button></div>
   </section></section>
@@ -3492,6 +3525,7 @@ async function saveCard(key) {
       await haApi("PUT", `${HA_BASE}/settings/me`, { accept_from: v.accept_from, alone_is_me: v.alone_is_me });
     } else if (embedded && managed("persons")) {
       v.channels = fromCsv(v.channels || "");
+      ownValues(v);
       if ("voice_threshold" in v) v.voice_threshold = v.voice_threshold === "" ? null : Number(v.voice_threshold);
       await haApi("PUT", `${HA_BASE}/settings/persons`, { [personEntityOf(key)]: v });
       config = await api("GET", "/v1/ui/config");
@@ -3501,6 +3535,9 @@ async function saveCard(key) {
       cur.accept_from = v.accept_from === "all" ? undefined : v.accept_from;
       cur.alone_is_me = v.alone_is_me || undefined;
       cur.channels = fromCsv(v.channels || "");
+      ownValues(v);
+      cur.calendars = v.calendars && v.calendars.length ? v.calendars : undefined;
+      cur.todo_lists = v.todo_lists && v.todo_lists.length ? v.todo_lists : undefined;
       if ("voice_threshold" in v) cur.voice_threshold = v.voice_threshold === "" ? undefined : Number(v.voice_threshold);
       p[key] = cur;
       await save({ persons: p });
@@ -3591,11 +3628,12 @@ async function forgetVoice(key, name, self) {
 // settings to change, and a link to the person's whole card (the voice).
 async function personList() {
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
-  let settings = {}, samples = {}, voice = false, notify = [];
+  let settings = {}, samples = {}, voice = false, notify = [], own = [];
   try {
     const d = await haApi("GET", `${HA_BASE}/settings/persons`);
     (d.items || []).forEach(i => { settings[i.entity] = i.settings || {}; });
     notify = d.notify || [];
+    own = [d.calendars, d.todo_lists];
   } catch (e) { message(e.message, false); }
   try { const v = await api("GET", "/v1/ui/voice"); voice = v.available; samples = v.samples || {}; } catch (e) { /* no voices then */ }
   const people = peopleList();
@@ -3610,13 +3648,15 @@ async function personList() {
             <label>${T.accept_from}</label>${acceptSelect(s.accept_from, "accept_from")}
             <label title="${T.alone_hint}">${T.alone_is_me_other(esc(p.name))}</label><input type="checkbox" data-f="alone_is_me"${s.alone_is_me ? " checked" : ""}>
             <label>${T.channels}</label><input data-f="channels" list="ha-notify" value="${esc(csv(s.channels))}" placeholder="notify.…">
+            ${ownFields(s)}
             ${voice ? `<label>${T.voice_threshold}</label><input type="number" data-f="voice_threshold" min="0.3" max="0.99" step="0.01" value="${esc(s.voice_threshold || "")}" placeholder="0.7">` : ""}
           </div>
-          <p class="hint">${T.alone_hint}${voice ? " " + T.voice_threshold_hint : ""}</p>
+          <p class="hint">${T.alone_hint}${voice ? " " + T.voice_threshold_hint : ""} ${T.own_hint}</p>
           ${applyRow(`<a class="button secondary" href="#person:${key}" onclick="event.preventDefault(); go('person:${key}')">${T.person_open}</a>`)}
         </form>`);
     }).join("")}</div>
     <datalist id="ha-notify">${notify.map(c => typeof c === "string" ? `<option value="${esc(c)}">` : `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</datalist>
+    ${ownLists(...own)}
   </section>`;
 }
 // personTags are what a person's card head shows of their settings; samples
@@ -3630,6 +3670,7 @@ async function savePersonCard(form) {
   const v = {};
   form.querySelectorAll("[data-f]").forEach(el => { v[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim(); });
   v.channels = fromCsv(v.channels || "");
+  ownValues(v);
   if ("voice_threshold" in v) v.voice_threshold = v.voice_threshold === "" ? null : Number(v.voice_threshold);
   try {
     await haApi("PUT", `${HA_BASE}/settings/persons`, { [form.dataset.e]: v });
@@ -3672,7 +3713,8 @@ async function haSettings(kind) {
         <div class="grid">${persons
           ? `<label>${T.channels}</label><input data-f="channels" list="ha-notify" value="${esc(csv(s.channels))}" placeholder="notify.…">
              <label>${T.accept_from}</label>${acceptSelect(s.accept_from, "accept_from")}
-             <label title="${T.alone_hint}">${T.alone_is_me}</label><input type="checkbox" data-f="alone_is_me"${s.alone_is_me ? " checked" : ""}>`
+             <label title="${T.alone_hint}">${T.alone_is_me}</label><input type="checkbox" data-f="alone_is_me"${s.alone_is_me ? " checked" : ""}>
+             ${ownFields(s)}`
           : `<label>${T.motion}</label><input data-f="presence" list="ha-motion" value="${esc(csv(s.presence))}" placeholder="binary_sensor.…, …">
              <label>${T.announcements}</label><input type="checkbox" data-f="morning"${s.morning ? " checked" : ""}>
              <label>${T.indicator}</label><input data-f="indicator" list="ha-lights" value="${esc(s.indicator || "")}" placeholder="light.…">
@@ -3685,7 +3727,7 @@ async function haSettings(kind) {
   <section class="list-section">
     ${listHead(`${persons ? T.tab_persons : T.tab_rooms} <span class="badge ui">${T.badge_ha}</span>`, d.items.length, persons ? T.persons_ha_hint : T.satellites_ha_hint)}
     <div class="card-list">${d.items.map(card).join("")}${persons ? "" : (d.unplaced || []).map(unplacedCard).join("")}</div>
-    ${persons ? lists("ha-notify", d.notify || []) : lists("ha-motion", d.binary_sensors || []) + lists("ha-lights", d.lights || [])}
+    ${persons ? lists("ha-notify", d.notify || []) + ownLists(d.calendars, d.todo_lists) : lists("ha-motion", d.binary_sensors || []) + lists("ha-lights", d.lights || [])}
   </section>${persons ? "" : alarmCard()}`;
 }
 // unplacedCard is a satellite without an area: greyed, with the reason and
@@ -3699,7 +3741,7 @@ async function saveHASetting(kind, form) {
   const v = {};
   form.querySelectorAll("[data-f]").forEach(el => { v[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value.trim(); });
   if (kind === "satellites") v.presence = fromCsv(v.presence || "");
-  if (kind === "persons") v.channels = fromCsv(v.channels || "");
+  if (kind === "persons") { v.channels = fromCsv(v.channels || ""); ownValues(v); }
   try {
     await haApi("PUT", `${HA_BASE}/settings/${kind}`, { [form.dataset.e]: v });
     config = await api("GET", "/v1/ui/config");
@@ -3732,16 +3774,19 @@ function haPersons(people, settings) {
     <div class="card-list">${people.map(h => {
       const s = settings[h.key] || Object.values(settings).find(x => x.entity === h.entity) || {};
       return cardItem({ kind: "person", avatar: avatarHTML(h.entity, h.name), name: esc(h.name), short: esc(h.entity), tags: personTags(s, -1) }, ro
-        ? `<table class="facts">${factRow(T.channels, esc(csv(s.channels)) || "–")}${factRow(T.accept_from, T["accept_" + (s.accept_from || "all")])}${factRow(T.alone_is_me, s.alone_is_me ? T.yes : T.no)}</table>`
+        ? `<table class="facts">${factRow(T.channels, esc(csv(s.channels)) || "–")}${factRow(T.accept_from, T["accept_" + (s.accept_from || "all")])}${factRow(T.alone_is_me, s.alone_is_me ? T.yes : T.no)}${factRow(T.own_calendars, esc(csv(s.calendars)) || "–")}${factRow(T.own_lists, esc(csv(s.todo_lists)) || "–")}</table>`
         : `<form class="inline-editor" data-p="${esc(h.key)}" data-key="${esc(h.key)}" onsubmit="event.preventDefault(); savePersons()">
           <div class="grid">
             <label>${T.channels}</label><input data-f="channels" value="${esc(csv(s.channels))}" placeholder="notify.…">
             <label>${T.accept_from}</label>${acceptSelect(s.accept_from)}
             <label title="${T.alone_hint}">${T.alone_is_me}</label><input type="checkbox" data-f="alone"${s.alone_is_me ? " checked" : ""}>
+            ${ownFields(s)}
           </div>
+          <p class="hint">${T.own_hint}</p>
           ${applyRow()}
         </form>`);
     }).join("")}</div>
+    ${ownLists()}
   </section>`;
 }
 function addPerson() { $("#persons").insertAdjacentHTML("beforeend", personRow("", {}, Date.now())); }
@@ -3756,6 +3801,8 @@ function savePersons() {
     if (f("channels")) p.channels = fromCsv(f("channels"));
     if (f("accept") && f("accept") !== "all") p.accept_from = f("accept");
     if (tr.querySelector('[data-f="alone"]').checked) p.alone_is_me = true;
+    if (f("calendars")) p.calendars = fromCsv(f("calendars"));
+    if (f("todo_lists")) p.todo_lists = fromCsv(f("todo_lists"));
     // Without settings a Home Assistant person needs no entry.
     if (tr.dataset.key && !Object.keys(p).length) return;
     out[key] = p;

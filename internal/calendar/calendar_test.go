@@ -175,15 +175,24 @@ func otherPersons(t *testing.T) *Calendar {
 				{Entity: "calendar.pakete", Name: "Pakete"}, {Entity: "calendar.pakete_anna", Name: "Pakete anna"},
 				{Entity: "calendar.pakete_elke", Name: "Pakete Elke"}}, nil
 		},
-		Owner: func(_ context.Context, name string) string {
-			switch strings.ToLower(strings.TrimSpace(name)) {
-			case "anna":
-				return "anna"
-			case "elke":
-				return "elke"
+		Owners: func(_ context.Context, cal Info) []string {
+			if p := named(cal.Name); p != "" {
+				return []string{p}
 			}
-			return ""
-		}})
+			return nil
+		},
+		PersonNamed: func(_ context.Context, name string) string { return named(name) }})
+}
+
+// named is the person a name stands for in otherPersons.
+func named(name string) string {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "anna":
+		return "anna"
+	case "elke":
+		return "elke"
+	}
+	return ""
 }
 
 func runAs(t *testing.T, c *Calendar, person, args string) string {

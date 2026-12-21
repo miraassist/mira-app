@@ -55,7 +55,7 @@ metadata:
         task: >-
           Persönliches Morgen-Briefing für {{person}}. Vier mögliche Teile, alle nur,
           wenn es sie gibt. Ruf briefing__tag mit tag +0 auf: es liefert die
-          Termine von heute aus dem eigenen Kalender von {{person}}, die Pakete, die
+          Termine von heute aus den eigenen Kalendern von {{person}}, die Pakete, die
           heute kommen (mit Zeitfenster und Shop), und die To-dos, die heute fällig
           oder überfällig sind. Es liefert auch das Wetter und die Termine des Hauses;
           die lässt du hier weg. Und zwei kurze
@@ -96,8 +96,9 @@ gesprochen sein: drei bis fünf kurze Sätze, keine Aufzählung mit Spiegelstric
 
 **Persönlich:** Jede Person, die Mira persönlich erreicht (eigener Kanal wie Handy oder
 Telegram, oder „allein zu Hause bin ich“), bekommt morgens zusätzlich eine eigene
-Nachricht: ihre Termine, wenn sie einen eigenen Kalender hat (einer, der so heißt wie
-sie), ihre fälligen und überfälligen To-dos, wenn sie eine eigene To-do-Liste hat, und Schlagzeilen zu den Themen, die sie interessieren, wenn Mira das weiß
+Nachricht: ihre Termine, wenn sie eigene Kalender hat (die in ihren Einstellungen
+gewählten, sonst der, der so heißt wie sie), ihre fälligen und überfälligen To-dos aus
+ihren eigenen To-do-Listen, und Schlagzeilen zu den Themen, die sie interessieren, wenn Mira das weiß
 („Merk dir, mich interessiert der KSC“). Ohne all das kommt nichts.
 
 **Auf Nachfrage** („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen
@@ -105,8 +106,8 @@ los?“) stellst du es jetzt zusammen, für heute oder für den Tag, nach dem ge
 
 1. Ruf `briefing__tag` mit dem Tag auf (+0 heute, +1 morgen, +2 übermorgen oder ein Datum).
    Es liest in einem Aufruf alles für den Tag: das Wetter, die Termine aus den
-   Kalendern fürs Haus, und wenn bekannt ist, wer spricht, dessen eigenen Kalender,
-   seine Pakete und seine fälligen und überfälligen To-dos. Lies diese Quellen nicht
+   Kalendern fürs Haus, und wenn bekannt ist, wer spricht, dessen eigene Kalender,
+   seine Pakete und die fälligen und überfälligen To-dos seiner eigenen Listen. Lies diese Quellen nicht
    noch einmal einzeln. Für eine einzelne Frage („Hab ich heute Termine?“) nimm
    nicht `briefing__tag`, sondern `calendar_events`.
 2. Erfinde nichts dazu: keine Vorhersage, die das Wetter nicht nennt, keine Termine,

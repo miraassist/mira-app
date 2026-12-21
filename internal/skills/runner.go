@@ -122,10 +122,10 @@ func (e noJob) Is(target error) bool { return target == ErrNoJob }
 // ("" if unknown), the name of their own calendar ("" if none) and their
 // personal profile (what Mira knows about them, "" if nothing).
 type Person struct {
-	Key, Name, Login, Calendar, Profile string
-	// List is the name of their own to-do list ("" if none;
-	// docs/spec/todo-due.md).
-	List string
+	Key, Name, Login, Profile string
+	// Calendars and Lists are the names of their own calendars and to-do
+	// lists (docs/spec/personal-calendars.md); none if they have none.
+	Calendars, Lists []string
 	// Channel: the person has a channel of their own, so a private
 	// message reaches them (not only "alone at home is me").
 	Channel bool
@@ -594,7 +594,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 			"{{since_utc}}", at.UTC().Format(time.RFC3339)).Replace(task)
 	}
 	if p.Key != "" {
-		cal := p.Calendar
+		cal := strings.Join(p.Calendars, ", ")
 		if cal == "" {
 			cal = "-"
 		}
@@ -602,7 +602,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		if login == "" {
 			login = "-"
 		}
-		list := p.List
+		list := strings.Join(p.Lists, ", ")
 		if list == "" {
 			list = "-"
 		}

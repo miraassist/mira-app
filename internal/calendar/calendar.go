@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -56,13 +57,18 @@ type Options struct {
 	Delete func(ctx context.Context, entity, uid, recurrenceID string) error
 	// Act calls a Home Assistant action (calendar.create_event).
 	Act func(ctx context.Context, domain, service string, data map[string]any) error
-	// Owner is the person whose calendar a calendar's name is by convention
-	// (docs/spec/calendar.md, Personal calendars); "" for none.
-	Owner    func(ctx context.Context, name string) string
-	Lang     i18n.Lang
-	Location *time.Location
-	Clock    func() time.Time
-	Logger   *slog.Logger
+	// Owners are the persons whose own calendar this is: chosen in their
+	// settings, else named like them (docs/spec/personal-calendars.md);
+	// none, one or several.
+	Owners func(ctx context.Context, cal Info) []string
+	// PersonNamed is the person a name stands for (their login, name or
+	// key), "" for none: for the parcels' calendars "Pakete <login>"
+	// (docs/spec/day-overview.md, decision 2).
+	PersonNamed func(ctx context.Context, name string) string
+	Lang        i18n.Lang
+	Location    *time.Location
+	Clock       func() time.Time
+	Logger      *slog.Logger
 }
 
 type Calendar struct {
@@ -157,27 +163,42 @@ func (c *Calendar) Render(ctx context.Context, q Query) (string, error) {
 }
 
 // notOthers are the calendars without those of persons other than the
-// speaker: one named like another person ("Elke"), or "Pakete <login or
-// name>" of another person (docs/spec/day-overview.md, decision 2). Who a
-// calendar's name belongs to is Owner's convention.
+// speaker: another person's own calendar (docs/spec/personal-calendars.md),
+// or "Pakete <login or name>" of another person (docs/spec/day-overview.md,
+// decision 2).
 func (c *Calendar) notOthers(ctx context.Context, cals []Info, speaker string) []Info {
-	if c.opts.Owner == nil {
-		return cals
-	}
 	var out []Info
 	for _, cal := range cals {
-		owner := c.opts.Owner(ctx, cal.Name)
-		if owner == "" {
-			if rest, ok := cutFold(strings.TrimSpace(cal.Name), parcelsPrefix); ok {
-				owner = c.opts.Owner(ctx, rest)
-			}
-		}
-		if owner != "" && owner != speaker {
+		if c.othersOnly(ctx, cal, speaker) {
 			continue
+		}
+		if rest, ok := cutFold(strings.TrimSpace(cal.Name), parcelsPrefix); ok && c.opts.PersonNamed != nil {
+			if p := c.opts.PersonNamed(ctx, rest); p != "" && p != speaker {
+				continue
+			}
 		}
 		out = append(out, cal)
 	}
 	return out
+}
+
+// owners are the persons whose own calendar cal is.
+func (c *Calendar) owners(ctx context.Context, cal Info) []string {
+	if c.opts.Owners == nil {
+		return nil
+	}
+	return c.opts.Owners(ctx, cal)
+}
+
+// othersOnly: cal is own calendar of persons, and person is none of them.
+func (c *Calendar) othersOnly(ctx context.Context, cal Info, person string) bool {
+	o := c.owners(ctx, cal)
+	return len(o) > 0 && !slices.Contains(o, person)
+}
+
+// mine: cal is one of person's own calendars.
+func (c *Calendar) mine(ctx context.Context, cal Info, person string) bool {
+	return person != "" && slices.Contains(c.owners(ctx, cal), person)
 }
 
 // parcelsPrefix begins the parcels' calendars: "Pakete" of the house,
@@ -510,6 +531,9 @@ type texts struct {
 
 	createNoTitle, createTooLong, createBoth, createNoDate, createEndBefore, createBadDate string
 	createNoCalendar, createNotThat                                                        string
+	// whichOwn: the person has several own calendars and named none
+	// (docs/spec/personal-calendars.md, decision 4).
+	whichOwn string
 	// A conflict when adding (docs/spec/calendar.md): the calendar and the
 	// events; the check that could not run (the error).
 	conflict, conflictUnchecked string
@@ -539,6 +563,7 @@ var catalog = map[i18n.Lang]texts{
 		createBadDate:    "%s %q ist kein Datum wie %s.",
 		createNoCalendar: "Es gibt keinen Kalender, in den ich für diese Person eintragen darf.",
 		createNotThat:    "In den Kalender %q kann ich nicht eintragen. Möglich: %s",
+		whichOwn:         "Noch nicht eingetragen: Die Person hat mehrere eigene Kalender: %s. Frag, in welchen; nach der Antwort biete an, ihn als ihren Standardkalender zu merken.",
 
 		conflict:          "Noch nicht eingetragen: Zur gleichen Zeit steht im Kalender %s schon: %s. Sag das und frag, ob der Termin trotzdem eingetragen werden soll. Ja: thread_confirm. Eine andere Zeit: thread_fill. Nein: thread_cancel.",
 		conflictUnchecked: "Ob zur gleichen Zeit schon etwas im Kalender steht, konnte ich nicht prüfen (%v). Sag das dazu.",
@@ -566,6 +591,7 @@ var catalog = map[i18n.Lang]texts{
 		createBadDate:    "%s %q is no date like %s.",
 		createNoCalendar: "There is no calendar I may write to for this person.",
 		createNotThat:    "I cannot write to the calendar %q. Possible: %s",
+		whichOwn:         "Not entered yet: the person has several own calendars: %s. Ask which; after the answer offer to remember it as their default calendar.",
 
 		conflict:          "Not entered yet: at the same time the calendar %s already has: %s. Say so and ask whether to enter the event all the same. Yes: thread_confirm. Another time: thread_fill. No: thread_cancel.",
 		conflictUnchecked: "Whether something is already in the calendar at that time could not be checked (%v). Say so as well.",
@@ -593,6 +619,7 @@ var catalog = map[i18n.Lang]texts{
 		createBadDate:    "%s %q non è una data come %s.",
 		createNoCalendar: "Non c'è nessun calendario in cui posso scrivere per questa persona.",
 		createNotThat:    "Non posso scrivere nel calendario %q. Possibili: %s",
+		whichOwn:         "Non ancora inserito: la persona ha più calendari propri: %s. Chiedi in quale; dopo la risposta offri di ricordarlo come suo calendario predefinito.",
 
 		conflict:          "Non ancora inserito: alla stessa ora nel calendario %s c'è già: %s. Dillo e chiedi se inserire comunque l'appuntamento. Sì: thread_confirm. Un altro orario: thread_fill. No: thread_cancel.",
 		conflictUnchecked: "Non ho potuto controllare se a quell'ora c'è già qualcosa nel calendario (%v). Dillo anche.",

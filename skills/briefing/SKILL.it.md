@@ -34,7 +34,7 @@ jobs:
     label: Riepilogo personale
     description: Riepilogo personale del mattino
     task: 'Riepilogo personale del mattino per {{person}}. Quattro parti possibili, ognuna solo se presente. Chiama briefing__tag
-      con tag +0: fornisce gli eventi di oggi dal calendario di {{person}}, i pacchi in arrivo oggi con fascia di consegna/negozio
+      con tag +0: fornisce gli eventi di oggi dai calendari propri di {{person}}, i pacchi in arrivo oggi con fascia di consegna/negozio
       e le cose da fare in scadenza o scadute. Fornisce anche meteo ed eventi della casa; qui tralasciali. Aggiungi due
       brevi titoli attuali sugli interessi noti di {{person}} dalla conoscenza qui sotto: argomenti generali con web_page
       da Germania https://www.tagesschau.de/inland, mondo https://www.tagesschau.de/ausland, economia https://www.tagesschau.de/wirtschaft,
@@ -54,8 +54,8 @@ jobs:
       frasi brevi; details contiene gli orari degli eventi; expires_in_hours 5.'
 tools:
   tag:
-    description: 'Legge il programma del giorno in una sola chiamata: meteo, eventi dei calendari del riepilogo e del calendario
-      di chi parla, i suoi pacchi e le cose da fare in scadenza o scadute. Per una panoramica ("Cosa succede oggi?", "Fammi
+    description: 'Legge il programma del giorno in una sola chiamata: meteo, eventi dei calendari del riepilogo e dei calendari
+      propri di chi parla, i suoi pacchi e le cose da fare in scadenza o scadute delle sue liste. Per una panoramica ("Cosa succede oggi?", "Fammi
       il riepilogo", "Cosa c''è domani?"), non per una singola domanda su un appuntamento o una cosa da fare. Restituisce i fatti per fonte;
       riferiscili con parole tue.'
     args:
@@ -65,11 +65,11 @@ tools:
 
 Un riepilogo è una breve panoramica di ciò che sta per succedere. Va detto tutto d'un fiato: da tre a cinque frasi brevi, non un elenco puntato.
 
-**Personale:** chiunque Mira possa raggiungere personalmente (un canale privato come un telefono o Telegram, o "sono io quello solo a casa") riceve anche un messaggio personale al mattino: gli appuntamenti dal proprio calendario se ne ha uno col suo nome, le cose da fare in scadenza o scadute dalla propria lista se c'è, e i titoli sui suoi interessi se Mira li conosce ("Ricordati che mi interessa il KSC"). Se non c'è nulla di tutto ciò, non mandare niente.
+**Personale:** chiunque Mira possa raggiungere personalmente (un canale privato come un telefono o Telegram, o "sono io quello solo a casa") riceve anche un messaggio personale al mattino: gli appuntamenti dai propri calendari se ne ha (quelli scelti nelle sue impostazioni, altrimenti quello col suo nome), le cose da fare in scadenza o scadute dalle proprie liste, e i titoli sui suoi interessi se Mira li conosce ("Ricordati che mi interessa il KSC"). Se non c'è nulla di tutto ciò, non mandare niente.
 
 **Su richiesta** ("Cosa succede oggi?", "Fammi il riepilogo", "Cosa c'è domani?"), mettilo insieme subito per oggi o per il giorno richiesto:
 
-1. Chiama `briefing__tag` con il giorno: +0 oggi, +1 domani, +2 dopodomani, o una data. In una sola chiamata legge il meteo di quel giorno, gli eventi dei calendari del riepilogo della casa e, se chi parla è noto, il suo calendario personale, i pacchi e le cose da fare in scadenza o scadute. Non rileggere quelle fonti una per una. Per una singola domanda ("Ho appuntamenti oggi?"), usa `calendar_events`, non `briefing__tag`.
+1. Chiama `briefing__tag` con il giorno: +0 oggi, +1 domani, +2 dopodomani, o una data. In una sola chiamata legge il meteo di quel giorno, gli eventi dei calendari del riepilogo della casa e, se chi parla è noto, i suoi calendari propri, i pacchi e le cose da fare in scadenza o scadute delle sue liste. Non rileggere quelle fonti una per una. Per una singola domanda ("Ho appuntamenti oggi?"), usa `calendar_events`, non `briefing__tag`.
 2. Non aggiungere nulla di inventato: nessuna previsione assente dai dati meteo e nessun appuntamento inesistente. Indica in breve come non disponibile una fonte che non si è potuta leggere.
 3. Notizie: solo se qui sono configurati degli argomenti ({{themen}}) e l'utente chiede un riepilogo del mattino; dai due brevi titoli. Leggi gli argomenti generali con `web_page` da pagine fisse:
    - Notizie generali: `https://www.tagesschau.de/`

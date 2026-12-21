@@ -28,7 +28,7 @@ announce: >-
 # To-do with a due date
 
 - Resolve relative dates ("by Friday") using today's date.
-- Use the specified list, otherwise a remembered default, otherwise `"default"`; Mira then chooses the person's namesake list or the only list. If adding asks which list, ask the user and offer to remember their default afterwards. If a list cannot store due dates, name the lists that can.
+- Use the specified list, otherwise a remembered default, otherwise `"default"`; Mira then chooses the person's own list (the one chosen in their settings, else their namesake list) or the only list; if the person has several own lists, adding asks which. If adding asks which list, ask the user and offer to remember their default afterwards. If a list cannot store due dates, name the lists that can.
 - Do not ask for confirmation: add the item and briefly state what is on which list and when it is due.
 
 ## To-do from mail

@@ -23,6 +23,8 @@ type dayReader struct {
 	turns   []startools.Turn
 	failing map[string]bool
 	asked   int
+	// speaker is Anna as Speaker gives her; nil: one own calendar and list.
+	speaker *startools.Speaker
 }
 
 func (r *dayReader) ReadTool(_ context.Context, name string, args json.RawMessage, turn startools.Turn) (string, bool, error) {
@@ -39,7 +41,11 @@ func (r *dayReader) Speaker(_ context.Context, person string) startools.Speaker 
 	if person != "anna" {
 		return startools.Speaker{}
 	}
-	return startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna", Parcels: "Pakete anna", List: "Anna"}
+	if r.speaker != nil {
+		return *r.speaker
+	}
+	return startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna", Parcels: "Pakete anna", List: "Anna",
+		Calendars: []string{"Anna"}, Lists: []string{"Anna"}}
 }
 
 // briefingTag is the shipped skill's briefing__tag with the setting kalender.
@@ -179,5 +185,27 @@ func TestDO10_TheModelIsTold(t *testing.T) {
 		if !strings.Contains(string(md), want) {
 			t.Errorf("SKILL.md lacks %q", want)
 		}
+	}
+}
+
+// OK-08 The personal briefing gets every own calendar and list (the
+// reading part: briefing__tag reads each of them)
+func TestOK08_BriefingTagReadsEveryOwnCalendarAndList(t *testing.T) {
+	r := dayReader{speaker: &startools.Speaker{Person: "Anna", Login: "anna", Calendar: "Anna privat", List: "Anna",
+		Calendars: []string{"Anna privat", "Anna Arbeit", "Anna & Ben"}, Lists: []string{"Anna", "Anna Schule"}}}
+	if _, err := overview(t, briefingTag(t, "Familie", &r), "anna", "2026-12-24"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		`weather_forecast {"from":"2026-12-24","to":"2026-12-24"}`,
+		`calendar_events {"calendar":"Familie","from":"2026-12-24","to":"2026-12-24"}`,
+		`calendar_events {"calendar":"Anna privat","from":"2026-12-24","to":"2026-12-24"}`,
+		`calendar_events {"calendar":"Anna Arbeit","from":"2026-12-24","to":"2026-12-24"}`,
+		`calendar_events {"calendar":"Anna & Ben","from":"2026-12-24","to":"2026-12-24"}`,
+		`todo_due {"list":"Anna","until":"2026-12-24"}`,
+		`todo_due {"list":"Anna Schule","until":"2026-12-24"}`,
+	}
+	if strings.Join(r.calls, "\n") != strings.Join(want, "\n") {
+		t.Errorf("calls\n%s\nwant\n%s", strings.Join(r.calls, "\n"), strings.Join(want, "\n"))
 	}
 }

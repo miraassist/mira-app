@@ -29,7 +29,7 @@ announce: >-
 # Cosa da fare con scadenza
 
 - Risolvi le date relative ("entro venerdì") con la data di oggi.
-- Usa la lista indicata, altrimenti una predefinita che hai in memoria, altrimenti `"default"`; Mira allora sceglie la lista che porta il nome della persona o l'unica lista. Se l'aggiunta chiede quale lista, chiedilo all'utente e offri poi di ricordare la sua lista predefinita. Se una lista non può salvare le scadenze, nomina le liste che possono.
+- Usa la lista indicata, altrimenti una predefinita che hai in memoria, altrimenti `"default"`; Mira allora sceglie la lista propria della persona (quella scelta nelle sue impostazioni, altrimenti quella che porta il suo nome) o l'unica lista; se la persona ha più liste proprie, l'aggiunta chiede quale. Se l'aggiunta chiede quale lista, chiedilo all'utente e offri poi di ricordare la sua lista predefinita. Se una lista non può salvare le scadenze, nomina le liste che possono.
 - Non chiedere conferma: aggiungi la voce e di' in breve che cosa c'è in quale lista e quando scade.
 
 ## Cosa da fare dalla posta
