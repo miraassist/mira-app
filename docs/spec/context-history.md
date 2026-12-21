@@ -1,6 +1,6 @@
 # What a history keeps, and who is speaking – spec
 
-Status 2026-12-21: decided with the maintainer (decisions 1 to 12); steps 1 to 3 built, not released; the open
+Status 2026-12-21: decided with the maintainer (decisions 1 to 12); steps 1 to 5 built, not released; the open
 questions (below) are for the maintainer. Builds on [Context](context.md) (composition, history, compaction),
 [The thread's history](thread-history.md) and [Speaker recognition](speaker-id.md). Terms: [Glossary](../glossary.md).
 Scenarios: [context-history.feature](context-history.feature).
@@ -65,8 +65,8 @@ the house's), adding a device, recipes and the meal plan, a quiz.
 | 16 | Who the speaker is for weaving | The person of the speaker decision, also a person kept in a running conversation (below, open question 1) |
 | 17 | An exchange whose model answer calls a personal and another tool at once | Stored as two assistant messages, each followed by its results: the shared calls first, then the personal ones with their owner. Every tool call keeps its result right after it |
 | 18 | The previous speaker | Each stored user message carries its speaker (`chat_messages.speaker`, a person key or empty); the semantic log compares with it |
-| 19 | The speaker decision now | Indicator 2 says "same voice" → the conversation's person (no change); "other voice" → unknown. Indicator 1: another enrolled person scores clearly ahead of the conversation's person (best, at least the margin ahead) → unknown. With neither, the conversation's person is kept as before (open question 1) |
-| 20 | The thresholds of indicator 2 | Similarity at or above 0.6: same voice; below 0.3: other voice; between: no statement. Starting values without measurements: the semantic log shows the similarities, to set them from what the house shows |
+| 19 | The speaker decision now | For a request that continues a conversation and that `identify` could not place: indicator 2 says "same voice" → the conversation's person (no change; the model reads "an der Stimme wie eben"); "other voice" → the conversation's person is not kept, `identify`'s answer holds (the "alone at home" rule or unknown). Indicator 1: another person is the best match and at least the margin (0.05) ahead of the second → not kept either. With neither, the conversation's person is kept as before (open question 1). An utterance shorter than a second has no voice print and so no indicators |
+| 20 | The bounds of indicator 2 | Similarity at or above 0.7: same voice; below 0.45: other voice; between: no statement. Starting values without measurements: between two different voices a score of 0.5 to 0.6 is common with the first model (`speakerid.Threshold`), so only a similarity as high as an enrolled person's score says "same voice". The semantic log shows every similarity, to set them from what the house shows |
 | 21 | Evals | None in this step (the maintainer: decided afterwards) |
 
 ## Open questions (for the maintainer)
@@ -174,7 +174,8 @@ the same satellite, Mira's answer kept listening):
 
 1. A recognized voice or a signed-in user stays (as today).
 2. Otherwise the indicators of decision 19 decide: "same voice" keeps the conversation's person; "other voice" or
-   another person clearly ahead gives unknown; neither keeps the conversation's person (open question 1).
+   another person clearly ahead keeps `identify`'s answer, with a log line at info naming the indicators; neither
+   keeps the conversation's person (open question 1).
 3. Mira remembers, per conversation, the id of the utterance of the exchange and passes it as `previous` on the next
    request of the conversation.
 

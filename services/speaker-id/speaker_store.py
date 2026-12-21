@@ -195,13 +195,18 @@ class SpeakerStore:
         with self.lock:
             self.recent.appendleft(u)
 
-    def match(self, text: str, within: float, every: bool = False) -> list[dict]:
+    def match(self, text: str, within: float, every: bool = False, previous: str = "") -> list[dict]:
         """The utterances with this transcript in the last `within` seconds, latest first.
 
         Several are several satellites that heard the same request. Each gives its best and second-best
         speaker with their scores; whether that is somebody is the caller's decision (Mira's threshold,
         docs/spec/speaker-id.md), not this service's. Only with `every` also those without a voice print (too
         short, recognition failed): they say the text was spoken, by nobody the service can name.
+
+        Each names its `id`, which the caller may pass as `previous` with its next request: then every
+        utterance with a voice print also has `previous_similarity`, the cosine of its voice print to that
+        utterance's, when that one is still among the recent ones and has a voice print
+        (docs/spec/context-history.md, step 4). An indicator, not a decision: Mira decides.
         """
         want = normalize(text)
         if not want:
@@ -209,8 +214,13 @@ class SpeakerStore:
         since = time.time() - within
         with self.lock:
             found = [u for u in self.recent if u.at >= since and normalize(u.transcript) == want]
-        return [
-            {
+            before = next((u.embedding for u in self.recent if previous and u.id == previous), None)
+        out = []
+        for u in found:
+            if not every and u.embedding is None:
+                continue
+            item = {
+                "id": u.id,
                 "person": u.speaker,
                 "score": round(u.score, 3),
                 "second": u.second,
@@ -218,9 +228,10 @@ class SpeakerStore:
                 "seconds": round(u.seconds, 2),
                 "voiceprint": u.embedding is not None,
             }
-            for u in found
-            if every or u.embedding is not None
-        ]
+            if before is not None and u.embedding is not None:
+                item["previous_similarity"] = round(float(np.dot(u.embedding, before)), 3)
+            out.append(item)
+        return out
 
     def heard_since(self, since: float) -> list[dict]:
         """The utterances since `since` (unix seconds), oldest first, for enrolling: each with its id,

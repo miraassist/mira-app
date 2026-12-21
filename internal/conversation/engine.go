@@ -445,10 +445,14 @@ func (e *Engine) handle(ctx context.Context, req Request) (Response, error) {
 	e.turns.Add(1)
 	defer e.turns.Done()
 	person, personBy := "", ""
+	// The indicators identify brings back: who it sounds like, and how alike
+	// to the conversation's previous utterance (docs/spec/context-history.md,
+	// step 5).
+	voice := &Voice{Previous: e.previousUtterance(req)}
 	if e.identify != nil {
-		person, personBy = e.identify(ctx, req)
+		person, personBy = e.identify(WithVoice(ctx, voice), req)
 	}
-	person, personBy = e.continued(req, person, personBy)
+	person, personBy = e.continued(req, person, personBy, voice)
 	snap := e.structure()
 	area := ""
 	if req.DeviceID != "" {
@@ -491,7 +495,7 @@ func (e *Engine) handle(ctx context.Context, req Request) (Response, error) {
 		ctx, rec = mtrace.With(ctx)
 	}
 	ts := &tools.TurnState{SessionKey: key, Channel: req.Channel, UserText: req.Text, Person: person, Area: area, HoldsSummaries: true,
-		DeviceID: req.DeviceID, Place: place, PersonBy: personBy, PersonName: e.nameOf(person)}
+		DeviceID: req.DeviceID, Place: place, PersonBy: personBy, PersonName: e.nameOf(person), Indicators: voice.String()}
 	ctx, done := e.agents.Enter(ctx, agent.Spec{Name: config.ChannelAgent(req.Channel),
 		Profile: agent.Conversation, Rights: agent.AllRights},
 		agent.CallContext{Origin: originOf(req), Person: person, Place: area, SessionKey: key, DeviceID: req.DeviceID,
@@ -506,7 +510,7 @@ func (e *Engine) handle(ctx context.Context, req Request) (Response, error) {
 			Private: snap.Private[area], Said: req.Text, Answer: resp.Text, Did: ts.DidLine()})
 	}
 	held = ts.TurnOver()
-	e.noteFollowUp(req, person, err == nil && resp.ContinueConversation)
+	e.noteFollowUp(req, person, voice.Utterance, err == nil && resp.ContinueConversation)
 	e.noteForSpeculation(context.WithoutCancel(ctx), req, person, personBy)
 	res := agent.Result{Model: resp.Model, FallbackFrom: resp.FallbackFrom, ModelCalls: resp.ModelCalls, ModelTime: resp.ModelTime,
 		PromptTokens: resp.PromptTokens + resp.MorePromptTokens, Completion: resp.CompletionTokens}
@@ -1462,10 +1466,11 @@ func sentLang(s string) bool {
 	return s != "" && err == nil
 }
 
-// followUp is a voice conversation Mira's answer left listening.
+// followUp is a voice conversation Mira's answer left listening, with the
+// utterance speaker-id heard in its last request.
 type followUp struct {
-	person, device string
-	at             time.Time
+	person, device, utterance string
+	at                        time.Time
 }
 
 // continued is who speaks in a turn that continues a conversation at a
@@ -1475,7 +1480,11 @@ type followUp struct {
 // conversation's person stays, unless identify knew better: a signed-in
 // user or a recognized voice wins; only the "alone at home" rule and
 // nobody give way.
-func (e *Engine) continued(req Request, person, by string) (string, string) {
+//
+// The indicators decide first (docs/spec/context-history.md, decision 19):
+// a voice as alike as an enrolled person's keeps the person (BySameVoice);
+// another voice, or another person clearly ahead, keeps identify's answer.
+func (e *Engine) continued(req Request, person, by string, voice *Voice) (string, string) {
 	if req.Channel != config.ChannelVoice || by == prompt.ByVoice || (person != "" && by == "") {
 		return person, by
 	}
@@ -1485,12 +1494,32 @@ func (e *Engine) continued(req Request, person, by string) (string, string) {
 	if !ok || f.device != req.DeviceID || e.clock().Sub(f.at) > e.cfg.SessionTTL(config.ChannelVoice).Duration() {
 		return person, by
 	}
-	return f.person, prompt.ByConversation
+	kept, how := voice.keep(f.person)
+	if !kept {
+		e.log.Info("the indicators speak against the conversation's person; not kept", "conversation", req.ConversationID,
+			"person", f.person, "indicators", voice.String())
+		return person, by
+	}
+	return f.person, how
+}
+
+// previousUtterance is the utterance speaker-id heard in the conversation's
+// previous request at the same satellite, "" for none.
+func (e *Engine) previousUtterance(req Request) string {
+	if req.Channel != config.ChannelVoice {
+		return ""
+	}
+	e.followMu.Lock()
+	defer e.followMu.Unlock()
+	if f, ok := e.follow[req.ConversationID]; ok && f.device == req.DeviceID {
+		return f.utterance
+	}
+	return ""
 }
 
 // noteFollowUp remembers whose a voice conversation is when Mira's answer
 // keeps listening, and forgets it when it does not.
-func (e *Engine) noteFollowUp(req Request, person string, listening bool) {
+func (e *Engine) noteFollowUp(req Request, person, utterance string, listening bool) {
 	if req.Channel != config.ChannelVoice {
 		return
 	}
@@ -1509,7 +1538,7 @@ func (e *Engine) noteFollowUp(req Request, person string, listening bool) {
 			delete(e.follow, id)
 		}
 	}
-	e.follow[req.ConversationID] = followUp{person: person, device: req.DeviceID, at: now}
+	e.follow[req.ConversationID] = followUp{person: person, device: req.DeviceID, utterance: utterance, at: now}
 }
 
 // characterOf is the character a request names (docs/spec/characters.md);

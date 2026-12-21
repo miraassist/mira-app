@@ -415,7 +415,7 @@ func (e *Engine) runRounds(ctx context.Context, r *specRun) error {
 	if e.identify != nil {
 		person, personBy = e.identify(ctx, req)
 	}
-	person, personBy = e.continued(req, person, personBy)
+	person, personBy = e.continued(req, person, personBy, nil) // speaker-id has not heard it yet
 	snap := e.structure()
 	area := snap.DeviceArea[req.DeviceID]
 	own, place := belongsTo(req.Channel, req.ConversationID, person, area, snap.Private[area])

@@ -159,6 +159,9 @@ names somebody else.
   that names nobody (below the threshold, too close to the second, nothing found, the service down) keeps the
   conversation's person.
 
+Since 2026-12-21 speaker-id's indicators can end the kept person: a voice unlike the previous one, or another
+person clearly ahead, does not keep it ([What a history keeps](context-history.md), decision 19).
+
 The order in `identify` at a satellite becomes:
 
 1. the voice, if it names a person (as above);

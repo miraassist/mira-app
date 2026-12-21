@@ -229,3 +229,22 @@ func TestSP17_ASpokenTurnTooShortForAVoicePrintIsNobody(t *testing.T) {
 		t.Errorf("asked %q, want all=1", query)
 	}
 }
+
+// CX-10 Mira passes the previous utterance and reads the similarity: identify
+// passes the conversation's previous utterance on and fills the indicators.
+func TestCX10_IdentifyPassesThePreviousUtteranceAndFillsTheIndicators(t *testing.T) {
+	var previous string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		previous = r.URL.Query().Get("previous")
+		w.Write([]byte(`[{"id": "u9", "person": "anna", "score": 0.5, "second": "ben", "second_score": 0.3, "previous_similarity": 0.77}]`))
+	}))
+	t.Cleanup(srv.Close)
+	a := speakerApp(t, nobody, false)
+	a.speaker = speakerid.New(srv.URL, "")
+	v := &conversation.Voice{Previous: "u7"}
+	a.voiceOf(conversation.WithVoice(context.Background(), v), "Weiter", a.persons())
+	if previous != "u7" || v.Utterance != "u9" || v.Best != "anna" || v.Second != "ben" ||
+		v.Similarity == nil || *v.Similarity != 0.77 {
+		t.Errorf("previous %q, voice %+v", previous, v)
+	}
+}

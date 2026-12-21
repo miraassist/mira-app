@@ -36,6 +36,7 @@ type texts struct {
 	speakerRecognized string // %s = person, how
 	byVoice, byAlone  string
 	byConversation    string
+	bySameVoice       string
 	deviceHints       string
 	// An answer cut off while it was spoken (Turn.Interrupted): heard up
 	// to a sentence (%s), or not one whole sentence.
@@ -108,6 +109,7 @@ Antworte in der Sprache, in der du angesprochen wirst.`,
 		byVoice:             "an der Stimme erkannt",
 		byAlone:             "allein zu Hause",
 		byConversation:      "im laufenden Gespräch",
+		bySameVoice:         "an der Stimme wie eben",
 		personProfile:       "Persönliches Profil von %s:",
 		messageContext:      "Du hast gerade gemeldet (Details, falls nachgefragt wird):",
 		interruptedAt:       "Deine letzte Antwort wurde beim Vorlesen unterbrochen. Gehört hat der Nutzer sie bis „%s“; den Rest nicht. Geht es weiter, mach dort weiter.",
@@ -188,6 +190,7 @@ Answer in the language you are addressed in.`,
 		byVoice:             "recognized by their voice",
 		byAlone:             "alone at home",
 		byConversation:      "in the running conversation",
+		bySameVoice:         "by the same voice as just before",
 		personProfile:       "Personal profile of %s:",
 		messageContext:      "You have just announced (details, in case of follow-up questions):",
 		interruptedAt:       "Your last answer was cut off while it was spoken. The user heard it up to \"%s\", not the rest. If it goes on, go on from there.",
@@ -268,6 +271,7 @@ Rispondi nella lingua in cui ti si parla.`,
 		byVoice:             "riconosciuta dalla voce",
 		byAlone:             "da sola in casa",
 		byConversation:      "nella conversazione in corso",
+		bySameVoice:         "dalla stessa voce di prima",
 		personProfile:       "Profilo personale di %s:",
 		messageContext:      "Hai appena annunciato (dettagli, nel caso di domande):",
 		interruptedAt:       "La tua ultima risposta è stata interrotta mentre veniva letta. L'utente l'ha sentita fino a \"%s\", non il resto. Se si continua, riprendi da lì.",

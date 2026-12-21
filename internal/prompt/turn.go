@@ -14,6 +14,9 @@ const (
 	ByVoice        = "voice"        // the speaker-id service heard their voice
 	ByAlone        = "alone"        // the "alone at home" rule
 	ByConversation = "conversation" // they started the conversation this turn continues
+	// BySameVoice: the voice is as alike to the conversation's previous one
+	// as an enrolled person's (docs/spec/context-history.md, decision 19).
+	BySameVoice = "same_voice"
 )
 
 // Turn is layer 7: everything that is new about this request. Every volatile
@@ -115,6 +118,8 @@ func (t Turn) Render() string {
 			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.byAlone))
 		case ByConversation:
 			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.byConversation))
+		case BySameVoice:
+			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.bySameVoice))
 		default:
 			b.WriteString(fmt.Sprintf(l.speaker, name))
 		}
