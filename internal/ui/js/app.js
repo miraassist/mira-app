@@ -228,7 +228,7 @@ class MiraHome extends Light {
     const v = r.versions || {};
     const names = [["service", r.runs_as_app ? T.bulletin_service_app : T.bulletin_service], ["integration", T.bulletin_integration],
       ["fritz", "Mira FRITZ!Box"], ["speaker_id", "speaker-id"]];
-    const parts = names.filter(([k]) => v[k]).map(([k, name]) => html`<span class="bulletin-version">${name} <b>${v[k] === "0.0.0" ? T.bulletin_version_old : v[k]}</b></span>`);
+    const parts = names.filter(([k]) => v[k]).map(([k, name]) => html`<span class="bulletin-version">${name} <b>${v[k]}</b></span>`);
     return html`${parts.length ? html`<p class="bulletin-versions">${T.bulletin_versions} ${parts}</p>` : nothing}
       ${list.map(b => html`<section class="card bulletin tone-${b.tone}" data-bulletin=${b.id}><div>
       <h3>${b.kind === "security" ? html`<span class="bulletin-mark">${T.bulletin_security}</span>` : nothing}${b.title}</h3>
