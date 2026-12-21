@@ -73,6 +73,16 @@ type ScenarioSetup struct {
 	// GitHub is the fake GitHub's seed (issues, discussions, releases), set
 	// before each run (docs/spec/evals.md, Requests on GitHub).
 	GitHub map[string]any `yaml:"github"`
+	// Persons are, per person key, the own calendars and lists for this
+	// scenario (docs/spec/evals.md, A person's own calendars).
+	Persons map[string]SetupPerson `yaml:"persons"`
+}
+
+// SetupPerson is what a scenario sets of a person: their own calendars and
+// to-do lists (docs/spec/personal-calendars.md).
+type SetupPerson struct {
+	Calendars []string `yaml:"calendars"`
+	TodoLists []string `yaml:"todo_lists"`
 }
 
 type SetupEvent struct {
@@ -192,6 +202,9 @@ type evalRun struct {
 	overlay   map[string]any
 	dbPath    string
 	githubURL string
+	// managed are the settings prepare handed the eval service, which a
+	// scenario's persons go over and which come back after it.
+	managed map[string]any
 }
 
 // evalsFolders gives the folder of the scenarios and results and the folder
@@ -694,6 +707,7 @@ func (r *evalRun) prepare(ctx context.Context) error {
 	if err := r.agent(ctx, "PUT", "/v1/ui/ha", settings, nil); err != nil {
 		return fmt.Errorf("hand the settings to the eval service: %w", err)
 	}
+	r.managed = settings
 	var tpl string
 	if err := r.ha(ctx, "POST", "/api/template", map[string]any{"template": `{% for s in states.assist_satellite %}{{ area_id(s.entity_id) }}={{ device_id(s.entity_id) }};{% endfor %}`}, &tpl); err != nil {
 		return err

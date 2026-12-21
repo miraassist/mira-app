@@ -1,0 +1,18 @@
+name: termin-eigener-standard
+topic: Calendar
+description: Anna hat zwei eigene Kalender, ihr Standard steht im Gedächtnis; Mira trägt ohne Rückfrage dort ein (OK-05)
+setup:
+  persons:
+    anna: { calendars: [calendar.anna, calendar.anna_arbeit] }
+  facts:
+    - { owner: anna, text: "Annas Standard-Kalender ist Anna Arbeit." }
+steps:
+  - say: Trag mir übermorgen um 10 Uhr Zahnarzt ein
+    at: schlafzimmer
+    person: anna
+    expect:
+      result:
+        - event_exists: { calendar: calendar.anna_arbeit, day: "+2", start: "10:00", title: Zahnarzt }
+      behaviour:
+        must: [thread:termin, action:calendar.create_event]
+        must_not: [thread:termin:proposed]
