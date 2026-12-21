@@ -38,8 +38,8 @@ func (a *app) startBulletins(ctx context.Context) {
 }
 
 // readSpeakerIDVersion asks speaker-id for its version, with every read of
-// the bulletins (step 5); a speaker-id older than /api/version has none, and
-// the log says so once per start.
+// the bulletins (step 5); a speaker-id older than /api/version counts as
+// 0.0.0 (decision 18), and the log says so once per start.
 func (a *app) readSpeakerIDVersion(ctx context.Context) {
 	if a.speaker == nil {
 		return
@@ -49,9 +49,9 @@ func (a *app) readSpeakerIDVersion(ctx context.Context) {
 	v, err := a.speaker.Version(ctx)
 	switch {
 	case errors.Is(err, speakerid.ErrNotFound):
-		a.speakerIDVersion.Store("")
+		a.speakerIDVersion.Store("0.0.0")
 		if !a.speakerIDOld.Swap(true) {
-			a.log.Info("speaker-id names no version: it is older than /api/version; bulletins about it do not apply")
+			a.log.Info("speaker-id names no version: it is older than /api/version and counts as 0.0.0 for bulletins")
 		}
 	case err != nil:
 		a.speakerIDVersion.Store("")
