@@ -58,6 +58,7 @@ Decided while specifying (2026-12-21, to be confirmed):
 | 14 | A bulletin of a kind, a tone or a component the service does not know | Left out (kind, tone) or not matching (component), so that a newer file never shows wrong things in an older service; the log says it once per bulletin. A bulletin every service should show uses `kind` `info` |
 | 15 | The HA app | Reads the bulletins too (unlike the newest-release watch, decision 5 there): the Supervisor shows its updates, but no security note and no model news |
 | 16 | A build that is no release (`dev`, `main-…`) | Reads the bulletins; a condition on its own version does not match (no version to compare), a condition on models does |
+| 17 | The address on the test stack | `https://mira-assist.com/bulletins.json` is fixed in the code; `bulletins.url` in `mira.yaml` replaces it, only for the test stack (the maintainer, 2026-12-21), as `usage_reports.url` does ([Usage reports](usage-reports.md), decision 17). Not on the page, not in the guide. The test stack points it at a test file in the test HA's `www` folder, which Home Assistant serves at `/local/bulletins.json` |
 
 ## The format
 
@@ -161,7 +162,7 @@ The fields (the examples above are made up):
 1. **At the start**, once the service runs: the first read. Then every 24 hours after the last read ended, with an
    answer or given up (decision 6). Every installation reads, the HA app and a build that is no release too
    (decisions 15, 16).
-2. **The read:** `GET https://mira-assist.com/bulletins.json` with `User-Agent: Mira/<version>` and nothing else of
+2. **The read:** `GET https://mira-assist.com/bulletins.json` (or `bulletins.url`, decision 17) with `User-Agent: Mira/<version>` and nothing else of
    the house, bounded by 15 s (`// real time:` a call to another server); at most 256 KiB are read.
 3. **Checking the file** (see Errors): the whole file is refused for another `schema` or JSON that does not parse; a
    single bulletin is left out when a required field is missing or wrong; a link to another host is dropped from its
@@ -228,6 +229,7 @@ The fields (the examples above are made up):
 | An unknown `kind` or `tone` | the log: one line per bulletin, Info | left out (decision 14) |
 | An unknown `component` | the log: one line per bulletin, Info | the condition does not match (decision 14) |
 | A `link` to another host, or not `https` | the log: one line with the `id` and the link | shown without the link (decision 5) |
+| `bulletins.url` is no http or https address | the log: an error at the start naming the value; no repair (the setting is only for the test stack) | nothing is read |
 | speaker-id not reached, or an answer without a version | the log: one line with the URL and the error, per read | no version: `speaker_id` does not match until the next read |
 | speaker-id answers 404 at `/api/version` | the log: one line, once per start | no version (older speaker-id) |
 | The database refuses a dismissal | the page: the service's error as for every other save | the card stays |
@@ -257,8 +259,8 @@ No error stops the service, the status or the start page: a bulletin is a note, 
 
 ## Steps
 
-1. **The service** (`internal/bulletins`, new: reading, checking, keeping, matching; `cmd/mira`: started, the
-   versions passed in; the store: `bulletin_dismissals`; `internal/ui`: the two endpoints). Scenarios BU-01 to BU-11.
+1. **The service** (`internal/bulletins`, new: reading, checking, keeping, matching; `internal/config`:
+   `bulletins.url`; `cmd/mira`: started, the versions passed in; the store: `bulletin_dismissals`; `internal/ui`: the two endpoints). Scenarios BU-01 to BU-11 and BU-18.
 2. **Mira's page:** the cards at the top of the start page, dismissing (de, en, it). Scenarios BU-12, BU-13.
 3. **The integration and the service's parameter:** `fritz` on the status read (`coordinator.py`), the service keeps
    it (`internal/channels/haconv`). Scenario BU-14 (Go); the integration's part in its pytest (`test_bu15_…`).
@@ -266,5 +268,7 @@ No error stops the service, the status or the start page: a bulletin is a note, 
    Wyoming description; the service reads it (step 5). Scenarios BU-16 (Go) and BU-17 (speaker-id's own tests).
 5. **The guide, Install, the glossary** (done with this spec), and the release: service, integration and speaker-id
    released together (decision 9).
-6. **The first file on mira-assist.com**, uploaded by the maintainer before the release, with one bulletin `info`
+6. **The test stack:** `testenv/mira.yaml` sets `bulletins.url` to the test HA's `/local/bulletins.json`, and
+   `testha up` puts a test file there with one bulletin of each kind, so Mira's page on the test HA shows them.
+7. **The first file on mira-assist.com**, uploaded by the maintainer before the release, with one bulletin `info`
    that says what bulletins are; the first start after the release reads it (its log line "bulletins read").

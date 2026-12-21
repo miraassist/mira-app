@@ -12,6 +12,13 @@ Feature: BU Bulletins for every Mira installation
     And it reads it again 24 hours after that read ended on its clock, and not before
 
   @step1
+  Scenario: BU-18 bulletins.url replaces the address
+    Given mira.yaml has bulletins.url set to the address of a fake website
+    When the service starts
+    Then it reads the bulletins from there and not from mira-assist.com
+    And a bulletins.url that is no http or https address is named in an error at the start, and nothing is read
+
+  @step1
   Scenario: BU-02 The HA app and a build that is no release read them too
     Given SUPERVISOR_TOKEN is set, or the service's version is dev
     When the service starts
