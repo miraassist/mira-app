@@ -24,6 +24,11 @@ service reads it once a day, keeps the bulletins that apply to the house (its ve
   (a header) and Music Assistant's (the query parameter `music_assistant`, `coordinator.py`,
   `music_assistant_version`). Mira FRITZ!Box's version comes the same way, as a new optional parameter (decision 8).
 - **The retry** ([Retries](retry.md), `internal/retry`).
+- **Comparing versions:** first the strict check for `X.Y.Z` (with or without `v`), as `releasewatch.Releasable`
+  makes it; then `updates.Older` (`internal/ha/updates`), which compares major, minor and patch as numbers (`0.9.0`
+  is older than `0.10.0`) and decides the integration's minimum already. `Older` alone reads leniently (`0.9` as
+  `0.9.0`, a suffix like `-dev` ignored); the strict check before it makes every version that is not `X.Y.Z` match
+  nothing. Pre-releases are not needed: Mira publishes none.
 - **Mira's page, its start page and the admin check** it has (`isAdmin`).
 - Departure: the page shows the bulletins itself instead of a repair or a notification of Home Assistant (decision 3).
   A repair is for a problem of this house; Home Assistant's notifications are not Mira's to keep.
