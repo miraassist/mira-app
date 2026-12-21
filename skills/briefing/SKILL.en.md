@@ -35,8 +35,8 @@ jobs:
     label: Personal briefing
     description: Personal morning briefing
     task: 'Personal morning briefing for {{person}}. Four possible parts, each included only if present. Call briefing__tag
-      with tag +0: it supplies today''s events from {{person}}''s own calendar, parcels arriving today with delivery
-      window/shop, and due/overdue to-dos. It also supplies weather and household events; omit those here. Add two
+      with tag +0: it supplies today''s events from {{person}}''s own calendars, parcels arriving today with delivery
+      window/shop, and due/overdue to-dos of their own lists. It also supplies weather and household events; omit those here. Add two
       short current headlines about {{person}}''s known interests from the knowledge below: general topics via web_page
       at Germany https://www.tagesschau.de/inland, world https://www.tagesschau.de/ausland, business https://www.tagesschau.de/wirtschaft,
       science https://www.tagesschau.de/wissen, sport https://www.sportschau.de/; use web_search for topics without
@@ -56,7 +56,7 @@ jobs:
 tools:
   tag:
     description: 'Reads the day''s agenda in one call: weather, events from briefing calendars and the speaker''s
-      own calendar, their parcels, and due/overdue to-dos. For an overview ("What''s happening today?", "Give me
+      own calendars, their parcels, and due/overdue to-dos of their own lists. For an overview ("What''s happening today?", "Give me
       my briefing", "What''s on tomorrow?"), not a single appointment/to-do question. Returns facts per source;
       say them in your own words.'
     args:
@@ -66,7 +66,7 @@ tools:
 
 A briefing is a short overview of what's coming up. It should be spoken in one breath: three to five short sentences, not a bulleted list.
 
-**Personal:** anyone Mira can reach personally (a private channel such as a phone or Telegram, or "I'm the one home alone") also receives a personal morning message: appointments from their own calendar if they have one named after them, due and overdue to-dos from their own list if present, and headlines on their interests if Mira knows them ("Remember, I'm interested in KSC"). If none of these exists, send nothing.
+**Personal:** anyone Mira can reach personally (a private channel such as a phone or Telegram, or "I'm the one home alone") also receives a personal morning message: appointments from their own calendars if they have any (those chosen in their settings, else the one named after them), due and overdue to-dos from their own lists, and headlines on their interests if Mira knows them ("Remember, I'm interested in KSC"). If none of these exists, send nothing.
 
 **On request** ("What's happening today?", "Give me my briefing", "What's on tomorrow?"), assemble it now for today or the requested day:
 

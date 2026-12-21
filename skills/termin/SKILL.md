@@ -57,7 +57,7 @@ metadata:
           list: true
           reading_required: true
         - name: calendar
-          description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "default"
+          description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "default" (der eigene Kalender der Person; hat sie mehrere eigene, fragt die Prüfung zurück, welchen)
           check: calendar_writable
       finish:
         action: calendar.create

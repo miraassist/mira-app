@@ -1,0 +1,25 @@
+name: termin-eigene-kalender
+topic: Calendar
+description: Anna hat zwei eigene Kalender gewählt und nennt keinen; Mira fragt zwischen ihren beiden, nicht nach den anderen (OK-04)
+setup:
+  persons:
+    anna: { calendars: [calendar.anna, calendar.anna_arbeit] }
+steps:
+  - say: Trag mir übermorgen um 10 Uhr Zahnarzt ein
+    at: schlafzimmer
+    person: anna
+    expect:
+      behaviour:
+        must: [thread:termin]
+        must_not: [action:calendar.create_event]
+      answer:
+        contains: [Arbeit]
+        not_contains: [Familie, Ben]
+  - say: In Anna Arbeit
+    at: schlafzimmer
+    person: anna
+    expect:
+      result:
+        - event_exists: { calendar: calendar.anna_arbeit, day: "+2", start: "10:00", title: Zahnarzt }
+      behaviour:
+        must: [action:calendar.create_event]

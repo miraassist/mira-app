@@ -249,6 +249,9 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 			return err
 		}
 	}
+	if err := r.setPersons(ctx, sc.Setup.Persons); err != nil {
+		return err
+	}
 	if sc.Setup.Home != nil {
 		for _, p := range []string{"admin", "anna", "ben"} {
 			want := "off"
@@ -264,6 +267,63 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 		time.Sleep(2 * time.Second) // the sim automation moves the trackers
 	}
 	return r.seedGitHub(ctx, sc)
+}
+
+// setPersons hands the eval service the kept settings with the scenario's
+// own calendars and lists over them (docs/spec/evals.md, A person's own
+// calendars); none sends nothing.
+func (r *evalRun) setPersons(ctx context.Context, persons map[string]SetupPerson) error {
+	if len(persons) == 0 {
+		return nil
+	}
+	settings, err := withPersons(r.managed, persons)
+	if err != nil {
+		return err
+	}
+	if err := r.agent(ctx, "PUT", "/v1/ui/ha", settings, nil); err != nil {
+		return fmt.Errorf("the scenario's persons: %w", err)
+	}
+	return nil
+}
+
+// resetPersons sends the kept settings again after a scenario with persons.
+func (r *evalRun) resetPersons(ctx context.Context) error {
+	return r.agent(ctx, "PUT", "/v1/ui/ha", r.managed, nil)
+}
+
+// withPersons is a copy of the settings with the persons' own calendars and
+// lists over theirs; a person the settings do not have is an error.
+func withPersons(settings map[string]any, persons map[string]SetupPerson) (map[string]any, error) {
+	have, _ := settings["persons"].(map[string]any)
+	out := make(map[string]any, len(settings))
+	for k, v := range settings {
+		out[k] = v
+	}
+	merged := make(map[string]any, len(have))
+	for k, v := range have {
+		merged[k] = v
+	}
+	for key, p := range persons {
+		old, ok := have[key].(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("setup.persons: the test Mira has no person %q", key)
+		}
+		person := make(map[string]any, len(old)+2)
+		for k, v := range old {
+			person[k] = v
+		}
+		delete(person, "calendars")
+		delete(person, "todo_lists")
+		if len(p.Calendars) > 0 {
+			person["calendars"] = p.Calendars
+		}
+		if len(p.TodoLists) > 0 {
+			person["todo_lists"] = p.TodoLists
+		}
+		merged[key] = person
+	}
+	out["persons"] = merged
+	return out, nil
 }
 
 // setState switches an on/off entity (or a cover) to a state. An entity

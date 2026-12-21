@@ -64,8 +64,23 @@ if (!/^<ol>\n<li>One<figure>[\s\S]*<\/figure><\/li>\n<li>Two<\/li>\n<\/ol>$/.tes
   guideFail(`a picture under a step breaks the list: ${steps}`);
 }
 
+// Saving the persons list keeps what its form does not show (the voice
+// threshold of the person's card) and takes the form's fields, an empty one
+// removed.
+const personEntry = new vm.Script(`${fn("personEntry")}\npersonEntry`).runInNewContext({});
+const entry = personEntry(
+  { entity: "person.ben", voice_threshold: 0.62, channels: ["notify.a"], alone_is_me: true },
+  { channels: [], accept_from: "persons", alone_is_me: false, calendars: ["calendar.ben"] },
+);
+const want = { entity: "person.ben", voice_threshold: 0.62, accept_from: "persons", calendars: ["calendar.ben"] };
+if (JSON.stringify(entry, Object.keys(want).sort()) !== JSON.stringify(want, Object.keys(want).sort())
+  || Object.keys(entry).length !== Object.keys(want).length) {
+  console.error(`persons: saving the list changes a person's entry wrongly: ${JSON.stringify(entry)}`);
+  failed++;
+}
+
 if (failed) {
   console.error(`${failed} problem(s) in the page scripts or the guide`);
   process.exit(1);
 }
-console.log("page scripts: syntax ok; guide renders");
+console.log("page scripts: syntax ok; guide renders; persons list keeps unshown fields");

@@ -83,7 +83,8 @@ Step by step:
 4. **The answer:** what is on which list, with the due date in words, or why not.
 
 **A person's own list:** an exposed to-do list named like the person or like the login name of their HA user (case
-and leading/trailing spaces do not matter), as personal calendars. No setting.
+and leading/trailing spaces do not matter), as personal calendars. Since 2026-12-21 a person's settings may choose
+their own lists instead, several ([Own calendars](personal-calendars.md)); with several and none named, Mira asks.
 
 **Errors:**
 

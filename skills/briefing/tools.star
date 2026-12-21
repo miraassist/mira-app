@@ -1,6 +1,6 @@
 # The day's overview in one read (docs/spec/day-overview.md): the weather, the
 # day's events of the briefing's calendars and the speaker's own, and the
-# speaker's due to-dos. Facts per source, as Mira's tools give them; the
+# due to-dos of the speaker's own lists (docs/spec/personal-calendars.md). Facts per source, as Mira's tools give them; the
 # model says them.
 
 def _day(tag):
@@ -26,18 +26,18 @@ def _part(title, r):
 
 def _calendars(s):
     """The calendars to read by name: the setting's, then the speaker's own
-    and own parcels'; empty when the setting is empty (then all the speaker
-    may see, in one read)."""
+    calendars and own parcels'; empty when the setting is empty (then all the
+    speaker may see, their own among them, in one read)."""
     names = [n.strip() for n in settings.get("kalender", "").split(",") if n.strip()]
     if not names:
         return []
-    for own in [s.calendar, s.parcels]:
+    for own in list(s.calendars) + [s.parcels]:
         if own and own.lower() not in [n.lower() for n in names]:
             names.append(own)
     return names
 
 def tag(tag = "+0"):
-    """Liest in einem Aufruf, was an einem Tag ansteht: das Wetter, die Termine aus den Kalendern des Briefings und dem eigenen Kalender des Sprechers samt seinen Paketen, und seine fälligen und überfälligen To-dos. Für den Überblick („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen los?“), nicht für eine einzelne Frage nach Terminen oder To-dos. Die Antwort sind Fakten je Quelle; sag sie in deinen Worten.
+    """Liest in einem Aufruf, was an einem Tag ansteht: das Wetter, die Termine aus den Kalendern des Briefings und den eigenen Kalendern des Sprechers samt seinen Paketen, und die fälligen und überfälligen To-dos seiner eigenen Listen. Für den Überblick („Was steht heute an?“, „Gib mir mein Briefing“, „Was ist morgen los?“), nicht für eine einzelne Frage nach Terminen oder To-dos. Die Antwort sind Fakten je Quelle; sag sie in deinen Worten.
 
     Args:
       tag (str): +0 (heute), +1 (morgen), +2 (übermorgen) oder ein Datum YYYY-MM-DD; ohne Angabe +0.
@@ -51,8 +51,8 @@ def tag(tag = "+0"):
             reads.append(_part("Termine " + n, mira.tool("calendar_events", {"from": d, "to": d, "calendar": n})))
     else:
         reads.append(_part("Termine", mira.tool("calendar_events", {"from": d, "to": d})))
-    if s.list:
-        reads.append(_part("To-dos " + s.list, mira.tool("todo_due", {"list": s.list, "until": d})))
+    for l in s.lists:
+        reads.append(_part("To-dos " + l, mira.tool("todo_due", {"list": l, "until": d})))
     if all([": nicht lesbar: " in p for p in reads]):
         fail("nichts lesbar: " + reads[0])
     return "Tag %s\n\n%s" % (d, "\n\n".join(reads))

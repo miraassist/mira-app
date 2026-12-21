@@ -51,8 +51,9 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
 ### 1. Starlark tools learn who speaks ([API tools](api-tools.md))
 
 - `mira.turn()` gives the turn's speaker as a struct: `person` (the name Mira knows), `login` (the Home Assistant
-  user's login), `calendar` and `list` (the person's own calendar and to-do list, found as the jobs find them: one
-  named like the login, else like the person, case and spaces aside), `parcels` (the calendar "Pakete <login>",
+  user's login), `calendars` and `lists` (the names of the person's own calendars and to-do lists, found as the jobs
+  find them: [Own calendars](personal-calendars.md)), `calendar` and `list` (the first of each, for skills written
+  before), `parcels` (the calendar "Pakete <login>",
   else "Pakete <name>"); all "" when nobody is known (an anonymous
   satellite, a job without a person) or when the person has no own calendar or list. A function, not a global: a
   file's globals are fixed when it loads, the speaker changes per call.

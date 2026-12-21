@@ -126,6 +126,7 @@ var builtSteps = map[string][]int{
 	"RE": {1},
 	"WN": {1},    // docs/spec/whats-new-speaker.md, Steps; step 2 the guide                                                          // docs/spec/room-receiver.md, Steps; step 2 in Go (RE-11, RE-12) and evals (RE-13, RE-14), step 3 in pytest in miraassist/mira (RE-15, RE-16), step 4 the guide
 	"RJ": {1, 3}, // docs/spec/run-job.md, Steps; step 2 in pytest in miraassist/mira (RJ-06, RJ-07)
+	"OK": {1},    // docs/spec/personal-calendars.md, Steps; step 2 in pytest in miraassist/mira (OK-10 to OK-12), step 3 the documents
 }
 
 var (

@@ -122,14 +122,6 @@ func personByOwner(owner string, persons map[string]config.Person, logins map[st
 	return "", false
 }
 
-// calendarOwner is the person whose calendar this name is by convention
-// (docs/spec/calendar.md, Personal calendars): named like their login or
-// their person, case and spaces aside; "" for none.
-func (a *app) calendarOwner(ctx context.Context, name string) string {
-	key, _ := personByOwner(name, a.persons(), a.logins(ctx))
-	return key
-}
-
 // inboxKinds are the kinds the inbox's reading may give: those a
 // switched-on skill takes whose target has fields (a plan target is not
 // started from an item), each with its fields (docs/spec/inbox.md,

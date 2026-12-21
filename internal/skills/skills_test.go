@@ -373,7 +373,10 @@ func TestGuideExampleLoads(t *testing.T) {
 // name, their calendar ("-" without one) and what Mira knows about them in
 // the task, and its message goes to that person; a person with nothing to
 // report gets nothing.
-func TestPerPersonScheduleRunsForEachPerson(t *testing.T) {
+//
+// OK-08 The personal briefing gets every own calendar and list: the
+// placeholders name all of them, joined by ", ".
+func TestOK08_PerPersonScheduleRunsForEachPersonWithAllOwn(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(dir, "tag"), 0o755); err != nil {
 		t.Fatal(err)
@@ -397,13 +400,13 @@ func TestPerPersonScheduleRunsForEachPerson(t *testing.T) {
 		"Anna": `{"importance":0,"spoken":""}`,
 	}}
 	r := &Runner{Set: berlinSet(t, sk), Tasker: tasker, Store: st, People: func(context.Context) []Person {
-		return []Person{{Key: "anna", Name: "Anna"}, {Key: "ben", Name: "Ben", Login: "ben", Calendar: "Ben", List: "Ben", Profile: "Ben interessiert sich für den KSC."}}
+		return []Person{{Key: "anna", Name: "Anna"}, {Key: "ben", Name: "Ben", Login: "ben", Calendars: []string{"Ben", "Ben Arbeit"}, Lists: []string{"Ben", "Ben Schule"}, Profile: "Ben interessiert sich für den KSC."}}
 	}}
 	queued, err := r.RunJob(context.Background(), sk, 0)
 	if err != nil || !queued {
 		t.Fatalf("run: %v %v", queued, err)
 	}
-	if len(tasker.seen) != 2 || !strings.Contains(tasker.seen[1], "Termine von Ben im Kalender Ben, Pakete ben, Liste Ben.") ||
+	if len(tasker.seen) != 2 || !strings.Contains(tasker.seen[1], "Termine von Ben im Kalender Ben, Ben Arbeit, Pakete ben, Liste Ben, Ben Schule.") ||
 		!strings.Contains(tasker.seen[1], "Was du über Ben weißt") || !strings.Contains(tasker.seen[1], "Ben interessiert sich für den KSC.") {
 		t.Errorf("tasks: %q", tasker.seen)
 	}

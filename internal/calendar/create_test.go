@@ -36,14 +36,14 @@ func createSetup(t *testing.T, cals ...Info) (*Calendar, *[]acted, *bytes.Buffer
 	c := New(Options{Lang: i18n.DE, Location: berlin, Logger: slog.New(slog.NewTextHandler(&log, nil)),
 		Clock:     func() time.Time { return time.Date(2026, 11, 12, 9, 0, 0, 0, berlin) },
 		Calendars: func(context.Context) ([]Info, error) { return cals, nil },
-		Owner: func(_ context.Context, name string) string {
-			switch name {
+		Owners: func(_ context.Context, cal Info) []string {
+			switch cal.Name {
 			case "Anna":
-				return "anna"
+				return []string{"anna"}
 			case "Ben":
-				return "ben"
+				return []string{"ben"}
 			}
-			return ""
+			return nil
 		},
 		Act: func(_ context.Context, domain, service string, data map[string]any) error {
 			if refuse != nil {

@@ -22,7 +22,7 @@ target:
     proposals:
       description: Mail-derived appointments only; Mira fills this, never set it yourself—one proposal per line.
     calendar:
-      description: Calendar name. Use the person's remembered default calendar; otherwise "default".
+      description: Calendar name. Use the person's remembered default calendar; otherwise "default" (the person's own calendar; if they have several own calendars, validation asks which).
 inbox:
   extract: An appointment occurs at a time, often a place (parent meeting, celebration, outing, doctor; holidays
     and school-free days are all-day, one per period). termin adds it to a calendar only after yes. Multiple proposals

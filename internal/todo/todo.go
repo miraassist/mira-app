@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -42,9 +43,10 @@ type List struct {
 type Options struct {
 	// Lists lists the exposed to-do lists.
 	Lists func(ctx context.Context) ([]List, error)
-	// Owner is the person whose list a list's name is by convention
-	// (docs/spec/calendar.md, Personal calendars); "" for none.
-	Owner func(ctx context.Context, name string) string
+	// Owners are the persons whose own list this is: chosen in their
+	// settings, else named like them (docs/spec/personal-calendars.md);
+	// none, one or several.
+	Owners func(ctx context.Context, l List) []string
 	// Act calls a Home Assistant action (todo.add_item).
 	Act func(ctx context.Context, domain, service string, data map[string]any) error
 	// Items calls todo.get_items with its response, for todo_due.
@@ -156,8 +158,9 @@ func IsDefault(name string) bool {
 	return name == "" || strings.EqualFold(name, "default")
 }
 
-// listFor is the list by the one rule (docs/spec/todo-due.md): the one
-// named, if exposed and no other person's; else the person's own; else the
+// listFor is the list by the one rule (docs/spec/todo-due.md,
+// docs/spec/personal-calendars.md): the one named, if exposed and no other
+// person's; else the person's own, a question among several; else the
 // only one that is no other person's; else a refusal that asks which. With
 // a due date or a description, only lists that can hold it count.
 func (t *Todo) listFor(ctx context.Context, n NewItem) (List, error) {
@@ -166,11 +169,11 @@ func (t *Todo) listFor(ctx context.Context, n NewItem) (List, error) {
 	if err != nil {
 		return List{}, err
 	}
-	owner := func(l List) string {
-		if t.opts.Owner == nil {
-			return ""
+	owners := func(l List) []string {
+		if t.opts.Owners == nil {
+			return nil
 		}
-		return t.opts.Owner(ctx, l.Name)
+		return t.opts.Owners(ctx, l)
 	}
 	need := 0
 	if !n.Due.IsZero() {
@@ -182,7 +185,7 @@ func (t *Todo) listFor(ctx context.Context, n NewItem) (List, error) {
 	// What this person may put on, and of it what can hold the item.
 	var may, can []List
 	for _, l := range all {
-		if o := owner(l); n.Person != "" && o != "" && o != n.Person {
+		if o := owners(l); n.Person != "" && len(o) > 0 && !slices.Contains(o, n.Person) {
 			continue
 		}
 		may = append(may, l)
@@ -207,16 +210,23 @@ func (t *Todo) listFor(ctx context.Context, n NewItem) (List, error) {
 		}
 		return List{}, &Refusal{fmt.Sprintf(tx.notThat, name, names(can))}
 	}
-	if n.Person != "" {
-		for _, l := range can {
-			if owner(l) == n.Person {
-				return l, nil
-			}
+	// The person's own: the one, or a question among several
+	// (docs/spec/personal-calendars.md, decision 4).
+	var own []List
+	for _, l := range can {
+		if n.Person != "" && slices.Contains(owners(l), n.Person) {
+			own = append(own, l)
 		}
+	}
+	switch {
+	case len(own) == 1:
+		return own[0], nil
+	case len(own) > 1:
+		return List{}, &Refusal{fmt.Sprintf(tx.whichOwn, names(own))}
 	}
 	var free []List
 	for _, l := range can {
-		if owner(l) == "" {
+		if len(owners(l)) == 0 {
 			free = append(free, l)
 		}
 	}
@@ -263,6 +273,9 @@ func Cut(s string, n int) string {
 
 type texts struct {
 	noItem, tooLong, badDue, noList, noneCan, cannotHold, notThat, which string
+	// whichOwn: the person has several own lists and named none
+	// (docs/spec/personal-calendars.md, decision 4).
+	whichOwn string
 	// todo_due
 	dueDesc, dueListDesc, dueUntilDesc, overdue, today, dueSince, more, nothingDue, unknownList, unreadable string
 }
@@ -277,6 +290,7 @@ var catalog = map[i18n.Lang]texts{
 		cannotHold: "Die Liste %s kann keine Fälligkeit oder Beschreibung speichern. Das können: %s",
 		notThat:    "Die Liste %q gibt es nicht, oder sie gehört einer anderen Person. Möglich: %s",
 		which:      "Welche Liste? %s",
+		whichOwn:   "Noch nicht eingetragen: Die Person hat mehrere eigene Listen: %s. Frag, auf welche; nach der Antwort biete an, sie als ihre Standardliste zu merken.",
 
 		dueDesc:      "Die To-dos einer Liste, die bis zu einem Tag fällig sind, überfällige der letzten 30 Tage zuerst. Nur offene; ohne Beschreibung.",
 		dueListDesc:  "Die Liste (Name oder Entität)",
@@ -298,6 +312,7 @@ var catalog = map[i18n.Lang]texts{
 		cannotHold: "The list %s cannot hold a due date or a description. These can: %s",
 		notThat:    "There is no list %q, or it is another person's. Possible: %s",
 		which:      "Which list? %s",
+		whichOwn:   "Not entered yet: the person has several own lists: %s. Ask which; after the answer offer to remember it as their default list.",
 
 		dueDesc:      "The to-dos of a list due by a day, overdue ones of the last 30 days first. Open ones only; without descriptions.",
 		dueListDesc:  "The list (name or entity)",
@@ -319,6 +334,7 @@ var catalog = map[i18n.Lang]texts{
 		cannotHold: "La lista %s non può salvare una scadenza o una descrizione. Possono farlo: %s",
 		notThat:    "La lista %q non esiste, oppure è di un'altra persona. Possibili: %s",
 		which:      "Quale lista? %s",
+		whichOwn:   "Non ancora inserito: la persona ha più liste proprie: %s. Chiedi su quale; dopo la risposta offri di ricordarla come sua lista predefinita.",
 
 		dueDesc:      "I to-do di una lista in scadenza entro un giorno, prima quelli scaduti degli ultimi 30 giorni. Solo quelli aperti; senza descrizione.",
 		dueListDesc:  "La lista (nome o entità)",

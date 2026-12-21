@@ -448,6 +448,18 @@ outside eval mode as before (the arguments only with a failed call). Scenarios: 
 
 1. The line `tool done` carries `args` for every call in eval mode. Built 2026-12-20.
 
+## A person's own calendars (added 2026-12-21)
+
+For the evals of [Own calendars](personal-calendars.md): `setup.persons` gives, per person key, the own calendars
+and to-do lists for this scenario (`{anna: {calendars: [calendar.anna, calendar.anna_arbeit]}}`). The runner keeps
+the person settings it handed the eval service at the start (from the test Mira, through the integration), puts the
+scenario's fields over them for the person (`calendars`, `todo_lists`; the person's other settings stay) and sends
+them with `PUT /v1/ui/ha`; after the scenario it sends the kept settings again. A person key the kept settings do
+not have fails the setup with that key; a refused `PUT` fails the setup with the service's answer, and a failed
+reset after the scenario is a cleanup line, as for the other cleanups. The test house has a second calendar of
+Anna's for it, "Anna Arbeit" (`calendar.anna_arbeit`, local, exposed), which is nobody's own unless a scenario
+chooses it.
+
 ## Deliberately not
 
 - **Judge model** for level 3, for now; the answer's language is checked by word lists (Scenarios in more than one

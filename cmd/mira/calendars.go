@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -161,29 +163,25 @@ func features(attrs map[string]any) int {
 	return int(f)
 }
 
-// ownOf is a person with their own calendar and to-do list: one named like
-// the login of their Home Assistant user, else like the person, case and
-// spaces aside (byName and listByName by that normal form).
-func ownOf(key string, p config.Person, logins, byName, listByName map[string]string) skills.Person {
-	norm := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
+// ownOf is a person with their own calendars and to-do lists
+// (docs/spec/personal-calendars.md): the chosen ones that are exposed, else
+// those named like their login, name or key; missing are the chosen ones that
+// are not exposed.
+func ownOf(key string, p config.Person, logins map[string]string, cals, lists []ownable) (person skills.Person, missing []string) {
 	name := p.Name
 	if name == "" {
 		name = key
 	}
-	cal := byName[norm(logins[p.Entity])]
-	if cal == "" {
-		cal = byName[norm(name)]
-	}
-	list := listByName[norm(logins[p.Entity])]
-	if list == "" {
-		list = listByName[norm(name)]
-	}
-	return skills.Person{Key: key, Name: name, Login: logins[p.Entity], Calendar: cal, List: list, Channel: len(p.Channels) > 0}
+	login := logins[p.Entity]
+	ownCals, missCals := ownItems(key, p, login, p.Calendars, cals)
+	ownLists, missLists := ownItems(key, p, login, p.TodoLists, lists)
+	return skills.Person{Key: key, Name: name, Login: login, Calendars: itemNames(ownCals), Lists: itemNames(ownLists),
+		Channel: len(p.Channels) > 0}, append(missCals, missLists...)
 }
 
 // turnSpeaker is the speaker of a turn for a Starlark tool's mira.turn()
 // (docs/spec/day-overview.md, decision 1): the person by key with their own
-// calendar and list, as the jobs find them; empty for a key Mira does not
+// calendars and lists, as the jobs find them; empty for a key Mira does not
 // know. It reads the calendars and the lists once; one that cannot be read
 // leaves its part empty with a log line.
 func (a *app) turnSpeaker(ctx context.Context, key string) startools.Speaker {
@@ -193,35 +191,40 @@ func (a *app) turnSpeaker(ctx context.Context, key string) startools.Speaker {
 		return startools.Speaker{}
 	}
 	norm := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
-	byName, listByName := map[string]string{}, map[string]string{}
 	cals, err := a.calendarList(ctx)
 	if err != nil {
-		a.log.Warn("mira.turn: could not read the calendars; the speaker's own calendar stays empty", "person", key, "error", err)
-	}
-	for _, c := range cals {
-		byName[norm(c.Name)] = c.Name
+		a.log.Warn("mira.turn: could not read the calendars; the speaker's own calendars stay empty", "person", key, "error", err)
 	}
 	lists, err := a.todoLists(ctx)
 	if err != nil {
-		a.log.Warn("mira.turn: could not read the to-do lists; the speaker's own list stays empty", "person", key, "error", err)
-	}
-	for _, l := range lists {
-		listByName[norm(l.Name)] = l.Name
+		a.log.Warn("mira.turn: could not read the to-do lists; the speaker's own lists stay empty", "person", key, "error", err)
 	}
 	logins := a.logins(ctx)
-	own := ownOf(key, p, logins, byName, listByName)
+	own, missing := ownOf(key, p, logins, calendarItems(cals), listItems(lists))
+	logMissing(a.log, key, missing)
+	byName := map[string]string{}
+	for _, c := range cals {
+		byName[norm(c.Name)] = c.Name
+	}
 	parcels := byName[norm("Pakete "+logins[p.Entity])]
 	if parcels == "" {
 		parcels = byName[norm("Pakete "+own.Name)]
 	}
-	return startools.Speaker{Person: own.Name, Login: own.Login, Calendar: own.Calendar, Parcels: parcels, List: own.List}
+	sp := startools.Speaker{Person: own.Name, Login: own.Login, Calendars: own.Calendars, Parcels: parcels, Lists: own.Lists}
+	if len(own.Calendars) > 0 {
+		sp.Calendar = own.Calendars[0]
+	}
+	if len(own.Lists) > 0 {
+		sp.List = own.Lists[0]
+	}
+	return sp
 }
 
 // briefingPeople are the persons a per_person skill schedule runs for: those
 // a personal message can reach, by a channel of their own or because "alone
 // at home is me" lets a satellite count as them. Each with their own
-// calendar, by convention one named like the person in Home Assistant ("Ben"
-// is Ben's; docs/spec/calendar.md), and their personal profile.
+// calendars and lists (docs/spec/personal-calendars.md) and their personal
+// profile.
 func (a *app) briefingPeople(ctx context.Context) []skills.Person {
 	cals, err := a.calendarList(ctx)
 	if err != nil {
@@ -231,11 +234,10 @@ func (a *app) briefingPeople(ctx context.Context) []skills.Person {
 	if err != nil {
 		a.log.Warn("could not read the to-do lists for personal schedules", "error", err)
 	}
-	names := make([]string, len(lists))
-	for i, l := range lists {
-		names[i] = l.Name
+	out, missing := reachablePeople(a.persons(), a.logins(ctx), calendarItems(cals), listItems(lists))
+	for _, key := range slices.Sorted(maps.Keys(missing)) {
+		logMissing(a.log, key, missing[key])
 	}
-	out := reachablePeople(a.persons(), a.logins(ctx), cals, names)
 	for i := range out {
 		if p, _, err := a.store.Profile(ctx, out[i].Key); err == nil {
 			out[i].Profile = p
@@ -245,31 +247,21 @@ func (a *app) briefingPeople(ctx context.Context) []skills.Person {
 }
 
 // reachablePeople are the persons a personal message reaches, with their
-// own calendar and to-do list, if any: one named like the login of their
-// Home Assistant user ("stefan"), or like the person ("Stefan Rinke"), case
-// and spaces aside. logins is person entity: login; lists are the to-do
-// lists' names.
-func reachablePeople(persons map[string]config.Person, logins map[string]string, cals []calendar.Info, lists []string) []skills.Person {
-	norm := func(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
-	byName := map[string]string{}
-	for _, c := range cals {
-		if n := norm(c.Name); n != "" {
-			byName[n] = c.Name
-		}
-	}
-	listByName := map[string]string{}
-	for _, l := range lists {
-		if n := norm(l); n != "" {
-			listByName[n] = l
-		}
-	}
+// own calendars and to-do lists (ownOf); missing are, per person, the chosen
+// ones that are not exposed.
+func reachablePeople(persons map[string]config.Person, logins map[string]string, cals, lists []ownable) ([]skills.Person, map[string][]string) {
 	var out []skills.Person
+	missing := map[string][]string{}
 	for key, p := range persons {
 		if len(p.Channels) == 0 && !p.AloneIsMe {
 			continue
 		}
-		out = append(out, ownOf(key, p, logins, byName, listByName))
+		own, miss := ownOf(key, p, logins, cals, lists)
+		out = append(out, own)
+		if len(miss) > 0 {
+			missing[key] = miss
+		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
-	return out
+	return out, missing
 }

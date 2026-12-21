@@ -210,6 +210,10 @@ persons:
     accept_from: all                      # all | persons | none
     alone_is_me: false                    # alone at home, the satellites are ben
     # voice_threshold: 0.65               # ben's own score for speaker_id, if his voice scores lower or higher
+    # His own calendars and to-do lists (several each; a calendar may be several
+    # persons' own). Without them: the calendar and the list named like ben.
+    # calendars: [calendar.ben_privat, calendar.ben_schule]
+    # todo_lists: [todo.ben]
 
 # Tasks ("Achte auf den Wasserverbrauch") are Home Assistant automations
 # with the label "Mira" that call mira.assess, mira.decide or

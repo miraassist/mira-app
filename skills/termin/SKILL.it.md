@@ -22,7 +22,7 @@ target:
     proposals:
       description: Solo per appuntamenti presi dalla posta; lo compila Mira, non impostarlo mai tu. Una proposta per riga.
     calendar:
-      description: Nome del calendario. Usa il calendario predefinito della persona che hai in memoria; altrimenti "default".
+      description: Nome del calendario. Usa il calendario predefinito della persona che hai in memoria; altrimenti "default" (il calendario proprio della persona; se ne ha più di uno, la verifica chiede quale).
 inbox:
   extract: Un appuntamento avviene a un'ora, spesso in un luogo (riunione dei genitori, festa, gita, medico; vacanze
     e giorni senza scuola sono di tutto il giorno, uno per periodo). termin lo aggiunge a un calendario solo dopo un

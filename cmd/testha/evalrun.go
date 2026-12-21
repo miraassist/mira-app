@@ -257,6 +257,13 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 			fmt.Printf("  cleanup: %v\n", err)
 		}
 	}()
+	if len(sc.Setup.Persons) > 0 {
+		defer func() {
+			if err := r.resetPersons(ctx); err != nil {
+				fmt.Printf("  cleanup: the person settings: %v\n", err)
+			}
+		}()
+	}
 	if err := r.setUp(ctx, sc); err != nil {
 		fail("setup: %v", err)
 		return res

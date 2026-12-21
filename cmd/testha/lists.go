@@ -23,6 +23,9 @@ var lists = []struct {
 	// Anna's own calendar by convention (docs/spec/calendar.md), where the
 	// inbox's evals enter her appointments.
 	{"local_calendar", "calendar.anna", map[string]any{"calendar_name": "Anna", "import": "create_empty"}},
+	// A second calendar of Anna's, nobody's own unless a scenario chooses it
+	// (docs/spec/evals.md, A person's own calendars).
+	{"local_calendar", "calendar.anna_arbeit", map[string]any{"calendar_name": "Anna Arbeit", "import": "create_empty"}},
 	{"remote_calendar", "calendar.abfuhrtermine", map[string]any{"calendar_name": "Abfuhrtermine",
 		"url": "http://127.0.0.1:8123/local/abfall-test.ics", "verify_ssl": false}},
 	// The meal plan calendar (docs/spec/meal-plan.md): the skill essensplan

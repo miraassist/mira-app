@@ -639,11 +639,11 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Home Assistant's calendars, read the way Mira decides
 	// (docs/spec/calendar.md).
 	a.calendar = calendar.New(calendar.Options{HAURL: cfg.HA.URL, Token: cfg.HA.Token, Lang: a.lang,
-		Calendars: a.calendarList, Delete: a.deleteEvent, Owner: a.calendarOwner, Act: a.callAction, Logger: a.log})
+		Calendars: a.calendarList, Delete: a.deleteEvent, Owners: a.calendarOwners, PersonNamed: a.personNamed, Act: a.callAction, Logger: a.log})
 	internal = append(internal, a.calendarTools()...)
 	// Home Assistant's to-do lists beside its Assist tools: the building
 	// block todo.create (docs/spec/todo-due.md).
-	a.todo = todo.New(todo.Options{Lang: a.lang, Lists: a.todoLists, Owner: a.calendarOwner, Act: a.callAction,
+	a.todo = todo.New(todo.Options{Lang: a.lang, Lists: a.todoLists, Owners: a.listOwners, Act: a.callAction,
 		Items: a.todoItems, Logger: a.log})
 	internal = append(internal, a.todo.DueTool(a.lang, "briefing"))
 	// Going through a list (docs/spec/list-walk.md): its plan thread is
