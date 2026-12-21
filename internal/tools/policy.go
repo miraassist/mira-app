@@ -172,6 +172,9 @@ type TurnState struct {
 	PersonName string
 	// PersonBy is how Person is known (prompt.Turn.PersonBy).
 	PersonBy string
+	// Indicators are what speaker-id said about the voice, in words, for
+	// the semantic context log; "" for none (docs/spec/context-history.md).
+	Indicators string
 	// didMu guards did: what Mira did in the turn (DidLine).
 	didMu sync.Mutex
 	did   []string

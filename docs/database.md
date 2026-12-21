@@ -38,6 +38,8 @@ erDiagram
         text role
         text content
         text tool_calls
+        text owner "a personal tool's person, empty: shared"
+        text speaker "a user message's speaker"
     }
     confirmations {
         text id PK

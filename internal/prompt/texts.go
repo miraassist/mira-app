@@ -30,10 +30,13 @@ type texts struct {
 	// replyIn names the answer's language, last before the message (Turn.ReplyInLang).
 	replyIn                string
 	speaker, personProfile string // %s = person
-	speakerRecognized      string // %s = person, how
-	byVoice, byAlone       string
-	byConversation         string
-	deviceHints            string
+	// spokenBy names the speaker in a history's recorded form
+	// (docs/spec/context-history.md, decision 13).
+	spokenBy          string
+	speakerRecognized string // %s = person, how
+	byVoice, byAlone  string
+	byConversation    string
+	deviceHints       string
 	// An answer cut off while it was spoken (Turn.Interrupted): heard up
 	// to a sentence (%s), or not one whole sentence.
 	interruptedAt, interruptedStart string
@@ -98,6 +101,7 @@ Antworte in der Sprache, in der du angesprochen wirst.`,
 			"Lass es weg bei einer eiligen Bitte, nach einer schlechten Nachricht, oder wenn es gerade nicht passt; dann kommt es ein anderes Mal. " +
 			"Sag nie, dass du es dir vorgenommen hast. Zeigt die Antwort der Person später, dass du ihr wirklich helfen kannst, darfst du das einmal in einem Satz anbieten, sonst nicht.",
 		deviceHints: "Hinweise von Home Assistant für dieses Gerät:",
+		spokenBy:    "Gesagt von: %s",
 		speaker:     "Es spricht: %s. Was diese Person für sich möchte – sich etwas merken, Erinnerungen, Aufgaben, Nachrichten an sie, „ich“, „mir“, „mein“ – gilt nur für sie.",
 		speakerRecognized: "Es spricht: %s (%s). Was diese Person für sich möchte – sich etwas merken, Erinnerungen, Aufgaben, Nachrichten an sie, „ich“, „mir“, „mein“ – gilt nur für sie. " +
 			"Wenn du so etwas Persönliches für sie tust, nenn sie kurz beim Namen, damit eine Verwechslung auffällt. Sonst nicht, und nicht in jeder Antwort.",
@@ -177,6 +181,7 @@ Answer in the language you are addressed in.`,
 			"Leave it out after a hurried request, after bad news, or when it does not fit now; then it comes another time. " +
 			"Never say you meant to bring it up. If the person's answer later shows you could really help, you may offer it once in one sentence, otherwise not.",
 		deviceHints: "Notes from Home Assistant for this device:",
+		spokenBy:    "Said by: %s",
 		speaker:     "Speaking: %s. What this person wants for themselves – remembering something, reminders, tasks, messages for them, \"I\", \"me\", \"my\" – applies to them alone.",
 		speakerRecognized: "Speaking: %s (%s). What this person wants for themselves – remembering something, reminders, tasks, messages for them, \"I\", \"me\", \"my\" – applies to them alone. " +
 			"When you do something personal like that for them, say their name briefly, so a mix-up is noticed. Otherwise don't, and not in every answer.",
@@ -256,6 +261,7 @@ Rispondi nella lingua in cui ti si parla.`,
 			"Lascialo perdere dopo una richiesta frettolosa, dopo una brutta notizia o quando ora non è il momento; allora verrà un'altra volta. " +
 			"Non dire mai che te l'eri proposto. Se la risposta della persona mostra poi che puoi davvero aiutarla, puoi offrirlo una volta in una frase, altrimenti no.",
 		deviceHints: "Indicazioni di Home Assistant per questo dispositivo:",
+		spokenBy:    "Detto da: %s",
 		speaker:     "Sta parlando: %s. Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, compiti, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei.",
 		speakerRecognized: "Sta parlando: %s (%s). Ciò che questa persona vuole per sé – ricordare qualcosa, promemoria, compiti, messaggi per lei, \"io\", \"mi\", \"mio\" – vale solo per lei. " +
 			"Quando fai qualcosa di personale di questo tipo per lei, chiamala brevemente per nome, così uno scambio di persona si nota. Altrimenti no, e non in ogni risposta.",

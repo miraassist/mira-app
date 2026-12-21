@@ -653,7 +653,7 @@ func (e *Engine) peekSession(ctx context.Context, key string, req Request, area 
 		return store.Session{}, nil, errNoRun{"the conversation is linked to a thread"}
 	}
 	sess.ThreadID = got.ThreadID
-	history, err := e.history(ctx, key)
+	history, _, err := e.history(ctx, key, "")
 	if err != nil {
 		return store.Session{}, nil, err
 	}

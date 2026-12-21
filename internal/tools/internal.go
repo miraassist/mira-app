@@ -36,6 +36,7 @@ func internal(l i18n.Lang, st *store.Store) []InternalTool {
 	list := []InternalTool{
 		{
 			Name:        ToolMemorySave,
+			Personal:    true,
 			AskAfterWeb: true,
 			Description: t.memorySaveDesc,
 			Schema:      schema(`{"type":"object","properties":{"text":{"type":"string","description":%q},"tags":{"type":"array","items":{"type":"string"},"description":%q},"house":{"type":"boolean","description":%q}},"required":["text"]}`, t.memorySaveText, t.memorySaveTags, t.memorySaveHouse),
@@ -70,6 +71,7 @@ func internal(l i18n.Lang, st *store.Store) []InternalTool {
 		},
 		{
 			Name:        ToolMemorySearch,
+			Personal:    true,
 			Description: t.memorySearchDesc,
 			Schema:      schema(`{"type":"object","properties":{"query":{"type":"string","description":%q}},"required":["query"]}`, t.memorySearchQuery),
 			ReadOnly:    true,
@@ -104,6 +106,7 @@ func internal(l i18n.Lang, st *store.Store) []InternalTool {
 		},
 		{
 			Name:        ToolMemoryForget,
+			Personal:    true,
 			Description: t.memoryForgetDesc,
 			Schema:      `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`,
 			Run: func(ctx context.Context, inv Invocation) (string, error) {

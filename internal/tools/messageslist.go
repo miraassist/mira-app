@@ -27,6 +27,7 @@ func messagesList(l i18n.Lang, list MessageLister) InternalTool {
 	t := textsFor(l)
 	return InternalTool{
 		Name:        ToolMessagesList,
+		Personal:    true,
 		Description: t.messagesListDesc,
 		Schema:      `{"type":"object","properties":{}}`,
 		ReadOnly:    true,

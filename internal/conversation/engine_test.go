@@ -265,8 +265,11 @@ func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 	}
 }
 
-// M1 acceptance, in fakes: consecutive requests share the prefix hash and the
-// second turn reuses everything the first one sent.
+// M1 acceptance, in fakes: consecutive requests share the prefix hash; a
+// request of the same exchange reuses everything the previous one sent, and
+// the next exchange everything before the previous exchange's user message,
+// which the history keeps in its recorded form
+// (docs/spec/context-history.md, decision 2).
 func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 	h := newHarness(t,
 		fakellm.Step{Content: "Hallo!"},
@@ -285,8 +288,14 @@ func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 	reqs := h.llm.Requests()
 	for i := 1; i < len(reqs); i++ {
 		prev, cur := reqs[i-1], reqs[i]
-		if cur.CachedTokens != prev.PromptTokens {
-			t.Errorf("request %d reused %d of the %d tokens the previous request sent", i, cur.CachedTokens, prev.PromptTokens)
+		want := prev.PromptTokens
+		if lastUser(cur.Request.Messages) != lastUser(prev.Request.Messages) {
+			before := prev.Request
+			before.Messages = before.Messages[:lastUser(before.Messages)]
+			want = len(fakellm.Tokenize(&before))
+		}
+		if cur.CachedTokens < want {
+			t.Errorf("request %d reused %d of the %d tokens it should (previous request: %d)", i, cur.CachedTokens, want, prev.PromptTokens)
 		}
 		if cur.Request.PrefixHash != "" {
 			t.Error("prefix hash must not be sent to the server")
@@ -1125,4 +1134,14 @@ func TestCA20_APlanWrittenAfterACalendarIsThirdParty(t *testing.T) {
 	if len(foreign) != 3 || !foreign[0] || !foreign[1] || foreign[2] {
 		t.Errorf("foreign = %v, want [true true false]", foreign)
 	}
+}
+
+// lastUser is the index of the last user message.
+func lastUser(msgs []llm.Message) int {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == llm.RoleUser {
+			return i
+		}
+	}
+	return -1
 }

@@ -16,7 +16,7 @@ In this order (`internal/prompt`, `prompt.Build`):
 | 2 | **Tools** (own field of the request) | HA's tools via MCP, Mira's own (memory, messages, reminders, tasks, skills …), further MCP servers | Tool list changes | 3 |
 | 3 | **Example conversation** | a fixed short exchange that shows tone and tool use | never | – |
 | 4 | **Channel style** | how to reply on this channel (voice: short, without Markdown; Telegram: longer, lists, links), as a message with a fixed confirmation | never (fixed per channel) | 2 |
-| 5 | **History** | the previous turns of this session, verbatim, with tool calls and results (sections 4, 5) | every turn appends; compaction cuts | 6 |
+| 5 | **History** | the previous exchanges of this session with tool calls and results (sections 4, 5); of each request only its recorded form, and in a thread's history a personal tool's call only for its owner ([What a history keeps](context-history.md)) | every turn appends; compaction cuts | 6 |
 | 6 | **Current turn** | time; channel and room; the lines that HA's Assist prompt appends for this device (1.1); who is speaking and their personal profile; matching memory facts; state of the running thread; context of a message just announced; open confirmation; the text | every request | 7 |
 
 ### 1.1 HA's Assist prompt: the common prefix in part 1, the device in the turn
@@ -311,7 +311,7 @@ entries, and neither Mira nor the user knew.
 ## 7. Deliberately not
 
 - **No summary by a model**: costs a call, is not predictable, and what should remain is in memory or in the result of a thread.
-- **Old turns stay verbatim**, including their part 6 from back then (time, memory hits); they are not slimmed down.
+- ~~Old turns stay verbatim, including their part 6 from back then~~: replaced on 2026-12-21 by [What a history keeps](context-history.md): a history keeps of a request only its recorded form (time, speaker, text, and the events of that exchange); what every request builds anew is never stored.
 
 ## 8. Observed and ideas (not decided)
 

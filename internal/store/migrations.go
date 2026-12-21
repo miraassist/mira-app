@@ -740,6 +740,14 @@ CREATE TABLE bulletin_dismissals (
     PRIMARY KEY (ha_user, bulletin)
 );`,
 	},
+	{
+		// Whom a message of a history belongs to and who spoke a user
+		// message (docs/spec/context-history.md, decisions 7, 18).
+		name: "0050_chat_owner",
+		stmt: `
+ALTER TABLE chat_messages ADD COLUMN owner TEXT NOT NULL DEFAULT '';
+ALTER TABLE chat_messages ADD COLUMN speaker TEXT NOT NULL DEFAULT '';`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

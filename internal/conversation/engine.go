@@ -581,6 +581,7 @@ type turnBuild struct {
 	built       prompt.Request
 	prefix      prompt.Prefix
 	history     []llm.Message
+	stored      []store.ChatMessage
 	turn        prompt.Turn
 	client      Chatter
 	model       config.LLM
@@ -658,6 +659,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 
 	var sess store.Session
 	var history []llm.Message
+	var stored []store.ChatMessage
 	if peeking {
 		sess, history, err = e.peekSession(ctx, key, req, ts.Area)
 		if err != nil {
@@ -672,7 +674,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 			sess = e.joinHistory(ctx, sess, pre.thread, pre.own, req.Channel)
 		}
 		e.compactIfLong(ctx, key, sess)
-		history, err = e.history(ctx, key)
+		history, stored, err = e.history(ctx, key, ts.Person)
 		if err != nil {
 			return turnBuild{}, nil, err
 		}
@@ -706,6 +708,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		ReplyInLang:    sentLang(req.Language),
 		Text:           req.Text,
 	}
+	turn.RecordMessageContext = turn.MessageContext != "" && !kept(stored, turn.MessageContext)
 	if peeking {
 		// What the turn would take: a run cannot build its request
 		// (decision 5).
@@ -765,7 +768,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 		return turnBuild{}, nil, fmt.Errorf("%s must run on a local model; its model %s is %s", agentName, modelName, model.Privacy)
 	}
-	return turnBuild{ctx: ctx, sess: sess, built: prompt.Build(prefix, history, turn), prefix: prefix, history: history, turn: turn,
+	return turnBuild{ctx: ctx, sess: sess, built: prompt.Build(prefix, history, turn), prefix: prefix, history: history, stored: stored, turn: turn,
 		client: client, model: model, modelName: modelName, mustBeLocal: mustBeLocal, warm: warm}, nil, nil
 }
 
@@ -789,6 +792,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	msgs := built.Messages
 	added := []llm.Message{msgs[len(msgs)-1]} // the rendered layer 7
 	e.logContext(ctx, key, req.Channel, prefix, built, b.history, turn, added[0].Content)
+	e.logSemantic(ctx, ts, sess, prefix, b.stored, turn)
 	toolCount, toolChars := toolsSize(built.Tools)
 
 	resp := Response{ConversationID: req.ConversationID, PrefixHash: built.PrefixHash}
@@ -987,7 +991,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		}
 	}
 	added = append(added, final)
-	if err := e.store.AppendChatMessages(storeCtx, key, toStore(added)...); err != nil {
+	if err := e.store.AppendChatMessages(storeCtx, key, e.recorded(turn, added)...); err != nil {
 		return Response{}, fmt.Errorf("store transcript: %w", err)
 	}
 

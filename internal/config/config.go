@@ -590,6 +590,9 @@ type MCPServer struct {
 	// Confirm names the server's tools that run only after the user's yes
 	// (docs/spec/rewe.md, decision 5): call.tool.confirm for the hooks.
 	Confirm []string `yaml:"confirm"`
+	// Personal names the server's tools whose result belongs to one person
+	// (docs/spec/context-history.md, decision 6).
+	Personal []string `yaml:"personal"`
 	// Setup are tools of a skill's server only an admin calls on Mira's
 	// page, never a model (docs/spec/skill-programs.md): a login, a choice
 	// of market.

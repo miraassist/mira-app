@@ -151,7 +151,7 @@ func (t *Todo) DueTool(lang i18n.Lang, skill string) tools.InternalTool {
 			tx.dueListDesc, tx.dueUntilDesc)
 	}
 	return tools.InternalTool{
-		Name: ToolDue, Description: describe(lang), ReadOnly: true, Skill: skill, Background: true,
+		Name: ToolDue, Personal: true, Description: describe(lang), ReadOnly: true, Skill: skill, Background: true,
 		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			var a struct{ List, Until string }

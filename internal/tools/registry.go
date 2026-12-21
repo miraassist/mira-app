@@ -58,6 +58,10 @@ type Spec struct {
 	// Confirm: an MCP tool its server's entry (or skill) names under
 	// confirm; default/skill_confirm.star asks for a yes (call.tool.confirm).
 	Confirm bool
+	// Personal: the result belongs to one person (their memory, messages,
+	// calendars, lists); in a history its call and result are the speaker's
+	// (docs/spec/context-history.md, decisions 5 to 7).
+	Personal bool
 }
 
 // Invocation is a call as the conversation loop hands it over.
@@ -129,6 +133,8 @@ type InternalTool struct {
 	// Confirm: see Spec (a Starlark tool under tools.confirm,
 	// docs/spec/api-tools.md, decision 15).
 	Confirm bool
+	// Personal: see Spec.
+	Personal bool
 	// DescribeIn, when set, gives the description in a turn's language: for
 	// tools that list skills, whose texts may come in several languages
 	// (docs/spec/skill-languages.md). Description is then the one in the
@@ -329,6 +335,7 @@ func internalSpec(t InternalTool) Spec {
 		Skills:      t.Skills,
 		PlaysAfter:  t.PlaysAfter,
 		Confirm:     t.Confirm,
+		Personal:    t.Personal,
 	}
 }
 
@@ -399,7 +406,7 @@ func (r *Registry) Lookup(name string) (Spec, bool) {
 	if r.mcp != nil {
 		if t, ok := r.mcp.Lookup(name); ok {
 			return Spec{ToolDef: t.ToolDef, ReadOnly: t.ReadOnly, WebContent: t.WebContent, Skill: t.Skill,
-				AgentsOnly: t.AgentsOnly, Confirm: t.Confirm}, true
+				AgentsOnly: t.AgentsOnly, Confirm: t.Confirm, Personal: t.Personal}, true
 		}
 	}
 	return Spec{}, false

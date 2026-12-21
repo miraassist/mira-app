@@ -86,7 +86,7 @@ func Tools(lang i18n.Lang, st *store.Store) []tools.InternalTool {
 		}
 	}
 	return []tools.InternalTool{
-		{Name: ToolTalkingPointsQuiet, Description: i18n.Pick(toolCatalog, lang).quietDesc, Schema: schema(lang),
+		{Name: ToolTalkingPointsQuiet, Personal: true, Description: i18n.Pick(toolCatalog, lang).quietDesc, Schema: schema(lang),
 			DescribeIn: func(l i18n.Lang) string { return i18n.Pick(toolCatalog, l).quietDesc }, SchemaIn: schema,
 			Run: run(st.SetQuiet, func(t toolTexts, on bool) string {
 				if on {
@@ -94,7 +94,7 @@ func Tools(lang i18n.Lang, st *store.Store) []tools.InternalTool {
 				}
 				return t.quietOff
 			})},
-		{Name: ToolLearningOff, Description: i18n.Pick(toolCatalog, lang).offDesc, Schema: schema(lang),
+		{Name: ToolLearningOff, Personal: true, Description: i18n.Pick(toolCatalog, lang).offDesc, Schema: schema(lang),
 			DescribeIn: func(l i18n.Lang) string { return i18n.Pick(toolCatalog, l).offDesc }, SchemaIn: schema,
 			Run: run(st.SetLearningOff, func(t toolTexts, on bool) string {
 				if on {
