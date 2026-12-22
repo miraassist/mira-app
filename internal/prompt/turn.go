@@ -14,6 +14,9 @@ const (
 	ByVoice        = "voice"        // the speaker-id service heard their voice
 	ByAlone        = "alone"        // the "alone at home" rule
 	ByConversation = "conversation" // they started the conversation this turn continues
+	// BySameVoice: the voice is as alike to the conversation's previous one
+	// as an enrolled person's (docs/spec/context-history.md, decision 19).
+	BySameVoice = "same_voice"
 )
 
 // Turn is layer 7: everything that is new about this request. Every volatile
@@ -51,6 +54,10 @@ type Turn struct {
 	// MessageContext is the long form of messages announced moments ago, so a
 	// follow-up question can be answered without another lookup.
 	MessageContext string
+	// RecordMessageContext: the history does not have this announcement
+	// yet; its recorded form keeps it once, as the event it is
+	// (docs/spec/context-history.md, decision 14).
+	RecordMessageContext bool
 	// Thread is the thread ("Vorgang") this turn belongs to or that waits at
 	// its place, rendered with its own heading by package threads.
 	Thread string
@@ -111,6 +118,8 @@ func (t Turn) Render() string {
 			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.byAlone))
 		case ByConversation:
 			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.byConversation))
+		case BySameVoice:
+			b.WriteString(fmt.Sprintf(l.speakerRecognized, name, l.bySameVoice))
 		default:
 			b.WriteString(fmt.Sprintf(l.speaker, name))
 		}
@@ -157,6 +166,46 @@ func (t Turn) Render() string {
 	}
 	if t.ReplyInLang {
 		b.WriteString("\n\n" + l.replyIn)
+	}
+	b.WriteString("\n\n" + l.headerMessage + "\n")
+	b.WriteString(t.Text)
+	return b.String()
+}
+
+// Recorded is the form of layer 7 a history keeps (docs/spec/context-history.md,
+// decision 13): what is an event of this exchange, not what every request
+// builds anew. The time, who spoke (when known), the note of an answer cut
+// off, Home Assistant's extra context, the text; not the channel, the
+// device's lines, the memory profile and hits, the talking point, the
+// message context, the thread, the open confirmation or the reply language.
+func (t Turn) Recorded() string {
+	l := textsFor(t.Lang)
+	var b strings.Builder
+	b.WriteString(l.headerTime)
+	b.WriteString("\n")
+	b.WriteString(l.timeLabel)
+	b.WriteString(FormatTime(t.Lang, t.Now))
+	if t.Person != "" {
+		name := t.PersonName
+		if name == "" {
+			name = t.Person
+		}
+		b.WriteString("\n" + fmt.Sprintf(l.spokenBy, name))
+	}
+	if s := strings.TrimSpace(t.MessageContext); s != "" && t.RecordMessageContext {
+		b.WriteString("\n\n" + l.messageContext + "\n")
+		b.WriteString(s)
+	}
+	if t.Interrupted {
+		if s := strings.TrimSpace(t.HeardUpTo); s != "" {
+			b.WriteString("\n\n" + fmt.Sprintf(l.interruptedAt, s))
+		} else {
+			b.WriteString("\n\n" + l.interruptedStart)
+		}
+	}
+	if s := strings.TrimSpace(t.Extra); s != "" {
+		b.WriteString("\n\n" + l.extraContext + "\n")
+		b.WriteString(s)
 	}
 	b.WriteString("\n\n" + l.headerMessage + "\n")
 	b.WriteString(t.Text)

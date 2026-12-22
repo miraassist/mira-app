@@ -336,7 +336,7 @@ func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
 			t.fromDesc, t.toDesc, t.calendarDesc, t.queryDesc, t.detailsDesc)
 	}
 	return tools.InternalTool{
-		Name: ToolEvents, Description: describe(lang), ReadOnly: true,
+		Name: ToolEvents, Personal: true, Description: describe(lang), ReadOnly: true,
 		Schema: schema(lang), DescribeIn: describe, SchemaIn: schema,
 		// An entry can be anybody's: an invitation, a subscribed calendar
 		// (docs/spec/calendar.md, decision 7).

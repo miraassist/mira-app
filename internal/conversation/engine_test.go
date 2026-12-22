@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/miraassist/mira-app/internal/hooks"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -265,8 +267,11 @@ func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 	}
 }
 
-// M1 acceptance, in fakes: consecutive requests share the prefix hash and the
-// second turn reuses everything the first one sent.
+// M1 acceptance, in fakes: consecutive requests share the prefix hash; a
+// request of the same exchange reuses everything the previous one sent, and
+// the next exchange everything before the previous exchange's user message,
+// which the history keeps in its recorded form
+// (docs/spec/context-history.md, decision 2).
 func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 	h := newHarness(t,
 		fakellm.Step{Content: "Hallo!"},
@@ -285,8 +290,14 @@ func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 	reqs := h.llm.Requests()
 	for i := 1; i < len(reqs); i++ {
 		prev, cur := reqs[i-1], reqs[i]
-		if cur.CachedTokens != prev.PromptTokens {
-			t.Errorf("request %d reused %d of the %d tokens the previous request sent", i, cur.CachedTokens, prev.PromptTokens)
+		want := prev.PromptTokens
+		if lastUser(cur.Request.Messages) != lastUser(prev.Request.Messages) {
+			before := prev.Request
+			before.Messages = before.Messages[:lastUser(before.Messages)]
+			want = len(fakellm.Tokenize(&before))
+		}
+		if cur.CachedTokens < want {
+			t.Errorf("request %d reused %d of the %d tokens it should (previous request: %d)", i, cur.CachedTokens, want, prev.PromptTokens)
 		}
 		if cur.Request.PrefixHash != "" {
 			t.Error("prefix hash must not be sent to the server")
@@ -603,6 +614,69 @@ func TestSP12_AnotherVoiceTakesOver(t *testing.T) {
 	turn := h.llm.Last().Request.Messages[len(h.llm.Last().Request.Messages)-1].Content
 	if !strings.Contains(turn, "ben (an der Stimme erkannt)") {
 		t.Errorf("ben's voice did not win:\n%s", turn)
+	}
+}
+
+// byIndicators is identify with speaker-id's indicators in the text:
+// "voice:<person>" recognizes; "sim:<x>" is the similarity to the previous
+// utterance, "best:<person>:<score>:<second>:<score>" the scores; every
+// request's utterance is "u<n>", and previous records what Mira passed on.
+func byIndicators(previous *[]string) func(context.Context, conversation.Request) (string, string) {
+	n := 0
+	return func(ctx context.Context, req conversation.Request) (string, string) {
+		n++
+		v := conversation.VoiceFrom(ctx)
+		if v == nil {
+			return "", ""
+		}
+		*previous = append(*previous, v.Previous)
+		v.Utterance = fmt.Sprintf("u%d", n)
+		for _, f := range strings.Fields(req.Text) {
+			switch {
+			case strings.HasPrefix(f, "sim:"):
+				x, _ := strconv.ParseFloat(strings.TrimPrefix(f, "sim:"), 64)
+				v.Similarity = &x
+			case strings.HasPrefix(f, "best:"):
+				p := strings.Split(strings.TrimPrefix(f, "best:"), ":")
+				v.Best, v.Second = p[0], p[2]
+				v.Score, _ = strconv.ParseFloat(p[1], 64)
+				v.SecondScore, _ = strconv.ParseFloat(p[3], 64)
+			}
+		}
+		return byVoiceInText(ctx, req)
+	}
+}
+
+// CX-11 The indicators end a kept speaker
+func TestCX11_TheIndicatorsEndAKeptSpeaker(t *testing.T) {
+	for _, c := range []struct {
+		name, text, want string
+	}{
+		{"same voice", "sim:0.8 Fünf", "anna (an der Stimme wie eben)"},
+		{"another voice", "sim:0.2 Fünf", ""},
+		{"martin clearly ahead", "best:martin:0.6:anna:0.4 Fünf", ""},
+		{"neither", "sim:0.6 Fünf", "anna (im laufenden Gespräch)"},
+		{"no indicators", "Fünf", "anna (im laufenden Gespräch)"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			h := newHarness(t, fakellm.Step{Content: "Wie viele Wörter?"}, fakellm.Step{Content: "Gut."})
+			var previous []string
+			h.identify = byIndicators(&previous)
+			if resp := h.say(t, config.ChannelVoice, "v1", "voice:anna Vokabeln bitte"); !resp.ContinueConversation {
+				t.Fatalf("the first answer must keep listening: %+v", resp)
+			}
+			h.say(t, config.ChannelVoice, "v1", c.text)
+			turn := lastContent(h.llm.Last().Request.Messages)
+			if c.want != "" && !strings.Contains(turn, c.want) {
+				t.Errorf("want %q:\n%s", c.want, turn)
+			}
+			if c.want == "" && strings.Contains(turn, "Es spricht: anna") {
+				t.Errorf("anna was kept:\n%s", turn)
+			}
+			if len(previous) != 2 || previous[0] != "" || previous[1] != "u1" {
+				t.Errorf("previous passed on: %q", previous)
+			}
+		})
 	}
 }
 
@@ -1125,4 +1199,14 @@ func TestCA20_APlanWrittenAfterACalendarIsThirdParty(t *testing.T) {
 	if len(foreign) != 3 || !foreign[0] || !foreign[1] || foreign[2] {
 		t.Errorf("foreign = %v, want [true true false]", foreign)
 	}
+}
+
+// lastUser is the index of the last user message.
+func lastUser(msgs []llm.Message) int {
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == llm.RoleUser {
+			return i
+		}
+	}
+	return -1
 }

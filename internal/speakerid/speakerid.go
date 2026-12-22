@@ -110,23 +110,36 @@ const Margin = 0.05
 // short, its recognition failed) names no person: it only says the text was
 // spoken (docs/spec/speaker-id.md, step 8).
 type Utterance struct {
+	// ID names the utterance, to pass as previous with the next request of
+	// the conversation; empty from a service before the indicators
+	// (docs/spec/context-history.md, step 4).
+	ID          string  `json:"id,omitempty"`
 	Person      string  `json:"person"`
 	Score       float64 `json:"score"`
 	Second      string  `json:"second"`
 	SecondScore float64 `json:"second_score"`
+	// PreviousSimilarity is how alike this voice is to the previous
+	// utterance's, when Mira named one and the service still had it; nil
+	// otherwise, and from an older service.
+	PreviousSimilarity *float64 `json:"previous_similarity,omitempty"`
 }
 
 // Match is every utterance of text the service heard in the last seconds,
 // one per satellite that heard it, those without a voice print too (all=1;
 // a service before 0.12.0 leaves them out); none when the service heard
 // nothing or there is no service. It never takes longer than Timeout.
-func (c *Client) Match(ctx context.Context, text string) ([]Utterance, error) {
+// previous names the conversation's previous utterance, "" for none: the
+// answer then says how alike each voice is to it.
+func (c *Client) Match(ctx context.Context, text, previous string) ([]Utterance, error) {
 	if c == nil || strings.TrimSpace(text) == "" {
 		return nil, nil
 	}
 	ctx, cancel := clock.WithTimeout(ctx, c.clock, Timeout)
 	defer cancel()
 	q := url.Values{"text": {text}, "within": {fmt.Sprint(within)}, "all": {"1"}}
+	if previous != "" {
+		q.Set("previous", previous)
+	}
 	var found []Utterance
 	err := c.call(ctx, http.MethodGet, "/api/match?"+q.Encode(), nil, &found)
 	return found, err

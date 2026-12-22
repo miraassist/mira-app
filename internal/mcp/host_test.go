@@ -341,6 +341,20 @@ func TestConfirmMarksTheNamedTools(t *testing.T) {
 	}
 }
 
+// CX-07 A server names its personal tools
+func TestCX07_AServerNamesItsPersonalTools(t *testing.T) {
+	ha := fakemcp.HA("ok")
+	t.Cleanup(ha.Close)
+	h := start(t, mcp.Options{Servers: []config.MCPServer{
+		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Personal: []string{"HassTurnOff"}},
+	}})
+	off, _ := h.Lookup("ha__HassTurnOff")
+	on, _ := h.Lookup("ha__HassTurnOn")
+	if !off.Personal || on.Personal {
+		t.Errorf("personal: off %v, on %v", off.Personal, on.Personal)
+	}
+}
+
 // PG-09 Setup tools never reach a model: not in the tool list, not callable
 // by name, whatever tools says; the page gets their schema and calls them.
 func TestPG09_SetupToolsNeverReachAModel(t *testing.T) {

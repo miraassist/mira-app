@@ -81,10 +81,22 @@ func (a *app) voiceOf(ctx context.Context, text string, persons map[string]confi
 	if a.speaker == nil {
 		return "", false
 	}
-	found, err := a.speaker.Match(ctx, text)
+	voice := conversation.VoiceFrom(ctx)
+	previous := ""
+	if voice != nil {
+		previous = voice.Previous
+	}
+	found, err := a.speaker.Match(ctx, text, previous)
 	if err != nil {
 		a.log.Warn("speaker-id did not answer; the turn counts as typed", "error", err)
 		return "", false
+	}
+	// The indicators of the speaker decision, from the latest utterance
+	// (docs/spec/context-history.md, step 5).
+	if voice != nil && len(found) > 0 {
+		u := found[0]
+		voice.Utterance, voice.Best, voice.Score = u.ID, u.Person, u.Score
+		voice.Second, voice.SecondScore, voice.Similarity = u.Second, u.SecondScore, u.PreviousSimilarity
 	}
 	person = speakerid.Decide(found, func(p string) float64 { return a.voiceThreshold(persons, p) })
 	a.log.Debug("speaker-id", "person", person, "heard", found)

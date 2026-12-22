@@ -109,6 +109,7 @@ var builtSteps = map[string][]int{
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20}, // docs/spec/music-players.md, Steps; step 3 is the run on live
 	"NV": {1},                                                          // docs/spec/service-update.md, Steps
 	"BU": {1},                                                          // docs/spec/bulletins.md, Steps; step 2 is tests/ui (Playwright); of steps 3 and 4, BU-14 and BU-16 are Go, BU-15 the integration's pytest, BU-17 speaker-id's own tests
+	"CX": {1, 2, 3, 5},                                                 // docs/spec/context-history.md, Steps; CX-07 is in internal/mcp; step 4: CX-09 is speaker-id's own test (test_match.py), CX-10 Go (internal/speakerid, cmd/mira)
 	"IR": {1},                                                          // docs/spec/intent-results.md, Steps
 	"FS": {1, 3},                                                       // docs/spec/flight-status.md, Steps; step 2 is the run on the test HA
 	"DP": {1, 2, 3, 4},                                                 // docs/spec/pictures.md

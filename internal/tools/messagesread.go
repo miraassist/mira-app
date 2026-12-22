@@ -46,6 +46,7 @@ func messagesRead(l i18n.Lang, read MessageReader) InternalTool {
 	t := textsFor(l)
 	return InternalTool{
 		Name:        ToolMessagesRead,
+		Personal:    true,
 		Description: t.messagesReadDesc,
 		Schema:      `{"type":"object","properties":{}}`,
 		Run: func(ctx context.Context, inv Invocation) (string, error) {

@@ -250,23 +250,42 @@ func (e *Engine) messageContext(ctx context.Context, deviceID string) (string, [
 	return strings.TrimRight(b.String(), "\n"), open, a.ThreadID
 }
 
-// history loads layer 6.
-func (e *Engine) history(ctx context.Context, key string) ([]llm.Message, error) {
+// history loads layer 6, and the rows it was made of. A thread's history is
+// shared: it is woven for the speaker, its shared messages and those the
+// speaker owns, in their order; an unknown speaker gets the shared ones. An
+// own history is the owner's whole (docs/spec/context-history.md,
+// decisions 8, 15).
+func (e *Engine) history(ctx context.Context, key, speaker string) ([]llm.Message, []store.ChatMessage, error) {
 	stored, err := e.store.ChatMessages(ctx, key)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	if isThreadHistory(key) {
+		stored = woven(stored, speaker)
 	}
 	out := make([]llm.Message, 0, len(stored))
 	for _, m := range stored {
 		msg := llm.Message{Role: m.Role, Content: m.Content, ToolCallID: m.ToolCallID, Name: m.Name}
 		if len(m.ToolCalls) > 0 {
 			if err := json.Unmarshal(m.ToolCalls, &msg.ToolCalls); err != nil {
-				return nil, fmt.Errorf("%q not understood: %w", excerpt.Bytes(m.ToolCalls), err)
+				return nil, nil, fmt.Errorf("%q not understood: %w", excerpt.Bytes(m.ToolCalls), err)
 			}
 		}
 		out = append(out, msg)
 	}
-	return out, nil
+	return out, stored, nil
+}
+
+// woven is a shared history as speaker sees it: the shared messages and the
+// ones speaker owns.
+func woven(stored []store.ChatMessage, speaker string) []store.ChatMessage {
+	out := stored[:0:0]
+	for _, m := range stored {
+		if m.Owner == "" || m.Owner == speaker {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func toStore(msgs []llm.Message) []store.ChatMessage {

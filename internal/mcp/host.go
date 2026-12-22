@@ -54,6 +54,9 @@ type Tool struct {
 	// AgentsOnly: the skill's server is not for the conversation; only the
 	// skill's agents and schedules get the tool.
 	AgentsOnly bool
+	// Personal: the server's entry names the tool under personal: its
+	// result belongs to the speaker (docs/spec/context-history.md).
+	Personal bool
 	// Confirm: the server's entry names the tool under confirm; it runs only
 	// after the user's yes (default/skill_confirm.star).
 	Confirm bool
@@ -550,7 +553,8 @@ func (h *Host) listOne(ctx context.Context, cfg config.MCPServer, session *sdk.C
 		readOnly := cfg.ReadOnly || slices.Contains(cfg.ReadOnlyTools, t.Name) || h.readOnly[def.QualifiedName()] ||
 			(t.Annotations != nil && t.Annotations.ReadOnlyHint)
 		out = append(out, Tool{ToolDef: def, ReadOnly: readOnly, WebContent: cfg.WebContent, Skill: cfg.Skill,
-			AgentsOnly: cfg.Skill != "" && !cfg.ForConversation(), Confirm: slices.Contains(cfg.Confirm, t.Name)})
+			AgentsOnly: cfg.Skill != "" && !cfg.ForConversation(), Confirm: slices.Contains(cfg.Confirm, t.Name),
+			Personal: slices.Contains(cfg.Personal, t.Name)})
 	}
 	return out, nil
 }

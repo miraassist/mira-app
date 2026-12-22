@@ -39,7 +39,8 @@ def make_app(store: SpeakerStore, token: str = "", version: str = "dev") -> web.
         except ValueError:
             within = 10.0
         every = request.query.get("all", "") in ("1", "true")
-        return web.json_response(store.match(text, within, every))
+        previous = request.query.get("previous", "")
+        return web.json_response(store.match(text, within, every, previous))
 
     async def heard(request):
         try:

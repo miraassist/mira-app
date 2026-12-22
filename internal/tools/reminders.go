@@ -227,6 +227,7 @@ func reminders(o ReminderOptions) []InternalTool {
 		},
 		{
 			Name:        ToolReminderList,
+			Personal:    true,
 			Description: t.reminderListDesc,
 			Schema:      `{"type":"object","properties":{}}`,
 			ReadOnly:    true,

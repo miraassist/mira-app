@@ -34,7 +34,12 @@ type ChatMessage struct {
 	ToolCalls  json.RawMessage
 	ToolCallID string
 	Name       string
-	CreatedAt  time.Time
+	// Owner is the person a personal tool's call or result belongs to, ""
+	// for a shared message; Speaker is a user message's speaker, "" for
+	// unknown (docs/spec/context-history.md, decisions 7, 18).
+	Owner     string
+	Speaker   string
+	CreatedAt time.Time
 }
 
 // UpsertSession creates the session or refreshes its activity window. The
@@ -100,15 +105,15 @@ func (s *Store) AppendChatMessages(ctx context.Context, key string, msgs ...Chat
 			return err
 		}
 		stmt, err := tx.PrepareContext(ctx, `
-INSERT INTO chat_messages(session_key, seq, role, content, tool_calls, tool_call_id, name, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+INSERT INTO chat_messages(session_key, seq, role, content, tool_calls, tool_call_id, name, owner, speaker, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 		if err != nil {
 			return err
 		}
 		defer func() { _ = stmt.Close() }() // the transaction's commit or rollback says what counts
 		for i, m := range msgs {
 			if _, err := stmt.ExecContext(ctx, key, next+i, m.Role, m.Content,
-				string(m.ToolCalls), m.ToolCallID, m.Name, formatTime(now)); err != nil {
+				string(m.ToolCalls), m.ToolCallID, m.Name, m.Owner, m.Speaker, formatTime(now)); err != nil {
 				return fmt.Errorf("append message %d: %w", i, err)
 			}
 		}
@@ -119,7 +124,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
 // Messages returns the transcript in order.
 func (s *Store) ChatMessages(ctx context.Context, key string) ([]ChatMessage, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT id, seq, role, content, tool_calls, tool_call_id, name, created_at
+SELECT id, seq, role, content, tool_calls, tool_call_id, name, owner, speaker, created_at
 FROM chat_messages WHERE session_key = ? ORDER BY seq`, key)
 	if err != nil {
 		return nil, err
@@ -129,7 +134,7 @@ FROM chat_messages WHERE session_key = ? ORDER BY seq`, key)
 	for rows.Next() {
 		var m ChatMessage
 		var toolCalls, created string
-		if err := rows.Scan(&m.ID, &m.Seq, &m.Role, &m.Content, &toolCalls, &m.ToolCallID, &m.Name, &created); err != nil {
+		if err := rows.Scan(&m.ID, &m.Seq, &m.Role, &m.Content, &toolCalls, &m.ToolCallID, &m.Name, &m.Owner, &m.Speaker, &created); err != nil {
 			return nil, err
 		}
 		if toolCalls != "" {

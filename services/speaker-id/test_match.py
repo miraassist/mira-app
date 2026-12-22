@@ -5,6 +5,7 @@ import time
 import unittest
 from collections import deque
 
+import numpy as np
 from speaker_store import SpeakerStore, Utterance
 
 
@@ -59,6 +60,22 @@ class MatchTest(unittest.TestCase):
     def test_a_voice_print_says_so(self):
         (u,) = store_with(said("Hallo", "anna")).match("Hallo", 10, every=True)
         self.assertTrue(u["voiceprint"])
+
+
+    def test_cx09_the_similarity_to_the_previous_utterance(self):
+        # CX-09: with previous, every utterance with a voice print says how alike its voice is to that
+        # one's; without previous, or for an id that is gone, the answer is as before (an older Mira).
+        first = said("Hallo", "anna")
+        first.id, first.embedding = "a1", np.array([1.0, 0.0])
+        second = said("Weiter", None, decision="unknown", score=0.3)
+        second.id, second.embedding = "b2", np.array([0.6, 0.8])
+        s = store_with(second, first)
+        (u,) = s.match("Weiter", 10, previous="a1")
+        self.assertEqual((u["id"], u["previous_similarity"]), ("b2", 0.6))
+        (u,) = s.match("Weiter", 10)
+        self.assertNotIn("previous_similarity", u)
+        (u,) = s.match("Weiter", 10, previous="gone")
+        self.assertNotIn("previous_similarity", u)
 
 
 class HeardTest(unittest.TestCase):

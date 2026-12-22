@@ -34,12 +34,35 @@ func serve(t *testing.T, body string, holds bool) (*Client, *string) {
 
 func TestMatch(t *testing.T) {
 	client, asked := serve(t, `[{"person": "anna", "score": 0.81, "second": "ben", "second_score": 0.4, "seconds": 2.1}]`, false)
-	found, err := client.Match(context.Background(), "Mach das Licht an")
-	if err != nil || len(found) != 1 || found[0] != (Utterance{"anna", 0.81, "ben", 0.4}) {
+	found, err := client.Match(context.Background(), "Mach das Licht an", "")
+	if err != nil || len(found) != 1 || found[0] != (Utterance{Person: "anna", Score: 0.81, Second: "ben", SecondScore: 0.4}) {
 		t.Fatalf("got %+v, %v", found, err)
 	}
 	if *asked != "Mach das Licht an" {
 		t.Errorf("asked for %q", *asked)
+	}
+}
+
+// CX-10 Mira passes the previous utterance and reads the similarity
+func TestCX10_MiraPassesThePreviousUtteranceAndReadsTheSimilarity(t *testing.T) {
+	var previous string
+	body := `[{"id": "u8", "person": "anna", "score": 0.5, "second": "ben", "second_score": 0.4, "previous_similarity": 0.83}]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		previous = r.URL.Query().Get("previous")
+		w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	c := New(srv.URL, "")
+	found, err := c.Match(context.Background(), "Weiter", "7")
+	if err != nil || previous != "7" || len(found) != 1 || found[0].ID != "u8" ||
+		found[0].PreviousSimilarity == nil || *found[0].PreviousSimilarity != 0.83 {
+		t.Fatalf("previous %q, got %+v, %v", previous, found, err)
+	}
+	// An older service: neither field, read as before.
+	body = `[{"person": "anna", "score": 0.81, "second": "ben", "second_score": 0.4}]`
+	found, err = c.Match(context.Background(), "Weiter", "")
+	if err != nil || previous != "" || found[0].ID != "" || found[0].PreviousSimilarity != nil || found[0].Person != "anna" {
+		t.Fatalf("an older service: previous %q, got %+v, %v", previous, found, err)
 	}
 }
 
@@ -79,7 +102,7 @@ func TestMatchTimesOut(t *testing.T) {
 	clk := clock.NewFake(time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC))
 	client.clock = clk
 	var err error
-	clk.Drive(func() { _, err = client.Match(context.Background(), "Hallo") })
+	clk.Drive(func() { _, err = client.Match(context.Background(), "Hallo", "") })
 	if err == nil {
 		t.Fatal("no error")
 	}
@@ -94,7 +117,7 @@ func TestNoService(t *testing.T) {
 	if c != nil {
 		t.Fatal("a client without a URL")
 	}
-	if found, err := c.Match(context.Background(), "Hallo"); found != nil || err != nil {
+	if found, err := c.Match(context.Background(), "Hallo", ""); found != nil || err != nil {
 		t.Errorf("got %v, %v", found, err)
 	}
 }
