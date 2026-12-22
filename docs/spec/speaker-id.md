@@ -40,7 +40,7 @@ satellite → Home Assistant (Assist pipeline) → speaker-id :10310 ──audio
 
 - **The transcript is the upstream's,** unchanged and not delayed: the voice print takes 50 to 100 ms on the CPU and
   runs while the STT works (about a second).
-- **Model:** a speaker embedding model through sherpa-onnx (WeSpeaker ResNet34 to start with, about 25 MB; others
+- **Model:** a speaker embedding model through sherpa-onnx (WeSpeaker ResNet34 to start with, about 25 MB; since 0.12.0 CAM++, about 28 MB, step 10; others
   of sherpa-onnx's speaker models by setting). Models tried: [speaker-models.md](../../evals/speaker-models.md).
 - **Per utterance** it finds the best and the second-best profile with their scores (cosine, 0 to 1), and
   no voice print under one second of speech. Every utterance is kept with its transcript, also one too short for

@@ -49,4 +49,6 @@ blueprints, automations and scripts there. Findings in these areas are especiall
 - the usage reports (docs/spec/usage-reports.md): sent only after the owner's yes, once a day to Mira Cloud, with
   counts only and a usage id derived from the house's own Ed25519 usage key, every call signed with it (a JWT in
   `X-Mira-Usage`), no token; what reaches the report, what could link it to a house, and the key's keeping;
+- the bulletins (docs/spec/bulletins.md): read once a day from mira-assist.com, sending nothing of the house, and shown
+  to admins on Mira's page as plain text, links only to mira-assist.com and github.com/miraassist;
 - anything that lets a voice, a chat message, a web page or a skill make Mira act beyond what the user allowed.

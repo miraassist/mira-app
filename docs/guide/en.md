@@ -343,7 +343,7 @@ At a satellite Mira otherwise does not know who is talking to her. With **speake
 
 Speaker recognition is **optional**. Without it Mira works as before; **Enroll the voice** on your card is greyed out then.
 
-- **No audio is kept**, only a voice print: a few hundred numbers per sentence, from which the voice cannot be recovered. The voice prints are kept by the recognition service, not in Mira's database, and everyone can delete theirs.
+- **No audio is kept** (unless you switch on the recordings for measuring, `SPEAKER_RECORD=true`), only a voice print: a few hundred numbers per sentence, from which the voice cannot be recovered. The voice prints are kept by the recognition service, not in Mira's database, and everyone can delete theirs.
 - Only what is said to a satellite (after the wake word), in the browser or in the companion app is looked at, the same that goes to speech recognition anyway.
 - A recognized voice counts like "alone at home": your memory, your reminders, tasks and messages. **It is no login**: it opens no locks, alarm or purchases.
 - When Mira is not sure (an unknown voice, two voices too alike, a very short sentence), the satellite stays the house.
@@ -355,7 +355,7 @@ Speaker recognition is **optional**. Without it Mira works as before; **Enroll t
 
 **Setting it up** (for whoever runs Mira). Speaker recognition is a small service of its own, a container (`ghcr.io/miraassist/speaker-id`). It sits in front of your speech recognition (faster-whisper, say), passes the audio on unchanged and recognizes the voice beside it; it needs no graphics card.
 
-1. In an empty folder save the [compose.yaml](https://raw.githubusercontent.com/miraassist/mira-app/main/services/speaker-id/compose.yaml) and next to it create a `.env` with a long random token (`SPEAKER_TOKEN=…`), and if needed `SPEAKER_UPSTREAM=tcp://<whisper>:10300`, the address of your speech recognition so far. Then `docker compose up -d`. On its first start the service downloads its model (about 25 MB). The voice prints are then kept in `~/.local/share/speaker-id` (`SPEAKER_ID_DATA` changes that).
+1. In an empty folder save the [compose.yaml](https://raw.githubusercontent.com/miraassist/mira-app/main/services/speaker-id/compose.yaml) and next to it create a `.env` with a long random token (`SPEAKER_TOKEN=…`), and if needed `SPEAKER_UPSTREAM=tcp://<whisper>:10300`, the address of your speech recognition so far. Then `docker compose up -d`. On its first start the service downloads its model (about 28 MB). The voice prints are then kept in `~/.local/share/speaker-id` (`SPEAKER_ID_DATA` changes that).
 2. In Home Assistant: Settings → Devices & services → add **Wyoming Protocol**, the service's address, port **10310**. Then under Settings → Voice assistants, in the assistant with Mira, choose the new entry **speaker-id** as **Speech-to-text**. The text stays the same as before.
 3. In Mira's `mira.yaml`:
 
@@ -1284,7 +1284,7 @@ If you keep your recipes in [Mealie](https://mealie.io), Mira cooks with those i
 
 ▶ [Explainer video: Going through a packing list (1:11)](https://mira-assist.com/videos/erklaer/packliste-en.mp4)
 
-Mira uses the calendars and to-do lists from Home Assistant that are exposed to Assist (Settings → Voice assistants → Expose entities). Several calendars are no problem. When Mira knows who is speaking and you name no calendar, she leaves out other persons' personal calendars; "What does Elke have tomorrow?" reads Elke's calendar as before.
+Mira uses the calendars and to-do lists from Home Assistant that are exposed to Assist (Settings → Voice assistants → Expose entities). Several calendars are no problem. When Mira knows who is speaking and you name no calendar, she leaves out other persons' personal calendars; even when you name it ("What does Elke have tomorrow?"), she does not look into it.
 
 **Own calendars and lists.** Which calendars and to-do lists belong to a person, an admin sets for the person: on Mira's page under Setup → **People** → the person → **Own calendars** and **Own to-do lists** (or in Home Assistant at the Mira integration under Configure → Settings for persons). Each person can have several, such as "Anna private" and "Anna work"; a calendar may also belong to several ("Anna & Ben"). With nothing chosen, a person's calendar (and list) is the one named like their Home Assistant login or like them as a person; with the login `stefan`, "Stefan". The briefing names the appointments of all your own calendars. Entering without a calendar named, Mira takes your own; with several she asks which, unless you have a remembered default ("My calendar is Anna private"). Mira neither looks into nor enters anything in another person's calendar for you, also when you name it; the same holds for lists. When Mira does not recognise the voice, she takes only the house's calendars and lists. By voice, own calendars and lists come only with voice recognition (or when you are home alone), in your own chat always. Home Assistant's own tools (such as reading a to-do list) do not know this rule. When a chosen calendar is removed, renamed or no longer exposed, Mira reports it under **Repairs**.
 
