@@ -24,7 +24,13 @@ func reminderTools(t *testing.T) (map[string]InternalTool, *store.Store, time.Ti
 	persons := map[string]config.Person{"ben": {Name: "Ben"}, "anna": {Name: "Anna"}}
 	byName := map[string]InternalTool{}
 	for _, it := range Reminders(ReminderOptions{Lang: i18n.DE, Store: st, Clock: func() time.Time { return now },
-		Location: time.UTC, Persons: func() map[string]config.Person { return persons }}) {
+		Location: time.UTC, Persons: func() map[string]config.Person { return persons },
+		// The tools' own test sees every reminder; who may see which is the
+		// notifier's (internal/notifier, MS-52 to MS-57).
+		Choice: func(ctx context.Context, _ Invocation) (Listing, error) {
+			all, err := st.ScheduledMessages(ctx, time.Time{})
+			return Listing{Messages: all}, err
+		}}) {
 		byName[it.Name] = it
 	}
 	return byName, st, now
@@ -82,7 +88,7 @@ func TestReminderSet(t *testing.T) {
 	}
 
 	out, _ = run(t, tl[ToolReminderList], voice, `{}`)
-	if !strings.Contains(out, "Nudeln abgießen") || !strings.Contains(out, "(anna)") {
+	if !strings.Contains(out, "Nudeln abgießen") || !strings.Contains(out, "(Anna)") {
 		t.Errorf("list: %s", out)
 	}
 	if out, err := run(t, tl[ToolReminderCancel], voice, `{"id":"`+timer.ID+`"}`); err != nil || out != "Erinnerung gelöscht." {
@@ -227,5 +233,66 @@ func TestResolveReceiverTakesTheHouseByItsIdentifier(t *testing.T) {
 		if got := resolveReceiver(in, persons); got != want {
 			t.Errorf("resolveReceiver(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// MS-56 A reminder the asker may not see cannot be cancelled: an id outside
+// the choice is answered as an unknown one and the reminder stays.
+func TestMS56_AReminderTheAskerMayNotSeeCannotBeCancelled(t *testing.T) {
+	now := time.Date(2026, 10, 15, 18, 0, 0, 0, time.UTC)
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	ctx := context.Background()
+	if _, err := st.ScheduleMessage(ctx, store.Message{ID: "r-anna", Receiver: store.PersonReceiver("anna"), Spoken: "Zahnarzt",
+		Kind: store.KindReminder, DeliverAt: now.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	var cancel InternalTool
+	for _, it := range Reminders(ReminderOptions{Lang: i18n.DE, Store: st, Clock: func() time.Time { return now },
+		Choice: func(context.Context, Invocation) (Listing, error) { return Listing{}, nil }}) {
+		if it.Name == ToolReminderCancel {
+			cancel = it
+		}
+	}
+	if _, err := run(t, cancel, Invocation{Person: "ben"}, `{"id":"r-anna"}`); err == nil || err.Error() != "keine offene Erinnerung mit dieser id" {
+		t.Fatalf("cancelled: %v", err)
+	}
+	if list, _ := st.ScheduledMessages(ctx, time.Time{}); len(list) != 1 {
+		t.Errorf("the reminder is gone: %+v", list)
+	}
+}
+
+// MS-58 A message the asker may not see cannot be quitted; one the choice
+// grants (their own, or the urgent call's in its turn, MS-59) can.
+func TestMS58_AMessageTheAskerMayNotSeeCannotBeQuitted(t *testing.T) {
+	now := time.Date(2026, 10, 15, 18, 0, 0, 0, time.UTC)
+	st, err := store.Open(context.Background(), store.Options{Path: storetest.Path(t), Clock: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	ctx := context.Background()
+	m, _, err := st.PutMessage(ctx, store.Message{ID: "m-anna", Receiver: "anna", Spoken: "Paket", Kind: store.KindSimple,
+		Importance: 1, Source: store.SourceHATrigger, ExpiresAt: now.Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var granted []store.Message
+	ack := MessageAck(i18n.DE, func(context.Context, Invocation) (Listing, error) { return Listing{Messages: granted}, nil }, st)
+	if _, err := run(t, ack, Invocation{Person: "ben"}, `{"id":"m-anna"}`); err == nil || err.Error() != "keine Nachricht mit dieser id" {
+		t.Fatalf("quitted: %v", err)
+	}
+	if got, _ := st.GetMessage(ctx, "m-anna"); got.State != store.MessagePending {
+		t.Errorf("state %q", got.State)
+	}
+	granted = []store.Message{m}
+	if _, err := run(t, ack, Invocation{}, `{"id":"m-anna"}`); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := st.GetMessage(ctx, "m-anna"); got.State != store.MessageAcked {
+		t.Errorf("state %q", got.State)
 	}
 }

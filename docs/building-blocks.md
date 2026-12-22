@@ -321,7 +321,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `memory_forget` |  | `internal/tools/internal.go` |
 | `memory_save` |  | `internal/tools/internal.go` |
 | `memory_search` |  | `internal/tools/internal.go` |
-| `message_ack` |  | `internal/tools/internal.go` |
+| `message_ack` |  | `internal/tools/messageslist.go` |
 | `message_send` |  | `internal/tools/reminders.go` |
 | `messages_list` |  | `internal/tools/messageslist.go` |
 | `messages_read` |  | `internal/tools/messagesread.go` |

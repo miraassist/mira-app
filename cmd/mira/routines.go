@@ -95,6 +95,12 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 			Name: "routine_dossiers", Description: t.dossiers, Skill: RoutineSkill, Background: true, ReadOnly: true,
 			Schema: `{"type":"object","properties":{}}`,
 			Run: func(ctx context.Context, _ tools.Invocation) (string, error) {
+				// The dossiers hold every person's scenes: only for a run on
+				// behalf of every person (docs/spec/scheduled-jobs.md,
+				// decision 16).
+				if !tools.EveryoneFrom(ctx) {
+					return "", errors.New(t.notEveryone)
+				}
 				var res routines.Result
 				if d, ok := a.routineNight.eval(); ok {
 					a.log.Info("routines: the eval scenario's dossiers, no search", "dossiers", len(d))
@@ -113,6 +119,9 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 			Name: "routine_found", Description: t.found, Skill: RoutineSkill, Background: true,
 			Schema: routineFoundSchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
+				if !tools.EveryoneFrom(ctx) {
+					return "", errors.New(t.notEveryone)
+				}
 				return a.routineFound(ctx, inv.Args)
 			},
 		},
@@ -192,20 +201,24 @@ var routineFoundSchema = `{"type":"object","properties":{
 "proposal":{"type":"string","description":"What Mira would do from now on and why, in one or two short spoken sentences, without entity ids; the offer asks \"Passt das?\" after it."}},
 "required":["dossier","trigger","days","wording","proposal"]}`
 
-type routineTexts struct{ dossiers, found string }
+// notEveryone answers a routine tool outside a run for every person.
+type routineTexts struct{ dossiers, found, notEveryone string }
 
 var routineToolTexts = map[i18n.Lang]routineTexts{
 	i18n.DE: {
-		dossiers: "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
-		found:    "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz, was die Person tut, und ein oder zwei Sätze, was Mira künftig tun würde und warum. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
+		dossiers:    "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
+		found:       "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz, was die Person tut, und ein oder zwei Sätze, was Mira künftig tun würde und warum. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
+		notEveryone: "Nur in einem Lauf für alle Personen (owner: alle).",
 	},
 	i18n.EN: {
-		dossiers: "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
-		found:    "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence of what the person does, and one or two of what Mira would do from now on and why. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
+		dossiers:    "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
+		found:       "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence of what the person does, and one or two of what Mira would do from now on and why. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
+		notEveryone: "Only in a run for every person (owner: alle).",
 	},
 	i18n.IT: {
-		dossiers: "I dossier della notte: azioni che la famiglia ripete, con le loro scene (ora, distanza dal sole, chi era in casa, luminosità, meteo, cosa è successo nei 15 minuti prima) e ciò che il codice ha contato (ciò che valeva in ogni scena: always; ciò che è venuto prima e quanto spesso nelle finestre di controllo senza l'azione: before). Solo per l'incarico notturno.",
-		found:    "Conserva una routine che hai riconosciuto in un dossier: da cosa dipende (un'ora, il sole con una distanza o un evento da before), le condizioni da always, i giorni, una frase su cosa fa la persona e una o due su cosa farebbe Mira d'ora in poi e perché. Mira confronta la bozza con il dossier e dice cosa non torna; ciò che ha già una risposta (already_answered) non lo conserva una seconda volta.",
+		dossiers:    "I dossier della notte: azioni che la famiglia ripete, con le loro scene (ora, distanza dal sole, chi era in casa, luminosità, meteo, cosa è successo nei 15 minuti prima) e ciò che il codice ha contato (ciò che valeva in ogni scena: always; ciò che è venuto prima e quanto spesso nelle finestre di controllo senza l'azione: before). Solo per l'incarico notturno.",
+		found:       "Conserva una routine che hai riconosciuto in un dossier: da cosa dipende (un'ora, il sole con una distanza o un evento da before), le condizioni da always, i giorni, una frase su cosa fa la persona e una o due su cosa farebbe Mira d'ora in poi e perché. Mira confronta la bozza con il dossier e dice cosa non torna; ciò che ha già una risposta (already_answered) non lo conserva una seconda volta.",
+		notEveryone: "Solo in un'esecuzione per tutte le persone (owner: alle).",
 	},
 }
 

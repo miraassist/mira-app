@@ -97,6 +97,12 @@ network, well under a second. `reset` grows with the number of completed entries
 | Arguments that do not parse, an unknown action | Nothing happens | The tool's error, with the arguments |
 | `SetPlan` fails | The list is changed already; the plan is not | The tool's error; log line with the thread error |
 
+## Whose list may be walked (decided 2026-12-22)
+
+`list_walk` refuses a person's own list for anyone but its owners, so it neither reads nor checks its items; a voice
+Mira does not know may walk the house's lists only. The rule, its errors and the case without speaker recognition:
+[Own calendars](personal-calendars.md), Who reads which calendars and lists (step 4).
+
 ## Steps
 
 1. **The tool `list_walk`** in `internal/todo` (decisions 4 to 8), with its error paths. LD-01 to LD-08.

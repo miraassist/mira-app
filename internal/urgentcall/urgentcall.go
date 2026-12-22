@@ -122,8 +122,12 @@ type Calls struct {
 	busy  []chan End
 	// ended keeps ends that came before their call's response was handled.
 	ended map[string]endAt
-	// notes are what a turn of a call's conversation gets (decision 10).
-	notes map[string]string
+	// notes are what a turn of a call's conversation gets (decision 10);
+	// messages the message each call's conversation is about, whose called
+	// person may quit it there (docs/spec/messages.md, Sender and receiver,
+	// step 4).
+	notes    map[string]string
+	messages map[string]string
 	// problems are the persons without a number, as last looked at.
 	problems []PersonProblem
 	line     bool
@@ -147,7 +151,7 @@ type PersonProblem struct {
 // New makes the calls; Run starts them.
 func New(o Options) *Calls {
 	return &Calls{o: o, log: cmp.Or(o.Log, slog.Default()).With("component", "urgent-call"), running: map[string]bool{},
-		waits: map[string]chan End{}, ended: map[string]endAt{}, notes: map[string]string{}}
+		waits: map[string]chan End{}, ended: map[string]endAt{}, notes: map[string]string{}, messages: map[string]string{}}
 }
 
 // Run finds the line, follows its calls' ends, looks at the persons' numbers
@@ -245,6 +249,17 @@ func (c *Calls) Note(conversationID string) string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.notes[conversationID]
+}
+
+// Message is the id of the message a call's conversation is about, "" when
+// the conversation is no running call's.
+func (c *Calls) Message(conversationID string) string {
+	if conversationID == "" {
+		return ""
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.messages[conversationID]
 }
 
 // Problems are the persons Mira cannot call, as last looked at; none
@@ -416,7 +431,7 @@ func (c *Calls) callPerson(ctx context.Context, m Message, p Person, number, sai
 			return false
 		}
 		c.log.Info("urgent call dialed", "message", m.ID, "person", p.Key, "call_id", d.CallID)
-		e, ok := c.await(ctx, d, c.note(m, p))
+		e, ok := c.await(ctx, d, m.ID, c.note(m, p))
 		switch {
 		case !ok && ctx.Err() != nil:
 			return false
@@ -438,7 +453,7 @@ func (c *Calls) dropBusy(ch chan End) {
 
 // await waits for the call's end, the note set for its conversation
 // meanwhile; false when it did not come within the safety net.
-func (c *Calls) await(ctx context.Context, d Dialed, note string) (End, bool) {
+func (c *Calls) await(ctx context.Context, d Dialed, message, note string) (End, bool) {
 	ch := make(chan End, 1)
 	c.mu.Lock()
 	if e, ok := c.ended[d.CallID]; ok {
@@ -449,12 +464,14 @@ func (c *Calls) await(ctx context.Context, d Dialed, note string) (End, bool) {
 	c.waits[d.CallID] = ch
 	if d.ConversationID != "" {
 		c.notes[d.ConversationID] = note
+		c.messages[d.ConversationID] = message
 	}
 	c.mu.Unlock()
 	defer func() {
 		c.mu.Lock()
 		delete(c.waits, d.CallID)
 		delete(c.notes, d.ConversationID)
+		delete(c.messages, d.ConversationID)
 		c.mu.Unlock()
 	}()
 	select {

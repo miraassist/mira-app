@@ -79,7 +79,7 @@ func (t *Todo) Walk(ctx context.Context, inv tools.Invocation, w WalkOptions, a 
 	var list List
 	switch a.Action {
 	case "start":
-		l, answer, err := t.walkList(ctx, tx, a.List)
+		l, answer, err := t.walkList(ctx, tx, a.List, inv.Person)
 		if answer != "" || err != nil {
 			return answer, err
 		}
@@ -153,7 +153,10 @@ func (t *Todo) Walk(ctx context.Context, inv tools.Invocation, w WalkOptions, a 
 
 // walkList finds an exposed list by name or entity; answer is for the
 // model when there is none.
-func (t *Todo) walkList(ctx context.Context, tx walkTexts, name string) (List, string, error) {
+//
+// A person's own list is walked only with its owners
+// (docs/spec/personal-calendars.md, decisions 10 and 11).
+func (t *Todo) walkList(ctx context.Context, tx walkTexts, name, person string) (List, string, error) {
 	lists, err := t.opts.Lists(ctx)
 	if err != nil {
 		t.log.Warn("list_walk: could not read the to-do lists", "list", name, "error", err)
@@ -162,6 +165,9 @@ func (t *Todo) walkList(ctx context.Context, tx walkTexts, name string) (List, s
 	name = strings.TrimSpace(name)
 	for _, l := range lists {
 		if strings.EqualFold(l.Name, name) || strings.EqualFold(l.Entity, name) {
+			if !t.mayRead(ctx, l, person) {
+				return List{}, fmt.Sprintf(tx.notYours, name, names(t.readable(ctx, lists, person))), nil
+			}
 			return l, "", nil
 		}
 	}
@@ -288,7 +294,7 @@ func quoted(s []string) []string {
 
 type walkTexts struct {
 	desc, actionDesc, listDesc, itemsDesc                                    string
-	notStarted, unreadable, unreadableAfter, unknownList                     string
+	notStarted, unreadable, unreadableAfter, unknownList, notYours           string
 	counts, notFound, failed, wasReset, allDone, next, first, openHead, more string
 }
 
@@ -296,12 +302,13 @@ var walkCatalog = map[i18n.Lang]walkTexts{
 	i18n.DE: {
 		desc:            "Eine To-do-Liste aus Home Assistant durchgehen (Packliste, Checkliste): starten, abhaken, wieder öffnen, Stand, alles zurücksetzen. Die Liste in Home Assistant bleibt die Wahrheit; der Plan des Vorgangs zeigt sie.",
 		actionDesc:      "start: Liste beginnen (mit list). status: Stand lesen. check: Einträge abhaken (items). uncheck: abgehakte wieder öffnen (items). reset: alle abgehakten wieder öffnen und den Vorgang beenden.",
-		listDesc:        "Name der Liste, nur bei start",
+		listDesc:        "Name der Liste, nur bei start. Die eigenen Listen einer Person nur mit ihr; ist der Sprecher unbekannt, nur die des Hauses.",
 		itemsDesc:       "Die genauen Namen der Einträge, wie sie in der Antwort unter „Offen“ oder im Plan stehen",
 		notStarted:      "Es wird gerade keine Liste durchgegangen. Beginne mit action start und dem Namen der Liste.",
 		unreadable:      "Die Liste %s kann ich gerade nicht lesen. Nichts wurde geändert.",
 		unreadableAfter: "Die Liste %s konnte ich nach der Änderung nicht lesen; ob alles abgehakt ist, weiß ich nicht.",
 		unknownList:     "Die Liste %q gibt es nicht. Freigegeben sind: %s",
+		notYours:        "Die Liste %q kann ich mit dieser Person nicht durchgehen; sag nichts über ihren Inhalt. Möglich: %s",
 		counts:          "%s: %d offen, %d erledigt.",
 		notFound:        "Nicht auf der Liste (nichts geändert): %s",
 		failed:          "Nicht geändert, Home Assistant hat abgelehnt: %s",
@@ -315,12 +322,13 @@ var walkCatalog = map[i18n.Lang]walkTexts{
 	i18n.EN: {
 		desc:            "Go through a to-do list of Home Assistant (packing list, checklist): start, tick, reopen, state, set everything back. The list in Home Assistant stays the truth; the thread's plan shows it.",
 		actionDesc:      "start: begin the list (with list). status: read the state. check: tick entries (items). uncheck: reopen ticked ones (items). reset: reopen every ticked entry and end the thread.",
-		listDesc:        "The list's name, only with start",
+		listDesc:        "The list's name, only with start. A person's own lists only with that person; with the speaker unknown, only the house's.",
 		itemsDesc:       "The entries' exact names, as under \"Open\" in the answer or in the plan",
 		notStarted:      "No list is being gone through. Start with action start and the list's name.",
 		unreadable:      "I cannot read the list %s right now. Nothing was changed.",
 		unreadableAfter: "I could not read the list %s after the change; I do not know whether everything is ticked.",
 		unknownList:     "There is no list %q. Exposed are: %s",
+		notYours:        "I cannot go through the list %q with this person; say nothing about what it holds. Possible: %s",
 		counts:          "%s: %d open, %d done.",
 		notFound:        "Not on the list (nothing changed): %s",
 		failed:          "Not changed, Home Assistant refused: %s",
@@ -334,12 +342,13 @@ var walkCatalog = map[i18n.Lang]walkTexts{
 	i18n.IT: {
 		desc:            "Scorrere una lista di to-do di Home Assistant (lista per la valigia, checklist): iniziare, spuntare, riaprire, stato, rimettere tutto com'era. La lista in Home Assistant resta la verità; il piano della pratica la mostra.",
 		actionDesc:      "start: iniziare la lista (con list). status: leggere lo stato. check: spuntare voci (items). uncheck: riaprire voci spuntate (items). reset: riaprire tutte le voci spuntate e chiudere la pratica.",
-		listDesc:        "Il nome della lista, solo con start",
+		listDesc:        "Il nome della lista, solo con start. Le liste personali di una persona solo con lei; se chi parla è sconosciuto, solo quelle della casa.",
 		itemsDesc:       "I nomi esatti delle voci, come stanno nella risposta sotto \"Aperte\" o nel piano",
 		notStarted:      "Al momento non si sta scorrendo nessuna lista. Inizia con action start e il nome della lista.",
 		unreadable:      "Al momento non riesco a leggere la lista %s. Non è stato cambiato niente.",
 		unreadableAfter: "Dopo la modifica non sono riuscita a leggere la lista %s; non so se è tutto spuntato.",
 		unknownList:     "La lista %q non esiste. Esposte sono: %s",
+		notYours:        "Non posso scorrere la lista %q con questa persona; non dire nulla del suo contenuto. Possibili: %s",
 		counts:          "%s: %d aperte, %d fatte.",
 		notFound:        "Non nella lista (niente cambiato): %s",
 		failed:          "Non cambiato, Home Assistant ha rifiutato: %s",

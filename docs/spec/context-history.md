@@ -50,7 +50,7 @@ things before; it is in no log and no eval today.
 | `messages_read`, `messages_list` | messages to the person |
 | `calendar_events` | appointments; a person's own calendars (issue #17) |
 | `todo_due` | a person's own lists (issue #17) |
-| `reminder_list` | the person's reminders |
+| `reminder_list` | reminders to and from the person (who may see which: [Messages](messages.md), sender and receiver) |
 | `talking_points_quiet`, `learning_off` | the person's settings |
 
 Not personal, whoever calls them: Home Assistant's tools, the weather, the web, the answering machine (a room's or

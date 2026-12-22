@@ -602,6 +602,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Lang: a.lang, Store: a.store,
 		Persons: a.persons,
 		Places:  a.messagePlaces,
+		Choice:  a.reminderChoice,
 		AreaName: func(id string) string {
 			if name := a.structure.Snapshot().AreaNames[id]; name != "" {
 				return name
@@ -731,6 +732,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// mira.turn() finds the speaker's own calendar and list
 	// (docs/spec/day-overview.md, decision 1).
 	a.reader.speaker = a.turnSpeaker
+	a.reader.foreign = a.foreignCalendars
 	internal = append(internal, skills.StarlarkTools(starlarkSkills(loaded, targets), a.oauth, &a.reader, a.log)...)
 	for _, sk := range loaded {
 		a.log.Info("skill enabled", "skill", sk.Name, "schedules", len(sk.Schedules))
@@ -758,6 +760,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Enabled: func() bool { return a.liveConfig().WebSearch.Enabled }}).Tools()...)
 	internal = append(internal, tools.MessagesRead(a.lang, a.readMessages))
 	internal = append(internal, tools.MessagesList(a.lang, a.openMessages))
+	internal = append(internal, tools.MessageAck(a.lang, a.openMessages, a.store))
 	// Questions about the past, from Home Assistant's recorder
 	// (docs/spec/history.md).
 	if a.ha != nil {
@@ -1030,7 +1033,9 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		Places:    a.messagePlaces,
 		Satellite: a.satelliteOn,
 		Upcoming: func(ctx context.Context, entity string, from, to time.Time) (string, error) {
-			return a.calendar.Render(ctx, calendar.Query{From: from, To: to, Calendar: entity})
+			// A task's calendar is Mira's own code: read whoever owns it
+			// (docs/spec/personal-calendars.md, decision 12).
+			return a.calendar.Render(ctx, calendar.Query{From: from, To: to, Calendar: entity, All: true})
 		},
 	})
 	internal = append(internal, a.tasks.Tools()...)
@@ -1630,7 +1635,7 @@ func runAgent(parent context.Context, cfg config.Config, p prepared) error {
 	// the other (docs/spec/schedules.md).
 	// A job that starts while Home Assistant's prompt is missing waits for
 	// it instead of failing (docs/spec/context.md, 1.2).
-	a.runner = &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople,
+	a.runner = &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople, PersonNamed: a.personNamed,
 		Ready: a.assist.Ready, AfterJob: a.afterJob, LangOf: a.jobLang}
 	if cfg.Memory.ProfileSchedule != "" {
 		compactor := a.profileCompactor()
@@ -1963,14 +1968,91 @@ func (a *app) asker(ctx context.Context, inv tools.Invocation) (area, device str
 	return area, device, tools.ReceiverFor("", inv, a.persons()), nil
 }
 
-// openMessages serves messages_list (docs/spec/messages.md, Who sees which
-// open messages).
-func (a *app) openMessages(ctx context.Context, inv tools.Invocation) ([]store.Message, []string, error) {
+// openMessages serves messages_list and message_ack (docs/spec/messages.md,
+// Who sees which open messages; Sender and receiver): what the asker may
+// hear, what they sent to others, and in an urgent call's turn that call's
+// message (step 4).
+func (a *app) openMessages(ctx context.Context, inv tools.Invocation) (tools.Listing, error) {
+	n := a.messageNotifier()
 	area, _, receiver, err := a.asker(ctx, inv)
 	if err != nil {
-		return nil, nil, err
+		return tools.Listing{}, err
 	}
-	return a.messageNotifier().Open(ctx, area, receiver)
+	list, others, err := n.Open(ctx, area, receiver)
+	if err != nil {
+		return tools.Listing{}, err
+	}
+	if id := a.callMessage(inv); id != "" && !slices.ContainsFunc(list, func(m store.Message) bool { return m.ID == id }) {
+		m, err := a.store.GetMessage(ctx, id)
+		switch {
+		case err == nil && (m.State == store.MessagePending || m.State == store.MessageDelivered):
+			list = append(list, m)
+		case err != nil && !errors.Is(err, store.ErrNotFound):
+			return tools.Listing{}, err
+		}
+	}
+	sent, err := n.Sent(ctx, inv.Person, false)
+	if err != nil {
+		return tools.Listing{}, err
+	}
+	return tools.Listing{Messages: list, Others: others, Sent: a.sentTo(sent)}, nil
+}
+
+// reminderChoice serves reminder_list and reminder_cancel
+// (docs/spec/messages.md, Sender and receiver, step 3).
+func (a *app) reminderChoice(ctx context.Context, inv tools.Invocation) (tools.Listing, error) {
+	n := a.messageNotifier()
+	area, _, receiver, err := a.asker(ctx, inv)
+	if err != nil {
+		return tools.Listing{}, err
+	}
+	list, others, err := n.Reminders(ctx, area, receiver)
+	if err != nil {
+		return tools.Listing{}, err
+	}
+	sent, err := n.Sent(ctx, inv.Person, true)
+	if err != nil {
+		return tools.Listing{}, err
+	}
+	return tools.Listing{Messages: list, Others: others, Sent: a.sentTo(sent)}, nil
+}
+
+// sentTo names the receiver of each of one's own messages as the model
+// reads it: a person by name, a room by its name, else the receiver.
+func (a *app) sentTo(list []store.Message) []tools.Sent {
+	persons := a.persons()
+	names := a.structure.Snapshot().AreaNames
+	out := make([]tools.Sent, 0, len(list))
+	for _, m := range list {
+		to := m.Receiver.String()
+		if p, ok := persons[m.Receiver.Person()]; ok && p.Name != "" {
+			to = p.Name
+		} else if name := names[m.AreaID]; m.Receiver.IsPlace() && name != "" {
+			to = name
+		}
+		out = append(out, tools.Sent{Message: m, To: to})
+	}
+	return out
+}
+
+// callMessage is the message of the urgent call whose conversation the
+// turn is, "" otherwise.
+func (a *app) callMessage(inv tools.Invocation) string {
+	if a.urgentCalls == nil {
+		return ""
+	}
+	return a.urgentCalls.Message(callConversation(inv.SessionKey))
+}
+
+// callConversation is the conversation id of a voice turn's session key
+// (conversation.SessionKey), "" for a turn of another channel: a call
+// comes through Home Assistant's voice pipeline.
+func callConversation(sessionKey string) string {
+	id, ok := strings.CutPrefix(sessionKey, string(config.ChannelVoice)+":")
+	if !ok {
+		return ""
+	}
+	return id
 }
 
 func (a *app) readMessages(ctx context.Context, inv tools.Invocation) (tools.Reading, error) {
@@ -2520,7 +2602,7 @@ func runSkill(parent context.Context, cfg config.Config, name string, index int)
 	if _, err := a.people.refresh(ctx, a.ha); err != nil {
 		a.log.Warn("could not read the persons from home assistant", "error", err)
 	}
-	runner := &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople, LangOf: a.jobLang}
+	runner := &skills.Runner{Set: a.skills, Tasker: a.engine, Store: a.store, Logger: a.log, People: a.briefingPeople, PersonNamed: a.personNamed, LangOf: a.jobLang}
 	queued, err := runner.RunJob(ctx, sk, index)
 	if err != nil {
 		return err

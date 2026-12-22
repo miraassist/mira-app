@@ -34,7 +34,11 @@ type JobInfo struct {
 	Enabled  bool              `json:"enabled"`
 	Params   map[string]string `json:"params,omitempty"`
 	// Model is the job's own model, "" for skill.task's (docs/spec/scheduled-jobs.md, decision 15).
-	Model   string `json:"model,omitempty"`
+	Model string `json:"model,omitempty"`
+	// Owner is on whose behalf its runs read, its template's owner filled
+	// in: a person, "alle", or "" for the house (docs/spec/scheduled-jobs.md,
+	// decision 16).
+	Owner   string `json:"owner,omitempty"`
 	Problem string `json:"problem,omitempty"`
 	Next    string `json:"next,omitempty"`
 }

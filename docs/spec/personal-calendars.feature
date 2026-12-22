@@ -85,3 +85,39 @@ Feature: OK A person's own calendars and lists
     When calendar.anna_arbeit is no longer exposed
     Then a repair names Anna and the calendar
     And when it is exposed again the repair is gone
+
+  @step4
+  Scenario: OK-13 Another person's calendar is not read when named
+    Given Anna's own calendar "Anna Arbeit" and the calendar "Familie" without an owner
+    When calendar_events runs with "Anna Arbeit" for Ben
+    Then nothing is read and the answer names "Familie" and Ben's own
+
+  @step4
+  Scenario: OK-14 An unknown voice reads only the house's calendars
+    Given Anna's own calendar and "Familie"
+    When calendar_events runs without a calendar and without a person
+    Then only "Familie" is read
+
+  @step4
+  Scenario: OK-15 Another person's list can be neither read nor walked
+    Given Anna's own list
+    When todo_due and list_walk run with its name for Ben
+    Then both refuse and no item is checked
+
+  @step4
+  Scenario: OK-16 A job's owner reads like its person, "alle" reads everything
+    Given Anna's own calendar
+    When calendar_events runs in a job with owner anna, with owner alle, and without an owner
+    Then it is read for anna and for alle, and left out without an owner
+
+  @step4
+  Scenario: OK-17 A person's own calendar in the briefing's setting is left out for the house
+    Given the setting kalender naming "Familie" and "Anna Arbeit"
+    When the house's briefing runs
+    Then only "Familie" is read, with a log line naming "Anna Arbeit"
+
+  @step4
+  Scenario: OK-18 The person's settings say that own calendars come by voice only with voice recognition
+    When the person's settings are shown
+    Then the sentence stands under the calendars and lists
+

@@ -31,6 +31,7 @@ def _calendars(s):
     names = [n.strip() for n in settings.get("kalender", "").split(",") if n.strip()]
     if not names:
         return []
+
     for own in list(s.calendars) + [s.parcels]:
         if own and own.lower() not in [n.lower() for n in names]:
             names.append(own)
@@ -47,8 +48,16 @@ def tag(tag = "+0"):
     reads = [_part("Wetter", mira.tool("weather_forecast", {"from": d, "to": d}))]
     names = _calendars(s)
     if names:
+        foreign = [f.lower() for f in s.foreign]
         for n in names:
-            reads.append(_part("Termine " + n, mira.tool("calendar_events", {"from": d, "to": d, "calendar": n})))
+            r = mira.tool("calendar_events", {"from": d, "to": d, "calendar": n})
+            if not r.ok and n.lower() in foreign:
+                # A person's own calendar in the setting is read only for its
+                # owners; for anyone else it is left out, its refused read
+                # leaves the log line (docs/spec/personal-calendars.md,
+                # decision 14).
+                continue
+            reads.append(_part("Termine " + n, r))
     else:
         reads.append(_part("Termine", mira.tool("calendar_events", {"from": d, "to": d})))
     for l in s.lists:

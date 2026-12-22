@@ -13,6 +13,7 @@ metadata:
     jobs:
       suchen:
         label: Routinen suchen
+        owner: alle
         description: Nachts wiederkehrende Abläufe suchen und beurteilen
         task: >-
           Hol mit routine_dossiers die Dossiers der Nacht und beurteile jedes nach den

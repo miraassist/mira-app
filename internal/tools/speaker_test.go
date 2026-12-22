@@ -28,8 +28,8 @@ func TestWN02_TheToolsNameTheOthers(t *testing.T) {
 		!strings.Contains(got, "Für Anna, Ben wartet auch etwas") {
 		t.Errorf("only others: %q", got)
 	}
-	list := MessagesList(i18n.DE, func(context.Context, Invocation) ([]store.Message, []string, error) {
-		return []store.Message{{ID: "m1", Importance: 1, State: store.MessagePending, Spoken: "Dein Paket ist da."}}, []string{"Anna"}, nil
+	list := MessagesList(i18n.DE, func(context.Context, Invocation) (Listing, error) {
+		return Listing{Messages: []store.Message{{ID: "m1", Importance: 1, State: store.MessagePending, Spoken: "Dein Paket ist da."}}, Others: []string{"Anna"}}, nil
 	})
 	if got, err := list.Run(context.Background(), Invocation{}); err != nil || !strings.Contains(got, "m1") ||
 		!strings.Contains(got, "Für Anna wartet auch etwas") {

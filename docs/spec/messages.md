@@ -1,6 +1,6 @@
 # Messages – spec
 
-Status 2026-11-13: built in 0.6.0–0.6.4 (except "recognized at the satellite", see Open); step 1 (who sees which open messages) built 2026-11-11; kinds of messages specified 2026-11-12: steps 2 to 5 built 2026-11-12; steps 1 to 5 released in 0.23.0; step 6 (the announcement knows the kinds) built 2026-11-14, released; the kind `agent_request` built 2026-11-14 with [Remote agents](remote-agents.md), step 3. Decision 33 (kinds `appointment` and `todo` instead of `postfach`, `takes`) built 2026-11-15 with the inbox's step 10, released. Step 8 (the instruction as the key `announce`, decision 34) built 2026-12-17. Step 9 (the ring at night) built 2026-12-20. Scenarios: [messages.feature](messages.feature). Two abstractions carry Mira's communication: [Channel](channels.md) and **message** (this document). Builds on [Users](users.md) and [Mira in Home Assistant](ha-integration.md).
+Status 2026-11-13: built in 0.6.0–0.6.4 (except "recognized at the satellite", see Open); step 1 (who sees which open messages) built 2026-11-11; kinds of messages specified 2026-11-12: steps 2 to 5 built 2026-11-12; steps 1 to 5 released in 0.23.0; step 6 (the announcement knows the kinds) built 2026-11-14, released; the kind `agent_request` built 2026-11-14 with [Remote agents](remote-agents.md), step 3. Decision 33 (kinds `appointment` and `todo` instead of `postfach`, `takes`) built 2026-11-15 with the inbox's step 10, released. Step 8 (the instruction as the key `announce`, decision 34) built 2026-12-17. Step 9 (the ring at night) built 2026-12-20. Step 10 (sender and receiver: who sees and changes which messages and reminders) built 2026-12-22, not released. Scenarios: [messages.feature](messages.feature). Two abstractions carry Mira's communication: [Channel](channels.md) and **message** (this document). Builds on [Users](users.md) and [Mira in Home Assistant](ha-integration.md).
 
 ## Principle
 
@@ -80,6 +80,65 @@ entities' states once (Home Assistant's states, as for an announcement). The tur
 |---|---|
 | The database cannot be read | The tool's error; Mira says she cannot see the messages now |
 | A person entity's state cannot be read | That person counts as not alone and away-unknown, as for an announcement: their confidential messages are not listed (errs towards privacy); no line of its own (the announcement's rule) |
+
+## Who sees which messages and reminders: sender and receiver (decided 2026-12-22)
+
+On 2026-12-22 an unknown voice at the Show got a person's reminder in its tool result ([What a history
+keeps](context-history.md), the test with two voices): `reminder_list` listed every scheduled reminder of the house
+to anyone, `reminder_cancel` cancelled any reminder by its id, and `message_ack` quits any message by its id. The
+maintainer's rule, written into each spec it touches rather than into one of its own: **a message or a reminder has a
+sender and a receiver, and both may see it; what one may see, one may change.** It is the rule Mira lays over Home
+Assistant by the speaker's voice; who reaches Mira's database another way is not covered.
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Reminders | **As messages**: `reminder_list` makes the choice of `messages_list` (above) over the scheduled reminders, instead of listing all |
+| 2 | The sender | **Sees what they sent** while it is open or scheduled: "Erinnere Ben morgen an den Müll" stays visible to whoever set it. A sender that is no person (Mira, a task, an automation, a room's unknown voice: `area:<id>`) sees nothing as sender |
+| 3 | Changing | **Seeing is changing**: `message_ack` and `reminder_cancel` act only on what the asker's list would show in this turn; the sender may take back what they sent (quitting it ends it for the receiver too) |
+| 4 | Without speaker recognition | Nothing of its own: a sender or a receiver is known only where Mira knows the person anyway (their own chat, alone at home); at a satellite the choice is the room's, as for messages today |
+
+### What it does, step by step
+
+1. **The asker** is the turn's person (recognised speaker, own chat, alone at home) or none, and its room, as for
+   `messages_list`.
+2. **`messages_list`** lists as above, and beside it, when the asker is a person, their own open messages to others
+   (entries whose sender is `person:<asker>`), each marked with its receiver ("to Ben"). A gathered message counts by
+   its entries (decision 18): only the asker's entries are listed.
+3. **`reminder_list`** makes the same choice over the scheduled reminders:
+   - **at a satellite**: the reminders that would be spoken in that room by the rules of the announcements: the
+     house's; a room's whose place covers it; a person's only while the routes allow it, judged now as for a
+     message (not while that person is away; a confidential one as `notifier.confidential_voice` says); never a
+     private one. With a recognised speaker, theirs, the house's and the room's; the other persons with a reminder
+     are only named, with the line of `messages_list` ("say only that, not what it is");
+   - **in a person's own chat**: the house's and the person's own, private ones included;
+   - **elsewhere** (neither a room nor a person, an agent's run): the house's only;
+   - **and always** the reminders the asker set for others (step 2's rule), marked with their receiver.
+
+   Ordered by delivery time, as today. Neither the importance (a reminder has 2) nor the hold of the own room
+   (`notifier.own_message_hold` counts only from when it is due) leaves one out.
+4. **`message_ack`** and **`reminder_cancel`** make the choice of steps 2 and 3 first and act only on an id in it.
+   Any other id is answered as an unknown one ("no open message with this id", "no open reminder with this id"):
+   whether it exists is not told either. One exception, named by [Urgent calls](urgent-calls.md) (decision 10): in
+   the turn of an urgent call (its `conversation_id`), the called person counts as the asker for that call's message.
+5. **What the model is told** (in the same step): the descriptions of the four tools say they list and change what
+   the asker may hear, that the asker's own messages and reminders to others are listed with their receiver and may
+   be taken back, and that others are only named; the line naming others is the one of `messages_list`.
+
+### What it costs
+
+As `messages_list` today: one query of Mira's database (now with the asker's sent entries in the same query); at a
+satellite, when a person's message or reminder is open, the person entities' states once. `message_ack` and
+`reminder_cancel` make the same choice first, then their write. The turn waits for all of it; nothing grows but
+with the open messages and reminders, as before.
+
+### Errors
+
+| Fails | Who learns of it |
+|---|---|
+| The database cannot be read | The tool's error; Mira says she cannot see the messages or reminders now |
+| A person entity's state cannot be read | That person counts as not alone and away-unknown, as for messages: their reminders are not listed and cannot be cancelled at a satellite (errs towards privacy); no line of its own |
+| `message_ack` or `reminder_cancel` with an id the asker may not see | The tool's error "no open message (reminder) with this id", as for an unknown id; nothing is changed |
+| The sender of an entry is not a known person (a removed person) | The entry counts as sent by no person: only its receiver sees it |
 
 ## Wording
 
@@ -347,6 +406,10 @@ everywhere, also in `messages_read` (no "Benachrichtigungen").
 9. **The ring at night** (2026-12-20, The ring at night below): dimmed and steady in quiet hours, urgent as today, the
    answering machine's colours off until the quiet hours end, the switch at the next round, a ring that cannot dim
    off. MS-48 to MS-51 in Go. Rows N1 and N2 checked 2026-12-20.
+10. **Sender and receiver** (decided 2026-12-22, above): `reminder_list` with the choice of `messages_list` over
+    the scheduled reminders, the others only named; the sender's own messages and reminders to others in both
+    lists; `message_ack` and `reminder_cancel` only within the choice, the urgent call's exception; the four
+    descriptions. MS-52 to MS-59 in Go. **Fails:** as in the table above. Built 2026-12-22.
 
 ## A change of the configuration while a delivery runs (decided 2026-11-23)
 

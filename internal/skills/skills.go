@@ -392,6 +392,10 @@ type Schedule struct {
 	Params   map[string]string `yaml:"-"`
 	// Model: the job's own model, "" for skill.task's (docs/spec/scheduled-jobs.md, decision 15).
 	Model string `yaml:"-"`
+	// Owner: on whose behalf the job's run reads, its template's owner
+	// filled in: a person, OwnerEveryone, or "" for the house
+	// (docs/spec/scheduled-jobs.md, decision 16).
+	Owner string `yaml:"-"`
 	// Window is how far back {{since}} reaches at the job's first run.
 	Window time.Duration `yaml:"-"`
 	// Uses: the skills of its template's uses (docs/spec/kurioses.md).

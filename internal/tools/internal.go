@@ -128,25 +128,6 @@ func internal(l i18n.Lang, st *store.Store) []InternalTool {
 				return t.memoryForgotten, nil
 			},
 		},
-		{
-			Name:        ToolMessageAck,
-			Description: t.messageAckDesc,
-			Schema:      `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`,
-			Run: func(ctx context.Context, inv Invocation) (string, error) {
-				var a struct {
-					ID string `json:"id"`
-				}
-				if err := decode(inv.Args, &a); err != nil {
-					return "", err
-				}
-				if err := st.AckEntry(ctx, a.ID); errors.Is(err, store.ErrNotFound) {
-					return "", errors.New(t.noSuchMessage)
-				} else if err != nil {
-					return "", err
-				}
-				return t.messageAcked, nil
-			},
-		},
 	}
 	list = append(list, calculateTool(t, decode))
 	return list

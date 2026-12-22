@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,6 +37,10 @@ type ReminderOptions struct {
 	// Places are the parts of the house a message can go to: rooms, floors
 	// and labels (docs/spec/room-receiver.md, step 2). Nil: none.
 	Places func() places.Places
+	// Choice is what the asker may see of the scheduled reminders
+	// (docs/spec/messages.md, Sender and receiver, step 3): reminder_list
+	// lists it, reminder_cancel cancels only within it. Required.
+	Choice MessageLister
 }
 
 // Reminders returns the reminder tools. They are always there, not part of
@@ -232,22 +237,36 @@ func reminders(o ReminderOptions) []InternalTool {
 			Schema:      `{"type":"object","properties":{}}`,
 			ReadOnly:    true,
 			Run: func(ctx context.Context, inv Invocation) (string, error) {
-				list, err := o.Store.ScheduledMessages(ctx, time.Time{})
+				got, err := o.choice(ctx, inv)
 				if err != nil {
 					return "", err
 				}
-				if len(list) == 0 {
-					return t.noReminders, nil
+				named := ""
+				if len(got.Others) > 0 {
+					named = fmt.Sprintf(t.messagesOthers, strings.Join(got.Others, ", "))
 				}
+				if len(got.Messages) == 0 && len(got.Sent) == 0 {
+					return t.noReminders + named, nil
+				}
+				persons := o.Persons()
 				var b strings.Builder
-				for _, r := range list {
+				line := func(r store.Message, to string) {
 					fmt.Fprintf(&b, "- [%s] %s: %s", r.ID, i18n.FormatTime(o.Lang, r.DeliverAt.In(o.Location)), r.Spoken)
-					if r.Receiver != store.ReceiverHouse {
-						fmt.Fprintf(&b, " (%s)", r.Receiver)
+					switch {
+					case to != "":
+						fmt.Fprintf(&b, t.sentTo, to)
+					case r.Receiver != store.ReceiverHouse:
+						fmt.Fprintf(&b, " (%s)", receiverName(persons, r.Receiver.String()))
 					}
 					b.WriteByte('\n')
 				}
-				return strings.TrimRight(b.String(), "\n"), nil
+				for _, r := range got.Messages {
+					line(r, "")
+				}
+				for _, s := range got.Sent {
+					line(s.Message, s.To)
+				}
+				return strings.TrimRight(b.String(), "\n") + named, nil
 			},
 		},
 		{
@@ -261,6 +280,13 @@ func reminders(o ReminderOptions) []InternalTool {
 				if err := decode(inv.Args, &a); err != nil {
 					return "", err
 				}
+				got, err := o.choice(ctx, inv)
+				if err != nil {
+					return "", err
+				}
+				if !slices.Contains(got.ids(), a.ID) {
+					return "", errors.New(t.noSuchReminder)
+				}
 				if err := o.Store.CancelScheduled(ctx, a.ID); errors.Is(err, store.ErrNotFound) {
 					return "", errors.New(t.noSuchReminder)
 				} else if err != nil {
@@ -270,6 +296,15 @@ func reminders(o ReminderOptions) []InternalTool {
 			},
 		},
 	}
+}
+
+// choice is what the asker may see of the reminders; without a Choice the
+// tools refuse, they never list everything.
+func (o ReminderOptions) choice(ctx context.Context, inv Invocation) (Listing, error) {
+	if o.Choice == nil {
+		return Listing{}, errors.New("reminders: no choice of what the asker may see")
+	}
+	return o.Choice(ctx, inv)
 }
 
 // dueTime reads "at" as a local date and time, or adds in_minutes to now.

@@ -3,6 +3,7 @@ package calendar
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -219,25 +220,51 @@ func TestDO03_AKnownSpeakerDoesNotReadTheOtherPersonsCalendars(t *testing.T) {
 	}
 }
 
-// DO-04 With nobody known, nothing changes
-func TestDO04_WithNobodyKnownNothingChanges(t *testing.T) {
-	out := runAs(t, otherPersons(t), "", `{"from":"2026-10-20","to":"2026-10-20"}`)
-	for _, want := range []string{"Eintrag familie", "Eintrag anna", "Eintrag elke", "Eintrag pakete_elke"} {
-		if !strings.Contains(out, want) {
-			t.Errorf("missing %q in\n%s", want, out)
+// OK-13 Another person's calendar is not read when named: the answer names
+// what the asker may read and nothing of the refused one.
+func TestOK13_AnotherPersonsCalendarIsNotReadWhenNamed(t *testing.T) {
+	c := otherPersons(t)
+	_, err := c.Tool(i18n.DE).Run(context.Background(), tools.Invocation{Person: "anna",
+		Args: json.RawMessage(`{"from":"2026-10-20","to":"2026-10-20","calendar":"Elke"}`)})
+	var r *Refusal
+	if !errors.As(err, &r) || !strings.Contains(r.Text, "Familie") || !strings.Contains(r.Text, "Anna") ||
+		strings.Contains(r.Text, "Eintrag elke") || strings.Contains(r.Text, "Pakete elke") {
+		t.Fatalf("got %v", err)
+	}
+	for l, want := range map[i18n.Lang]string{i18n.DE: "nur für sie gelesen, auch wenn sie genannt werden",
+		i18n.EN: "read only for that person, also when named"} {
+		if s := c.Tool(l).Schema; !strings.Contains(s, want) {
+			t.Errorf("%s: schema %s", l, s)
 		}
 	}
 }
 
-// DO-05 Another person's calendar asked for by name is read
-func TestDO05_AnotherPersonsCalendarByNameIsRead(t *testing.T) {
-	if out := runAs(t, otherPersons(t), "anna", `{"from":"2026-10-20","to":"2026-10-20","calendar":"Elke"}`); !strings.Contains(out, "Eintrag elke") {
-		t.Errorf("Elke's by name:\n%s", out)
-	}
-	for l, want := range map[i18n.Lang]string{i18n.DE: "Den Kalender einer anderen Person nur, wenn der Nutzer sie nennt",
-		i18n.EN: "Another person's calendar only when the user names them"} {
-		if s := otherPersons(t).Tool(l).Schema; !strings.Contains(s, want) {
-			t.Errorf("%s: schema %s", l, s)
+// OK-14 An unknown voice reads only the house's calendars: none that is a
+// person's own, no person's parcels.
+func TestOK14_AnUnknownVoiceReadsOnlyTheHousesCalendars(t *testing.T) {
+	out := runAs(t, otherPersons(t), "", `{"from":"2026-10-20","to":"2026-10-20"}`)
+	for _, want := range []string{"Eintrag familie", "Eintrag abfuhr", "Eintrag pakete (Pakete)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in\n%s", want, out)
 		}
+	}
+	for _, not := range []string{"Eintrag anna", "Eintrag elke", "Eintrag pakete_anna", "Eintrag pakete_elke"} {
+		if strings.Contains(out, not) {
+			t.Errorf("a person's %q in\n%s", not, out)
+		}
+	}
+}
+
+// OK-16 (the calendar's part) A run on behalf of every person reads every
+// calendar, a named one too; a run for a person reads as that person.
+func TestOK16_ARunForEveryoneReadsEveryCalendar(t *testing.T) {
+	c := otherPersons(t)
+	ctx := tools.WithEveryone(context.Background())
+	out, err := c.Tool(i18n.DE).Run(ctx, tools.Invocation{Args: json.RawMessage(`{"from":"2026-10-20","to":"2026-10-20"}`)})
+	if err != nil || !strings.Contains(out, "Eintrag elke") || !strings.Contains(out, "Eintrag anna") {
+		t.Fatalf("everyone: %v\n%s", err, out)
+	}
+	if out := runAs(t, c, "elke", `{"from":"2026-10-20","to":"2026-10-20","calendar":"Elke"}`); !strings.Contains(out, "Eintrag elke") {
+		t.Errorf("as elke:\n%s", out)
 	}
 }

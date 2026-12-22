@@ -131,6 +131,13 @@ type SpeakerFinder interface {
 	Speaker(ctx context.Context, person string) startools.Speaker
 }
 
+// ForeignFinder is a Reader that also names the calendars a person (or
+// nobody known, "") may not read, for mira.turn()'s foreign
+// (docs/spec/personal-calendars.md, decision 14).
+type ForeignFinder interface {
+	Foreign(ctx context.Context, person string) []string
+}
+
 // StarlarkTools are the skills' tools in tools.star (docs/spec/api-tools.md):
 // tools of their skill, offered as its MCP tools are (after skill_open, to
 // its schedules and agents); a skill's with a login only while it is
@@ -178,6 +185,13 @@ func StarlarkTools(list []Skill, conn Connector, reader startools.Reader, log *s
 					if sf, ok := reader.(SpeakerFinder); ok && inv.Person != "" {
 						person := inv.Person
 						env.Speaker = func(ctx context.Context) startools.Speaker { return sf.Speaker(ctx, person) }
+					}
+					// Also for nobody known: mira.turn() names the calendars
+					// the asker may not read (docs/spec/personal-calendars.md,
+					// decision 14).
+					if ff, ok := reader.(ForeignFinder); ok {
+						person := inv.Person
+						env.Foreign = func(ctx context.Context) []string { return ff.Foreign(ctx, person) }
 					}
 					res := f.Call(ctx, name, inv.Args, env)
 					if res.Err != nil {

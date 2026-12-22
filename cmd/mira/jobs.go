@@ -288,7 +288,7 @@ func (a *app) jobsInfo(sk skills.Skill, scheds []skills.Schedule, info *ui.Skill
 		// A schedule without a name is listed too, but cannot be changed
 		// here (docs/spec/scheduled-jobs.md, step 5).
 		ji := ui.JobInfo{Name: s.Name, Description: s.Description, Title: sk.JobTitle(l, s), Template: s.Template, Cron: s.Cron,
-			Enabled: !s.Off, Params: s.Params, Model: s.Model}
+			Enabled: !s.Off, Params: s.Params, Model: s.Model, Owner: s.Owner}
 		if t, ok := sk.TemplateIn(l, s.Template); ok && !t.Legacy {
 			ji.Description = t.Description
 		}

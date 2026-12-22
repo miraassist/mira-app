@@ -17,16 +17,8 @@ Feature: The day's overview in one read (docs/spec/day-overview.md)
     When Anna asks calendar_events without a calendar
     Then the events of "Familie", "Anna", "Abfuhrtermine" and "Pakete anna" come, not those of "Elke" and "Pakete elke"
 
-  @step2
-  Scenario: DO-04 With nobody known, nothing changes
-    When calendar_events runs without a known speaker
-    Then every shared calendar is read, as before
-
-  @step2
-  Scenario: DO-05 Another person's calendar asked for by name is read
-    When Anna asks calendar_events for the calendar "Elke"
-    Then Elke's events come, as before
-    And the description of calendar says that without it the house's calendars and the speaker's own are read, and another person's when the user names it
+  # DO-04 (nobody known reads every calendar) and DO-05 (another person's calendar by name is read) were retired
+  # 2026-12-22: decision 2 is superseded by docs/spec/personal-calendars.md, OK-14 and OK-13.
 
   @step3
   Scenario: DO-06 briefing__tag reads the day in one call

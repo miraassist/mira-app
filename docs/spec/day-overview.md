@@ -1,6 +1,6 @@
 # The day's overview in one read – spec
 
-Status 2026-12-12: decided (the maintainer); steps 1 to 5 built, not on live.
+Status 2026-12-22: decided (the maintainer); steps 1 to 5 built, not on live; decision 2 superseded 2026-12-22 by [Own calendars](personal-calendars.md), step 4.
 [Tools cut by the user's intent](intent-tools.md).
 
 ## Goal
@@ -40,7 +40,7 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
 | # | Question | Decision |
 |---|---|---|
 | 1 | Where the tool is built | A Starlark tool of the skill `briefing`, `briefing__tag` (A); Starlark tools learn who speaks with `mira.turn()` (below), and `mira.tool` calls Mira's tools with the turn's person, area and device instead of an empty invocation. Not chosen: a tool of Mira's own in Go (B) |
-| 2 | The other persons' calendars | Left out by `calendar_events` itself when it reads without a calendar named and the speaker is known: a calendar of another person (named like that person's login or name, as the jobs find a person's own calendar) and "Pakete <login or name>" of another person are not read. A calendar the user names ("Was hat Elke morgen?") is read as before (the maintainer, B, 2026-12-12: first A, the filter for every call; changed when its consequence was named) |
+| 2 | The other persons' calendars | Left out by `calendar_events` itself when it reads without a calendar named and the speaker is known: a calendar of another person (named like that person's login or name, as the jobs find a person's own calendar) and "Pakete <login or name>" of another person are not read. A calendar the user names ("Was hat Elke morgen?") is read as before (the maintainer, B, 2026-12-12: first A, the filter for every call; changed when its consequence was named). **Superseded 2026-12-22** ([Own calendars](personal-calendars.md), decision 10): a person's own calendar is read only for its owners, also when named |
 | 3 | The jobs | The jobs run with a person as the speaker where they have one (`persoenlich`, `per_person`), and call the same tool (A); `morgen` and `abend` run without a person (the house's sources only). The person also counts for the job's other tools: `memory_search` finds that person's facts too, as `persoenlich` asks for ("laut dem, was du über sie weißt") |
 | 4 | Which sources | The weather of the day; the calendars the setting `kalender` names, each read by its name (a calendar named is read, decision 2, also another person's or the waste's); the speaker's own calendar and own parcels' calendar; the due and overdue todos of the speaker's list. With the setting empty, one read of every calendar the speaker may see. The waste is no source of its own: its calendar goes into the setting (B, the maintainer: "dann ist klar definiert, welchen anderen Kalender es lesen soll"). Not chosen: reading another skill's setting from Starlark (A, "zu riskant"); a tool of the skill abfall (C) |
 | 5 | The news | Not in the tool: third-party text, read with `web_page` or `web_search`, which `mira.tool` may not call ([API tools](api-tools.md), decision 19). The model reads them as today |
@@ -62,6 +62,9 @@ The goal: one tool reads the sources of the day, in code; the model gets the fac
   without a person) they stay empty, as today.
 
 ### 2. `calendar_events` leaves out the other persons' calendars (decision 2)
+
+Changed 2026-12-22: the filter holds for every call, a calendar named too, and for an unknown speaker (then only the
+house's are read); [Own calendars](personal-calendars.md), Who reads which calendars and lists, step 2.
 
 - Without `calendar` and with a known speaker: a calendar of another person Mira knows (named like that person's
   login or name, case and spaces aside), and "Pakete <login or name>" of another person, is not read. With

@@ -129,6 +129,20 @@ Further tools:
 - On/off via `automation.turn_on/off`.
 - Dry run: run the automation's actions with `notify: false` and read the judgment aloud.
 
+## Who sees and changes which tasks (decided 2026-12-22, the maintainer)
+
+**Tasks belong to the house.** `task_list`, `task_delete`, `task_enable` and `task_try` show and change every task
+of Mira to anyone who asks, a voice Mira does not know too, as today. The rule that a person's own things are seen
+by that person only ([Messages](messages.md), sender and receiver; [Own calendars](personal-calendars.md), Who reads
+which calendars and lists) does not hold for tasks, because a task is a Home Assistant automation: everyone who opens
+Home Assistant's automation editor sees and changes it anyway, and Mira does not lay a rule over what Home Assistant
+shows to all. The owner of a task (above, Context of every judgment) only decides whose memory a judgment sees; it
+is no right to see the task. An automation that does not judge carries no owner.
+
+- **Without speaker recognition** nothing changes: no task needs to know who asks.
+- **What the model is told**: nothing new; the tools' descriptions name no owner.
+- **Costs and errors**: unchanged.
+
 ## Integration
 
 - **Saving and deleting** (since 0.18, [HACS default catalog](hacs-default.md), 3): the service, with the owner's token, through Home Assistant's automation config API as the editor does (`POST`/`DELETE /api/config/automation/config/<id>`), then `automation.reload` with the id; it deletes only automations labelled "Mira".
