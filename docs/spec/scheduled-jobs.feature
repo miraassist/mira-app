@@ -125,3 +125,22 @@ Feature: SJ Scheduled jobs
     Given the models main and smart
     When the page saves a job with model "gross", and a job names smart after smart was removed
     Then the page refuses "gross" naming it, and the job's run ends with the missing model in the log and its last result
+
+  @step7
+  Scenario: SJ-26 A job with an owner reads that person's own calendar
+    Given a template with owner anna and Anna's own calendar
+    When the job runs
+    Then its run asks as anna and reads her calendar
+
+  @step7
+  Scenario: SJ-27 Owner "alle" reads every person's, no owner only the house's
+    Given two jobs, one with owner alle, one without an owner
+    When both run and call routine_dossiers
+    Then the first gets the dossiers, the second is refused
+
+  @step7
+  Scenario: SJ-28 An owner that names nobody runs for the house with a log line
+    Given a template with owner "{{fuer}}" and fuer naming no person
+    When the job runs
+    Then it runs without an owner and a log line names the job and the key
+

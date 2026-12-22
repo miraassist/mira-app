@@ -76,6 +76,7 @@ type starlarkReader struct {
 	reg atomic.Pointer[tools.Registry]
 	// speaker finds a person's speaker for mira.turn(); nil gives none.
 	speaker func(ctx context.Context, person string) startools.Speaker
+	foreign func(ctx context.Context, person string) []string
 	// snapshot and state are Home Assistant for ha.entities and ha.state
 	// (docs/spec/api-tools.md, decision 24): Mira's copy of the registry
 	// and one GET /api/states/<entity_id>; set once Home Assistant is
@@ -159,6 +160,15 @@ func (s *starlarkReader) Speaker(ctx context.Context, person string) startools.S
 		return startools.Speaker{}
 	}
 	return s.speaker(ctx, person)
+}
+
+// Foreign names the calendars person may not read, for mira.turn()
+// (docs/spec/personal-calendars.md, decision 14).
+func (s *starlarkReader) Foreign(ctx context.Context, person string) []string {
+	if s.foreign == nil {
+		return nil
+	}
+	return s.foreign(ctx, person)
 }
 
 func (s *starlarkReader) ReadTool(ctx context.Context, name string, args json.RawMessage, turn startools.Turn) (string, bool, error) {

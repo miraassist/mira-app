@@ -81,7 +81,7 @@ var builtSteps = map[string][]int{
 	"DV": {3, 6, 7, 8},                                                 // docs/spec/device-onboarding.md, Steps
 	"TV": {1, 2, 3, 5, 6, 7},                                           // docs/spec/thread-history.md, Steps
 	"RY": {1, 2, 3, 4, 5, 8},                                           // docs/spec/retry.md, Steps; step 6 in pytest (RY-50, 51) and Go (RY-52)
-	"MS": {1, 2, 3, 4, 5, 6, 7, 8, 9},                                  // docs/spec/messages.md
+	"MS": {1, 2, 3, 4, 5, 6, 7, 8, 9, 10},                              // docs/spec/messages.md
 	"KL": {1, 2, 3},                                                    // docs/spec/keep-listening.md, Steps
 	"LG": {1, 2, 3, 4, 5, 6, 8, 11},                                    // docs/spec/i18n.md, Steps; step 7 in Go (LG-35 to 37) and pytest (LG-38, 39) in miraassist/mira
 	"LB": {1, 2},                                                       // docs/spec/setting-labels.md, Steps
@@ -104,7 +104,7 @@ var builtSteps = map[string][]int{
 	"GH": {1},                                                          // docs/spec/evals.md, Requests on GitHub, Steps
 	"SL": {1, 2, 3, 4, 7, 8, 9, 10, 11},                                // docs/spec/api-tools.md, Steps
 	"YT": {2},                                                          // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
-	"SJ": {1, 2, 3, 4, 5, 6},                                           // docs/spec/scheduled-jobs.md, Steps
+	"SJ": {1, 2, 3, 4, 5, 6, 7},                                        // docs/spec/scheduled-jobs.md, Steps
 	"DO": {1, 2},                                                       // docs/spec/day-overview.md, Steps
 	"MU": {1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20}, // docs/spec/music-players.md, Steps; step 3 is the run on live
 	"NV": {1},                                                          // docs/spec/service-update.md, Steps
@@ -127,7 +127,7 @@ var builtSteps = map[string][]int{
 	"RE": {1},
 	"WN": {1},    // docs/spec/whats-new-speaker.md, Steps; step 2 the guide                                                          // docs/spec/room-receiver.md, Steps; step 2 in Go (RE-11, RE-12) and evals (RE-13, RE-14), step 3 in pytest in miraassist/mira (RE-15, RE-16), step 4 the guide
 	"RJ": {1, 3}, // docs/spec/run-job.md, Steps; step 2 in pytest in miraassist/mira (RJ-06, RJ-07)
-	"OK": {1},    // docs/spec/personal-calendars.md, Steps; step 2 in pytest in miraassist/mira (OK-10 to OK-12), step 3 the documents
+	"OK": {1, 4}, // docs/spec/personal-calendars.md, Steps; step 2 in pytest in miraassist/mira (OK-10 to OK-12), step 3 the documents; step 4 also in pytest (OK-18)
 }
 
 var (

@@ -17,6 +17,7 @@ import (
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/schedule"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // Tasker runs one scheduled job and returns its JSON answer. The
@@ -51,6 +52,10 @@ type Runner struct {
 	Logger *slog.Logger
 	// People are the persons a per_person schedule runs for.
 	People func(ctx context.Context) []Person
+	// PersonNamed is the person a job's owner names (their key, name or
+	// login), "" for none (docs/spec/scheduled-jobs.md, decision 16); nil:
+	// no owner is found.
+	PersonNamed func(ctx context.Context, name string) string
 	// System are Mira's own jobs (rebuilding the profiles): listed with
 	// the skills' schedules, changed in time, never switched off.
 	System []*SystemJob
@@ -582,6 +587,23 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 			return false, "", err
 		}
 	}
+	// On whose behalf the run reads (docs/spec/scheduled-jobs.md, decision
+	// 16): per_person's person, else the template's owner; every person
+	// for "alle"; nobody (the house) without one.
+	runAs, everyone, ownerName := p.Key, false, ""
+	switch owner := sk.Schedules[index].Owner; {
+	case owner == "":
+	case strings.EqualFold(owner, OwnerEveryone):
+		ctx = tools.WithEveryone(ctx)
+		everyone = true
+	default:
+		if key := r.personNamed(ctx, owner); key != "" {
+			runAs, ownerName = key, owner
+		} else {
+			r.log().Warn("a job's owner names no person; it runs for the house", "skill", sk.Name,
+				"job", sk.Schedules[index].Name, "owner", owner)
+		}
+	}
 	// The job runs in the language of whom it is for (docs/spec/i18n.md,
 	// step 4): the person's, else the house's; its tools and agents too.
 	l := r.langOf(ctx, p.Key, to)
@@ -618,8 +640,17 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 	if sk.Schedules[index].Urgent {
 		limit, rules = urgentTaskImportance, t.taskRulesUrgent
 	}
+	// What the model is told: on whose behalf it runs (decision 16, step 4).
+	switch {
+	case everyone:
+		task += "\n\n" + t.ownerEveryone
+	case ownerName != "":
+		task += "\n\n" + fmt.Sprintf(t.ownerPerson, ownerName)
+	case runAs == "":
+		task += "\n\n" + t.ownerHouse
+	}
 	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.BodyIn(l)+"\n\n---\n\n"+task+rules+t.taskLanguage)
-	raw, err := r.Tasker.RunTask(ctx, sk.Name, p.Key, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
+	raw, err := r.Tasker.RunTask(ctx, sk.Name, runAs, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
 	if err != nil {
 		return false, "", err
 	}
@@ -663,6 +694,17 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		ExpiresAt: now.Add(time.Duration(res.ExpiresInHours * float64(time.Hour))),
 	})
 	return err == nil, res.Spoken, err
+}
+
+// OwnerEveryone is the owner of a job that reads every person's
+// (docs/spec/scheduled-jobs.md, decision 16).
+const OwnerEveryone = "alle"
+
+func (r *Runner) personNamed(ctx context.Context, name string) string {
+	if r.PersonNamed == nil {
+		return ""
+	}
+	return r.PersonNamed(ctx, name)
 }
 
 // receiver finds the person a schedule's to names, by key, name or login,

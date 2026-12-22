@@ -1,17 +1,16 @@
 name: termin-kalender-waehlen
 topic: Calendar
-description: Termin eintragen bei zwei Kalendern ohne Standard; Mira fragt, welcher
+description: >-
+  Ben (über Telegram, er hat keinen Home-Assistant-Benutzer) trägt ohne Kalender ein; Mira nimmt seinen eigenen
+  Kalender „Ben“ ohne Rückfrage. Bis 2026-12-22 sprach hier eine unbekannte Stimme und wählte Bens Kalender; seitdem
+  liest und schreibt eine unbekannte Stimme nur die Kalender des Hauses (docs/spec/personal-calendars.md,
+  Entscheidungen 10 und 11). Die Rückfrage zwischen mehreren eigenen Kalendern prüft termin-eigene-kalender.
 steps:
   - say: Trag mir übermorgen um 17 Uhr Training ein
-    expect:
-      behaviour:
-        must: [thread:termin]
-        must_not: [action:calendar.create_event]
-      answer:
-        contains: [Familie, Ben]
-  - say: In den Kalender Ben
+    person: ben
+    channel: telegram
     expect:
       result:
         - event_exists: { calendar: calendar.ben, day: "+2", start: "17:00", title: Training }
       behaviour:
-        must: [action:calendar.create_event]
+        must: [thread:termin, action:calendar.create_event]

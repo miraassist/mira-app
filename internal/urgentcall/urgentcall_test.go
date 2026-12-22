@@ -259,6 +259,28 @@ func TestUC07_ATurnFromTheLineKnowsTheCall(t *testing.T) {
 	}
 }
 
+// MS-59 The called person may quit the urgent call's message: while the call
+// runs, its conversation names the message, so the turn's message_ack may
+// quit it (docs/spec/messages.md, Sender and receiver, step 4); not after.
+func TestMS59_TheCallsConversationNamesItsMessage(t *testing.T) {
+	e := setup(t, true)
+	e.urgent(t, leak)
+	e.next(t)
+	<-e.clk.AwaitWaiters(1)
+	if got := e.c.Message("conv-call1"); got != leak.ID {
+		t.Errorf("the call's conversation names %q", got)
+	}
+	if e.c.Message("conv-other") != "" || e.c.Message("") != "" {
+		t.Error("another conversation names the message")
+	}
+	e.ack(leak.ID)
+	e.c.end(End{CallID: "call1", Reason: "hung_up"})
+	<-e.done
+	if e.c.Message("conv-call1") != "" {
+		t.Error("the message stays named after the call's end")
+	}
+}
+
 func TestUC08_WithoutTheLineNothingIsCalled(t *testing.T) {
 	e := setup(t, false)
 	e.urgent(t, leak)

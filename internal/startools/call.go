@@ -78,9 +78,14 @@ type Turn struct {
 // (found as the jobs find them; docs/spec/personal-calendars.md), the first
 // of each as Calendar and List for skills written before, and the parcels'
 // calendar ("Pakete <login or name>"); "" or none for what there is not.
+//
+// Foreign are the calendars the asker may not read (other persons' own and
+// their parcels'; for nobody known every person's), so a skill leaves them
+// out of a setting's calendars (docs/spec/personal-calendars.md,
+// decision 14); filled from Env.Foreign.
 type Speaker struct {
 	Person, Login, Calendar, Parcels, List string
-	Calendars, Lists                       []string
+	Calendars, Lists, Foreign              []string
 }
 
 var (
@@ -109,6 +114,9 @@ type Env struct {
 	// calendars and lists); nil gives an empty speaker.
 	Turn    Turn
 	Speaker func(ctx context.Context) Speaker
+	// Foreign names the calendars the asker may not read, also for nobody
+	// known (docs/spec/personal-calendars.md, decision 14); nil: none.
+	Foreign func(ctx context.Context) []string
 	// Now is the clock of time.now(); nil is the real one.
 	Now func() time.Time
 	// Clock is what the call's Timeout and its looks at the memory wait
@@ -426,6 +434,9 @@ func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 	if c.env.Speaker != nil && c.env.Turn.Person != "" {
 		sp = c.env.Speaker(c.ctx)
 	}
+	if c.env.Foreign != nil {
+		sp.Foreign = c.env.Foreign(c.ctx)
+	}
 	return starlarkstruct.FromStringDict(starlark.String("turn"), starlark.StringDict{
 		"person":    starlark.String(sp.Person),
 		"login":     starlark.String(sp.Login),
@@ -434,6 +445,7 @@ func miraTurn(thread *starlark.Thread, b *starlark.Builtin, args starlark.Tuple,
 		"list":      starlark.String(sp.List),
 		"calendars": stringList(sp.Calendars),
 		"lists":     stringList(sp.Lists),
+		"foreign":   stringList(sp.Foreign),
 	}), nil
 }
 

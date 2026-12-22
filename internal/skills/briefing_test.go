@@ -209,3 +209,44 @@ func TestOK08_BriefingTagReadsEveryOwnCalendarAndList(t *testing.T) {
 		t.Errorf("calls\n%s\nwant\n%s", strings.Join(r.calls, "\n"), strings.Join(want, "\n"))
 	}
 }
+
+// foreignReader is a dayReader whose foreign calendar is "Anna Arbeit", and
+// whose calendar_events refuses that calendar as the calendar does.
+type foreignReader struct{ dayReader }
+
+func (r *foreignReader) Foreign(context.Context, string) []string { return []string{"Anna Arbeit"} }
+
+func (r *foreignReader) ReadTool(ctx context.Context, name string, args json.RawMessage, turn startools.Turn) (string, bool, error) {
+	if name == "calendar_events" && strings.Contains(string(args), "Anna Arbeit") {
+		r.calls = append(r.calls, name+" "+string(args))
+		return "Fehler: In den Kalender \"Anna Arbeit\" kann ich für diese Person nicht schauen", true, nil
+	}
+	return r.dayReader.ReadTool(ctx, name, args, turn)
+}
+
+// OK-17 A person's own calendar in the briefing's setting is left out for
+// the house: its read is refused (which leaves the log line of the read)
+// and the briefing says nothing of it.
+func TestOK17_APersonsOwnCalendarInTheSettingIsLeftOutForTheHouse(t *testing.T) {
+	r := &foreignReader{}
+	loaded, problems := skills.Load([]string{"../../skills"}, map[string]map[string]any{"briefing": {"kalender": "Familie, Anna Arbeit"}})
+	if len(problems) != 0 {
+		t.Fatalf("problems %+v", problems)
+	}
+	var tl tools.InternalTool
+	for _, x := range skills.StarlarkTools(loaded, connector{on: true}, r, nil) {
+		if x.Name == "briefing__tag" {
+			tl = x
+		}
+	}
+	out, err := overview(t, tl, "", "2026-12-24")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(out, "Anna Arbeit") || !strings.Contains(out, "Termine Familie") {
+		t.Errorf("overview:\n%s", out)
+	}
+	if !strings.Contains(strings.Join(r.calls, "\n"), `"calendar":"Anna Arbeit"`) {
+		t.Errorf("the refused read is missing (no log line): %v", r.calls)
+	}
+}

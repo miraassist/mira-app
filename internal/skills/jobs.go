@@ -27,7 +27,11 @@ type JobTemplate struct {
 	Task        string             `yaml:"task"`
 	PerPerson   bool               `yaml:"per_person"`
 	To          string             `yaml:"to"`
-	Urgent      bool               `yaml:"urgent"`
+	// Owner is on whose behalf a run reads: a person (key, name or login,
+	// or a parameter filled with one), or "alle" for every person
+	// (docs/spec/scheduled-jobs.md, decision 16). Empty: the house.
+	Owner  string `yaml:"owner"`
+	Urgent bool   `yaml:"urgent"`
 	// Uses are other skills whose tools the job's run gets while they are
 	// switched on (docs/spec/kurioses.md, decision 10).
 	Uses []string `yaml:"uses"`
@@ -195,6 +199,9 @@ func templates(jobs map[string]JobTemplate, scheds []Schedule) ([]JobTemplate, *
 		if strings.TrimSpace(t.To) != "" && t.PerPerson {
 			return nil, problem("templateto", k)
 		}
+		if strings.TrimSpace(t.Owner) != "" && t.PerPerson {
+			return nil, problem("templateowner", k)
+		}
 		for _, u := range t.Uses {
 			if !jobName.MatchString(u) {
 				return nil, problem("templateuses", k, u)
@@ -322,6 +329,8 @@ func jobSchedules(tpls []JobTemplate, values map[string]any, changes map[string]
 		sc.Task = fill(task, vals, settings)
 		// An empty value leaves to empty: the house (docs/spec/schedule-receiver.md).
 		sc.To = strings.TrimSpace(fillOrEmpty(fillOrEmpty(t.To, e.Params, t.Parameters), vals, settings))
+		// An empty value leaves the owner empty: the house (decision 16).
+		sc.Owner = strings.TrimSpace(fillOrEmpty(fillOrEmpty(t.Owner, e.Params, t.Parameters), vals, settings))
 		out = append(out, sc)
 	}
 	for name := range changes {

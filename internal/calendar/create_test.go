@@ -207,8 +207,9 @@ func TestCheckWritableTakesThePersonsOwnCalendar(t *testing.T) {
 	if _, err := c.CheckWritable(ctx, "Ben"); err == nil {
 		t.Fatal("another person's calendar passed the check")
 	}
-	// Without a person, several writable calendars ask which.
-	if _, err := c.CheckWritable(context.Background(), "default"); err == nil {
-		t.Fatal("no question without a person")
+	// Without a person, a person's own calendar is nobody's to write
+	// (docs/spec/personal-calendars.md, decision 11).
+	if _, err := c.CheckWritable(context.Background(), "Ben"); err == nil {
+		t.Fatal("another person's calendar passed the check without a person")
 	}
 }

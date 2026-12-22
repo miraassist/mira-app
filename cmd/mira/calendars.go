@@ -220,6 +220,20 @@ func (a *app) turnSpeaker(ctx context.Context, key string) startools.Speaker {
 	return sp
 }
 
+// foreignCalendars are the calendars person may not read
+// (docs/spec/personal-calendars.md, decision 14); none when they cannot be
+// read, which the read of the calendars itself then reports.
+func (a *app) foreignCalendars(ctx context.Context, person string) []string {
+	if a.calendar == nil {
+		return nil
+	}
+	out, err := a.calendar.Foreign(ctx, person)
+	if err != nil {
+		a.log.Warn("mira.turn: could not read the calendars; no calendar is marked foreign, the reads themselves refuse them", "person", person, "error", err)
+	}
+	return out
+}
+
 // briefingPeople are the persons a per_person skill schedule runs for: those
 // a personal message can reach, by a channel of their own or because "alone
 // at home is me" lets a satellite count as them. Each with their own

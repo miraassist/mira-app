@@ -36,7 +36,7 @@ func TestRO13_TheRepairOfARecorderThatKeepsTooLittle(t *testing.T) {
 // kept, with a motion sensor that is not in the dossier refused with the
 // reason, and a condition that did not hold in every scene too.
 func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
-	ctx := context.Background()
+	ctx := tools.WithEveryone(context.Background()) // the nightly job runs for every person
 	now := time.Date(2026, 12, 12, 3, 45, 0, 0, time.UTC)
 	st, err := store.Open(ctx, store.Options{Path: storetest.Path(t), Clock: func() time.Time { return now }})
 	if err != nil {
@@ -94,7 +94,7 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 // has no Home Assistant here), and routine_found checks against them; a
 // reset without them searches again.
 func TestRoutineDossiersOfAnEval(t *testing.T) {
-	ctx := context.Background()
+	ctx := tools.WithEveryone(context.Background()) // the nightly job runs for every person
 	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if err := a.evalRoutines(ctx, json.RawMessage(`[{"entity":"light.flur","action":"on","days":8,"scenes":[{}]}]`)); err != nil {
 		t.Fatal(err)
@@ -120,5 +120,20 @@ func TestRoutineDossiersOfAnEval(t *testing.T) {
 	}
 	if _, err := run(ctx, tools.Invocation{}); err == nil || !strings.Contains(err.Error(), "Home Assistant") {
 		t.Errorf("without the eval's dossiers it searches: %v", err)
+	}
+}
+
+// SJ-27 (the tools' part): the routines' tools hold every person's scenes,
+// so a run without owner "alle" is refused and gets nothing.
+func TestSJ27_TheRoutineToolsRefuseARunWithoutOwnerAlle(t *testing.T) {
+	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	for _, tl := range a.routineTools() {
+		if tl.Name != "routine_dossiers" && tl.Name != "routine_found" {
+			continue
+		}
+		if _, err := tl.Run(context.Background(), tools.Invocation{Args: json.RawMessage(`{}`)}); err == nil ||
+			!strings.Contains(err.Error(), "owner: alle") {
+			t.Errorf("%s without alle: %v", tl.Name, err)
+		}
 	}
 }

@@ -696,7 +696,8 @@ const I18N = {
   "channels": "Kanäle (notify.…, mit Komma)",
   "own_calendars": "Eigene Kalender (calendar.…, mit Komma)",
   "own_lists": "Eigene To-do-Listen (todo.…, mit Komma)",
-  "own_hint": "Eigene Kalender und Listen: leer heißt der Kalender und die Liste, die so heißen wie die Person. Ein Kalender darf mehreren Personen gehören; in den einer anderen Person trägt Mira nichts ein.",
+  "own_hint": "Eigene Kalender und Listen: leer heißt der Kalender und die Liste, die so heißen wie die Person. Ein Kalender darf mehreren Personen gehören; den einer anderen Person liest Mira nicht und trägt nichts ein.",
+  "own_voice": "Per Sprache nur mit Stimmerkennung; im eigenen Chat immer.",
   "accept_from": "Nachrichten annehmen von",
   "accept_all": "allen",
   "accept_persons": "Personen",
@@ -976,7 +977,7 @@ const I18N = {
   "job_from_ha": "Aus Home Assistant starten, etwa in einer Automation (zum Kopieren):",
   "job_off_runs": "Ein ausgeschalteter Auftrag läuft nicht zu seiner Uhrzeit, aber trotzdem, wenn Home Assistant oder „Jetzt ausführen“ ihn startet.",
   "job_head": "Geplante Aufträge", "job_hint": "Was der Skill zu festen Zeiten tut. Änderungen gelten nach einem Neustart von Mira; die Uhrzeit lässt sich auch unter Zeitplan ändern, sofort.",
-  "job_none": "Noch kein geplanter Auftrag.", "job_new": "Neuer Auftrag", "job_delete": "Löschen", "job_template": "Vorlage", "job_uses": "nutzt", "job_model": "Modell", "job_model_default": "wie die anderen Aufträge",
+  "job_none": "Noch kein geplanter Auftrag.", "job_new": "Neuer Auftrag", "job_delete": "Löschen", "job_template": "Vorlage", "job_uses": "nutzt", "job_model": "Modell", "job_model_default": "wie die anderen Aufträge", "job_for": "für", "job_for_all": "für alle Personen",
   "job_name": "Name", "job_name_hint": "z. B. morgens", "job_cron_only": c => `Die Zeit (${c}) lässt sich nur in der mira.yaml ändern.`,
   "job_delete_confirm": n => `Den Auftrag „${n}“ löschen?`,
   "try_head": "Ausprobieren", "try_hint": "Nur für Admins: Ruf ein Werkzeug des Skills selbst auf und sieh, was an den Dienst ging und was zurückkam.",
@@ -1363,7 +1364,8 @@ const I18N = {
   "channels": "Channels (notify.…, comma-separated)",
   "own_calendars": "Own calendars (calendar.…, comma-separated)",
   "own_lists": "Own to-do lists (todo.…, comma-separated)",
-  "own_hint": "Own calendars and lists: empty means the calendar and the list named like the person. A calendar may belong to several people; Mira adds nothing to another person's.",
+  "own_hint": "Own calendars and lists: empty means the calendar and the list named like the person. A calendar may belong to several people; Mira neither reads nor adds to another person's.",
+  "own_voice": "By voice only with voice recognition; in your own chat always.",
   "accept_from": "Take messages from",
   "accept_all": "everyone",
   "accept_persons": "persons",
@@ -1642,7 +1644,7 @@ const I18N = {
   "job_from_ha": "Start it from Home Assistant, for example in an automation (to copy):",
   "job_off_runs": "A job that is switched off does not run at its time, but still runs when Home Assistant or “Run now” starts it.",
   "job_head": "Scheduled jobs", "job_hint": "What the skill does at fixed times. Changes hold after Mira's restart; the time can also be changed under Schedules, at once.",
-  "job_none": "No scheduled job yet.", "job_new": "New job", "job_delete": "Delete", "job_template": "Template", "job_uses": "uses", "job_model": "Model", "job_model_default": "as the other jobs",
+  "job_none": "No scheduled job yet.", "job_new": "New job", "job_delete": "Delete", "job_template": "Template", "job_uses": "uses", "job_model": "Model", "job_model_default": "as the other jobs", "job_for": "for", "job_for_all": "for every person",
   "job_name": "Name", "job_name_hint": "e.g. morning", "job_cron_only": c => `The time (${c}) can only be changed in mira.yaml.`,
   "job_delete_confirm": n => `Delete the job "${n}"?`,
   "try_head": "Try it", "try_hint": "Admins only: call one of the skill's tools yourself and see what went to the service and what came back.",
@@ -2029,7 +2031,8 @@ const I18N = {
   "channels": "Canali (notify.…, separati da virgole)",
   "own_calendars": "Calendari propri (calendar.…, separati da virgole)",
   "own_lists": "Liste di cose da fare proprie (todo.…, separate da virgole)",
-  "own_hint": "Calendari e liste propri: vuoto significa il calendario e la lista che portano il nome della persona. Un calendario può appartenere a più persone; Mira non aggiunge nulla in quello di un'altra persona.",
+  "own_hint": "Calendari e liste propri: vuoto significa il calendario e la lista che portano il nome della persona. Un calendario può appartenere a più persone; Mira non legge né aggiunge nulla in quello di un'altra persona.",
+  "own_voice": "A voce solo con il riconoscimento vocale; nella propria chat sempre.",
   "accept_from": "Ricevi messaggi da",
   "accept_all": "tutti",
   "accept_persons": "persone",
@@ -2308,7 +2311,7 @@ const I18N = {
   "job_from_ha": "Avvialo da Home Assistant, per esempio in un'automazione (da copiare):",
   "job_off_runs": "Un lavoro spento non gira al suo orario, ma gira comunque quando Home Assistant o «Esegui ora» lo avvia.",
   "job_head": "Lavori programmati", "job_hint": "Quello che la skill fa a orari fissi. Le modifiche valgono dopo il riavvio di Mira; l'orario si può cambiare anche in Orari, subito.",
-  "job_none": "Ancora nessun lavoro programmato.", "job_new": "Nuovo lavoro", "job_delete": "Elimina", "job_template": "Modello di partenza", "job_uses": "usa", "job_model": "Modello", "job_model_default": "come gli altri lavori",
+  "job_none": "Ancora nessun lavoro programmato.", "job_new": "Nuovo lavoro", "job_delete": "Elimina", "job_template": "Modello di partenza", "job_uses": "usa", "job_model": "Modello", "job_model_default": "come gli altri lavori", "job_for": "per", "job_for_all": "per tutte le persone",
   "job_name": "Nome", "job_name_hint": "p. es. mattina", "job_cron_only": c => `L'orario (${c}) si può cambiare solo in mira.yaml.`,
   "job_delete_confirm": n => `Eliminare il lavoro «${n}»?`,
   "try_head": "Provalo", "try_hint": "Solo per amministratori: chiama tu stesso uno degli strumenti della skill e guarda cosa è andato al servizio e cosa è tornato.",
@@ -2740,7 +2743,8 @@ const csv = v => list(v).join(", ");
 // (docs/spec/personal-calendars.md), completed from the datalists
 // own-calendars and own-lists (ownLists).
 const ownFields = s => `<label>${T.own_calendars}</label><input data-f="calendars" list="own-calendars" value="${esc(csv(s.calendars))}" placeholder="calendar.…">
-  <label>${T.own_lists}</label><input data-f="todo_lists" list="own-lists" value="${esc(csv(s.todo_lists))}" placeholder="todo.…">`;
+  <label>${T.own_lists}</label><input data-f="todo_lists" list="own-lists" value="${esc(csv(s.todo_lists))}" placeholder="todo.…">
+  <p class="hint">${T.own_voice}</p>`;
 // ownLists are the datalists of ownFields: the calendars and lists Home
 // Assistant's integration offers, else the entities the page knows.
 function ownLists(cals, lists) {
@@ -3442,7 +3446,7 @@ function personsView() {
     <table id="persons"><tr><th>${T.key}</th><th>${T.person_entity}</th><th>${T.channels}</th><th>${T.accept_from}</th><th title="${T.alone_hint}">${T.alone_is_me}</th><th>${T.own_calendars}</th><th>${T.own_lists}</th><th></th></tr>
       ${Object.entries(p).sort().map(([k, v], i) => personRow(k, v, i)).join("")}
     </table>
-    <p class="hint">${T.own_hint}</p>${ownLists()}
+    <p class="hint">${T.own_hint} ${T.own_voice}</p>${ownLists()}
     <div class="actions">
       <button class="secondary" onclick="addPerson()">${T.add_person}</button>
       <button class="primary" onclick="savePersons()">${T.save}</button>

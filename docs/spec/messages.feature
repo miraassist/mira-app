@@ -320,3 +320,55 @@ Feature: Messages
     Given a light that refuses the dimmed call in quiet hours
     Then it is switched off and a warning names the light and the error
     And it is shown again in the indicator's style when the quiet hours end
+
+  # Who sees which reminders (decided 2026-12-22)
+
+  @step10
+  Scenario: MS-52 An unknown voice at a satellite gets another person's reminder only as the routes allow
+    Given reminders for the house and for Anna, Anna away
+    When reminder_list runs at the kitchen's satellite without a recognised speaker
+    Then the house's is listed, Anna's not
+    And once Anna is home hers is listed too, as it would be spoken there
+
+  @step10
+  Scenario: MS-53 A recognised speaker gets their own and the house's, the others only named
+    Given reminders for the house, for Anna and for Ben, the routes allowing both in the kitchen
+    When reminder_list runs at the kitchen's satellite with Anna recognised
+    Then the house's and Anna's are listed, and Ben is only named
+
+  @step10
+  Scenario: MS-54 A person's own chat lists the house's and the person's own reminders
+    Given reminders for the house, for Anna and for Ben
+    When reminder_list runs in Anna's chat
+    Then the house's and Anna's are listed, Ben's not
+
+  @step10
+  Scenario: MS-55 Without a room or a person only the house's reminders are listed
+    Given reminders for the house and for Anna
+    When reminder_list runs in an agent's run
+    Then only the house's is listed
+
+  @step10
+  Scenario: MS-56 A reminder the asker may not see cannot be cancelled
+    Given a reminder for Anna
+    When reminder_cancel runs with its id at the kitchen's satellite with Ben recognised
+    Then the answer is "no open reminder with this id" and the reminder stays
+
+  @step10
+  Scenario: MS-57 The sender sees and may take back a reminder set for another person
+    Given Anna set a reminder for Ben
+    When reminder_list runs in Anna's chat
+    Then Anna's reminder for Ben is listed, marked "to Ben"
+    And reminder_cancel with its id in Anna's chat cancels it
+
+  @step10
+  Scenario: MS-58 A message the asker may not see cannot be quitted
+    Given an open message for Anna
+    When message_ack runs with its id at the kitchen's satellite with Ben recognised
+    Then the answer is "no open message with this id" and the message stays open
+
+  @step10
+  Scenario: MS-59 The called person may quit the urgent call's message
+    Given an urgent message for Anna and Mira's call to her
+    When message_ack runs with its id in the call's turn
+    Then the message is acked

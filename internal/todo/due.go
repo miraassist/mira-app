@@ -37,7 +37,10 @@ type dueItem struct {
 // Due names the open to-dos of a list due from 30 days before today up to
 // until (zero: today), overdue ones first. An error is Home Assistant's or
 // the list's; the text is for the model.
-func (t *Todo) Due(ctx context.Context, name string, until time.Time) (string, error) {
+//
+// person is who asks: a person's own list is read only for its owners
+// (docs/spec/personal-calendars.md, decision 10).
+func (t *Todo) Due(ctx context.Context, name, person string, until time.Time) (string, error) {
 	tx := t.texts(ctx)
 	lists, err := t.opts.Lists(ctx)
 	if err != nil {
@@ -54,6 +57,9 @@ func (t *Todo) Due(ctx context.Context, name string, until time.Time) (string, e
 	if list == nil {
 		t.log.Info("todo_due: unknown list", "list", name)
 		return fmt.Sprintf(tx.unknownList, name, names(lists)), nil
+	}
+	if !t.mayRead(ctx, *list, person) {
+		return fmt.Sprintf(tx.notYours, name, names(t.readable(ctx, lists, person))), nil
 	}
 	items, err := t.opts.Items(ctx, list.Entity)
 	if err != nil {
@@ -166,7 +172,7 @@ func (t *Todo) DueTool(lang i18n.Lang, skill string) tools.InternalTool {
 				}
 				until = d
 			}
-			return t.Due(ctx, a.List, until)
+			return t.Due(ctx, a.List, inv.Person, until)
 		},
 	}
 }

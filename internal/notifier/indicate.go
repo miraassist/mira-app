@@ -623,3 +623,88 @@ func (n *Notifier) Afterword(ctx context.Context, area, device, person string) s
 	n.syncIndicators(ctx)
 	return text
 }
+
+// Reminders is what reminder_list shows (docs/spec/messages.md, Sender and
+// receiver, step 3): the scheduled messages the asker may hear, by the
+// choice of Open (at a satellite in area those that would be spoken there,
+// the others only named for a recognised speaker; in a person's own chat the
+// house's and the person's; otherwise the house's), ordered by delivery time.
+// Neither the importance nor the hold of the own room leaves one out: both
+// count only from when a reminder is due.
+func (n *Notifier) Reminders(ctx context.Context, area string, receiver store.Receiver) ([]store.Message, []string, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	all, err := n.store.ScheduledMessages(ctx, time.Time{})
+	if err != nil || len(all) == 0 {
+		return nil, nil, err
+	}
+	all = n.knownReceivers(all)
+	var home map[string]bool
+	if area != "" {
+		home = n.whoIsHome(ctx)
+	}
+	pl := n.places()
+	var out []store.Message
+	for _, m := range all {
+		var may bool
+		if area != "" {
+			may = n.route(m, home) == routeVoice && (!m.Receiver.IsPlace() || pl.Covers(m.Receiver, area))
+		} else {
+			may = m.Receiver.IsHouse() || receiver.Person() != "" && m.Receiver == receiver
+		}
+		if may {
+			out = append(out, m)
+		}
+	}
+	var others []string
+	if area != "" {
+		out, others = n.forPerson(out, receiver.Person())
+		slices.SortStableFunc(out, func(a, b store.Message) int { return a.DeliverAt.Compare(b.DeliverAt) })
+	}
+	return out, others, nil
+}
+
+// Sent is what person sent to others that is still open (scheduled false:
+// waiting or heard, reminders aside, as Open) or scheduled (scheduled true),
+// each with only the person's entries (docs/spec/messages.md, Sender and
+// receiver, decision 2). A message to the person themself is left out: it
+// is theirs as receiver.
+func (n *Notifier) Sent(ctx context.Context, person string, scheduled bool) ([]store.Message, error) {
+	if person == "" {
+		return nil, nil
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	var all []store.Message
+	var err error
+	if scheduled {
+		all, err = n.store.ScheduledMessages(ctx, time.Time{})
+	} else {
+		all, err = n.store.ListMessages(ctx, store.MessageFilter{
+			States: []string{store.MessagePending, store.MessageDelivered}, MinImportance: n.cfg.MinImportance,
+		})
+	}
+	if err != nil {
+		return nil, err
+	}
+	sender := "person:" + person
+	var out []store.Message
+	for _, m := range all {
+		if !scheduled && m.Source == store.SourceReminder || m.Receiver.Person() == person {
+			continue
+		}
+		if mine, ok := sentBy(m, sender); ok {
+			out = append(out, mine)
+		}
+	}
+	return out, nil
+}
+
+// sentBy is the message with only the entries sender sent, and whether any
+// is left; a message without entries counts by its own sender.
+func sentBy(m store.Message, sender string) (store.Message, bool) {
+	if len(m.Entries) == 0 {
+		return m, m.Sender == sender
+	}
+	return m.Only(func(e store.Entry) bool { return e.Sender == sender })
+}

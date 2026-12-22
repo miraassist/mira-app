@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // ActionCreate is the building block's name where a skill's finish names it.
@@ -236,6 +237,28 @@ func (t *Todo) listFor(ctx context.Context, n NewItem) (List, error) {
 	return List{}, &Refusal{fmt.Sprintf(tx.which, names(can))}
 }
 
+// mayRead: a list without an owner is the house's and anybody's; a
+// person's own only its owners', or a run's on behalf of every person
+// (docs/spec/personal-calendars.md, decisions 10 and 12).
+func (t *Todo) mayRead(ctx context.Context, l List, person string) bool {
+	if tools.EveryoneFrom(ctx) || t.opts.Owners == nil {
+		return true
+	}
+	o := t.opts.Owners(ctx, l)
+	return len(o) == 0 || person != "" && slices.Contains(o, person)
+}
+
+// readable are the lists person may read.
+func (t *Todo) readable(ctx context.Context, all []List, person string) []List {
+	var out []List
+	for _, l := range all {
+		if t.mayRead(ctx, l, person) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
 func names(ls []List) string {
 	n := make([]string, len(ls))
 	for i, l := range ls {
@@ -278,6 +301,7 @@ type texts struct {
 	whichOwn string
 	// todo_due
 	dueDesc, dueListDesc, dueUntilDesc, overdue, today, dueSince, more, nothingDue, unknownList, unreadable string
+	notYours                                                                                                string
 }
 
 var catalog = map[i18n.Lang]texts{
@@ -293,7 +317,7 @@ var catalog = map[i18n.Lang]texts{
 		whichOwn:   "Noch nicht eingetragen: Die Person hat mehrere eigene Listen: %s. Frag, auf welche; nach der Antwort biete an, sie als ihre Standardliste zu merken.",
 
 		dueDesc:      "Die To-dos einer Liste, die bis zu einem Tag fällig sind, überfällige der letzten 30 Tage zuerst. Nur offene; ohne Beschreibung.",
-		dueListDesc:  "Die Liste (Name oder Entität)",
+		dueListDesc:  "Die Liste (Name oder Entität). Die eigenen Listen einer Person werden nur für sie gelesen, auch wenn sie genannt werden; ist der Sprecher unbekannt, nur die des Hauses.",
 		dueUntilDesc: "Letzter Fälligkeitstag als YYYY-MM-DD; ohne Angabe heute",
 		overdue:      "Überfällig",
 		today:        "Heute",
@@ -301,6 +325,7 @@ var catalog = map[i18n.Lang]texts{
 		more:         "und %d weitere",
 		nothingDue:   "Auf der Liste %s ist nichts fällig.",
 		unknownList:  "Die Liste %q gibt es nicht. Freigegeben sind: %s",
+		notYours:     "Die Liste %q kann ich für diese Person nicht lesen; sag nichts über ihren Inhalt. Lesbar: %s",
 		unreadable:   "Die Liste %s konnte ich nicht lesen.",
 	},
 	i18n.EN: {
@@ -315,7 +340,7 @@ var catalog = map[i18n.Lang]texts{
 		whichOwn:   "Not entered yet: the person has several own lists: %s. Ask which; after the answer offer to remember it as their default list.",
 
 		dueDesc:      "The to-dos of a list due by a day, overdue ones of the last 30 days first. Open ones only; without descriptions.",
-		dueListDesc:  "The list (name or entity)",
+		dueListDesc:  "The list (name or entity). A person's own lists are read only for that person, also when named; with the speaker unknown, only the house's.",
 		dueUntilDesc: "Last due day as YYYY-MM-DD; today when left out",
 		overdue:      "Overdue",
 		today:        "Today",
@@ -323,6 +348,7 @@ var catalog = map[i18n.Lang]texts{
 		more:         "and %d more",
 		nothingDue:   "Nothing is due on the list %s.",
 		unknownList:  "There is no list %q. Exposed are: %s",
+		notYours:     "I cannot read the list %q for this person; say nothing about what it holds. Readable: %s",
 		unreadable:   "I could not read the list %s.",
 	},
 	i18n.IT: {
@@ -337,7 +363,7 @@ var catalog = map[i18n.Lang]texts{
 		whichOwn:   "Non ancora inserito: la persona ha più liste proprie: %s. Chiedi su quale; dopo la risposta offri di ricordarla come sua lista predefinita.",
 
 		dueDesc:      "I to-do di una lista in scadenza entro un giorno, prima quelli scaduti degli ultimi 30 giorni. Solo quelli aperti; senza descrizione.",
-		dueListDesc:  "La lista (nome o entità)",
+		dueListDesc:  "La lista (nome o entità). Le liste personali di una persona si leggono solo per lei, anche se nominate; se chi parla è sconosciuto, solo quelle della casa.",
 		dueUntilDesc: "Ultimo giorno di scadenza come YYYY-MM-DD; se manca, oggi",
 		overdue:      "Scaduti",
 		today:        "Oggi",
@@ -345,6 +371,7 @@ var catalog = map[i18n.Lang]texts{
 		more:         "e altri %d",
 		nothingDue:   "Nella lista %s non scade niente.",
 		unknownList:  "La lista %q non esiste. Esposte sono: %s",
+		notYours:     "Non posso leggere la lista %q per questa persona; non dire nulla del suo contenuto. Leggibili: %s",
 		unreadable:   "Non sono riuscita a leggere la lista %s.",
 	},
 }

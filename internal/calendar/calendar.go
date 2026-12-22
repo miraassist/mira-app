@@ -124,11 +124,14 @@ type Query struct {
 	Text    string
 	Details bool
 	Limit   int
-	// Speaker is the person who speaks (their key), "" when nobody is
-	// known. Reading all calendars (Calendar empty) for a known speaker
-	// leaves out the other persons' calendars (docs/spec/day-overview.md,
-	// decision 2).
+	// Speaker is the person who asks (their key), "" when nobody is known.
+	// A person's own calendar is read only for its owners, also when it is
+	// named; for nobody known only the house's are read
+	// (docs/spec/personal-calendars.md, decisions 10 and 12).
 	Speaker string
+	// All reads every calendar: Mira's own code (a task's calendar) and a
+	// run on behalf of every person (decision 12).
+	All bool
 }
 
 // Render reads the events and writes them for the model, each with a label
@@ -138,8 +141,14 @@ func (c *Calendar) Render(ctx context.Context, q Query) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if strings.TrimSpace(q.Calendar) == "" && q.Speaker != "" {
-		cals = c.notOthers(ctx, cals, q.Speaker)
+	if !q.All {
+		mine := c.notOthers(ctx, cals, q.Speaker)
+		if name := strings.TrimSpace(q.Calendar); name != "" && len(mine) < len(cals) {
+			// A calendar named that is another person's is not read; the
+			// answer names what the asker may read (decision 10).
+			return "", c.readRefusal(ctx, name, q.Speaker)
+		}
+		cals = mine
 	}
 	var entries []timeline.Entry
 	for _, cal := range cals {
@@ -180,6 +189,43 @@ func (c *Calendar) notOthers(ctx context.Context, cals []Info, speaker string) [
 		out = append(out, cal)
 	}
 	return out
+}
+
+// Foreign are the names of the calendars speaker may not read: other
+// persons' own and their parcels', or for nobody known every person's
+// (docs/spec/personal-calendars.md, decision 14: a skill leaves them out
+// of a setting's calendars). None in a run on behalf of every person.
+func (c *Calendar) Foreign(ctx context.Context, speaker string) ([]string, error) {
+	if tools.EveryoneFrom(ctx) {
+		return nil, nil
+	}
+	all, err := c.opts.Calendars(ctx)
+	if err != nil {
+		return nil, err
+	}
+	mine := c.notOthers(ctx, all, speaker)
+	var out []string
+	for _, cal := range all {
+		if !slices.ContainsFunc(mine, func(m Info) bool { return m.Entity == cal.Entity }) {
+			out = append(out, cal.Name)
+		}
+	}
+	return out, nil
+}
+
+// readRefusal answers a calendar named that the asker may not read, with
+// the calendars they may read and nothing of the refused one.
+func (c *Calendar) readRefusal(ctx context.Context, name, speaker string) error {
+	t := c.texts(ctx)
+	all, err := c.opts.Calendars(ctx)
+	if err != nil {
+		return err
+	}
+	may := infoNames(c.notOthers(ctx, all, speaker))
+	if may == "" {
+		return &Refusal{fmt.Sprintf(t.readNotThatNone, name)}
+	}
+	return &Refusal{fmt.Sprintf(t.readNotThat, name, may)}
 }
 
 // owners are the persons whose own calendar cal is.
@@ -353,7 +399,8 @@ func (c *Calendar) Tool(lang i18n.Lang) tools.InternalTool {
 			if err != nil {
 				return "", err
 			}
-			return c.Render(ctx, Query{From: from, To: to, Calendar: a.Calendar, Text: a.Query, Details: a.Details, Speaker: inv.Person})
+			return c.Render(ctx, Query{From: from, To: to, Calendar: a.Calendar, Text: a.Query, Details: a.Details,
+				Speaker: inv.Person, All: tools.EveryoneFrom(ctx)})
 		},
 	}
 }
@@ -423,6 +470,18 @@ func (c *Calendar) CheckWritable(ctx context.Context, value string) (string, err
 	cals, err := c.pick(ctx, value, true)
 	if err != nil {
 		return "", err
+	}
+	if !tools.EveryoneFrom(ctx) {
+		// Nobody known: a person's own calendar is not theirs to write
+		// (docs/spec/personal-calendars.md, decision 11).
+		mine := c.notOthers(ctx, cals, "")
+		if value != "" && len(mine) == 0 {
+			return "", c.readRefusal(ctx, value, "")
+		}
+		cals = mine
+		if len(cals) == 0 {
+			return "", errors.New(c.texts(ctx).noCalendars)
+		}
 	}
 	if len(cals) != 1 {
 		names := make([]string, len(cals))
@@ -527,6 +586,7 @@ func yes(s string) bool {
 type texts struct {
 	toolDesc, fromDesc, toDesc, calendarDesc, queryDesc, detailsDesc string
 	noCalendars, unknownCalendar, whichCalendar, unknownEvent        string
+	readNotThat, readNotThatNone                                     string
 	confirmDelete, confirmDeleteAll, deleted                         string
 
 	createNoTitle, createTooLong, createBoth, createNoDate, createEndBefore, createBadDate string
@@ -544,7 +604,9 @@ var catalog = map[i18n.Lang]texts{
 		toolDesc:         "Liest Termine aus den Kalendern des Hauses, knapp, nach Tag, jeder mit einer Kennung wie t3 (zum Absagen). Nenne nur Termine, die dieses Werkzeug geliefert hat.",
 		fromDesc:         "Beginn: Tag (2026-10-20) oder Zeit (2026-10-20 15:00); Standard heute",
 		toDesc:           "Ende: Tag (zählt ganz) oder Zeit; Standard eine Woche nach Beginn",
-		calendarDesc:     "Ein Kalender (Name); leer für die Kalender des Hauses und den eigenen des Sprechers. Den Kalender einer anderen Person nur, wenn der Nutzer sie nennt.",
+		calendarDesc:     "Ein Kalender (Name); leer für die Kalender des Hauses und die eigenen des Sprechers. Die eigenen Kalender einer Person werden nur für sie gelesen, auch wenn sie genannt werden; ist der Sprecher unbekannt, nur die des Hauses.",
+		readNotThat:      "In den Kalender %q kann ich für diese Person nicht schauen; sag nichts über seinen Inhalt. Lesbar: %s",
+		readNotThatNone:  "In den Kalender %q kann ich für diese Person nicht schauen; sag nichts über seinen Inhalt.",
 		queryDesc:        "Nur Termine, deren Titel das enthält, z. B. Arzt",
 		detailsDesc:      "Auch Beschreibungen (nur wenn danach gefragt wird)",
 		noCalendars:      "Es gibt keinen Kalender, den ich sehen darf. In Home Assistant müssen Kalender für Assist freigegeben sein.",
@@ -572,7 +634,9 @@ var catalog = map[i18n.Lang]texts{
 		toolDesc:         "Reads events from the household's calendars, briefly, by day, each with a label like t3 (to cancel it). Only name events this tool returned.",
 		fromDesc:         "Start: a day (2026-10-20) or a time (2026-10-20 15:00); default today",
 		toDesc:           "End: a day (counts whole) or a time; default a week after the start",
-		calendarDesc:     "One calendar (name); empty for the house's calendars and the speaker's own. Another person's calendar only when the user names them.",
+		calendarDesc:     "One calendar (name); empty for the house's calendars and the speaker's own. A person's own calendars are read only for that person, also when named; with the speaker unknown, only the house's.",
+		readNotThat:      "I cannot look into the calendar %q for this person; say nothing about what it holds. Readable: %s",
+		readNotThatNone:  "I cannot look into the calendar %q for this person; say nothing about what it holds.",
 		queryDesc:        "Only events whose title contains this, e.g. dentist",
 		detailsDesc:      "Descriptions too (only when asked for)",
 		noCalendars:      "There is no calendar I may see. In Home Assistant, calendars must be exposed to Assist.",
@@ -600,7 +664,9 @@ var catalog = map[i18n.Lang]texts{
 		toolDesc:         "Legge gli appuntamenti dai calendari della casa, in breve, per giorno, ognuno con un'etichetta come t3 (per disdirlo). Nomina solo appuntamenti restituiti da questo strumento.",
 		fromDesc:         "Inizio: un giorno (2026-10-20) o un orario (2026-10-20 15:00); predefinito oggi",
 		toDesc:           "Fine: un giorno (conta per intero) o un orario; predefinito una settimana dopo l'inizio",
-		calendarDesc:     "Un calendario (nome); vuoto per i calendari della casa e quello personale di chi parla. Il calendario di un'altra persona solo se l'utente la nomina.",
+		calendarDesc:     "Un calendario (nome); vuoto per i calendari della casa e quelli personali di chi parla. I calendari personali di una persona si leggono solo per lei, anche se nominati; se chi parla è sconosciuto, solo quelli della casa.",
+		readNotThat:      "Non posso guardare nel calendario %q per questa persona; non dire nulla del suo contenuto. Leggibili: %s",
+		readNotThatNone:  "Non posso guardare nel calendario %q per questa persona; non dire nulla del suo contenuto.",
 		queryDesc:        "Solo appuntamenti il cui titolo contiene questo, ad es. dentista",
 		detailsDesc:      "Anche le descrizioni (solo se richieste)",
 		noCalendars:      "Non c'è nessun calendario che posso vedere. In Home Assistant i calendari devono essere esposti ad Assist.",

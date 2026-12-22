@@ -175,6 +175,13 @@ lines. Read-only: offered to background runs (`ReadOnly: true`). It belongs to t
 - **The house's lists in the briefing** (decision 4).
 - **A setting for the person's list**: the convention and the memory.
 
+## Who reads which list (decided 2026-12-22)
+
+A person's own list is read and changed only for its owners, also when it is named; a voice Mira does not know
+gets the house's lists only. The rule, its
+errors and the case without speaker recognition: [Own calendars](personal-calendars.md), Who reads which calendars
+and lists (step 4). Home Assistant's own `todo__get_items` is not covered.
+
 ## Steps
 
 1. Dropped (decision 7): background runs get HA's to-do tool by its annotation already. TD-01 dropped.

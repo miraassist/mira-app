@@ -1,6 +1,6 @@
 # Scheduled jobs – spec
 
-Status 2026-12-12: steps 1 to 4 built and released; step 5 built 2026-12-10; step 6 (a job's own model) built 2026-12-12. Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
+Status 2026-12-12: steps 1 to 4 built and released; step 5 built 2026-12-10; step 6 (a job's own model) built 2026-12-12; step 7 (a job's owner) built 2026-12-22, not released. Scenarios: [scheduled-jobs.feature](scheduled-jobs.feature).
 
 ## Goal
 
@@ -32,6 +32,7 @@ on. The user makes and manages them on the skill; the skill only offers what can
 | 14 | A time for an API in UTC (2026-12-01, the maintainer, 3A) | `{{since_utc}}`: the same time as `{{since}}`, in UTC as RFC 3339 (`2026-11-30T17:00:00Z`), for a tool that takes such a time (X's `start_time`). The model does not convert times: converting is the code's (seen 2026-12-01: a job of X searched "the last 14 hours", worked out by the model, and found nothing although there were posts) |
 | 13 | The skill's entry showed the jobs twice (added 2026-11-20, before the release) | The row "Zeitpläne" on the skill's entry, which listed the same schedules with a link "Ändern" to "Zeitplan", is gone: the jobs show only in the section **Geplante Aufträge**, where **Ändern** opens the job's form (the maintainer) |
 | 15 | A job's own model (2026-12-12, the maintainer, A) | **A job may name one of the configured models** (`model: smart` in its entry, chosen on the page from the models of the tab Models). Its run is the agent `skill.task` with that model; without one it takes `skill.task`'s model as today. For a night's long run on a strong model with thinking, as the routines' search ([Routines](routines.md)). `model` is a job key like `template` and `cron`: a template cannot have a parameter of that name. **Fails:** the page does not save a model that is not configured, naming it; a job whose model was removed since does not run: its run ends with the agent's error `no model "x"`, in the log and as the job's last result on the page, until the job names another or none. Not chosen: a model per template (the skill's writer does not know the house's models) |
+| 16 | A job's owner (2026-12-22, the maintainer) | **A template may name an owner**: `owner: <person key>`, `owner: alle`, or a parameter (`owner: "{{fuer}}"`, as `to`). The run then asks as that person: their own calendars and lists, their messages and reminders, their memory, as a turn of theirs would ([Own calendars](personal-calendars.md), decision 12; [Messages](messages.md), sender and receiver). `alle` reads every person's (for a run over the whole house: the routines' search, [Routines](routines.md), decisions 6 and 7). **Without an owner** a run reads only what is the house's. `per_person` stays the special case that runs once per person with that person as owner; a template cannot have both. **`to` stays the receiver only** (the maintainer, D): it sets where the result goes, not whose data the run reads. Not chosen: an owner per job in `mira.yaml` (the skill's writer knows what its task reads) |
 
 ## The building blocks it hangs on
 
@@ -145,6 +146,38 @@ On the skill's entry in "Fähigkeiten", a section **Geplante Aufträge**; the en
 The page "Zeitplan" lists every scheduled job as it lists schedules today, under its skill and by its name, with
 time, switch and "run now", and a link to the skill's section.
 
+## A job's owner (decided 2026-12-22, decision 16)
+
+```yaml
+# skills/routine-anbieten/SKILL.md
+    jobs:
+      suchen:
+        owner: alle        # the nightly search judges every person's scenes
+```
+
+1. **Loading**: `owner` is a template key like `to`; a person key, `alle` or `{{parameter}}`. A template with both
+   `owner` and `per_person` is the skill's problem with the reason (the skill does not start, as `schedules` and
+   `jobs` both do).
+2. **The run**: the runner fills `owner` like `to` and passes it as the run's person (`RunTask(ctx, skill, owner, …)`,
+   as `per_person` does for each person), `alle` as a flag of the run's invocation, not as a person. A filled
+   parameter that names no person, or is empty, means no owner.
+3. **The page**: a job whose template has an owner shows it on its line ("für Anna", "für alle Personen"), so the
+   user sees whose data it reads. The owner is the template's; the user changes it only through a parameter the
+   template offers.
+4. **What the model is told**: a run's task gets one line on whose behalf it runs (the person, every person, or the
+   house), as a turn's person is named; the descriptions of the personal tools say the rest
+   ([Own calendars](personal-calendars.md), step 6; [Messages](messages.md), step 5).
+
+**Without speaker recognition** nothing changes: an owner is named by the template, not by a voice.
+
+**What it costs**: nothing new; the owner is resolved in memory at the run's start.
+
+| What fails | Who learns of it | What happens |
+|---|---|---|
+| `owner` names a person who does not exist (any more) | a log line at the run's start naming the job and the key | the run runs without an owner (only the house's), as a `to` that names nobody is the house |
+| `owner` and `per_person` both | the skill's problem with the reason | the skill does not start |
+| A personal tool in a run without an owner | the tool's answer: only the house's, a named person's calendar refused ([Own calendars](personal-calendars.md)) | the run goes on with what it may read |
+
 ## Errors
 
 | What is wrong | Who learns of it | What happens |
@@ -180,3 +213,7 @@ As today per run. Loading reads the jobs from `mira.yaml`; nothing grows but wit
 6. **A job's own model** (decision 15): the key `model` in a job's entry, the runner passing it to `skill.task`, the
    job's form with the models, the check on saving; the guide (de, en). Fails as decision 15 says. Scenarios SJ-24
    and SJ-25 (built 2026-12-12).
+7. **A job's owner** (decision 16): `owner` in a template (person, `alle`, a parameter), the runner passing it as the
+   run's person or the `alle` flag, the line on the job's entry and in the task; `routine-anbieten:suchen` gets
+   `owner: alle`, and `routine_dossiers` and `routine_found` answer only in a run with owner `alle`. Fails as in the
+   table above. Scenarios SJ-26 to SJ-28. Built 2026-12-22 (`skills.OwnerEveryone`, `tools.WithEveryone`).

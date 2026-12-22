@@ -1,6 +1,6 @@
 # A person's own calendars and lists – spec
 
-Status 2026-12-21: steps 1 (the service), 2 (the integration) and 3 (the documents) built, not released. Scenarios: [personal-calendars.feature](personal-calendars.feature).
+Status 2026-12-22: steps 1 (the service), 2 (the integration) and 3 (the documents) built, not released; step 4 (who reads which calendars and lists) built 2026-12-22, not released. Scenarios: [personal-calendars.feature](personal-calendars.feature).
 Builds on [Calendars and to-do lists](calendar.md) (Adding, Personal calendars) and
 [To-dos with a due date](todo-due.md) (Which list). From issue #17 of the integration's repository.
 
@@ -136,6 +136,75 @@ Anna has chosen "Anna privat" and "Anna Arbeit"; Ben has chosen nothing and has 
 - **Briefing**: Anna's personal morning briefing names the appointments of "Anna privat", "Anna Arbeit" and
   "Anna & Ben", and the due to-dos of her own lists.
 
+## Who reads which calendars and lists (decided 2026-12-22)
+
+Until now a person's own calendar was kept from the others only where `calendar_events` read without a calendar
+named and the speaker was known ([Day overview](day-overview.md), decision 2); a calendar named was read for anyone
+("Was hat Elke morgen?"), and `todo_due` and `list_walk` read any list by its name, `list_walk` also checking its
+items. The maintainer's rule, written into each spec it touches rather than into one of its own: **my calendar and
+my to-do list may be seen by me only; what one may see, one may change.** It is the rule Mira lays over Home
+Assistant by the speaker's voice; who goes another way is not covered.
+
+| # | Question | Decision |
+|---|---|---|
+| 10 | Reading (maintainer) | A person's own calendar or list (step 1: chosen, else the convention; "Pakete <login or name>" stays the person's, as [Day overview](day-overview.md) found it) is read only for its owners. **Naming it no longer opens it**: [Day overview](day-overview.md), decision 2 falls. A calendar or list without an owner is the house's and read for anyone, as today |
+| 11 | Changing | **Seeing is changing**: adding, cancelling and checking an item follow the same owners (adding did already, step 2) |
+| 12 | Who is asking | The turn's person: a recognised speaker, the person's own chat, alone at home. A background run asks as its owner ([Scheduled jobs](scheduled-jobs.md), a job's owner): a person reads theirs, `alle` reads every calendar and list; a run without an owner reads the house's only. Mira's own code without a person (the mail calendar) keeps naming any calendar, as today |
+| 13 | Without speaker recognition (maintainer, 1A) | **No exception**: an own calendar or list is reached by voice only where Mira knows the person anyway (alone at home); in the person's own chat always; for a voice Mira does not know, only the house's. The person's settings say it in one sentence under the two fields (maintainer, A): "Per Sprache nur mit Stimmerkennung; im eigenen Chat immer." (en: "By voice only with voice recognition; in your own chat always."). Where nobody has chosen own calendars and no calendar is named like a person, every calendar is the house's and nothing changes |
+| 14 | A calendar named in a skill's setting (the briefing's `kalender`) | The same rule: an own calendar named there is read only for its owners; for the house's briefing it is left out. The setting is for the house's calendars (the waste, a family calendar) |
+| 15 | Home Assistant's own tools | Not covered: Home Assistant's `todo__get_items` (read-only, served to the model over its MCP server) reads any exposed list. Mira cannot stop it; the guide names the limit. Mira does not use Home Assistant's `calendar_get_events` ([Calendar](calendar.md), Reading) |
+
+### What it does, step by step
+
+1. **The asker** (decision 12) comes with the tool's invocation (`tools.Invocation` `Person`), as for adding; a
+   background run sets its owner there; `alle` is a flag of the invocation, not a person.
+2. **`calendar_events`**: with `calendar` named, a calendar that has owners and not the asker among them is not read;
+   the answer names the calendars the asker may read (as adding does). Without `calendar`: the house's calendars and
+   the asker's own (the filter of day-overview decision 2, now by the owners of step 1 for every asker, the unknown
+   one included: then only the house's).
+3. **`todo_due`** and **`list_walk`** ([To-dos](todo-due.md), [Going through a list](list-walk.md)): a list named
+   that has owners and not the asker among them is refused, as `calendar_events` refuses; `list_walk` cannot check its
+   items then. (`todo_due` always names its list.)
+4. **Cancelling** (`termin-absagen`, the check `calendar`): as today, another person's calendar is refused (step 4
+   above), now also for an unknown asker.
+5. **The briefing** (`briefing__tag`, the jobs): reads through `calendar_events` and `todo_due` with the asker of the
+   turn or the job's owner; a calendar of the setting `kalender` follows step 2 (decision 14).
+6. **What the model is told** (in the same step): the descriptions of `calendar_events`, `todo_due` and `list_walk`
+   say that a person's own calendars and lists are read only for that person, also when named, and that for a voice
+   Mira does not know only the house's are read; a refused name answers with the calendars or lists the asker may use,
+   without saying what the refused one holds.
+7. **The person's settings**: the sentence of decision 13, always shown (a short text, not depending on whether
+   speaker recognition is set up): on the page under the two fields of a person's card (also the panel's) and under
+   the table of persons; in the integration's options step "Persons" in its description, because Home Assistant
+   gives the fields of a person's section no text of their own (their keys are the persons').
+
+### What it costs
+
+Nothing new is fetched: the owners come from the persons and `calendarList`/`todoLists`, which every use reads
+already (step 1). A refused name costs no read of the calendar. A job with owner `alle` reads what it names, as
+today.
+
+### Errors
+
+| What fails | What happens | Who learns of it |
+|---|---|---|
+| A calendar or list named that belongs to others | not read, not changed | the tool's answer names what the asker may use; no log line (it is the rule, not a fault) |
+| A calendar of the setting `kalender` that belongs to others, in a run for the house or another person | left out of that run | a log line where the briefing reads, naming the calendar and that it is a person's own (the setting holds a calendar the house's briefing may not read) |
+| The persons or the calendars cannot be read | as today: the use fails with the error of `calendarList` or `todoLists` | the caller's error |
+
+### Example dialogues
+
+Anna has "Anna privat" and "Anna Arbeit"; "Familie" has no owner; Anna and Ben are at home; speaker recognition knows
+both, unless said otherwise.
+
+- **Another person's calendar, named**: Ben: "Was hat Anna morgen?" – Mira: "In Annas Kalender kann ich für dich
+  nicht schauen. Im Familienkalender steht morgen …"
+- **An unknown voice**: a guest: "Was steht morgen an?" – Mira reads "Familie" only.
+- **Alone at home, no speaker recognition**: Anna, alone at home: "Was steht morgen an?" – her own and "Familie".
+- **Own chat**: Anna in her chat: "Was steht morgen in Anna Arbeit?" – read.
+- **Checking another's list**: Ben: "Geh mit mir Annas Einkaufsliste durch." – Mira: "Annas Liste kann ich mit dir
+  nicht durchgehen. Möglich: Einkauf, Ben."
+
 ## Steps
 
 1. **The service** (minor version): `config.Person` gets `calendars` and `todo_lists`; one function gives a person's
@@ -152,3 +221,10 @@ Anna has chosen "Anna privat" and "Anna Arbeit"; Ben has chosen nothing and has 
    clears a selector left empty.
 3. **Documents**: the guide (de, en) on persons and calendars, [Calendar](calendar.md) (Personal calendars) and
    [To-dos](todo-due.md) (decision 1) point here; the glossary's "own calendar" and "to-do list".
+4. **Who reads which calendars and lists** (decided 2026-12-22, decisions 10 to 15): the asker of every read (the
+   turn's person, the job's owner, `alle`); `calendar_events`, `todo_due`, `list_walk` and cancelling by the owners;
+   the briefing's setting; the descriptions; the sentence in the person's settings (service page and integration).
+   Scenarios OK-13 to OK-18 (OK-18 also in pytest in the integration's repository). **Fails:** as in the table above.
+   Built 2026-12-22: `calendar.Query.All` and the refusal `readNotThat`; `todo` `mayRead`; `mira.turn()`'s `foreign`
+   (the briefing drops a refused calendar of its setting); a task's calendar (`Upcoming`) is Mira's own code and reads
+   with `All`. The integration names the sentence in the options step's description (step 7).
