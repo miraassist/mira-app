@@ -75,8 +75,9 @@ func (v *Voice) String() string {
 // whose person was known and that identify could not place
 // (docs/spec/context-history.md, decision 19): "same voice" keeps the
 // conversation's person; "another voice", or another person clearly ahead
-// of them, does not; with neither the person is kept as before (open
-// question 1). It returns whether the person is kept, and how Mira knows.
+// of them, does not; with neither, indicator 3 decides: the conversation
+// continues, the person is kept (decision 22). It returns whether the
+// person is kept, and how Mira knows.
 func (v *Voice) keep(person string) (bool, string) {
 	if v == nil {
 		return true, prompt.ByConversation

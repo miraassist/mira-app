@@ -1,6 +1,6 @@
 # What a history keeps, and who is speaking – spec
 
-Status 2026-12-21: decided with the maintainer (decisions 1 to 12); steps 1 to 5 built, not released; the open
+Status 2026-12-22: decided with the maintainer (decisions 1 to 12, 22); steps 1 to 5 built, not released; the open
 questions (below) are for the maintainer. Builds on [Context](context.md) (composition, history, compaction),
 [The thread's history](thread-history.md) and [Speaker recognition](speaker-id.md). Terms: [Glossary](../glossary.md).
 Scenarios: [context-history.feature](context-history.feature).
@@ -39,6 +39,7 @@ things before; it is in no log and no eval today.
 | 10 | Who is speaking | speaker-id delivers **indicators** only; Mira's **speaker decision** decides from them who is speaking: a person or unknown. Unknown is no special case but the unknown speaker. A **speaker change** is derived: the decision differs from the previous exchange's speaker |
 | 11 | The indicators | (1) the scores speaker-id gives today, best and second best, are used, not thrown away; (2) new: the similarity of this utterance's voice to the previous exchange's utterance in the same conversation, in the result of `/api/match` when Mira names the previous one, no new endpoint; backward compatible both ways by the optional query parameter |
 | 12 | Content signals ("Ich bin Martin") | Not used |
+| 22 | The continuation of a conversation (2026-12-22) | **Indicator 3, Mira's own:** the same conversation at the same satellite, which Mira's answer left listening. When speaker-id says nothing about the voice (no voice print: an answer shorter than a second, such as "ja", "das zweite") and hears no other speaker, the conversation continues: the speaker is still the conversation's person. It ranks last: it decides only where indicators 1 and 2 say nothing. So keeping the conversation's person (`ByConversation`) is no way of its own beside the speaker decision but its third indicator. Found while specifying: dropping it would put a short answer into another own history (an unknown speaker's is `voice:<conversation>`, not `voice:person:anna`), without the question it answers |
 
 ### The personal tools (decision 5, the start)
 
@@ -62,26 +63,18 @@ the house's), adding a device, recipes and the meal plan, a quiz.
 | 13 | The stored form of a request | Its time, the speaker's name (when known), the text; and the parts that are events of that exchange: what was announced (decision 14), the note that the previous answer was cut off (with what was heard), and Home Assistant's `extra_system_prompt` (an automation's question). Not stored: the channel line, the device's lines, the memory profile, the memory hits, the talking point, the thread's block and the line of waiting threads, the open confirmation, the reply language |
 | 14 | The message context | Stored **once**, with the first exchange that has it, as the event it is: Mira's announcement of a thread reached the thread's history only this way (TV-08 failed without it: the answer "ins Wohnzimmer" without the question). A later exchange within the 2 minutes gets it fresh in layer 7, but its stored form leaves it out when the history holds that text already |
 | 15 | Weaving in the own history | Not needed: an own history is one person's or one conversation's, all of it the owner's. The owner is written in every history (the speaker of a personal call), so a history that becomes a thread's later (a turn moved in, decision 6 there) carries it |
-| 16 | Who the speaker is for weaving | The person of the speaker decision, also a person kept in a running conversation (below, open question 1) |
+| 16 | Who the speaker is for weaving | The person of the speaker decision, also a person kept by the continuation (decision 22) |
 | 17 | An exchange whose model answer calls a personal and another tool at once | Stored as two assistant messages, each followed by its results: the shared calls first, then the personal ones with their owner. Every tool call keeps its result right after it |
 | 18 | The previous speaker | Each stored user message carries its speaker (`chat_messages.speaker`, a person key or empty); the semantic log compares with it |
-| 19 | The speaker decision now | For a request that continues a conversation and that `identify` could not place: indicator 2 says "same voice" → the conversation's person (no change; the model reads "an der Stimme wie eben"); "other voice" → the conversation's person is not kept, `identify`'s answer holds (the "alone at home" rule or unknown). Indicator 1: another person is the best match and at least the margin (0.05) ahead of the second → not kept either. With neither, the conversation's person is kept as before (open question 1). An utterance shorter than a second has no voice print and so no indicators |
+| 19 | The speaker decision now | For a request that continues a conversation and that `identify` could not place: indicator 2 says "same voice" → the conversation's person (no change; the model reads "an der Stimme wie eben"); "other voice" → the conversation's person is not kept, `identify`'s answer holds (the "alone at home" rule or unknown). Indicator 1: another person is the best match and at least the margin (0.05) ahead of the second → not kept either. With neither, indicator 3 decides: the conversation continues, the person is kept (decision 22). An utterance shorter than a second has no voice print and so no indicator 1 or 2 |
 | 20 | The bounds of indicator 2 | Similarity at or above 0.7: same voice; below 0.45: other voice; between: no statement. Starting values without measurements: between two different voices a score of 0.5 to 0.6 is common with the first model (`speakerid.Threshold`), so only a similarity as high as an enrolled person's score says "same voice". The semantic log shows every similarity, to set them from what the house shows |
 | 21 | Evals | None in this step (the maintainer: decided afterwards) |
 
 ## Open questions (for the maintainer)
 
-1. **The kept person of a running conversation (`ByConversation`).** Decided was: without a decision from the
-   indicators the speaker is unknown, and keeping the conversation's person goes. Found while specifying: an unknown
-   speaker's **own history** is another one (`voice:<conversation>` instead of `voice:person:anna`). A short "ja"
-   that the indicators cannot place would then run without the question it answers, outside a thread, exactly the
-   fault the rule was made for ([Speaker recognition](speaker-id.md), "The speaker stays in a running conversation",
-   2026-10-26). So far only the indicators that speak against the kept person end it (decision 19); the rest is as
-   before. Ways out: the own history of a voice conversation follows the conversation (with owners as in a thread's
-   history) instead of the person; or a continued conversation is always treated like a shared history.
-2. **A personal sentence in an answer** in a shared history ("Dein Termin ist morgen um 9") stays, as decided in 4;
+1. **A personal sentence in an answer** in a shared history ("Dein Termin ist morgen um 9") stays, as decided in 4;
    whether that needs more is open.
-3. **A condition on two components** in a bulletin (the service from X and speaker-id below Y) is not in the format.
+2. **A condition on two components** in a bulletin (the service from X and speaker-id below Y) is not in the format.
 
 ## What it does
 
@@ -175,14 +168,14 @@ the same satellite, Mira's answer kept listening):
 1. A recognized voice or a signed-in user stays (as today).
 2. Otherwise the indicators of decision 19 decide: "same voice" keeps the conversation's person; "other voice" or
    another person clearly ahead keeps `identify`'s answer, with a log line at info naming the indicators; neither
-   keeps the conversation's person (open question 1).
+   keeps the conversation's person (indicator 3, decision 22).
 3. Mira remembers, per conversation, the id of the utterance of the exchange and passes it as `previous` on the next
    request of the conversation.
 
 The model is told how the speaker is known, as today ("Es spricht: Anna (im laufenden Gespräch)"); "same voice as
 before" says "(an der Stimme wie eben)".
 
-- **Fails**: speaker-id down or slow: no indicators; as today (the conversation's person is kept).
+- **Fails**: speaker-id down or slow: no indicators 1 and 2; indicator 3 decides (the conversation's person is kept).
 
 ## Steps
 
