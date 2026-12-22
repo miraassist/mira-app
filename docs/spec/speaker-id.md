@@ -3,7 +3,7 @@
 Status 2026-12-15: steps 1 to 4 and 6 built (the service, matching, Mira's identify, enrolling on the card "Ich",
 the speaker in a running conversation); steps 7 and 8 (a spoken turn is the voice's, issue #18) built 2026-12-15;
 optional: without `speaker_id` in `mira.yaml` everything works as before and the card says how to set it up.
-Step 9 (recordings for measuring) built 2026-12-22, not released.
+Step 9 (recordings for measuring) built 2026-12-22, step 10 (CAM++ as the model) built 2026-12-22, not released.
 Scenarios: [speaker-id.feature](speaker-id.feature). User guide: "Wer spricht: Mira erkennt Stimmen".
 
 ## Goal
@@ -262,3 +262,11 @@ settings and opens the same card.
    warning with its path and the error, and recognition and the transcript go on as with the switch off. Touches
    the service only; scenario SP-19, tested with `unittest` in `services/speaker-id/test_recording.py`. Built
    2026-12-22.
+10. **CAM++ as the model** (decided 2026-12-22 by the maintainer): the measurement of step 9 showed that resnet34
+    does not tell a person and a different voice apart, CAM++ (`3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced`)
+    does ([Speaker models](../../evals/speaker-models.md)). It is the default of `SPEAKER_MODEL`; the thresholds stay as
+    they are (a person's threshold is set on the persons page; whoever wants another model sets `SPEAKER_MODEL`).
+    When it fails: voice prints of another model cannot be compared with the new one's; at its start the service
+    keeps such a file aside (`speakers.json.<time>.old`), logs a warning naming it and that the voices are to be
+    enrolled again, and starts with none, so it recognizes nobody until they are. The release notes say it. Scenario
+    SP-20, tested with `unittest` in `services/speaker-id/test_store.py`.

@@ -89,10 +89,24 @@ class SpeakerStore:
             return
         with open(self.store_path) as f:
             data = json.load(f)
-        self.speakers = {
+        speakers = {
             name: [np.asarray(e, dtype=np.float32) for e in embs]
             for name, embs in data.get("speakers", {}).items()
         }
+        dim = self.extractor.dim
+        if any(len(e) != dim for embs in speakers.values() for e in embs):
+            # Voice prints of another model (docs/spec/speaker-id.md, step 10): they cannot be compared with
+            # this one's, so they are kept aside and everyone enrolls again.
+            aside = f"{self.store_path}.{int(time.time())}.old"
+            os.replace(self.store_path, aside)
+            _LOGGER.warning(
+                "The enrolled voices are of another speaker model (not %d numbers); kept as %s. "
+                "Enroll the voices again.",
+                dim,
+                aside,
+            )
+            return
+        self.speakers = speakers
         _LOGGER.info(
             "Loaded %d speakers: %s",
             len(self.speakers),

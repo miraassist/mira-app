@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-MODEL=${SPEAKER_MODEL:-wespeaker_en_voxceleb_resnet34_LM.onnx}
+MODEL=${SPEAKER_MODEL:-3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx}
 MODEL_PATH=/data/models/$MODEL
 mkdir -p /data/models
 if [ ! -f "$MODEL_PATH" ]; then

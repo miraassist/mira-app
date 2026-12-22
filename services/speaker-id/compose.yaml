@@ -22,9 +22,10 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       - SPEAKER_UPSTREAM=${SPEAKER_UPSTREAM:-tcp://host.docker.internal:10300}
-      # wespeaker_en_voxceleb_resnet34_LM.onnx, 3dspeaker_speech_eres2netv2_sv_zh-cn_16k-common.onnx,
+      # Since 0.12.0 CAM++ (it told two different voices apart where resnet34 did not; evals/speaker-models.md).
+      # Others: wespeaker_en_voxceleb_resnet34_LM.onnx, 3dspeaker_speech_eres2netv2_sv_zh-cn_16k-common.onnx,
       # nemo_en_titanet_small.onnx, ... (sherpa-onnx release "speaker-recongition-models")
-      - SPEAKER_MODEL=${SPEAKER_MODEL:-wespeaker_en_voxceleb_resnet34_LM.onnx}
+      - SPEAKER_MODEL=${SPEAKER_MODEL:-3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx}
       - SPEAKER_THRESHOLD=${SPEAKER_THRESHOLD:-0.7}
       - SPEAKER_DEBUG=${SPEAKER_DEBUG:-false}
       - SPEAKER_RECORD=${SPEAKER_RECORD:-false}

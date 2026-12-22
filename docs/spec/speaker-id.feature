@@ -123,3 +123,9 @@ Feature: SP Speaker recognition at the satellite
     When the service heard an utterance, recognized or not
     Then its audio is kept as sent, with the transcript and what the service heard beside it, named by its id
     And a file that cannot be written is a warning, and the transcript is not held up
+
+  @step10
+  Scenario: SP-20 Voice prints of another model are kept aside, and the voices are enrolled again
+    Given speakers.json holds voice prints of another model
+    When the service starts
+    Then it keeps the file aside, logs a warning naming it, and starts with no voices
