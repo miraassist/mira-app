@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-07: steps 1 to 3, 7 to 9 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-22: steps 1 to 3, 7 to 10 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -30,6 +30,7 @@ reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
 | 9 | A structured answer cut at the limit (2026-12-06) | Is the agent's error saying so ("the answer was cut at the limit of N tokens", with the answer's start), not "not JSON": the finish reason `length` tells it |
 | 10 | A field that holds several values (2026-12-07, the maintainer) | **A list in the schema.** A target field may say `list: true` (today `proposals` of `termin`): the reading's schema has it as a list of texts, and Mira writes it into the thread one value per line, as the thread keeps it. Seen in the evals (2026-12-06/07): GPT-6 Luna wrote `proposals` as a list in 10 readings, which the text schema refused, and the mail stayed unread; the other four models wrote one text with a line per proposal. The target tools ([Target tools](target-tools.md), not built) take the same field as a list |
 | 11 | What a reading must fill (2026-12-07, the maintainer) | **Per kind the field that makes the thing**: a target field may say `reading_required: true` (`proposals` of `termin`, `item` of `todo`); the reading's alternative for the kind requires it, every other field stays optional (decision 1's correction holds). Seen (2026-12-07, Claude Haiku 5.5, post-zwei-lesen, the kept database): an appointment read with only `title`, no `proposals`, so no time |
+| 12 | The root of an output schema (2026-12-22, the maintainer; issue 21 of miraassist/mira-app) | **An object with `properties`, never `anyOf` (or `oneOf`, `allOf`, `enum`, `const`, `not`) at the root.** Alternatives stand one level down, under a key of the root. The task draft's forms come under `answer`. No provider takes both other roots: Anthropic refuses `type` beside a root `anyOf`, OpenAI refuses `anyOf` at the root with or without `type`, a strict OpenAI-compatible server refuses a root without `type: object` (see The root of an output schema, below) |
 
 ## Where Mira reads a form from a model
 
@@ -95,7 +96,8 @@ between building and reading is dropped with its log line, [Inbox](inbox.md)).
 
 ### The task draft (decision 3)
 
-The schema of `tasks.plan` is one object with `anyOf` over the forms:
+The schema of `tasks.plan` is one object with the one key `answer`, which holds `anyOf` over the forms (decision 12;
+until 2026-12-22 the `anyOf` stood at the root, which OpenAI and strict OpenAI-compatible servers refused):
 
 | Form | Keys |
 |---|---|
@@ -122,6 +124,32 @@ be a text, merge keys (`<<`) are refused.
 
 **Told to the model:** the instruction's closing part ("answer only with a JSON object …") becomes the description
 of the forms, with the automation written as YAML as in Home Assistant's editor.
+
+### The root of an output schema (decision 12)
+
+Tried 2026-12-22 (issue 21 of miraassist/mira-app): the task draft's schema with every blueprint, the planner's
+system text and the task "Sag Bescheid, wenn die Nachttischlampe (light.bed_light) zwischen 1 und 4 Uhr nachts
+angeht", sent once per provider and root through Mira's own model client (so Anthropic got the strict form of
+[Models](models.md), decision 12, and the ChatGPT subscription the Responses API); every answer that came was checked
+with Mira's own check against its schema and followed it.
+
+| Provider | `anyOf` at the root | `type: object` and `anyOf` at the root | `anyOf` under the root's key `answer` |
+|---|---|---|---|
+| Anthropic, Claude Haiku 5.5 | answered | 400 "For 'anyOf', 'additionalProperties, type' is not supported" | answered |
+| Google, Gemini Flash | answered | answered | answered |
+| OpenRouter, Qwen4 35B A3B | answered | answered | answered |
+| OpenRouter, DeepSeek V4 Flash | answered | answered | answered |
+| OpenRouter, Mistral Small | answered | answered | answered |
+| llama.cpp on this host, Qwen3 30B A3B | answered | answered | answered |
+| ChatGPT subscription (codex endpoint), GPT-6 Luna | 400 "schema must be a JSON Schema of 'type: \"object\"', got 'type: \"None\"'" | 400 "schema must have type 'object' and not have 'oneOf'/'anyOf'/'allOf'/'enum'/'const'/'not' at the top level" | answered |
+
+Issue 21 reports the same 400 as the first column's from a strict OpenAI-compatible server ("response_format schema
+must have type object at its root"). Not tried: LM Studio, OpenAI's API itself, DeepSeek's and Mistral's own servers,
+Ollama; OpenRouter's upstream was not pinned. So every output schema of Mira's own has an object with `properties` at
+its root; Mira changes no schema on its way to a provider for this (the client's strict form for Anthropic stays as
+it is). An author's schema (an agent in `mira.yaml`, a skill) is not checked for it: that is step 6.
+
+**Told to the model:** the task draft's instruction shows each form inside `{"answer": …}`, in every language.
 
 ### The thread tools, the random pick, authors' schemas
 
@@ -154,6 +182,10 @@ Steps 4 to 6 (decisions 4 to 6).
    is the reading's error as in step 2 (`could not be read; it stays unread`). Then one run of postfach-auswahl,
    postfach-teilweise and postfach-termin-frist with each of the five models of 2026-12-06. SH-16, SH-17. Built
    2026-12-07.
+10. **The root of an output schema** (decision 12): the task draft's forms under `answer`, its instruction in every
+    language with it; a check `jsonschema.RootObject`, and per package that builds an output schema a test that
+    each of its schemas passes it. Fails: nothing new; an answer without `answer` does not follow the schema and is a
+    refused draft as in step 3, made once more with the reason. SH-18, SH-19. Built 2026-12-22.
 
 ## The prompt cache when a skill's tools come in (measured 2026-12-06)
 

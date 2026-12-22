@@ -27,7 +27,7 @@ type texts struct {
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
-		catalog: "\n\nBlueprints: fertige, geprüfte Wächter in Home Assistant. Passt einer zum Wunsch, nimm ihn statt einer eigenen Automation: antworte dann nur {\"blueprint\": der Name}; seine Eingaben füllst du danach. Will der Nutzer etwas, das keine Eingabe abdeckt, bau nichts drumherum: antworte {\"error\": was davon nicht geht}.",
+		catalog: "\n\nBlueprints: fertige, geprüfte Wächter in Home Assistant. Passt einer zum Wunsch, nimm ihn statt einer eigenen Automation: antworte dann nur {\"answer\": {\"blueprint\": der Name}}; seine Eingaben füllst du danach. Will der Nutzer etwas, das keine Eingabe abdeckt, bau nichts drumherum: antworte {\"answer\": {\"error\": was davon nicht geht}}.",
 		about: map[string]string{
 			"water_runs_on":            "Wasser läuft ohne Pause: der Wasserzähler ändert sich duration Minuten lang immer wieder (Pausen kürzer als gap Minuten zählen als Laufen), dann eine Meldung, einmal je Durchlauf",
 			"water_never_rests":        "Wasser ruht nie: der Wasserzähler steht in window Stunden nie rest Stunden still (tropfender Hahn, Spülung läuft nach), dann eine Meldung, solange es so bleibt alle window Stunden",
@@ -86,7 +86,7 @@ var catalog = map[i18n.Lang]texts{
 		gap:              "die Pause (gap %v min) muss kürzer sein als die Dauer (duration %v min)",
 	},
 	i18n.EN: {
-		catalog: "\n\nBlueprints: ready, checked watches in Home Assistant. If one fits the wish, take it instead of an automation of your own: then answer only {\"blueprint\": the name}; you fill its inputs afterwards. If the user wants something no input covers, build nothing around it: answer {\"error\": what of it cannot be done}.",
+		catalog: "\n\nBlueprints: ready, checked watches in Home Assistant. If one fits the wish, take it instead of an automation of your own: then answer only {\"answer\": {\"blueprint\": the name}}; you fill its inputs afterwards. If the user wants something no input covers, build nothing around it: answer {\"answer\": {\"error\": what of it cannot be done}}.",
 		about: map[string]string{
 			"water_runs_on":            "water runs without a pause: the water meter keeps changing for duration minutes (pauses shorter than gap minutes count as running), then a message, once per streak",
 			"water_never_rests":        "water never rests: the water meter never stands still for rest hours within window hours (a dripping tap, a toilet that runs on), then a message, every window hours while it stays so",
@@ -145,7 +145,7 @@ var catalog = map[i18n.Lang]texts{
 		gap:              "the pause (gap %v min) must be shorter than the duration (duration %v min)",
 	},
 	i18n.IT: {
-		catalog: "\n\nBlueprint: sorveglianze pronte e collaudate in Home Assistant. Se uno corrisponde al desiderio, usalo invece di un'automazione tua: rispondi allora solo {\"blueprint\": il nome}; i suoi input li compili dopo. Se l'utente vuole qualcosa che nessun input copre, non costruirci nulla intorno: rispondi {\"error\": cosa non si può fare}.",
+		catalog: "\n\nBlueprint: sorveglianze pronte e collaudate in Home Assistant. Se uno corrisponde al desiderio, usalo invece di un'automazione tua: rispondi allora solo {\"answer\": {\"blueprint\": il nome}}; i suoi input li compili dopo. Se l'utente vuole qualcosa che nessun input copre, non costruirci nulla intorno: rispondi {\"answer\": {\"error\": cosa non si può fare}}.",
 		about: map[string]string{
 			"water_runs_on":            "l'acqua scorre senza pausa: il contatore dell'acqua continua a cambiare per duration minuti (pause più brevi di gap minuti contano come scorrimento), poi un messaggio, uno per ogni episodio",
 			"water_never_rests":        "l'acqua non si ferma mai: il contatore dell'acqua non resta mai fermo per rest ore entro window ore (un rubinetto che gocciola, uno sciacquone che continua a scorrere), poi un messaggio, ogni window ore finché resta così",

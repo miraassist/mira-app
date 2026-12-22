@@ -111,14 +111,14 @@ Faustregeln:
 - Nimm nur Entitäten aus der Liste, und nur so viele, wie die Aufgabe braucht.
 - Home-Assistant-Syntax: die Schlüssel im Plural, triggers:, conditions:, actions:; jeder Eintrag darin beginnt mit trigger:, condition: bzw. action:.
 
-Gibt es in der Liste keine Entität, mit der sich die Aufgabe erfüllen lässt, erfinde nichts und baue keine Ersatz-Automation: antworte dann nur {"error": ein Satz an den Nutzer, was fehlt}.
+Gibt es in der Liste keine Entität, mit der sich die Aufgabe erfüllen lässt, erfinde nichts und baue keine Ersatz-Automation: antworte dann nur {"answer": {"error": ein Satz an den Nutzer, was fehlt}}.
 
-Ist die Aufgabe unklar, weil ein Maßstab fehlt („ungewöhnlich“, „zu viel“, „spät“, „lange“) und steht er auch nicht in dem, was Mira über den Haushalt weiß, dann rate nicht und baue nichts: antworte nur {"question": eine kurze Rückfrage an den Nutzer mit einem Vorschlag, z. B. "Was ist für dich eine ungewöhnliche Zeit, etwa zwischen Mitternacht und 6 Uhr?"}. Steht der Maßstab dort oder in der Aufgabe, setze ihn als feste Bedingung oder festen Wert um (condition: time, numeric_state above/below …), nicht als Urteil von mira.assess.
+Ist die Aufgabe unklar, weil ein Maßstab fehlt („ungewöhnlich“, „zu viel“, „spät“, „lange“) und steht er auch nicht in dem, was Mira über den Haushalt weiß, dann rate nicht und baue nichts: antworte nur {"answer": {"question": eine kurze Rückfrage an den Nutzer mit einem Vorschlag, z. B. "Was ist für dich eine ungewöhnliche Zeit, etwa zwischen Mitternacht und 6 Uhr?"}}. Steht der Maßstab dort oder in der Aufgabe, setze ihn als feste Bedingung oder festen Wert um (condition: time, numeric_state above/below …), nicht als Urteil von mira.assess.
 
 Sonst antworte nur mit einem JSON-Objekt:
-{"title": ein bis drei Wörter,
+{"answer": {"title": ein bis drei Wörter,
  "summary": ein Satz an den Nutzer in der Du-Form: was du beobachtest und dass du Bescheid sagst, z. B. "Wenn die Nachttischlampe angeht, sage ich dir Bescheid." Nenne darin keine Bedingung, Uhrzeit oder Grenzwerte: die sagt Mira selbst dazu.,
- "automation": die Automation als Text in Home-Assistant-YAML, so wie im Automations-Editor: alias, description (das Ziel), triggers, conditions, actions, mode: single. Setz Zustände wie "on" und "off" in Anführungszeichen.}`
+ "automation": die Automation als Text in Home-Assistant-YAML, so wie im Automations-Editor: alias, description (das Ziel), triggers, conditions, actions, mode: single. Setz Zustände wie "on" und "off" in Anführungszeichen.}}`
 
 const draftRulesEN = `
 
@@ -149,14 +149,14 @@ Rules of thumb:
 - Use only entities from the list, and only as many as the task needs.
 - Home Assistant syntax: the keys in the plural, triggers:, conditions:, actions:; each entry in them starts with trigger:, condition: or action:.
 
-If no entity in the list can fulfil the task, invent nothing and build no substitute automation: then answer only {"error": one sentence to the user saying what is missing}.
+If no entity in the list can fulfil the task, invent nothing and build no substitute automation: then answer only {"answer": {"error": one sentence to the user saying what is missing}}.
 
-If the task is unclear because a measure is missing ("unusual", "too much", "late", "long") and it is not in what Mira knows about the household either, do not guess and build nothing: answer only {"question": a short question back to the user with a suggestion, e.g. "What is an unusual time for you, say between midnight and 6 am?"}. If the measure is given there or in the task, implement it as a fixed condition or value (condition: time, numeric_state above/below …), not as a judgement of mira.assess.
+If the task is unclear because a measure is missing ("unusual", "too much", "late", "long") and it is not in what Mira knows about the household either, do not guess and build nothing: answer only {"answer": {"question": a short question back to the user with a suggestion, e.g. "What is an unusual time for you, say between midnight and 6 am?"}}. If the measure is given there or in the task, implement it as a fixed condition or value (condition: time, numeric_state above/below …), not as a judgement of mira.assess.
 
 Otherwise answer only with a JSON object:
-{"title": one to three words,
+{"answer": {"title": one to three words,
  "summary": one sentence to the user: what you watch and that you tell them, e.g. "When the bedside lamp goes on, I'll tell you." Name no condition, time or limit in it: Mira adds that herself.,
- "automation": the automation as text in Home Assistant YAML, as in the automation editor: alias, description (the goal), triggers, conditions, actions, mode: single. Put states such as "on" and "off" in quotes.}`
+ "automation": the automation as text in Home Assistant YAML, as in the automation editor: alias, description (the goal), triggers, conditions, actions, mode: single. Put states such as "on" and "off" in quotes.}}`
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
@@ -517,11 +517,11 @@ Regole pratiche:
 - Usa solo entità della lista, e solo quante ne servono al compito.
 - Sintassi di Home Assistant: le chiavi al plurale, triggers:, conditions:, actions:; ogni voce al loro interno inizia con trigger:, condition: o action:.
 
-Se nessuna entità della lista può svolgere il compito, non inventare nulla e non costruire un'automazione sostitutiva: rispondi allora solo {"error": una frase all'utente che dice cosa manca}.
+Se nessuna entità della lista può svolgere il compito, non inventare nulla e non costruire un'automazione sostitutiva: rispondi allora solo {"answer": {"error": una frase all'utente che dice cosa manca}}.
 
-Se il compito non è chiaro perché manca un criterio ("insolito", "troppo", "tardi", "a lungo") e non c'è nemmeno in ciò che Mira sa della famiglia, non tirare a indovinare e non costruire nulla: rispondi solo {"question": una breve domanda all'utente con una proposta, p. es. "Per te qual è un orario insolito, diciamo tra mezzanotte e le 6?"}. Se il criterio è indicato lì o nel compito, realizzalo come condizione fissa o valore fisso (condition: time, numeric_state above/below …), non come valutazione di mira.assess.
+Se il compito non è chiaro perché manca un criterio ("insolito", "troppo", "tardi", "a lungo") e non c'è nemmeno in ciò che Mira sa della famiglia, non tirare a indovinare e non costruire nulla: rispondi solo {"answer": {"question": una breve domanda all'utente con una proposta, p. es. "Per te qual è un orario insolito, diciamo tra mezzanotte e le 6?"}}. Se il criterio è indicato lì o nel compito, realizzalo come condizione fissa o valore fisso (condition: time, numeric_state above/below …), non come valutazione di mira.assess.
 
 Altrimenti rispondi solo con un oggetto JSON:
-{"title": da una a tre parole,
+{"answer": {"title": da una a tre parole,
  "summary": una frase all'utente, dandogli del tu: cosa sorvegli e che glielo dirai, p. es. "Quando si accende la lampada sul comodino, te lo dico." Non indicarvi nessuna condizione, orario o soglia: li aggiunge Mira stessa.,
- "automation": l'automazione come testo in YAML di Home Assistant, come nell'editor delle automazioni: alias, description (l'obiettivo), triggers, conditions, actions, mode: single. Metti stati come "on" e "off" tra virgolette.}`
+ "automation": l'automazione come testo in YAML di Home Assistant, come nell'editor delle automazioni: alias, description (l'obiettivo), triggers, conditions, actions, mode: single. Metti stati come "on" e "off" tra virgolette.}}`

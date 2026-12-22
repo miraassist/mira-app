@@ -141,6 +141,7 @@ func (m *fakeModel) Ask(_ context.Context, _, instruction string, schema json.Ra
 	}
 	a = automationAsText(a)
 	choice, fill := splitBlueprint(a, schema)
+	choice = underAnswer(choice, schema)
 	// The answer is checked against the schema as the agent runtime does
 	// (docs/spec/schemas.md, step 1).
 	if len(schema) > 0 {
@@ -168,6 +169,22 @@ func splitBlueprint(answer string, schema json.RawMessage) (choice, fill string)
 	delete(a, "blueprint")
 	f, _ := json.Marshal(a)
 	return string(c), string(f)
+}
+
+// underAnswer puts a planner's answer written in a test as its bare form
+// under answer, as the first step's schema has it (docs/spec/schemas.md,
+// decision 12); an answer that has answer already stays as it is.
+func underAnswer(answer string, schema json.RawMessage) string {
+	var s struct {
+		Properties map[string]json.RawMessage `json:"properties"`
+	}
+	var a map[string]json.RawMessage
+	if json.Unmarshal(schema, &s) != nil || s.Properties["answer"] == nil ||
+		json.Unmarshal([]byte(answer), &a) != nil || a["answer"] != nil {
+		return answer
+	}
+	out, _ := json.Marshal(map[string]json.RawMessage{"answer": json.RawMessage(answer)})
+	return string(out)
 }
 
 // automationAsText sends a planner's answer written in a test with the
