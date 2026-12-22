@@ -1,6 +1,6 @@
 # What a history keeps, and who is speaking – spec
 
-Status 2026-12-22: decided with the maintainer (decisions 1 to 12, 22); steps 1 to 5 built, not released; the open
+Status 2026-12-22: decided (decisions 1 to 22); steps 1 to 5 built, not released; the open
 questions (below) are for the maintainer. Builds on [Context](context.md) (composition, history, compaction),
 [The thread's history](thread-history.md) and [Speaker recognition](speaker-id.md). Terms: [Glossary](../glossary.md).
 Scenarios: [context-history.feature](context-history.feature).
@@ -56,7 +56,7 @@ things before; it is in no log and no eval today.
 Not personal, whoever calls them: Home Assistant's tools, the weather, the web, the answering machine (a room's or
 the house's), adding a device, recipes and the meal plan, a quiz.
 
-## Decided while building (2026-12-21, by Claude, for the maintainer to confirm)
+## Decided while building (2026-12-21, by Claude; confirmed by the maintainer 2026-12-22)
 
 | # | Question | Decision |
 |---|---|---|
