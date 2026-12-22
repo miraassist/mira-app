@@ -54,6 +54,7 @@ async def main() -> None:
     parser.add_argument("--threshold", type=float, default=0.7)
     parser.add_argument("--token", default="", help="the API's bearer token; empty: open")
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument("--record-dir", default="", help="keep each utterance's audio here, for measuring; empty: none")
     args = parser.parse_args()
 
     logging.basicConfig(
@@ -100,7 +101,8 @@ async def main() -> None:
     server = AsyncServer.from_uri(args.uri)
     _LOGGER.info("Wyoming proxy on %s", args.uri)
     await server.run(
-        partial(SpeakerIdEventHandler, wyoming_info=wyoming_info, upstream=args.upstream, store=store)
+        partial(SpeakerIdEventHandler, wyoming_info=wyoming_info, upstream=args.upstream, store=store,
+                record_dir=args.record_dir)
     )
 
 

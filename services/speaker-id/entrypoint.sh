@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-MODEL=${SPEAKER_MODEL:-wespeaker_en_voxceleb_resnet34_LM.onnx}
+MODEL=${SPEAKER_MODEL:-3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx}
 MODEL_PATH=/data/models/$MODEL
 mkdir -p /data/models
 if [ ! -f "$MODEL_PATH" ]; then
@@ -22,6 +22,11 @@ ARGS=(
 )
 if [ "${SPEAKER_DEBUG:-false}" = "true" ]; then
     ARGS+=(--debug)
+fi
+# Recordings for measuring (docs/spec/speaker-id.md, step 9): keeps voices, so a switch of its own, off by default.
+if [ "${SPEAKER_RECORD:-false}" = "true" ]; then
+    ARGS+=(--record-dir /data/recordings)
+    echo "SPEAKER_RECORD is on: every utterance is kept in /data/recordings until it is turned off"
 fi
 
 exec python3 /app/speaker_id_wrapper.py "${ARGS[@]}"
