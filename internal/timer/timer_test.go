@@ -470,15 +470,81 @@ func TestTheSleepTimersFollowHassTimerStatus(t *testing.T) {
 	}
 }
 
-// A cancelled countdown timer is said as cancelled: Home Assistant's answer
-// is empty; one not found is Home Assistant's error and gets nothing.
-func TestACancelledCountdownTimerIsSaidAsCancelled(t *testing.T) {
-	timers := New(Options{Lang: i18n.DE, HA: &fakeHA{own: newOwn()}})
-	inv := tools.Invocation{Name: "ha__intent__HassCancelTimer"}
-	if got := timers.Supplement(context.Background(), inv, false); !strings.Contains(got, "Kurzzeit-Timer ist abgebrochen") {
-		t.Errorf("cancelled: %q", got)
+// emptyAnswer is Home Assistant's answer to a countdown timer tool that
+// succeeded (checked on the test HA, 2026-12-22).
+const emptyAnswer = `{"speech": {}, "response_type": "action_done", "data": {"success": [], "failed": []}}`
+
+func countdownTimers(lang i18n.Lang) *Timers {
+	return New(Options{Lang: lang, HA: &fakeHA{own: newOwn()}})
+}
+
+// IR-06 A started countdown timer is said as running
+func TestIR06_AStartedCountdownTimerIsSaidAsRunning(t *testing.T) {
+	got, ok := countdownTimers(i18n.DE).Replace(context.Background(),
+		tools.Invocation{Name: "ha__intent__HassStartTimer"}, emptyAnswer, false)
+	if !ok || got != "Erledigt: Der Kurzzeit-Timer läuft; das Gerät klingelt, wenn er abgelaufen ist." {
+		t.Errorf("replaced %v: %q", ok, got)
 	}
-	if got := timers.Supplement(context.Background(), inv, true); got != "" {
-		t.Errorf("not found: %q", got)
+}
+
+// IR-07 Each of the six timer tools gets its own sentence
+func TestIR07_EachOfTheSixTimerToolsGetsItsOwnSentence(t *testing.T) {
+	names := []string{"HassStartTimer", "HassCancelTimer", "HassIncreaseTimer", "HassDecreaseTimer", "HassPauseTimer", "HassUnpauseTimer"}
+	for _, lang := range []i18n.Lang{i18n.DE, i18n.EN, i18n.IT} {
+		timers := countdownTimers(lang)
+		seen := map[string]bool{}
+		for _, n := range names {
+			got, ok := timers.Replace(context.Background(), tools.Invocation{Name: "ha__intent__" + n}, emptyAnswer, false)
+			if !ok || got == "" || seen[got] {
+				t.Errorf("%s %s: %v %q", lang, n, ok, got)
+			}
+			seen[got] = true
+		}
+	}
+	got, _ := countdownTimers(i18n.EN).Replace(context.Background(), tools.Invocation{Name: "ha__intent__HassCancelTimer"}, emptyAnswer, false)
+	if got != "Done: the countdown timer is cancelled; no sleep timer is affected." {
+		t.Errorf("English cancel: %q", got)
+	}
+}
+
+// IR-08 Any other answer is left as it is
+func TestIR08_AnyOtherAnswerIsLeftAsItIs(t *testing.T) {
+	timers := countdownTimers(i18n.DE)
+	start := tools.Invocation{Name: "ha__intent__HassStartTimer"}
+	if _, ok := timers.Replace(context.Background(), start, "Error calling tool: Timer not found", true); ok {
+		t.Error("an error was replaced")
+	}
+	if _, ok := timers.Replace(context.Background(), start, emptyAnswer, true); ok {
+		t.Error("the empty answer flagged as an error was replaced")
+	}
+	for _, text := range []string{
+		`{"speech": {}, "response_type": "action_done", "speech_slots": {"canceled": 1}, "data": {"success": [], "failed": []}}`,
+		`{"speech": {}, "response_type": "action_done", "data": {"success": [{"type": "entity", "id": "timer.x"}], "failed": []}}`,
+		`{"speech": {}, "response_type": "action_done", "data": {"success": [], "failed": [{"type": "entity", "id": "timer.x"}]}}`,
+		`{"speech": {"plain": {"speech": "Timer gestartet"}}, "response_type": "action_done", "data": {"success": [], "failed": []}}`,
+		`{"speech": {}, "response_type": "query_answer", "data": {"success": [], "failed": []}}`,
+		`{"speech": {}, "response_type": "action_done", "data": {"success": [], "failed": [], "targets": []}}`,
+		`{"speech": {}, "response_type": "action_done", "data": {"success": []}}`,
+		`{"speech": {}, "response_type": "action_done", "data": {"success": null, "failed": null}}`,
+		`Timer läuft`,
+		``,
+	} {
+		if got, ok := timers.Replace(context.Background(), start, text, false); ok {
+			t.Errorf("%s replaced by %q", text, got)
+		}
+	}
+}
+
+// IR-09 Other tools are not touched
+func TestIR09_OtherToolsAreNotTouched(t *testing.T) {
+	timers := countdownTimers(i18n.DE)
+	for _, name := range []string{"ha__intent__HassTurnOn", "ha__intent__HassTimerStatus", "ha__intent__HassCancelAllTimers", "HassStartTimer", "sleep_timer"} {
+		if got, ok := timers.Replace(context.Background(), tools.Invocation{Name: name}, emptyAnswer, false); ok {
+			t.Errorf("%s replaced by %q", name, got)
+		}
+	}
+	// HassCancelTimer gets no line added any more: its sentence replaces the answer.
+	if got := timers.Supplement(context.Background(), tools.Invocation{Name: "ha__intent__HassCancelTimer"}, false); got != "" {
+		t.Errorf("supplement after HassCancelTimer: %q", got)
 	}
 }

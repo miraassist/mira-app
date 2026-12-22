@@ -1194,9 +1194,11 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	// Assistant's raw calendar__get_events (docs/spec/calendar.md, decision 6).
 	registry.Hide(hiddenCalendarTool)
 	// "Welche Timer habe ich?" names the sleep timers too
-	// (docs/spec/scheduled-actions.md).
+	// (docs/spec/scheduled-actions.md); the empty answer of the countdown
+	// timer tools becomes a sentence (docs/spec/intent-results.md, step 2).
 	if t := a.timers.Load(); t != nil {
 		registry.Supplement(t.Supplement)
+		registry.Replace(t.Replace)
 	}
 	a.tools = registry
 	models := map[string]conversation.Chatter{}

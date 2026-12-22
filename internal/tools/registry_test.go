@@ -89,3 +89,27 @@ func TestASupplementIsAddedToAnMCPAnswer(t *testing.T) {
 		t.Errorf("answer %q: %v", out, err)
 	}
 }
+
+// A replacement puts its text in place of an MCP tool's answer and keeps the
+// error flag; a supplement follows it (docs/spec/intent-results.md, step 2).
+func TestAReplacementTakesThePlaceOfAnMCPAnswer(t *testing.T) {
+	ha := fakemcp.HA("x")
+	defer ha.Close()
+	host := mcp.New(mcp.Options{Servers: []config.MCPServer{{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint()}}})
+	ctx := context.Background()
+	if err := host.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close()
+	reg := NewRegistry(host)
+	var seen string
+	reg.Replace(func(_ context.Context, inv Invocation, text string, _ bool) (string, bool) {
+		seen = text
+		return "Erledigt.", inv.Name == "ha__HassTurnOn"
+	})
+	reg.Supplement(func(context.Context, Invocation, bool) string { return "Außerdem: etwas" })
+	out, isError, err := reg.Execute(ctx, Invocation{Name: "ha__HassTurnOn", Args: []byte(`{"name":"x"}`)})
+	if err != nil || isError || out != "Erledigt.\nAußerdem: etwas" || seen == "" {
+		t.Errorf("answer %q, error %v: %v; the replacement saw %q", out, isError, err, seen)
+	}
+}

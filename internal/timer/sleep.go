@@ -320,14 +320,10 @@ func (c *controller) area(inv tools.Invocation, room string) (string, bool) {
 // Supplement is what the service adds to Home Assistant's timer tools
 // (docs/spec/scheduled-actions.md, "Welche Timer habe ich?"): after
 // HassTimerStatus the open sleep timers of the person in the room, one line
-// each (reading them costs one list of the timers); after HassCancelTimer
-// without an error, that the countdown timer is cancelled and no sleep timer.
-// "" for another tool or nothing to add.
+// each (reading them costs one list of the timers). "" for another tool or
+// nothing to add.
 func (s *Timers) Supplement(ctx context.Context, inv tools.Invocation, isError bool) string {
 	c := s.c
-	if strings.HasSuffix(inv.Name, "__HassCancelTimer") && !isError {
-		return c.texts(ctx).countdownCancelled
-	}
 	if !strings.HasSuffix(inv.Name, "__HassTimerStatus") {
 		return ""
 	}
@@ -342,4 +338,41 @@ func (s *Timers) Supplement(ctx context.Context, inv tools.Invocation, isError b
 		lines = append(lines, fmt.Sprintf(c.texts(ctx).also, c.clock(due), c.minutesLeft(due), c.o.AreaName(tm.Area)))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// Replace puts a sentence in place of the empty answer of a countdown timer
+// tool of Home Assistant (docs/spec/intent-results.md, step 2): HassStartTimer
+// and the five others answer a success with an empty action_done, which a
+// model reads as nothing done. Only that exact answer without an error is
+// replaced; any other is left as it is.
+func (s *Timers) Replace(ctx context.Context, inv tools.Invocation, text string, isError bool) (string, bool) {
+	i := strings.LastIndex(inv.Name, "__")
+	if i < 0 || isError {
+		return "", false
+	}
+	sentence, known := s.c.texts(ctx).countdown[inv.Name[i+2:]]
+	if !known || !emptyActionDone(text) {
+		return "", false
+	}
+	return sentence, true
+}
+
+// emptyActionDone: the text is exactly Home Assistant's empty answer
+// {"speech": {}, "response_type": "action_done", "data": {"success": [], "failed": []}}.
+func emptyActionDone(text string) bool {
+	var a map[string]json.RawMessage
+	if json.Unmarshal([]byte(strings.TrimSpace(text)), &a) != nil || len(a) != 3 {
+		return false
+	}
+	var speech map[string]json.RawMessage
+	var kind string
+	var data map[string][]json.RawMessage
+	if json.Unmarshal(a["speech"], &speech) != nil || speech == nil || len(speech) != 0 ||
+		json.Unmarshal(a["response_type"], &kind) != nil || kind != "action_done" ||
+		json.Unmarshal(a["data"], &data) != nil || len(data) != 2 {
+		return false
+	}
+	success, hasSuccess := data["success"]
+	failed, hasFailed := data["failed"]
+	return hasSuccess && hasFailed && success != nil && failed != nil && len(success) == 0 && len(failed) == 0
 }

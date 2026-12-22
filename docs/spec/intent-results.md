@@ -1,7 +1,7 @@
 # Home Assistant's intent answers where nothing succeeded – spec
 
-Status 2026-11-20: decided (the maintainer), step 1 built (not released). Scenarios:
-[intent-results.feature](intent-results.feature).
+Status 2026-12-22: step 1 built (2026-11-20); step 2, the empty answer of the countdown timer tools, decided
+(2026-12-22) and built (not released). Scenarios: [intent-results.feature](intent-results.feature).
 
 ## Goal
 
@@ -69,7 +69,71 @@ The rule itself cannot fail: what does not parse is left as it is. When it marks
 
 None: one parse of a text the call returned anyway; no call to Home Assistant.
 
+## The empty answer of the countdown timer tools (decided 2026-12-22, the maintainer)
+
+Reported in issue #22 of miraassist/mira-app (Claude Haiku 5.5, 0.56.0): "Timer auf 10 Minuten" started the timer on
+the satellite (`HassStartTimer`, no error), and Mira said "Der Timer läuft nicht: Das Gerät hat keine Rückmeldung
+gegeben." The eval `timer-starten` shows the same with Claude Haiku: 2 of 3 runs doubted that the timer ran
+(`evals/results/claude-haiku.json`). Flash lite read the same answer of `HassCancelTimer` as "nothing happened" on
+2026-11-22 ([Scheduled actions](scheduled-actions.md), "Welche Timer habe ich?").
+
+### What Home Assistant answers
+
+Checked on the test HA over its MCP server as the fake Show (2026-12-22, Home Assistant 2026.12):
+
+| Call | Answer |
+|---|---|
+| `HassStartTimer` with a duration (the timer runs), with or without a name | `{"speech": {}, "response_type": "action_done", "data": {"success": [], "failed": []}}`, no error |
+| `HassIncreaseTimer`, `HassDecreaseTimer`, `HassPauseTimer`, `HassUnpauseTimer`, `HassCancelTimer` on a running timer | the same empty answer, no error |
+| `HassStartTimer` without a duration | error "Received invalid slot info for HassStartTimer" |
+| `HassCancelTimer`, `HassPauseTimer`, `HassIncreaseTimer` with no timer | error "Timer not found" |
+| `HassTimerStatus` | `speech_slots.timers` with the time left, the name and the device |
+| `HassCancelAllTimers` | `speech_slots.canceled` with the number |
+
+A success of these six tools thus looks like a call that acted on nothing: empty `success`, empty `speech`.
+
+### Decided
+
+| # | Question | Decision |
+|---|---|---|
+| 4 | Replace the timer tools by a tool of Mira's, or their answer | Only the answer (A). Not chosen: a tool `countdown_timer` that hides Home Assistant's eight timer tools (B): a timer is one call already, nothing for the model to chain ([Tools cut by intent](intent-tools.md)), and Home Assistant's parameters, which it rebuilt in 2026.12, would have to be followed by Mira; a line added after the answer, as for `HassCancelTimer` until now (C) |
+| 5 | Which answer is replaced | Only the exact empty answer above. Any other answer, an error, one with `speech_slots` or with an entry in `success` or `failed`, stays as it is: should Home Assistant answer with more one day, the replacement stops by itself |
+| 6 | What the sentence says | That it is done, without the call's arguments (no duration, no name): the model passed them itself, and Mira does not depend on Home Assistant's parameter names |
+
+### The rule
+
+The answer of `HassStartTimer`, `HassCancelTimer`, `HassIncreaseTimer`, `HassDecreaseTimer`, `HassPauseTimer` or
+`HassUnpauseTimer` (a tool name ending in `__` and one of these) is replaced by one sentence in the user's language
+when it is no error and its text is a JSON object with exactly the keys `speech` (empty object), `response_type`
+(`action_done`) and `data`, which has exactly `success` and `failed`, both empty. The sentences (German):
+
+| Tool | Sentence |
+|---|---|
+| `HassStartTimer` | "Erledigt: Der Kurzzeit-Timer läuft; das Gerät klingelt, wenn er abgelaufen ist." |
+| `HassCancelTimer` | "Erledigt: Der Kurzzeit-Timer ist abgebrochen; ein Schlaf-Timer ist davon nicht betroffen." |
+| `HassIncreaseTimer` | "Erledigt: Der Kurzzeit-Timer ist verlängert." |
+| `HassDecreaseTimer` | "Erledigt: Der Kurzzeit-Timer ist verkürzt." |
+| `HassPauseTimer` | "Erledigt: Der Kurzzeit-Timer ist angehalten." |
+| `HassUnpauseTimer` | "Erledigt: Der Kurzzeit-Timer läuft weiter." |
+
+The sentence is the result the model reads; Home Assistant's JSON does not reach it. The line after `HassCancelTimer`
+added until now ([Scheduled actions](scheduled-actions.md)) is this sentence now. The rule sits beside the timers'
+other additions (`internal/timer`, the sleep timers after `HassTimerStatus`), which know the user's language; the
+registry calls it after the MCP host's rule of step 1.
+
+### Errors and traces
+
+The rule cannot fail: an answer that does not parse or does not match is left as it is, and the model reads Home
+Assistant's answer as before. A replacement is no error and writes no log line; the turn's log has the tool with
+`error=false` as before.
+
+### Costs
+
+None: one parse of a text the call returned anyway; no call to Home Assistant.
+
 ## Steps
 
 1. **The rule in the MCP host** (`internal/mcp`, for the server the app names as Home Assistant's). Scenarios IR-01
    to IR-05. Built.
+2. **The empty answer of the countdown timer tools** (`internal/timer`, a hook of the registry that replaces an MCP
+   tool's answer). Scenarios IR-06 to IR-09; the eval `timer-starten` with Claude Haiku. Built.

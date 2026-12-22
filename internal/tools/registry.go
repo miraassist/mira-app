@@ -186,6 +186,8 @@ type Registry struct {
 	hidden []func(name string) bool
 	// extra add to an MCP tool's answer (Supplement).
 	extra []func(context.Context, Invocation, bool) string
+	// replace put another answer in place of an MCP tool's (Replace).
+	replace []func(context.Context, Invocation, string, bool) (string, bool)
 }
 
 func NewRegistry(src MCPSource, internal ...InternalTool) *Registry {
@@ -213,6 +215,17 @@ func (r *Registry) Supplement(f func(ctx context.Context, inv Invocation, isErro
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.extra = append(r.extra, f)
+}
+
+// Replace puts what f returns in place of an MCP tool's answer when f says
+// so (its second value); f decides by the tool's name and the answer, and
+// gets the error flag, which stays as it is (docs/spec/intent-results.md,
+// step 2: the empty answer of the countdown timer tools). Replacements run
+// before the supplements.
+func (r *Registry) Replace(f func(ctx context.Context, inv Invocation, text string, isError bool) (string, bool)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.replace = append(r.replace, f)
 }
 
 // Hide keeps the MCP tools for which f is true from the model: they are not
@@ -446,9 +459,14 @@ func (r *Registry) Execute(ctx context.Context, inv Invocation) (text string, is
 		return failed(inv, err)
 	}
 	r.mu.RLock()
-	extra := r.extra
+	extra, replace := r.extra, r.replace
 	r.mu.RUnlock()
 	out := res.Text
+	for _, f := range replace {
+		if text, ok := f(ctx, inv, out, res.IsError); ok {
+			out = text
+		}
+	}
 	for _, f := range extra {
 		if add := f(ctx, inv, res.IsError); add != "" {
 			out = strings.TrimRight(out, "\n") + "\n" + add
