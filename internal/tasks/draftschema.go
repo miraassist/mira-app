@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/watch"
 )
@@ -14,7 +15,9 @@ import (
 // question, error, or the choice of one blueprint offered. Its inputs are
 // filled in a second step with that blueprint's own schema (fillSchema):
 // all blueprints' inputs in one schema are more optional parameters than
-// Anthropic takes (24; decided 2026-12-06).
+// Anthropic takes (24; decided 2026-12-06). The forms stand under the
+// root's one key answer: no provider takes both an anyOf root with type and
+// one without (decision 12).
 func draftSchema(blueprints []watch.Blueprint) json.RawMessage {
 	str := map[string]any{"type": "string"}
 	alts := []any{
@@ -31,7 +34,7 @@ func draftSchema(blueprints []watch.Blueprint) json.RawMessage {
 		}
 		alts = append(alts, form(map[string]any{"blueprint": map[string]any{"type": "string", "enum": names}}, "blueprint"))
 	}
-	raw, _ := json.Marshal(map[string]any{"anyOf": alts})
+	raw, _ := json.Marshal(form(map[string]any{"answer": map[string]any{"anyOf": alts}}, "answer"))
 	return raw
 }
 
@@ -96,14 +99,22 @@ type draftAnswer struct {
 	Exclude    []string       `json:"exclude"`
 }
 
-// readDraft makes a Draft of the planner's answer. errYAML marks an
-// automation that is no YAML mapping: a refused draft, made once more
-// with the reason (docs/spec/schemas.md, step 3).
+// readDraft makes a Draft of the planner's answer, its form under answer
+// (docs/spec/schemas.md, decision 12). errYAML marks an automation that is
+// no YAML mapping: a refused draft, made once more with the reason
+// (docs/spec/schemas.md, step 3).
 func readDraft(raw string) (Draft, error) {
-	var a draftAnswer
-	if err := json.Unmarshal([]byte(raw), &a); err != nil {
+	var w struct {
+		Answer *draftAnswer `json:"answer"`
+	}
+	if err := json.Unmarshal([]byte(raw), &w); err != nil {
 		return Draft{}, fmt.Errorf("unreadable draft %q: %w", excerpt.Of(raw), err)
 	}
+	if w.Answer == nil {
+		// The schema requires answer; the runtime's check lets none through.
+		return Draft{}, fmt.Errorf("%w: the draft has no answer: %q", agent.ErrOutput, excerpt.Of(raw))
+	}
+	a := *w.Answer
 	d := Draft{Title: a.Title, Summary: a.Summary, Error: a.Error, Question: a.Question,
 		Blueprint: a.Blueprint, Inputs: a.Inputs, Exclude: a.Exclude}
 	if strings.TrimSpace(a.Automation) != "" {

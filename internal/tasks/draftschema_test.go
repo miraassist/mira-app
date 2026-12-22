@@ -100,12 +100,20 @@ func TestSH12_ABlueprintsInputsAreThatBlueprints(t *testing.T) {
 	// When the schemas are built
 	// Then the first names the blueprints offered to choose one, without inputs
 	var first struct {
-		AnyOf []struct {
-			Properties map[string]struct{ Enum []string }
+		Properties struct {
+			Answer struct {
+				AnyOf []struct {
+					Properties map[string]struct{ Enum []string }
+				}
+			}
 		}
 	}
 	json.Unmarshal(e.model.schemas[0], &first)
-	choose := first.AnyOf[len(first.AnyOf)-1].Properties
+	forms := first.Properties.Answer.AnyOf
+	if len(forms) == 0 {
+		t.Fatalf("first schema %s", e.model.schemas[0])
+	}
+	choose := forms[len(forms)-1].Properties
 	if len(choose) != 1 || !strings.Contains(strings.Join(choose["blueprint"].Enum, ","), "water_runs_on") {
 		t.Errorf("first schema %s", e.model.schemas[0])
 	}

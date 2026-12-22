@@ -103,3 +103,14 @@ Feature: Schemas
     When the reading's schema is built
     Then the alternative of todo requires item and no other field
     And an answer without item does not follow the schema
+
+  @step10
+  Scenario: SH-18 The task draft's forms stand under answer
+    Given the planner's schema with every blueprint offered
+    Then its root is an object whose only key answer holds the forms draft, question, error and blueprint
+    And an answer of the planner inside answer is read as before, and one without it is a refused draft
+
+  @step10
+  Scenario: SH-19 Every output schema of Mira's own has an object at its root
+    Given each output schema Mira's own code sends to a model
+    Then its root has type object and properties, and no anyOf, oneOf, allOf, enum, const or not
