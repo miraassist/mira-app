@@ -12,6 +12,7 @@ from wyoming.event import Event
 from wyoming.info import Describe, Info
 from wyoming.server import AsyncEventHandler
 
+from recording import record
 from speaker_store import SpeakerStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -23,8 +24,10 @@ RECOGNITION_WAIT = 1.0
 class SpeakerIdEventHandler(AsyncEventHandler):
     """One Home Assistant connection. The transcript is the upstream's, unchanged and not delayed."""
 
-    def __init__(self, reader, writer, wyoming_info: Info, upstream: str, store: SpeakerStore) -> None:
+    def __init__(self, reader, writer, wyoming_info: Info, upstream: str, store: SpeakerStore,
+                 record_dir: str = "") -> None:
         super().__init__(reader, writer)
+        self.record_dir = record_dir  # step 9: keep each utterance's audio for measuring; empty: keep none
         self.wyoming_info = wyoming_info
         self.upstream_uri = upstream
         self.store = store
@@ -107,6 +110,12 @@ class SpeakerIdEventHandler(AsyncEventHandler):
                 seconds = len(self.audio) / max(self.rate * self.width * self.channels, 1)
                 self.store.heard_without_voiceprint(transcript, seconds)
             await self.write_event(transcript_event)
+
+            if self.record_dir:  # after the transcript went out: the turn never waits for the file
+                await loop.run_in_executor(
+                    None, record, self.record_dir, bytes(self.audio), self.rate, self.width, self.channels,
+                    transcript, u,
+                )
 
             if u is not None:
                 _LOGGER.info(

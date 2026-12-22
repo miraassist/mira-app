@@ -3,6 +3,7 @@
 Status 2026-12-15: steps 1 to 4 and 6 built (the service, matching, Mira's identify, enrolling on the card "Ich",
 the speaker in a running conversation); steps 7 and 8 (a spoken turn is the voice's, issue #18) built 2026-12-15;
 optional: without `speaker_id` in `mira.yaml` everything works as before and the card says how to set it up.
+Step 9 (recordings for measuring) built 2026-12-22, not released.
 Scenarios: [speaker-id.feature](speaker-id.feature). User guide: "Wer spricht: Mira erkennt Stimmen".
 
 ## Goal
@@ -49,7 +50,8 @@ satellite → Home Assistant (Assist pipeline) → speaker-id :10310 ──audio
   each, the profile is their mean. They are in a JSON file in the service's data directory, outside the repository
   and outside Mira.
 - **No audio is kept.** The service remembers the voice prints and transcripts of the last 30 utterances in memory,
-  so that they can be assigned to a person, and nothing else.
+  so that they can be assigned to a person, and nothing else. The one exception is a switch for measuring,
+  `SPEAKER_RECORD`, off by default (step 9).
 - **Enrolling** happens in Mira's page (below); the service has no page of its own. Its API is behind a token
   (`SPEAKER_TOKEN`), which only Mira has.
 - **Deployment:** its own `compose.yaml`; the data directory is a setting (`SPEAKER_ID_DATA`).
@@ -246,3 +248,17 @@ settings and opens the same card.
    field an older Mira ignores. When it fails: nothing new; a recognition that fails logs its error as before.
    Touches the service only (its release 0.12.0); scenario SP-18, tested with `unittest` in
    `services/speaker-id/test_match.py`. Built 2026-12-15.
+9. **Recordings for measuring** (decided 2026-12-22 by the maintainer): on the Show, a synthetic voice that
+   sounds clearly different scored 0.80 for one person and 0.76 for another, and the person's own voice 0.84 to
+   0.94 ([What a history keeps](context-history.md)). Whether the model or the audio it gets is the cause can only
+   be measured on real satellite audio, which the service so far never keeps. `SPEAKER_RECORD=true` in
+   `compose.yaml` (off by default) keeps each utterance as the satellite sent it: `recordings/<UTC time>_<id>.wav`
+   in the data directory, with a `.json` beside it (the transcript, the length, the decision, the best and second
+   person with their scores). The id is the one `/api/match` gives, so Mira's log line `speaker-id … heard=` names
+   the file; a failed recognition is kept as `_failed`. A switch of its own, not `SPEAKER_DEBUG`: it keeps voices,
+   not only log lines; the service says at its start that it is on. Nothing is deleted by the service: the switch
+   is for one measurement, then off, and the files are deleted by hand. The file is written after the transcript
+   went to Home Assistant, so a turn never waits for it. When it fails: a file that cannot be written leaves a
+   warning with its path and the error, and recognition and the transcript go on as with the switch off. Touches
+   the service only; scenario SP-19, tested with `unittest` in `services/speaker-id/test_recording.py`. Built
+   2026-12-22.

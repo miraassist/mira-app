@@ -23,5 +23,10 @@ ARGS=(
 if [ "${SPEAKER_DEBUG:-false}" = "true" ]; then
     ARGS+=(--debug)
 fi
+# Recordings for measuring (docs/spec/speaker-id.md, step 9): keeps voices, so a switch of its own, off by default.
+if [ "${SPEAKER_RECORD:-false}" = "true" ]; then
+    ARGS+=(--record-dir /data/recordings)
+    echo "SPEAKER_RECORD is on: every utterance is kept in /data/recordings until it is turned off"
+fi
 
 exec python3 /app/speaker_id_wrapper.py "${ARGS[@]}"

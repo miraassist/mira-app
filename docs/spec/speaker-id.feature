@@ -116,3 +116,10 @@ Feature: SP Speaker recognition at the satellite
     Given the service heard one utterance too short for a voice print and one whose recognition failed
     When Mira asks for an utterance of their text with all=1
     Then each is there without a person and with voiceprint false, and without all=1 neither is
+
+  @step9
+  Scenario: SP-19 With the switch for measuring, the service keeps each utterance as it came
+    Given SPEAKER_RECORD is on
+    When the service heard an utterance, recognized or not
+    Then its audio is kept as sent, with the transcript and what the service heard beside it, named by its id
+    And a file that cannot be written is a warning, and the transcript is not held up
