@@ -182,5 +182,7 @@ before" says "(an der Stimme wie eben)".
 1. **The semantic context log** (decision 9). Scenarios CX-01, CX-02.
 2. **The recorded form** (decisions 1, 13, 14). Scenarios CX-03, CX-04.
 3. **Personal tools, owners, weaving** (decisions 3 to 8, 15 to 18). Scenarios CX-05 to CX-08.
-4. **speaker-id's indicators** (decision 11). Scenario CX-09 (speaker-id's own tests), CX-10.
+4. **speaker-id's indicators** (decision 11). Scenario CX-09 (speaker-id's own tests), CX-10. Released as speaker-id
+   0.12.0, together with `/api/version` ([Bulletins](bulletins.md), step 4), as `compose.yaml` names it (the
+   maintainer, 2026-12-22).
 5. **The speaker decision** (decisions 10, 19, 20). Scenario CX-11.
