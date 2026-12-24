@@ -63,6 +63,10 @@ with the repair from [Versions](versions.md) when the two drift apart.
   fail. So the release commit does not touch the app; once the images of the tag are on ghcr.io, the workflow
   sets `version` in `app/config.yaml` to the tag and commits that to `main` (the workflow needs write access to the
   repository's contents for it). Only then does Home Assistant see the update.
+- **The changelog is written by hand, and checked** (2026-12-24, the maintainer): Home Assistant shows
+  `app/CHANGELOG.md` for an update of the app. It was forgotten from 0.51.0 to 0.57.0
+  ([#24](https://github.com/miraassist/mira-app/issues/24)), so `scripts/check.sh --release` stops at once when it has
+  no text under the heading of the version in `cmd/mira/main.go`, and says so.
 - The other three places of the one version (`cmd/mira/main.go`, `const.py`, `manifest.json`) stay as they are: the
   release commit raises them, the workflow refuses a tag that does not match.
 - The integration from HACS and the app from the store are still two updates, each offered when its own checker

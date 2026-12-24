@@ -8,9 +8,10 @@
 # neither side's minimum version is above the other's version.
 #
 #   scripts/check.sh              # everything
-#   scripts/check.sh --release    # before a release: Go tests again, none from the cache, every test
-#                                 # three times without -race on two cores as the release job, and the
-#                                 # remote agents' tests under load when they changed
+#   scripts/check.sh --release    # before a release: the version is in app/CHANGELOG.md, Go tests
+#                                 # again, none from the cache, every test three times without -race on
+#                                 # two cores as the release job, and the remote agents' tests under load
+#                                 # when they changed
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -44,6 +45,22 @@ for arg in "$@"; do
 done
 
 step() { printf '\n== %s\n' "$*"; }
+
+if [[ ${#count[@]} -gt 0 ]]; then
+	# Before a release: Home Assistant shows app/CHANGELOG.md for the app's
+	# update, so the version to release has a section with text there
+	# (docs/spec/app.md, One release channel).
+	step "changelog"
+	version=$(sed -n 's/^var version = "\(.*\)"$/\1/p' cmd/mira/main.go)
+	if [[ -z "$version" ]]; then
+		echo "no version found in cmd/mira/main.go (var version = \"X.Y.Z\")"
+		exit 1
+	fi
+	if ! awk -v head="## $version" '/^## /{on=($0==head);next} on&&/[^[:space:]]/{found=1} END{exit !found}' app/CHANGELOG.md; then
+		echo "app/CHANGELOG.md has no text under \"## $version\": write what is new in this version"
+		exit 1
+	fi
+fi
 
 step gofmt
 unformatted=$(gofmt -l .)

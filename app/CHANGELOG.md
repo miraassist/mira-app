@@ -3,6 +3,213 @@
 The HA app has the version of the Mira service; what changed is in the release notes:
 <https://github.com/miraassist/mira-app/releases>
 
+## 0.57.0
+
+### New
+
+- **Speaker recognition tells voices apart much better – please enroll your voice again.**
+  Speaker recognition (speaker-id 0.12.0) uses a new speaker model. On the satellites' audio the old one mixed up two clearly different
+  voices; the new one keeps them apart. Voices enrolled with the old model do not fit the new one: after the update
+  speaker-id puts them aside, and everyone enrolls their voice once more on their card (**Enroll the voice**). Until then
+  Mira recognizes nobody by voice. Who wants to stay with the old model sets `SPEAKER_MODEL` in speaker-id's
+  `compose.yaml`.
+- **Mira notices when someone else speaks.** In a running conversation Mira now checks whether the voice is still
+  the one she was talking to, and does not give one person's calendar or messages to the next voice. Needs
+  speaker-id 0.12.0.
+- **Your calendars and lists stay yours.** A person's own calendars and to-do lists are chosen in the person's
+  settings, several each ("Anna private", "Anna work", "Anna & Ben"). The briefing names all of them; adding without a
+  calendar named takes yours or asks among them. Mira reads and changes a person's own calendars and lists only for
+  that person, also when someone names them; a voice Mira does not recognize gets only the house's. By voice your
+  own come only with speaker recognition (or when you are home alone), in your own chat always.
+- **Reminders like messages.** "What reminders do I have?" names yours and the house's, and the ones you set for
+  others; other persons' reminders Mira does not read out. What you set or sent for someone else you can take back.
+- **News from Mira on the start page.** Admins see short notes on Mira's start page: a new release, a security
+  update, news about a model. Mira reads them once a day from mira-assist.com; nothing about your home is sent.
+- **Who a scheduled job runs for.** A skill's job template can name an `owner` (a person, or `alle` for everyone):
+  its run reads that person's own calendars, lists and reminders. Without one, a job reads only what belongs to the
+  house.
+
+### Fixes
+
+- **Timers.** "Stell einen Timer auf 10 Minuten" could get the answer that the timer does not run, although it did
+  (Home Assistant answers a started timer with nothing). Mira now says it started.
+- **Task drafts with stricter model servers.** Some servers (OpenAI's, Anthropic's, strict OpenAI-compatible ones)
+  refused the form Mira gave the model for a task draft. It now has a form every one of them takes.
+
+## 0.56.0
+
+### New
+
+- **Messages for one part of the house.** An automation can send a message to a room, a floor or the rooms with one
+  label of Home Assistant instead of the whole house: `mira.send_message` and `mira.assess` take `area`, `floor` or
+  `label`. Such a message is announced, shown on the ring and read out only in those rooms. In conversation too:
+  "Sag in der Küche, dass das Essen fertig ist". With the integration 0.56.0.
+- **Automations can ask a question.** `mira.ask` lets an automation ask whoever is in the room, delivered like a
+  message (when someone comes in, not into another announcement, quiet hours kept): "The kitchen hasn't been vacuumed
+  in a while. Shall the robot go now?". The answer, also in other words, comes back as the event `mira_answer` with
+  one of the answers you allow, or `none`, matched by the `question_id` the action returns. Write the answers in
+  quotes (`["yes", "no"]`): unquoted, YAML reads yes and no as true and false, and the action says so. With the
+  integration 0.56.0.
+- **Quiet mode per room.** Every room with a satellite gets a switch "Quiet mode ‹room›": no announcements there, the
+  ring dimmed, reminders sent to the phone; urgent messages are still announced. Switch it by any automation, also a
+  whole floor at once with `mira.set_quiet`. With the integration 0.56.0.
+- **Home Assistant starts Mira's scheduled jobs.** `mira.run_job` runs a job of a skill whenever your automation says
+  (a wake-up time, a schedule helper, presence). A job that is switched off on the page still runs when started this
+  way. With the integration 0.56.0.
+- **"What's new?" for the one who asks.** When Mira knows who speaks (by the voice, or "alone at home"), she reads out
+  that person's messages first, then the house's, and only says that something waits for the others, without what.
+  The same for "Übrigens" after an answer and for the list of open messages.
+- **The ring at night.** During quiet hours the LED rings no longer pulse: they glow dimmed and steady while Mira's
+  messages wait. Urgent ones show as by day; the answering machine's ring waits for the morning.
+
+### Fixes
+
+- **Tasks made in conversation work again.** "Sag Bescheid, wenn die Nachttischlampe nachts angeht" could end in
+  "Das konnte ich leider nicht als Aufgabe anlegen": Mira refused a correct draft written in Home Assistant's older
+  spelling (`trigger:` instead of `triggers:`). She now reads both.
+
+## 0.55.0
+
+### New
+
+- **Home Assistant shows a newer Mira.** If you run Mira as a container of your own (Docker), Home Assistant now
+  shows a newer Mira service under Settings → Updates as **Mira Service**, with its release notes; with the
+  integration 0.55.0. You update it yourself as before: `docker compose pull` and `docker compose up -d`. For this the
+  service asks GitHub once a day for its newest release; nothing about your home goes with it. As the HA app, Mira
+  gets its updates from Home Assistant's app store as before.
+
+## 0.54.0
+
+### New
+
+- **A particular podcast episode, and chapters in audiobooks.** With a token of Music Assistant, Mira plays a
+  particular episode of a podcast by its number or words of its title, or the newest one, and in audiobooks she jumps
+  to a chapter: "Play Gartenfunk, episode 12", "Play Der Leuchtturm from chapter 12", "Next chapter", "This chapter
+  again from the start" (the names are examples chosen at random). Make a user in Music Assistant who is not an
+  administrator, create a long-lived token for it and enter it on Mira's page under Setup → Connections → Music
+  Assistant; Mira tries it before she saves it. Without the token everything stays as before: a podcast plays from its
+  first episode.
+- **Music you stopped elsewhere comes along.** "I listened to the podcast in the bathroom earlier, play it on here"
+  fetches music that was stopped in another room and goes on where it stopped; before, only music that played or was
+  paused could be taken along.
+- **Rules can check any label.** In your own rules (Starlark), `has_label(e, "Kinderzimmer")` takes a label's name or
+  its id, and a rule sees every label of a device's entity, not only "Mira: nachfragen". Rules with
+  `"mira_confirm" in e.labels` keep working.
+
+### Changes
+
+- **Calendar entries count as third-party text,** like a web page: after reading the calendar, Mira asks before she
+  keeps or passes on anything from it, and rules cannot be changed in that conversation. Critical actions are not
+  locked; they ask as always.
+- **Podcasts and audiobooks are asked for by their kind,** so Music Assistant finds them by their name.
+- The cards under Setup → Connections start closed.
+
+### Fixes
+
+- Links into the guide work in Italian too: on Mira's page and for the skills.
+
+### Other
+
+- For skill authors: `chapter` in a skill's `SKILL.md` is now the key of a guide chapter (`chapter: cooking`), not a
+  heading; a `chapter` in a translation is left out with a log line.
+
+## 0.53.0
+
+### Fixes
+
+- **Announcements in English and Italian.** With Mira set to English or Italian, messages from the answering
+  machine, found devices, deadlines, and appointments and to-dos from the mail were not announced, and Home Assistant
+  showed the repair "The skill … is not running" for these skills
+  ([#20](https://github.com/miraassist/mira-app/issues/20)). They are announced again, and the repairs are gone.
+  For skill authors: how a skill's kind of message is announced is now the entry `announce` under
+  `metadata` → `mira` (beside `takes`), no longer a section `## Ansage`; the guide says so.
+
+### Other
+
+- For an OpenAI model, Access on Mira's page also offers signing in with a ChatGPT subscription instead of an API key.
+
+## 0.52.0
+
+### New
+
+- **Mira speaks Italian.** Mira's own texts, her page, the integration and every bundled skill now come in Italian
+  too, beside German and English. What Mira makes in Home Assistant (scripts, automations, repairs) is made in your
+  Home Assistant's language. A skill made for one country (school holidays, official warnings) is marked on Mira's
+  page in a house set to another country.
+- **Cooking with your own Mealie.** The new skill **Kochen mit Mealie** cooks with the recipes of your own
+  [Mealie](https://mealie.io) instead of chefkoch.de: "Lass uns Pfannkuchen machen" finds the recipe in your Mealie,
+  and Mira goes through it step by step, scales the amounts for other portions and shows the recipe's picture on the
+  cooking page of an Echo Show with Mira's add-on (from [version 0.4.0](https://github.com/miraassist/mira-techo5/releases/tag/v0.4.0)).
+  **Kochen** and **Kochen mit Mealie** cannot be on at the same time: switching one on asks whether to switch the
+  other off. The guide has the new section "Kochen mit Mealie".
+- **Offers at Lidl and Aldi.** The new skill **Supermarkt-Angebote**: "Ist Kaffee gerade bei Lidl oder Aldi im
+  Angebot?" or "Was gibt's nächste Woche bei Aldi an Obst?" Mira searches this or next week's offers of Lidl and
+  Aldi Süd and names the hits with price and the price before. It reads the integrations **Lidl Weekly Offers** and
+  **ALDI/Hofer Weekly Offers**, whose offer sensors you expose to Assist; the guide has the new section "Angebote
+  bei Lidl und Aldi".
+- **Usage statistics, only if you agree.** To improve Mira, it matters a great deal to understand what people do with
+  her and how well it works. Mira asks an admin once whether your house may send Mira Cloud a small daily report:
+  counts, versions and which skills are on, no texts, no names, no Home Assistant ids. You see what goes out, and
+  switch it off again, under Help → Diagnostics. Nothing is sent without your yes.
+
+### Changes
+
+- **Your voice counts in the browser and the app too.** When you speak to Mira in Home Assistant's browser or the
+  Companion App, speaker recognition decides who speaks, not the signed-in user: at a wall tablet, whoever stands in
+  front of it is recognised ([#18](https://github.com/miraassist/mira-app/issues/18)). This needs speaker recognition
+  as the pipeline's speech recognition; typed, the signed-in user counts as before.
+- **Stop an alarm from a script.** A ringing Mira alarm stops with the event `mira_alarm_cancel`, so a button or a
+  dashboard can end it; the guide shows the script.
+
+### Fixes
+
+- **Access tokens on Mira's page** no longer vanish when they cannot be read: the section says what failed.
+- **Repairs** from the service appear whole in your Home Assistant's language.
+
+## 0.51.1
+
+### Fixes
+
+- **Adding Mira works again.** Since 0.51.0, every new setup of Mira ended in "Mira is paired but does not start:
+  token rejected" ([#15](https://github.com/miraassist/mira-app/issues/15)). The Mira integration 0.51.1 fixes it
+  on its own; with this release, Mira also takes the setup of an integration 0.51.0.
+- **The connection to Home Assistant stays.** In rare cases, a request Mira gave up on closed her whole connection
+  to Home Assistant, and she connected anew.
+
+## 0.51.0
+
+### New
+
+- **Mira gets to know you.** Switch on **Getting to know** on the start page of Mira's page, in the green card with
+  your name, and Mira gets to know the people in the house on the side, the way a curious, friendly person would:
+  now and then, at most once a day, she ends an answer with a small question or asks how something went ("How was the
+  garden party?"), and offers help where it fits. What she only presumes stays marked as her presumption, is never
+  said as a fact, and you see and delete it under Memory. "Don't ask me anything any more" and "Don't remember
+  anything about me" end it for you. It stays off until you switch it on; the guide has the new section "Mira gets to
+  know you".
+- **Cooking on screen.** With Mira's add-on for [TECHO5](https://github.com/miraassist/mira-techo5) an Echo Show
+  shows the whole recipe while you cook: the step in large letters, how far along you are, the servings and the
+  ingredients, the recipe's picture, and Back, End and Next to tap. The add-on is in TECHO5's add-on
+  catalog; without it, the picture card per step stays.
+- **Mira's models in Home Assistant's AI tasks.** Every model of Mira's is now an AI task entity "Mira ‹name›":
+  automations and scripts write text with `ai_task.generate_data`, and decision models answer `ai_task.evaluate`.
+- **Decision models.** On Mira's page a model now has a kind: Conversation, or Decision for a model that answers
+  questions about a state with probabilities only, fast and cheap (such as `typesafe/jev-1.14` at OpenRouter).
+- **A page that keeps its bearings.** The page's head with "← Overview" and the tabs stays at the top while you
+  scroll, and grows compact; Back in the browser goes to the tab before, and a tab has its own address you can keep
+  or share. Skills that did not start come first, marked red. A change that needs a restart takes
+  effect by itself 15 seconds after your last click; a note at the bottom shows when Mira is back.
+- **Better access security.** A new model of rights is now used everywhere: every caller, whether a user, an
+  automation or a satellite, may do only what it needs (least privilege). A user who is no admin does not change
+  Mira's settings. If Mira no longer recognises your Home Assistant, a repair says what to do.
+- **Needs Home Assistant 2026.11 or newer.**
+
+### Breaking change
+
+- **Paperless inbox:** the setting `inbox_token` of the skill paperless is no longer read. After the update, make a
+  token on Mira's page (Setup → Connections → Access tokens → **Make a token for Paperless**) and enter it in
+  Paperless's workflow; a repair says the same until you do.
+
 ## 0.50.0
 
 - **Mira notices your routines.** What you do the same way again and again, Mira now notices at night: the living
