@@ -170,12 +170,13 @@ func TestNV05_AWrongAnswerIsFatal(t *testing.T) {
 		"403 no wait": {status: 403, body: `{"message":"Forbidden"}`},
 	} {
 		w, gh, clk, logs, _ := start(t, a)
-		if d := next(clk); d != 24*time.Hour {
-			t.Errorf("%s: waited %v before the next try", name, d)
-		}
+		<-clk.AwaitWaiters(1) // looked at before the clock moves: then the next read runs
 		if _, ok := w.Latest(); ok || len(gh.calls()) != 1 || !strings.Contains(logs.String(), "could not read the newest Mira release") ||
 			!strings.Contains(logs.String(), "url=http://127.0.0.1") {
 			t.Errorf("%s: %v %v\n%s", name, ok, gh.calls(), logs.String())
+		}
+		if d := next(clk); d != 24*time.Hour {
+			t.Errorf("%s: waited %v before the next try", name, d)
 		}
 	}
 }
@@ -196,10 +197,11 @@ func TestNV06_AWaitGitHubNames(t *testing.T) {
 	// A wait of more than an hour is not waited for.
 	far := answer{status: 429, body: "slow down", headers: map[string]string{"Retry-After": "7200"}}
 	w, gh, clk, _, _ := start(t, far)
-	if d := next(clk); d != 24*time.Hour || len(gh.calls()) != 1 {
-		t.Errorf("a far wait: %v %v", d, gh.calls())
+	<-clk.AwaitWaiters(1)
+	if _, ok := w.Latest(); ok || len(gh.calls()) != 1 {
+		t.Errorf("a far wait: read %v, calls %v", ok, gh.calls())
 	}
-	if _, ok := w.Latest(); ok {
-		t.Error("read")
+	if d := next(clk); d != 24*time.Hour {
+		t.Errorf("a far wait: %v", d)
 	}
 }
