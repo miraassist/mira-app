@@ -8,7 +8,7 @@
 # neither side's minimum version is above the other's version.
 #
 #   scripts/check.sh              # everything
-#   scripts/check.sh --release    # before a release: the version is in app/CHANGELOG.md, Go tests
+#   scripts/check.sh --release    # before a release: the version is in app/CHANGELOG.md and docs/release-notes.md, Go tests
 #                                 # again, none from the cache, every test three times without -race on
 #                                 # two cores as the release job, and the remote agents' tests under load
 #                                 # when they changed
@@ -60,6 +60,11 @@ if [[ ${#count[@]} -gt 0 ]]; then
 		echo "app/CHANGELOG.md has no text under \"## $version\": write what is new in this version"
 		exit 1
 	fi
+
+	# The release workflow publishes the title and the notes from
+	# docs/release-notes.md and ends without them (docs/releasing.md).
+	step "title and notes of the release"
+	scripts/release-notes.sh "$version"
 fi
 
 step gofmt

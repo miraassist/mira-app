@@ -449,7 +449,8 @@ the other it works with (`MinIntegration`, `MIN_SERVICE`).
 **What a tag `vX.Y.Z` sets off here** (`.github/workflows/release.yml`), three jobs one after the other:
 
 1. **release** (a few minutes): `go test ./...`; the service as binaries (amd64, arm64) and `mira.example.yaml`,
-   attached to the GitHub release with its notes, as a **draft**: nobody sees it yet.
+   attached to the GitHub release with its title and notes (`docs/release-notes.md`; without them the job ends
+   first), as a **draft**: nobody sees it yet.
 2. **image** (the longest step, two architectures): the container image `ghcr.io/miraassist/mira:X.Y.Z` (and
    `:X.Y`).
 3. **app**: only once the image exists, the workflow sets `version` in `app/config.yaml` to the tag and commits that

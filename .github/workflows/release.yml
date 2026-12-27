@@ -21,6 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The title and the notes the maintainer has seen (docs/releasing.md); without them nothing is published.
+      - name: Title and notes of this version
+        id: notes
+        run: |
+          text="$(scripts/release-notes.sh "$GITHUB_REF_NAME")"
+          echo "title=$(head -n 1 <<<"$text")" >> "$GITHUB_OUTPUT"
+          tail -n +3 <<<"$text" > "$RUNNER_TEMP/notes.md"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -37,7 +44,8 @@ jobs:
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3
         with:
           files: dist/*
-          generate_release_notes: true
+          name: ${{ steps.notes.outputs.title }}
+          body_path: ${{ runner.temp }}/notes.md
           draft: true
 
   image:
