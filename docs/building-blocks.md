@@ -428,6 +428,7 @@ Tools whose name is made at run time, not a constant, so not listed above: in `c
 | `tuerklingel` | Haus und Geräte | finish tasks.automation |  |  |  |
 | `ueberwachung-anbieten` | Haus und Geräte | plan, bound to the house |  |  |  |
 | `urlaub` | Haus und Geräte | finish tasks.automation |  |  |  |
+| `uv-index` | Nachrichten und Infos |  |  |  |  |
 | `vokabeln` | Unterhaltung und Lernen | plan |  |  |  |
 | `warnungen` | Nachrichten und Infos |  | `pruefen` |  |  |
 | `wecker` | Kalender und Alltag | finish the action alarm.set |  |  |  |
