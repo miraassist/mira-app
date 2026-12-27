@@ -480,7 +480,4 @@ fails, the update comes at the next regular check.
 directions. Different versions are fine; a repair says which one to update only when one is below the other's
 minimum ([Versions](spec/versions.md)).
 
-**Before a tag** (CLAUDE.md, Releasing): the version raised with `scripts/version.sh X.Y.Z` (it sets
-`cmd/mira/main.go` and regenerates `docs/openapi.yaml`; `app/config.yaml` follows by itself), the guide updated,
-the changelog (`app/CHANGELOG.md`, which Home Assistant shows for the app) and the release notes written,
-`scripts/check.sh --release` passed, pushed to `origin`.
+**How to release**, step by step, with the title and the notes: [Releasing](releasing.md).

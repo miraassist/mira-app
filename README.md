@@ -88,7 +88,7 @@ is above the other's version.
 
 Releases: the service has its own version (`cmd/mira/main.go`); tag `vX.Y.Z` here. It names the oldest integration
 it works with (`MinIntegration` in `internal/ha/updates`), raised only when an older integration would fail; such a
-release says so first in its notes ([Versions](docs/spec/versions.md)).
+release says so first in its notes ([Versions](docs/spec/versions.md)). Step by step: [Releasing](docs/releasing.md).
 
 ## Support Mira
 
