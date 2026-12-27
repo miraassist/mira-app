@@ -1,6 +1,6 @@
 # Weather: the forecast from Home Assistant
 
-Status 2026-12-05: built (Steps 1 to 4).
+Status 2026-12-27: built (Steps 1 to 6).
 
 ## Goal
 
@@ -30,6 +30,22 @@ says when to use it.
    `twice_daily`; for hours `hourly`. Which one the entity offers is in its `supported_features` (1 daily, 2 hourly, 4
    twice daily).
 
+## Decisions (2026-12-27, the maintainer: the UV index comes in here)
+
+Proposed as a skill of its own, reading Open-Meteo, by LordJsus (pull request 26); the idea is taken, the way is
+another.
+
+6. **The UV index comes from the same weather entity** (decision 1), not from a service Mira asks itself. Home Assistant
+   has the field `uv_index` in the forecast and the state; Met.no, Google Weather, AccuWeather, Météo-France, the Met
+   Office and Apple WeatherKit fill it, others (Open-Meteo, the NWS) do not. Where it is missing, the tool says so and
+   Mira too; nothing else is asked.
+7. **Code does the arithmetic**: rounding, the WHO level (0–2 low, 3–5 moderate, 6–7 high, 8–10 very high, from 11
+   extreme), whether protection is needed (from 3) and from when until when. The model gets the finished line.
+8. **Only when asked** (`uv: true`). The briefing reads the same tool ([Day overview](day-overview.md)) and stays as it
+   is; no line has to be explained away.
+9. **The value is the integration's.** Met.no's is for a clear sky (`ultraviolet_index_clear_sky`), so under clouds the
+   real one is lower. Mira does not correct it.
+
 ## The building blocks it hangs on
 
 - `weather.get_forecasts` with `return_response`, over the websocket (`CallServiceResponse`). Its answer is keyed by
@@ -47,6 +63,8 @@ Input:
 - `to`: the last day; without it the same as `from`.
 - `hourly`: hour by hour instead of per day, for at most two days ("Wann hört der Regen auf?", "heute Nachmittag").
 - `weather`: which weather, by name or entity; only needed when several are exposed.
+- `uv`: the UV index too. With `hourly` it also says from when until when protection is needed. No further call to Home
+  Assistant: the values are in the forecast read anyway.
 
 What it does, step by step:
 1. Reads the exposed weather entities (one filtered subscription, answered at once and closed).
@@ -75,6 +93,11 @@ Sonntag, 6. Dezember 2026 (morgen): Regen, 2 bis 5 °C, Niederschlag 4,2 mm, Nie
   nachts bewölkt, 47 °F".
 - `hourly`: per day the hours still to come, those with the same condition grouped: "14–17 Uhr: Regen, 5 bis 6 °C,
   Niederschlag 2,1 mm, Niederschlagswahrscheinlichkeit bis 70 %" (the precipitation summed, the rest the span).
+- With `uv`, per day: "…, UV-Index höchstens 6 (hoch), Sonnenschutz nötig"; hourly as a line of its own after the
+  day's hours: "- UV-Index höchstens 6 (hoch), Sonnenschutz nötig von 10 bis 17 Uhr", from the first to the last hour
+  with 3 or more, of the hours still to come. Below 3 "kein Sonnenschutz nötig". "Jetzt" has the state's `uv_index`
+  with its level. For `twice_daily` the day has it, the night does not. Every value is rounded first; only the rounded
+  one counts.
 - Days the forecast does not reach: one line for all of them, "Für Dienstag, 8. Dezember 2026 bis Donnerstag, 10.
   Dezember 2026 gibt es keine Vorhersage; sie reicht von Samstag, 5. Dezember 2026 bis Montag, 7. Dezember 2026." The
   model says so instead of guessing.
@@ -95,6 +118,7 @@ told"), and that it names the day as the tool writes it.
 | Home Assistant refuses the action or does not answer | the error names the entity, the form and Home Assistant's answer | as above; no retry: a voice turn waits, the user asks again |
 | one entry of the forecast has no readable `datetime` (RFC 3339) or a value of another type | it is left out, a log line names the entity and the start of the entry | the log; the rest still tells the truth |
 | the entity's wind unit is none of those known | the wind is left out, a log line names the entity and the unit | the log |
+| `uv` asked, and a day (or all its hours) has no `uv_index` | the day says "kein UV-Index in der Vorhersage"; the rest is written | the model says that the weather in Home Assistant gives no UV index for it, without a number and without a yes or no |
 | the answer is no JSON of the expected shape, or no entry is left | the error names the entity and the start of the answer | the model says the forecast cannot be read now |
 
 No log line beyond these two: the tool's error goes to its caller, the turn, which keeps it in its
@@ -119,6 +143,12 @@ never invent a value; for the weather this moment `HassGetWeather` or the line "
 5. **No weather in Home Assistant.** → the error → "In Home Assistant ist kein Wetter freigegeben. Richte unter
    Einstellungen, Geräte und Dienste eine Wetter-Integration ein und gib sie für Assist frei."
 
+6. **UV index.** "Wie hoch ist der UV-Index morgen?" → `weather_forecast` `from: morgen`, `uv: true` → "Morgen höchstens
+   sechs, das ist hoch."
+7. **Sunscreen.** "Brauche ich heute Sonnencreme?" → `weather_forecast` `from: heute`, `hourly: true`, `uv: true` →
+   "Ja, bis 17 Uhr; der UV-Index steigt noch auf sechs." In the evening → "Heute nicht mehr."
+8. **A weather without it.** → "Dein Wetter in Home Assistant nennt keinen UV-Index."
+
 ## Steps
 
 1. **The tool** (built 2026-12-05): `weather_forecast` in `internal/weather`, its texts in German and English. WT-01
@@ -128,6 +158,11 @@ never invent a value; for the weather this moment `HassGetWeather` or the line "
    exposed weather and of a demo weather with Mira's own reading. The NWS's `twice_daily` is not in the test HA; its
    shape is taken from Home Assistant's code (`nws/weather.py`) into WT-03.
 4. **The evals** (written 2026-12-05): `83-wetter-morgen`, `84-wetter-schirm`, `85-wetter-wochenende`.
+
+5. **The UV index in the tool** (built 2026-12-27): `uv`, in German, English and Italian. WT-10 to WT-12. Seen on the
+   test HA (2026-12-27): Met.no gives `uv_index` per day for four of six days, for every hour, and in its state.
+6. **The UV index in the skill** (built 2026-12-27): `skills/wetter`, the guide's rows; the evals
+   `119-wetter-uv-index`, `120-wetter-sonnencreme`.
 
 ## Later
 
