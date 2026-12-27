@@ -96,8 +96,8 @@ func (w *Weather) Tool() tools.InternalTool {
 	describe := func(l i18n.Lang) string { return i18n.Pick(catalog, l).desc }
 	schema := func(l i18n.Lang) string {
 		tx := i18n.Pick(catalog, l)
-		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"hourly":{"type":"boolean","description":%q},"weather":{"type":"string","description":%q}}}`,
-			tx.pFrom, tx.pTo, tx.pHourly, tx.pWeather)
+		return fmt.Sprintf(`{"type":"object","properties":{"from":{"type":"string","description":%q},"to":{"type":"string","description":%q},"hourly":{"type":"boolean","description":%q},"weather":{"type":"string","description":%q},"uv":{"type":"boolean","description":%q}}}`,
+			tx.pFrom, tx.pTo, tx.pHourly, tx.pWeather, tx.pUV)
 	}
 	return tools.InternalTool{
 		Name: ToolName, Description: describe(w.opts.Lang), Skill: Skill, ReadOnly: true,
@@ -117,6 +117,7 @@ type entry struct {
 	WindSpeed     *float64 `json:"wind_speed"`
 	WindGust      *float64 `json:"wind_gust_speed"`
 	IsDaytime     *bool    `json:"is_daytime"`
+	UV            *float64 `json:"uv_index"`
 
 	at time.Time
 }
@@ -129,6 +130,7 @@ func (w *Weather) run(ctx context.Context, inv tools.Invocation) (string, error)
 		To      string `json:"to"`
 		Hourly  bool   `json:"hourly"`
 		Weather string `json:"weather"`
+		UV      bool   `json:"uv"`
 	}
 	if len(inv.Args) > 0 {
 		if err := json.Unmarshal(inv.Args, &in); err != nil {
@@ -167,7 +169,7 @@ func (w *Weather) run(ctx context.Context, inv tools.Invocation) (string, error)
 	if !u.windKnown && u.wind != "" {
 		w.opts.Logger.Warn("weather: wind left out, its unit is unknown", "entity", ent.ID, "unit", u.wind)
 	}
-	r := render{l: l, tx: tx, u: u, now: now, loc: w.opts.Location}
+	r := render{l: l, tx: tx, u: u, now: now, loc: w.opts.Location, uv: in.UV}
 	var b strings.Builder
 	name := ent.Name
 	if name == "" {
@@ -364,6 +366,8 @@ type render struct {
 	u   units
 	now time.Time
 	loc *time.Location
+	// uv: the UV index was asked for (docs/spec/weather.md, decision 8).
+	uv bool
 }
 
 // label is a day with its weekday and date, and today or tomorrow.
@@ -382,6 +386,9 @@ func (r render) nowLine(e Entity) string {
 	parts := []string{r.condition(e.State)}
 	if t, ok := e.Attributes["temperature"].(float64); ok {
 		parts = append(parts, r.temp(t))
+	}
+	if v, ok := e.Attributes["uv_index"].(float64); ok && r.uv {
+		parts = append(parts, fmt.Sprintf(r.tx.uvNow, uvIndex(v), r.uvLevel(uvIndex(v))))
 	}
 	return fmt.Sprintf(r.tx.now, strings.Join(parts, ", "))
 }
@@ -422,7 +429,66 @@ func (r render) values(e entry, withLow bool) []string {
 	if s := r.wind(e.WindGust, e.WindSpeed); s != "" {
 		parts = append(parts, s)
 	}
+	if r.uv && (e.IsDaytime == nil || *e.IsDaytime) { // a night has none to say
+		parts = append(parts, r.uvDay(e.UV))
+	}
 	return parts
+}
+
+// uvProtect is the rounded UV index from which the WHO advises protection.
+const uvProtect = 3
+
+// uvIndex is a UV index as it is said: rounded, and only the rounded one
+// counts for its level.
+func uvIndex(v float64) int { return int(math.Round(v)) }
+
+// uvLevel is the WHO's level of a rounded UV index.
+func (r render) uvLevel(v int) string {
+	switch {
+	case v < uvProtect:
+		return r.tx.uvLow
+	case v < 6:
+		return r.tx.uvModerate
+	case v < 8:
+		return r.tx.uvHigh
+	case v < 11:
+		return r.tx.uvVeryHigh
+	}
+	return r.tx.uvExtreme
+}
+
+// uvMax is the highest UV index with its level.
+func (r render) uvMax(v int) string { return fmt.Sprintf(r.tx.uvMax, v, r.uvLevel(v)) }
+
+// uvDay is a day's highest UV index and whether it needs protection.
+func (r render) uvDay(v *float64) string {
+	switch {
+	case v == nil:
+		return r.tx.uvMissing
+	case uvIndex(*v) < uvProtect:
+		return r.uvMax(uvIndex(*v)) + ", " + r.tx.uvNoNeed
+	}
+	return r.uvMax(uvIndex(*v)) + ", " + r.tx.uvNeed
+}
+
+// uvHours is the highest UV index of a day's hours and from when until when
+// it needs protection: from the first to the last hour that does.
+func (r render) uvHours(day []entry) string {
+	var top *float64
+	var first, last time.Time
+	for _, e := range day {
+		top = maxOf(top, e.UV)
+		if e.UV != nil && uvIndex(*e.UV) >= uvProtect {
+			if first.IsZero() {
+				first = e.at
+			}
+			last = e.at.Add(time.Hour)
+		}
+	}
+	if first.IsZero() {
+		return r.uvDay(top)
+	}
+	return r.uvMax(uvIndex(*top)) + ", " + fmt.Sprintf(r.tx.uvNeedHours, r.hour(first, false), r.hour(last, true))
 }
 
 // hourLines groups the hours of a day with the same condition.
@@ -436,6 +502,9 @@ func (r render) hourLines(d time.Time, day []entry) string {
 		}
 		b.WriteString("- " + r.group(day[i:j]) + "\n")
 		i = j
+	}
+	if r.uv {
+		b.WriteString("- " + r.uvHours(day) + "\n")
 	}
 	return b.String()
 }

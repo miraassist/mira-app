@@ -419,3 +419,126 @@ func TestWT09_AnEntryThatCannotBeReadIsLeftOutWithATrace(t *testing.T) {
 		}
 	}
 }
+
+// uvDaily has Met.no's uv_index: 5.6 is high once rounded, 2.4 low.
+const uvDaily = `{"weather.forecast_home":{"forecast":[
+ {"condition":"sunny","datetime":"2026-12-05T11:00:00+00:00","temperature":25,"templow":14,"uv_index":5.6},
+ {"condition":"cloudy","datetime":"2026-12-06T11:00:00+00:00","temperature":18,"templow":12,"uv_index":2.4}]}}`
+
+// WT-10: a day's UV index is rounded and has its level; it is written only
+// when asked for.
+func TestWT10_TheUVIndexOfADayOnlyWhenAsked(t *testing.T) {
+	sunny := home
+	sunny.Attributes = map[string]any{"temperature": 20.0, "temperature_unit": "°C", "uv_index": 0.6}
+	f := &fakeHA{entities: []Entity{sunny}, answer: map[string]string{Daily: uvDaily}}
+	w, _ := f.tool(t)
+	out, err := call(t, w, map[string]any{"from": "+0", "to": "+1", "uv": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out,
+		"Jetzt: bewölkt, 20 °C, UV-Index 1 (niedrig)\n",
+		"(heute): sonnig, 14 bis 25 °C, UV-Index höchstens 6 (hoch), Sonnenschutz nötig\n",
+		"(morgen): bewölkt, 12 bis 18 °C, UV-Index höchstens 2 (niedrig), kein Sonnenschutz nötig")
+	if len(f.asked) != 1 {
+		t.Errorf("asked %v, want one forecast", f.asked)
+	}
+	if out, err = call(t, w, map[string]any{"from": "+0", "to": "+1"}); err != nil || strings.Contains(out, "UV") {
+		t.Errorf("not asked for, yet named (err %v):\n%s", err, out)
+	}
+}
+
+func TestWT10_TheLevelsOfTheWHO(t *testing.T) {
+	r := render{tx: i18n.Pick(catalog, i18n.EN)}
+	for v, want := range map[float64]string{0: "low", 2.4: "low", 2.5: "moderate", 5.4: "moderate", 5.5: "high", 7.4: "high",
+		7.5: "very high", 10.4: "very high", 10.5: "extreme", 13: "extreme"} {
+		if got := r.uvLevel(uvIndex(v)); got != want {
+			t.Errorf("%v: %q, want %q", v, got, want)
+		}
+	}
+}
+
+func TestWT10_TheNightHasNone(t *testing.T) {
+	f := &fakeHA{entities: []Entity{{ID: "weather.x", Name: "X", State: "sunny", Features: featureTwiceDaily}},
+		answer: map[string]string{TwiceDaily: `{"weather.x":{"forecast":[
+	 {"condition":"sunny","datetime":"2026-12-06T06:00:00+01:00","is_daytime":true,"uv_index":4},
+	 {"condition":"clear-night","datetime":"2026-12-06T18:00:00+01:00","is_daytime":false,"uv_index":0}]}}`}}
+	w, _ := f.tool(t)
+	out, err := call(t, w, map[string]any{"from": "+1", "uv": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out, "tagsüber sonnig, UV-Index höchstens 4 (mäßig), Sonnenschutz nötig; nachts klar")
+	if strings.Count(out, "UV-Index") != 1 {
+		t.Errorf("the night names the UV index:\n%s", out)
+	}
+}
+
+// uvHourly has every hour of today and tomorrow in Berlin; uv is each
+// day's value at an hour.
+func uvHourly(uv func(hour int) any) string {
+	var entries []map[string]any
+	for h := range 48 {
+		at := time.Date(2026, 12, 5, h, 0, 0, 0, berlin)
+		e := map[string]any{"datetime": at.UTC().Format(time.RFC3339), "condition": "sunny", "temperature": 20}
+		if v := uv(at.Hour()); v != nil {
+			e["uv_index"] = v
+		}
+		entries = append(entries, e)
+	}
+	raw, _ := json.Marshal(map[string]any{home.ID: map[string]any{"forecast": entries}})
+	return string(raw)
+}
+
+// WT-11: the hours that need protection, from the first to the last; today
+// (it is 13:00) only those still to come.
+func TestWT11_FromWhenUntilWhenProtectionIsNeeded(t *testing.T) {
+	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Hourly: uvHourly(func(h int) any {
+		switch {
+		case h == 12:
+			return 6.8
+		case h >= 10 && h < 17:
+			return 4.0
+		}
+		return 1.0
+	})}}
+	w, _ := f.tool(t)
+	out, err := call(t, w, map[string]any{"from": "+0", "to": "+1", "hourly": true, "uv": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out,
+		"- UV-Index höchstens 4 (mäßig), Sonnenschutz nötig von 13 bis 17 Uhr\n",
+		"- UV-Index höchstens 7 (hoch), Sonnenschutz nötig von 10 bis 17 Uhr")
+}
+
+func TestWT11_OverForToday(t *testing.T) {
+	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Hourly: uvHourly(func(h int) any {
+		if h < 13 {
+			return 6.0
+		}
+		return 1.0
+	})}}
+	w, _ := f.tool(t)
+	out, err := call(t, w, map[string]any{"hourly": true, "uv": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, out, "- UV-Index höchstens 1 (niedrig), kein Sonnenschutz nötig")
+}
+
+// WT-12: a weather that gives no UV index says so instead of leaving it out.
+func TestWT12_AWeatherWithoutAUVIndexSaysSo(t *testing.T) {
+	f := &fakeHA{entities: []Entity{home}, answer: map[string]string{Daily: metDaily, Hourly: uvHourly(func(int) any { return nil })}}
+	w, _ := f.tool(t)
+	for _, hourly := range []bool{false, true} {
+		out, err := call(t, w, map[string]any{"from": "+1", "hourly": hourly, "uv": true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mustContain(t, out, "kein UV-Index in der Vorhersage", "°C")
+		if strings.Contains(out, "Sonnenschutz") {
+			t.Errorf("hourly %v: protection is judged without a value:\n%s", hourly, out)
+		}
+	}
+}
