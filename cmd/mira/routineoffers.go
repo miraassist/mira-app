@@ -84,9 +84,10 @@ func (a *app) offerTasks() (routineTasks, error) {
 }
 
 // offerable says whether a routine may be offered: no answer, no task
-// waiting for one, and found again since it was last offered (decision 8).
-func offerable(r store.FoundRoutine) bool {
-	return r.Answer == "" && r.Automation == "" && (r.OfferedAt.IsZero() || r.FoundAt.After(r.OfferedAt))
+// waiting for one, found by the last search (decision 23), and found again
+// since it was last offered (decision 8).
+func offerable(r store.FoundRoutine, searched time.Time) bool {
+	return !searched.IsZero() && !r.FoundAt.Before(searched) && r.Answer == "" && r.Automation == "" && (r.OfferedAt.IsZero() || r.FoundAt.After(r.OfferedAt))
 }
 
 func routineDraft(r store.FoundRoutine) (routines.Draft, error) {
@@ -194,9 +195,10 @@ func (a *app) offerRoutine(ctx context.Context, tk routineTasks, now time.Time) 
 		a.log.Warn("routines: could not read the routines found; nothing offered tonight", "error", err)
 		return
 	}
+	searched := a.routineNight.searchedAt()
 	var house *routines.House
 	for _, r := range found {
-		if !offerable(r) {
+		if !offerable(r, searched) {
 			continue
 		}
 		d, err := routineDraft(r)

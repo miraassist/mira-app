@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sort"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/channels/haconv"
 	"github.com/miraassist/mira-app/internal/excerpt"
+	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/routines"
@@ -30,6 +32,9 @@ const RoutineSkill = "routine-anbieten"
 type routineNight struct {
 	mu       sync.Mutex
 	dossiers []routines.Dossier
+	// searched is when they were found: only a routine kept since then is
+	// offered (decision 23); zero before the first search since the start.
+	searched time.Time
 	// given are an eval scenario's dossiers, which routine_dossiers gives
 	// instead of searching (docs/spec/evals.md, Routines); only in eval mode.
 	given []routines.Dossier
@@ -63,10 +68,16 @@ func (n *routineNight) eval() ([]routines.Dossier, bool) {
 	return n.given, n.fixed
 }
 
-func (n *routineNight) set(d []routines.Dossier) {
+func (n *routineNight) set(d []routines.Dossier, at time.Time) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.dossiers = d
+	n.dossiers, n.searched = d, at
+}
+
+func (n *routineNight) searchedAt() time.Time {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.searched
 }
 
 func (n *routineNight) get(id int) (routines.Dossier, bool) {
@@ -108,10 +119,13 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 				} else {
 					var err error
 					if res, err = a.routineSearch(ctx); err != nil {
+						// The model only gets the error and ends its run in
+						// silence; the log names it.
+						a.log.Warn("routines: the search failed; nothing found tonight, tried again next night", "error", err)
 						return "", err
 					}
 				}
-				a.routineNight.set(res.Dossiers)
+				a.routineNight.set(res.Dossiers, a.store.Now())
 				return routineDossiersResult(res)
 			},
 		},
@@ -226,7 +240,11 @@ var errNoHA = errors.New("no connection to Home Assistant")
 
 // routineSource reads the logbook and the recorder for the routines'
 // search through the websocket, filtered by Home Assistant.
-type routineSource struct{ ha *haws.Client }
+type routineSource struct {
+	ha   *haws.Client
+	snap structure.Snapshot
+	log  *slog.Logger
+}
 
 func (s routineSource) Logbook(ctx context.Context, ids []string, start, end time.Time) ([]routines.LogEntry, error) {
 	rows, err := s.ha.Logbook(ctx, ids, start, end)
@@ -238,6 +256,90 @@ func (s routineSource) Logbook(ctx context.Context, ids []string, start, end tim
 		out[i] = routines.LogEntry{EntityID: r.EntityID, State: r.State, At: r.At, UserID: r.UserID, EventType: r.EventType}
 	}
 	return out, nil
+}
+
+// CoverCalls are the recorded calls on covers with their entities. A call
+// whose data does not parse is left out with a warning; its data is not
+// shown, as no recorded call's is.
+func (s routineSource) CoverCalls(ctx context.Context, start, end time.Time) ([]routines.Call, error) {
+	rows, err := s.ha.ActionCalls(ctx, "cover", start, end)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]routines.Call, 0, len(rows))
+	for _, r := range rows {
+		c, err := coverCall(r, s.snap)
+		if err != nil {
+			s.log.Warn("routines: a recorded call on a cover left out", "service", r.Service, "at", r.At, "error", err)
+			continue
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+// coverCall reads a recorded call's targets and position. Home Assistant
+// records the data as the caller gave it: one target or a list, the position
+// a number or its text.
+func coverCall(r haws.ActionCall, snap structure.Snapshot) (routines.Call, error) {
+	c := routines.Call{At: r.At, Service: r.Service, UserID: r.UserID, EventType: r.EventType}
+	var d struct {
+		Entity   oneOrMany   `json:"entity_id"`
+		Device   oneOrMany   `json:"device_id"`
+		Area     oneOrMany   `json:"area_id"`
+		Floor    oneOrMany   `json:"floor_id"`
+		Label    oneOrMany   `json:"label_id"`
+		Position json.Number `json:"position"`
+	}
+	if len(r.Data) > 0 {
+		if err := json.Unmarshal(r.Data, &d); err != nil {
+			return c, errors.New("its data does not parse (not shown)")
+		}
+	}
+	if d.Position != "" {
+		p, err := d.Position.Float64()
+		if err != nil {
+			return c, errors.New("its position is no number")
+		}
+		c.Position = &p
+	}
+	add := func(id string) {
+		if strings.HasPrefix(id, "cover.") && !slices.Contains(c.EntityIDs, id) {
+			c.EntityIDs = append(c.EntityIDs, id)
+		}
+	}
+	for _, id := range d.Entity {
+		add(id)
+	}
+	if len(d.Device)+len(d.Area)+len(d.Floor)+len(d.Label) == 0 && !slices.Contains(d.Entity, "all") {
+		return c, nil
+	}
+	for id, e := range snap.Entities {
+		area := snap.EntityArea[id]
+		if slices.Contains(d.Entity, "all") || slices.Contains(d.Device, e.DeviceID) || slices.Contains(d.Area, area) ||
+			slices.Contains(d.Floor, snap.AreaFloor[area]) ||
+			slices.ContainsFunc(e.Labels, func(l string) bool { return slices.Contains(d.Label, l) }) {
+			add(id)
+		}
+	}
+	sort.Strings(c.EntityIDs)
+	return c, nil
+}
+
+// oneOrMany is a target of a call: one id, several with commas, or a list.
+type oneOrMany []string
+
+func (o *oneOrMany) UnmarshalJSON(b []byte) error {
+	var one string
+	if json.Unmarshal(b, &one) == nil {
+		for _, id := range strings.Split(one, ",") {
+			if id = strings.TrimSpace(id); id != "" {
+				*o = append(*o, id)
+			}
+		}
+		return nil
+	}
+	return json.Unmarshal(b, (*[]string)(o))
 }
 
 func (s routineSource) History(ctx context.Context, ids []string, start, end time.Time) (map[string][]haws.Change, error) {
@@ -253,25 +355,37 @@ var (
 	motionClasses  = []string{"motion", "occupancy", "presence"}
 )
 
+// routineSwitched are the entities whose switchings count, sorted: exposed
+// to Mira, for what she may not switch she can offer nothing (decisions 4, 5,
+// 25 and 28).
+func routineSwitched(snap structure.Snapshot) []string {
+	var out []string
+	for id, e := range snap.Entities {
+		domain, _, _ := strings.Cut(id, ".")
+		if !snap.ExposedEntities[id] || !slices.Contains(routineDomains, domain) || slices.Contains(e.Labels, watch.LabelDontWatch) || snap.Confirm[id] ||
+			snap.OfSatellite(id) {
+			continue
+		}
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out
+}
+
 // routineHouse is what the search needs of the house: the switched
 // entities without the labels "Mira: nicht überwachen" and "Mira:
-// nachfragen" (decision 4), their names and
-// areas, the persons, and the sensors a scene reads, from the registries
+// nachfragen" (decision 4) and without the satellites' own parts
+// (decision 25), their names and areas, the persons, and the sensors a scene reads, from the registries
 // and one read of the states of the domains they are in.
 func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
 	snap := a.structure.Snapshot()
 	h := routines.House{Names: map[string]string{}, Areas: map[string]string{}, UserPerson: map[string]string{},
 		Persons: map[string]string{}, Motion: map[string][]string{}, Lux: map[string]string{}, Location: time.Local}
-	for id, e := range snap.Entities {
-		domain, _, _ := strings.Cut(id, ".")
-		if !slices.Contains(routineDomains, domain) || slices.Contains(e.Labels, watch.LabelDontWatch) || snap.Confirm[id] {
-			continue
-		}
+	for _, id := range routineSwitched(snap) {
 		h.Switched = append(h.Switched, id)
 		h.Names[id] = snap.EntityLabel[id]
 		h.Areas[id] = snap.EntityArea[id]
 	}
-	sort.Strings(h.Switched)
 	for key, p := range a.cfg.Persons {
 		if p.Entity != "" {
 			h.Persons[key] = p.Entity
@@ -325,6 +439,9 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if a.ha == nil {
 		return routines.Result{}, errNoHA
 	}
+	if !a.structure.Snapshot().ExposureKnown {
+		return routines.Result{}, errors.New("which entities Mira may switch is not known yet: the integration has not sent its list")
+	}
 	h, err := a.routineHouse(ctx)
 	if err != nil {
 		return routines.Result{}, err
@@ -346,13 +463,16 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 			answered[k] = append(answered[k], answerWord(r.Answer)+": "+routines.HangsOn(r.Key))
 		}
 	}
-	res, err := routines.Search(ctx, routineSource{a.ha}, h, own, now, func(entity, action string) []string {
+	res, err := routines.Search(ctx, routineSource{ha: a.ha, snap: a.structure.Snapshot(), log: a.log}, h, own, now, func(entity, action string) []string {
 		return answered[entity+"\x00"+action]
 	})
 	if err != nil {
 		return res, err
 	}
 	a.routineProblem.set(res.Short, res.Reach, a.lang)
+	if res.CallsFailed != nil {
+		a.log.Warn("routines: the covers' action calls could not be read; tonight without positions", "error", res.CallsFailed)
+	}
 	for _, s := range res.Skipped {
 		a.log.Warn("routines: a scene left out, its history could not be read", "scene", s)
 	}

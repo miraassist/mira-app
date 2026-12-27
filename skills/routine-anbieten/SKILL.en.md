@@ -19,6 +19,7 @@ A **routine** is something a resident repeatedly does the same way: turn off the
 ## At night: assess dossiers
 
 `routine_dossiers` returns one dossier per candidate: an operation (`entity`, `action`), the number of days it occurred, scenes, and counts calculated by code:
+- `action` for shutters: `open` and `closed` mean fully open and fully closed, `position 20` means set to 20 percent open (0 is closed, 100 is open). Say it that way in the offer: "to 20 percent" or "almost all the way down".
 - `time_of_day`: median time and spread in minutes.
 - `after_sunset`, `after_sunrise`: median offset from the sun and spread.
 - `always`: conditions present in every scene ("workday", "stefan home", "sun below horizon").

@@ -261,6 +261,7 @@ is used in a spec; a term that is not here is not a term yet.
 | English | German | Meaning | Code / database | Not |
 |---|---|---|---|---|
 | user action | Handgriff | A switching a person did, by voice through Mira or by hand (a switch, the app, a dashboard), not an automation or Mira on her own | by hand: read from Home Assistant's logbook; by voice: new table `user_actions` (only these, Home Assistant does not know the speaker) | event, manual action |
+| movement | Fahrt | A cover's way from its start (`opening`, `closing`) to its end (`open`, `closed`); counts as one switching, with the cause and time of its start | joined from Home Assistant's logbook in `userActions` (`internal/routines`), not stored | run, transition |
 | scene | Szene | One user action with what surrounded it (time, sun, who was home, brightness, weather, what changed in the 15 minutes before), built by code from the recorder | computed by the tool `routine_dossiers`, not stored | context (as a term), snapshot |
 | dossier | Dossier | A candidate's scenes with what the code counted (what held in every scene, what came before how often); what the model judges a routine from | returned by `routine_dossiers`, not stored | report, summary |
 | routine | Routine | A user action that comes again in a pattern: at a time, after the sun, on an event, under conditions; judged by the nightly job's model from a dossier, until its offer is answered | table `routines`, kept by `routine_found` | habit, daily routine (that is a device profile's kind: Tagesablauf), Gewohnheit |

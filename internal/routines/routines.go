@@ -32,9 +32,20 @@ const (
 	MaxDossiers = 20
 	// Before is how long before a user action its scene looks back.
 	Before = 15 * time.Minute
+	// logbookPart is how much of the window one logbook call reads: six
+	// weeks in one call did not come within its time at night (decision 18).
+	logbookPart = 24 * time.Hour
+	// logbookLead is how much earlier a part's call begins: Home Assistant
+	// names a cause only when it lies in the same call. The entries of the
+	// lead belong to the part before and are dropped.
+	logbookLead = time.Hour
 	// ownWindow is how long after one of Mira's calls a logbook entry of
 	// the same entity counts as hers (decision 14).
 	ownWindow = 5 * time.Second
+	// callWindow is how long after an action call a cover's state change can
+	// be that call's (decision 24): a safety net, for a cover without
+	// `opening` and `closing` reports only its end.
+	callWindow = 3 * time.Minute
 )
 
 // LogEntry is one entry of Home Assistant's logbook for an entity
@@ -48,10 +59,24 @@ type LogEntry struct {
 	UserID, EventType string
 }
 
+// Call is one recorded action call on covers (`logbook/get_action_calls`,
+// state table row 12).
+type Call struct {
+	At        time.Time
+	Service   string // "open_cover", "set_cover_position", …
+	EntityIDs []string
+	Position  *float64 // of set_cover_position
+	// UserID and EventType say who called, as in a LogEntry.
+	UserID, EventType string
+}
+
 // Source is what the search reads from Home Assistant, filtered at the
 // source.
 type Source interface {
 	Logbook(ctx context.Context, ids []string, start, end time.Time) ([]LogEntry, error)
+	// CoverCalls are the recorded action calls of the domain cover, their
+	// targets resolved to entities (decision 24).
+	CoverCalls(ctx context.Context, start, end time.Time) ([]Call, error)
 	// History is the states of ids between start and end; the first of an
 	// entity is its state at start when the recorder has it.
 	History(ctx context.Context, ids []string, start, end time.Time) (map[string][]haws.Change, error)
@@ -168,6 +193,12 @@ type Result struct {
 	Short bool
 	// Waiting are the candidates beyond MaxDossiers.
 	Waiting int
+	// Dropped are the covers' movements without an end that fits (decision
+	// 21).
+	Dropped int
+	// CallsFailed is why the covers' action calls could not be read, nil
+	// when they were: the search then goes on without positions.
+	CallsFailed error
 	// Skipped are scenes whose history could not be read: entity and time.
 	Skipped []string
 }
@@ -190,11 +221,19 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 		res.Reach = now.Sub(changes[0].At)
 	}
 	res.Short = res.Reach < MinReach
-	log, err := src.Logbook(ctx, h.Switched, start, now)
+	log, err := logbook(ctx, src, h, start, now)
 	if err != nil {
-		return res, fmt.Errorf("the logbook: %w", err)
+		return res, err
 	}
-	actions, automated := userActions(log, own, h)
+	var calls []Call
+	if h.hasCovers() {
+		if calls, res.CallsFailed = coverCalls(ctx, src, h, start, now); res.CallsFailed != nil {
+			calls = nil // half of them would tell half of the days
+		}
+	}
+	read := userActions(log, calls, own, h)
+	actions, automated := read.actions, read.automated
+	res.Dropped = read.dropped
 	type key struct{ entity, action string }
 	groups := map[key][]Action{}
 	for _, a := range actions {
@@ -239,57 +278,82 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 	return res, nil
 }
 
+// logbook reads the switched entities' entries between start and end, one
+// call per logbookPart, oldest first. A call that fails ends the search:
+// with a day missing, the counted days would be wrong.
+func logbook(ctx context.Context, src Source, h House, start, end time.Time) ([]LogEntry, error) {
+	var out []LogEntry
+	err := parts(start, end, func(from, to time.Time) error {
+		part, err := src.Logbook(ctx, h.Switched, from.Add(-logbookLead), to)
+		if err != nil {
+			return fmt.Errorf("the logbook of %d entities from %s to %s: %w", len(h.Switched),
+				from.In(h.loc()).Format(time.RFC3339), to.In(h.loc()).Format(time.RFC3339), err)
+		}
+		for _, e := range part {
+			if within(e.At, from, to, end) {
+				out = append(out, e)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
+// coverCalls reads the covers' action calls between start and end, one call
+// per logbookPart. Home Assistant finds a call's cause outside of the part
+// too, so it needs no lead.
+func coverCalls(ctx context.Context, src Source, h House, start, end time.Time) ([]Call, error) {
+	var out []Call
+	err := parts(start, end, func(from, to time.Time) error {
+		part, err := src.CoverCalls(ctx, from, to)
+		if err != nil {
+			return fmt.Errorf("the covers' action calls from %s to %s: %w",
+				from.In(h.loc()).Format(time.RFC3339), to.In(h.loc()).Format(time.RFC3339), err)
+		}
+		for _, c := range part {
+			if within(c.At, from, to, end) {
+				out = append(out, c)
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
+// parts calls read for each logbookPart between start and end.
+func parts(start, end time.Time, read func(from, to time.Time) error) error {
+	for from := start; from.Before(end); from = from.Add(logbookPart) {
+		to := from.Add(logbookPart)
+		if to.After(end) {
+			to = end
+		}
+		if err := read(from, to); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// within says whether at belongs to the part from from to to, and not to
+// the one before or after; the last part has its end too.
+func within(at, from, to, end time.Time) bool {
+	return !at.Before(from) && (at.Before(to) || !to.Before(end))
+}
+
+func (h House) hasCovers() bool {
+	for _, id := range h.Switched {
+		if isCover(id) {
+			return true
+		}
+	}
+	return false
+}
+
 func (h House) loc() *time.Location {
 	if h.Location == nil {
 		return time.UTC
 	}
 	return h.Location
-}
-
-// userActions are the logbook's switchings by a person or the device,
-// with Mira's own put in their place (decision 14): one through Mira by
-// voice or Telegram counts once, as hers with its person; one of hers in
-// the background not at all. automated are the switchings an automation or
-// a script did, by entity and state.
-func userActions(log []LogEntry, own []store.UserAction, h House) ([]Action, map[string][]time.Time) {
-	automated := map[string][]time.Time{}
-	used := make([]bool, len(own))
-	var out []Action
-	for _, e := range log {
-		switch e.EventType {
-		case "", "call_service":
-		default:
-			if e.EventType == "automation_triggered" || e.EventType == "script_started" {
-				automated[e.EntityID+"\x00"+e.State] = append(automated[e.EntityID+"\x00"+e.State], e.At)
-			}
-			continue
-		}
-		a := Action{EntityID: e.EntityID, Action: e.State, At: e.At, Person: h.UserPerson[e.UserID]}
-		if i := mine(own, used, e); i >= 0 {
-			used[i] = true
-			if own[i].Channel == "background" {
-				continue
-			}
-			a.Person, a.Voice = own[i].Person, true
-		}
-		out = append(out, a)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
-	return out, automated
-}
-
-// mine is the index of Mira's switching a logbook entry came from: the same
-// entity, at most ownWindow after her call; -1 for none.
-func mine(own []store.UserAction, used []bool, e LogEntry) int {
-	for i, o := range own {
-		if used[i] || o.EntityID != e.EntityID {
-			continue
-		}
-		if d := e.At.Sub(o.At); d >= -time.Second && d <= ownWindow {
-			return i
-		}
-	}
-	return -1
 }
 
 func dayCount(list []Action, loc *time.Location) int {
@@ -532,10 +596,15 @@ func changesIn(states map[string][]haws.Change, start, end time.Time) []string {
 	return out
 }
 
-// actionsIn are the other user actions between start and end.
+// actionsIn are the other user actions between start and end. A cover's
+// position is left out: no state trigger sees it, so nothing could hang on
+// it (decision 24).
 func actionsIn(all []Action, self Action, start, end time.Time) []string {
 	var out []string
 	for _, a := range all {
+		if strings.HasPrefix(a.Action, "position ") {
+			continue
+		}
 		if a.At.After(start) && a.At.Before(end) && !(a.EntityID == self.EntityID && a.At.Equal(self.At)) {
 			out = append(out, "user "+a.EntityID+" → "+a.Action)
 		}
@@ -627,7 +696,7 @@ func median(vals []int) int {
 // Describe is a line for the log.
 func (r Result) Describe() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "dossiers=%d waiting=%d reach_days=%.0f short=%v skipped=%d",
-		len(r.Dossiers), r.Waiting, r.Reach.Hours()/24, r.Short, len(r.Skipped))
+	fmt.Fprintf(&b, "dossiers=%d waiting=%d reach_days=%.0f short=%v skipped=%d movements_dropped=%d",
+		len(r.Dossiers), r.Waiting, r.Reach.Hours()/24, r.Short, len(r.Skipped), r.Dropped)
 	return b.String()
 }

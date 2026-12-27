@@ -3,12 +3,15 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/miraassist/mira-app/internal/ha/structure"
+	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/routines"
 	"github.com/miraassist/mira-app/internal/store"
@@ -50,7 +53,7 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 		Always: []string{"stefan home", "sun below horizon"},
 		Before: []routines.Event{{Event: door, Scenes: 8, Controls: 1}}, Controls: 9,
 		Scenes: make([]routines.Scene, 8),
-	}})
+	}}, now)
 	var found tools.InternalTool
 	for _, tl := range a.routineTools() {
 		if tl.Name == "routine_found" {
@@ -95,7 +98,12 @@ func TestRO15_ADraftIsCheckedAgainstItsDossier(t *testing.T) {
 // reset without them searches again.
 func TestRoutineDossiersOfAnEval(t *testing.T) {
 	ctx := tools.WithEveryone(context.Background()) // the nightly job runs for every person
-	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	st, err := store.Open(ctx, store.Options{Path: storetest.Path(t), Clock: func() time.Time { return time.Date(2026, 12, 12, 3, 45, 0, 0, time.UTC) }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	a := &app{store: st, lang: i18n.DE, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if err := a.evalRoutines(ctx, json.RawMessage(`[{"entity":"light.flur","action":"on","days":8,"scenes":[{}]}]`)); err != nil {
 		t.Fatal(err)
 	}
@@ -135,5 +143,90 @@ func TestSJ27_TheRoutineToolsRefuseARunWithoutOwnerAlle(t *testing.T) {
 			!strings.Contains(err.Error(), "owner: alle") {
 			t.Errorf("%s without alle: %v", tl.Name, err)
 		}
+	}
+}
+
+// RO-23 (the trace): a search that fails leaves a warning with its error,
+// not only the tool's error to the model.
+func TestRO23_AFailedSearchLeavesAWarning(t *testing.T) {
+	var log strings.Builder
+	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(&log, nil))} // no connection to Home Assistant
+	for _, tl := range a.routineTools() {
+		if tl.Name != "routine_dossiers" {
+			continue
+		}
+		if _, err := tl.Run(tools.WithEveryone(context.Background()), tools.Invocation{Name: tl.Name}); err == nil {
+			t.Error("the failed search gave no error")
+		}
+	}
+	if got := log.String(); !strings.Contains(got, "level=WARN") || !strings.Contains(got, "the search failed") || !strings.Contains(got, errNoHA.Error()) {
+		t.Errorf("log %q", got)
+	}
+}
+
+// RO-30 Only what is exposed to Mira is searched; not knowing what is ends
+// the search with an error instead of finding nothing.
+func TestRO30_OnlyWhatIsExposedIsSearched(t *testing.T) {
+	reg := structure.Registry{Entities: []haws.Entity{{EntityID: "light.flur"}, {EntityID: "switch.nicht_freigegeben"}},
+		Exposed: map[string]bool{"light.flur": true}}
+	if got := strings.Join(routineSwitched(structure.Build(reg)), ","); got != "light.flur" {
+		t.Errorf("switched %s", got)
+	}
+	client, err := haws.New(haws.Options{URL: "http://127.0.0.1:1", Token: "x"}) // never connected
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &app{ha: client, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	a.structure = structure.NewCache(structure.Options{Source: routineRegistry{"light.flur"}, Logger: a.log})
+	if _, err := a.structure.Rebuild(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.routineSearch(context.Background()); err == nil || !strings.Contains(err.Error(), "not known yet") {
+		t.Errorf("without the integration's list: %v", err)
+	}
+}
+
+// RO-27 A satellite's own parts are no candidates: its screen and the ring
+// on a device that hangs off it are not among the entities the search asks
+// the logbook for, a lamp in the same room is.
+func TestRO27_ASatellitesOwnPartsAreNoCandidates(t *testing.T) {
+	snap := structure.Build(structure.Registry{
+		Devices: []haws.Device{{ID: "sat", AreaID: "flur"}, {ID: "ring", AreaID: "flur", ViaDeviceID: "sat"}, {ID: "lamp", AreaID: "flur"}},
+		Entities: []haws.Entity{{EntityID: "assist_satellite.show", DeviceID: "sat"}, {EntityID: "light.show_screen", DeviceID: "sat"},
+			{EntityID: "light.show_ring", DeviceID: "ring"}, {EntityID: "light.flur", DeviceID: "lamp"}, {EntityID: "switch.ohne_geraet"}, {EntityID: "switch.nicht_freigegeben"}},
+		Exposed: map[string]bool{"assist_satellite.show": true, "light.show_screen": true, "light.show_ring": true, "light.flur": true,
+			"switch.ohne_geraet": true},
+	})
+	if got := strings.Join(routineSwitched(snap), ","); got != "light.flur,switch.ohne_geraet" {
+		t.Errorf("switched %s", got)
+	}
+}
+
+// RO-25 (the calls' data): targets as an entity, a list, an area or a
+// device, the position as a number or its text; what does not parse is an
+// error without the data.
+func TestRO25_ACoverCallsTargetsAndPosition(t *testing.T) {
+	snap := structure.Snapshot{EntityArea: map[string]string{"cover.a": "bad", "cover.b": "flur", "light.a": "bad"},
+		Entities: map[string]haws.Entity{"cover.a": {EntityID: "cover.a", DeviceID: "d1"}, "cover.b": {EntityID: "cover.b", DeviceID: "d2"},
+			"light.a": {EntityID: "light.a", DeviceID: "d1"}}}
+	for data, want := range map[string]string{
+		`{"entity_id":"cover.a","position":20}`:               "cover.a 20",
+		`{"entity_id":["cover.a","cover.b"],"position":"40"}`: "cover.a,cover.b 40",
+		`{"entity_id":"cover.a, cover.b"}`:                    "cover.a,cover.b",
+		`{"area_id":["bad"],"position":0}`:                    "cover.a 0",
+		`{"device_id":"d2"}`:                                  "cover.b",
+		`{"entity_id":"all"}`:                                 "cover.a,cover.b",
+	} {
+		c, err := coverCall(haws.ActionCall{Service: "x", Data: json.RawMessage(data)}, snap)
+		got := strings.Join(c.EntityIDs, ",")
+		if c.Position != nil {
+			got += fmt.Sprintf(" %g", *c.Position)
+		}
+		if err != nil || got != want {
+			t.Errorf("%s: %q %v, want %q", data, got, err, want)
+		}
+	}
+	if _, err := coverCall(haws.ActionCall{Data: json.RawMessage(`{"entity_id":4711}`)}, snap); err == nil || strings.Contains(err.Error(), "4711") {
+		t.Errorf("data that does not parse: %v", err)
 	}
 }

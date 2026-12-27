@@ -103,6 +103,10 @@ func putRoutine(t *testing.T, a *app, key, person string, dr routines.Draft, at 
 	}
 }
 
+// searched says that a night searched at that time; what it found is put
+// into the store by putRoutine (decision 23).
+func searched(a *app, at time.Time) { a.routineNight.set(nil, at) }
+
 var atTime = routines.Draft{Trigger: routines.Trigger{Kind: "time", Time: "22:30"}}
 
 func routine(t *testing.T, a *app, key string) store.FoundRoutine {
@@ -141,6 +145,7 @@ func TestRO08_ARoutineIsOfferedInAMessageWithItsTaskSwitchedOff(t *testing.T) {
 		Conditions: []string{"sun below horizon", "stefan home"}, Days: "workdays",
 		Wording:  "Wenn du abends heimkommst, machst du gleich das Flurlicht an.",
 		Proposal: "Ich würde es künftig einschalten, wenn die Haustür aufgeht und es dunkel ist; dann stehst du nicht im Finstern."}, now)
+	searched(a, now)
 
 	a.afterJob(ctx, "kurioses")
 	if len(tk.saved) != 0 {
@@ -190,6 +195,7 @@ func TestRO09_AtMostOneOfferADay(t *testing.T) {
 	putRoutine(t, a, "light.flur|on|time", "stefan", atTime, now)
 	putRoutine(t, a, "cover.wohnzimmer|closed|sunset", "", routines.Draft{Trigger: routines.Trigger{Kind: "sun", Sun: "sunset", Offset: 60}},
 		now.Add(time.Minute))
+	searched(a, now)
 
 	a.afterJob(ctx, RoutineSkill)
 	a.afterJob(ctx, RoutineSkill)
@@ -199,7 +205,11 @@ func TestRO09_AtMostOneOfferADay(t *testing.T) {
 	if !strings.Contains(log.String(), "the next waits for tomorrow") {
 		t.Error("the wait is not in the log")
 	}
+	// The next night finds it again.
 	clk.Set(now.Add(24 * time.Hour))
+	searched(a, clk.Now())
+	putRoutine(t, a, "cover.wohnzimmer|closed|sunset", "", routines.Draft{Trigger: routines.Trigger{Kind: "sun", Sun: "sunset", Offset: 60}},
+		clk.Now())
 	a.afterJob(ctx, RoutineSkill)
 	r := routine(t, a, "cover.wohnzimmer|closed|sunset")
 	if !r.OfferedAt.Equal(now.Add(24*time.Hour)) || tk.saved[1].Summary != "60 Minuten nach sunset." {
@@ -221,6 +231,7 @@ func TestRO10_AYesSwitchesTheTaskOnANoDeletesIt(t *testing.T) {
 	yes, no := "light.flur|on|time", "light.kueche|on|time"
 	putRoutine(t, a, yes, "stefan", atTime, now)
 	putRoutine(t, a, no, "stefan", atTime, now.Add(time.Minute))
+	searched(a, now)
 	a.afterJob(ctx, RoutineSkill)
 	ry := routine(t, a, yes)
 	if ry.Automation == "" {
@@ -246,6 +257,8 @@ func TestRO10_AYesSwitchesTheTaskOnANoDeletesIt(t *testing.T) {
 	}
 
 	clk.Set(now.Add(24 * time.Hour))
+	searched(a, clk.Now())
+	putRoutine(t, a, no, "stefan", atTime, clk.Now())
 	a.afterJob(ctx, RoutineSkill)
 	rn := routine(t, a, no)
 	if rn.Automation == "" || !tk.on[ry.Automation] {
@@ -264,8 +277,9 @@ func TestRO10_AYesSwitchesTheTaskOnANoDeletesIt(t *testing.T) {
 		t.Error("an answered offer answered again")
 	}
 	// Found again by a later night: never offered again.
-	putRoutine(t, a, no, "stefan", atTime, now.Add(48*time.Hour))
 	clk.Set(now.Add(72 * time.Hour))
+	searched(a, clk.Now())
+	putRoutine(t, a, no, "stefan", atTime, clk.Now())
 	a.afterJob(ctx, RoutineSkill)
 	if len(tk.saved) != 2 {
 		t.Errorf("saved again: %v", tk.saved)
@@ -289,7 +303,7 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 	}
 	door := "binary_sensor.haustuer → on"
 	a.routineNight.set([]routines.Dossier{{Entity: "light.flur", Action: "on", Persons: map[string]int{"stefan": 6},
-		Before: []routines.Event{{Event: door, Scenes: 6}}, Answered: []string{"no: time"}, Scenes: make([]routines.Scene, 6)}})
+		Before: []routines.Event{{Event: door, Scenes: 6}}, Answered: []string{"no: time"}, Scenes: make([]routines.Scene, 6)}}, now.Add(-2*time.Hour))
 	if _, err := a.routineFound(ctx, json.RawMessage(`{"dossier":1,"trigger":{"kind":"time","time":"19:00"},"days":"daily","wording":"x","proposal":"p"}`)); err == nil ||
 		!strings.Contains(err.Error(), "answered already") {
 		t.Errorf("the declined routine kept again: %v", err)
@@ -306,8 +320,14 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 		t.Fatalf("not offered: %+v", first)
 	}
 	// The next night: the offer's 12 hours are over, its task goes; not
-	// found again, it is not offered again; the hall light on the door is.
+	// found again, it is not offered again; the hall light on the door is,
+	// found again.
 	clk.Set(now.Add(24 * time.Hour))
+	searched(a, clk.Now())
+	if _, err := a.store.Routine(ctx, "light.flur|on|event:"+door); err != nil {
+		t.Fatal(err)
+	}
+	putRoutine(t, a, "light.flur|on|event:"+door, "stefan", routines.Draft{Trigger: routines.Trigger{Kind: "event", Event: door}}, clk.Now())
 	a.afterJob(ctx, RoutineSkill)
 	if r := routine(t, a, living); r.Automation != "" || r.Answer != "" {
 		t.Fatalf("the unanswered task: %+v", r)
@@ -319,6 +339,7 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 		t.Errorf("the hall light on the door not offered: %+v", r)
 	}
 	// Found again, it comes again the night after.
+	searched(a, now.Add(47*time.Hour))
 	putRoutine(t, a, living, "anna", atTime, now.Add(47*time.Hour))
 	clk.Set(now.Add(48 * time.Hour))
 	a.afterJob(ctx, RoutineSkill)
@@ -328,6 +349,7 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 
 	// No task can be written (a person Mira has no entity for): kept as
 	// cannot, the next one offered.
+	searched(a, now.Add(49*time.Hour))
 	putRoutine(t, a, "switch.pumpe|on|time", "", routines.Draft{Trigger: routines.Trigger{Kind: "time", Time: "07:00"},
 		Conditions: []string{"ben home"}}, now.Add(49*time.Hour))
 	putRoutine(t, a, "fan.bad|on|time", "", atTime, now.Add(50*time.Hour))
@@ -341,6 +363,7 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 	}
 
 	// Saving fails: the routine waits for the next night, not cannot.
+	searched(a, now.Add(73*time.Hour))
 	putRoutine(t, a, "switch.ac|on|time", "", atTime, now.Add(73*time.Hour))
 	tk.failOn = "save"
 	clk.Set(now.Add(96 * time.Hour))
@@ -350,9 +373,43 @@ func TestRO16_ANoHoldsForTheRoutineAnUnansweredOfferComesAgain(t *testing.T) {
 	}
 	tk.failOn = ""
 	clk.Set(now.Add(120 * time.Hour))
+	searched(a, clk.Now())
+	putRoutine(t, a, "switch.ac|on|time", "", atTime, clk.Now())
 	a.afterJob(ctx, RoutineSkill)
 	if r := routine(t, a, "switch.ac|on|time"); r.Automation == "" {
 		t.Errorf("not offered the night after a failing save: %+v", r)
+	}
+}
+
+// RO-24 Only what the last search found is offered: a routine of last week
+// that waits is not, tonight's is; found again, the old one is offered. A
+// service that has not searched since its start offers nothing.
+func TestRO24_OnlyWhatTheLastSearchFoundIsOffered(t *testing.T) {
+	ctx := context.Background()
+	now := time.Date(2026, 12, 12, 3, 50, 0, 0, time.Local)
+	clk := clock.NewFake(now)
+	a, _, _ := routineApp(t, clk)
+	old, tonight := "cover.kueche|open|time", "light.flur|on|time"
+	putRoutine(t, a, old, "", atTime, now.Add(-7*24*time.Hour))
+	a.afterJob(ctx, RoutineSkill)
+	if r := routine(t, a, old); !r.OfferedAt.IsZero() {
+		t.Fatalf("offered without a search: %+v", r)
+	}
+	searched(a, now.Add(-time.Minute))
+	putRoutine(t, a, tonight, "", atTime, now)
+	a.afterJob(ctx, RoutineSkill)
+	if r := routine(t, a, old); !r.OfferedAt.IsZero() {
+		t.Errorf("last week's routine offered: %+v", r)
+	}
+	if r := routine(t, a, tonight); r.OfferedAt.IsZero() {
+		t.Errorf("tonight's routine not offered: %+v", r)
+	}
+	clk.Set(now.Add(24 * time.Hour))
+	searched(a, clk.Now())
+	putRoutine(t, a, old, "", atTime, clk.Now())
+	a.afterJob(ctx, RoutineSkill)
+	if r := routine(t, a, old); r.OfferedAt.IsZero() {
+		t.Errorf("found again, not offered: %+v", r)
 	}
 }
 
