@@ -35,6 +35,9 @@ mit einer Aufgabe, die sie vorbereitet hat und die erst auf ein Ja eingeschaltet
 
 `routine_dossiers` gibt je Kandidat ein Dossier: eine Schaltung (entity, action), an
 wie vielen Tagen sie kam, ihre Szenen und was der Code gezählt hat:
+- `action` bei Rollläden: `open` und `closed` für ganz auf und ganz zu, `position 20` für
+  „auf 20 Prozent geöffnet“ (0 ist zu, 100 ist offen). Im Angebot sagst du es so: „auf
+  20 Prozent“ oder „fast ganz runter“.
 - `time_of_day`: Median der Uhrzeit und die Streuung in Minuten.
 - `after_sunset`, `after_sunrise`: Abstand zur Sonne, Median und Streuung.
 - `always`: was in jeder Szene galt („workday“, „stefan home“, „sun below horizon“).

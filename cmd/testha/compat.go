@@ -214,6 +214,12 @@ func checkWebsocket(ctx context.Context, c *haws.Client) (check, structure.Snaps
 		r.detail = "statistics: " + err.Error()
 		return r, snap
 	}
+	// The recorded action calls, which the routines read covers from
+	// (docs/spec/routines.md, decision 24).
+	if _, err := c.ActionCalls(ctx, "cover", now.Add(-24*time.Hour), now); err != nil {
+		r.detail = "recorded action calls: " + err.Error()
+		return r, snap
+	}
 	r.ok = true
 	r.detail = fmt.Sprintf("%d areas, %d devices, %d entities, %d sensors", len(areas), len(devices), len(entities), len(states))
 	return r, snap

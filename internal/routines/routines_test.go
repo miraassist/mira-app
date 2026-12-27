@@ -15,10 +15,13 @@ import (
 // fakeSource is Home Assistant's logbook and recorder in memory: the
 // changes of each entity, and the logbook entries.
 type fakeSource struct {
-	log     []LogEntry
-	changes map[string][]haws.Change
-	calls   int
-	failAt  map[time.Time]bool // a history call ending here fails
+	log      []LogEntry
+	coverLog []Call // the covers' recorded action calls
+	callErr  error
+	asked    map[string]bool // the entities the logbook was asked for
+	changes  map[string][]haws.Change
+	calls    int
+	failAt   map[time.Time]bool // a history call ending here fails
 	// logSpans is what each logbook call spanned; one over logFail fails.
 	logSpans []time.Duration
 	logFail  time.Time
@@ -36,6 +39,7 @@ func (f *fakeSource) Logbook(_ context.Context, ids []string, start, end time.Ti
 	for _, id := range ids {
 		want[id] = true
 	}
+	f.asked = want
 	var out []LogEntry
 	for _, e := range f.log {
 		if want[e.EntityID] && !e.At.Before(start) && !e.At.After(end) {
@@ -43,6 +47,19 @@ func (f *fakeSource) Logbook(_ context.Context, ids []string, start, end time.Ti
 				e.EventType = ""
 			}
 			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeSource) CoverCalls(_ context.Context, start, end time.Time) ([]Call, error) {
+	if f.callErr != nil {
+		return nil, f.callErr
+	}
+	var out []Call
+	for _, c := range f.coverLog {
+		if !c.At.Before(start) && !c.At.After(end) {
+			out = append(out, c)
 		}
 	}
 	return out, nil
@@ -137,7 +154,8 @@ func TestRO02_ASwitchingByHandCountsAnAutomationOrMiraOnHerOwnDoesNot(t *testing
 		{At: at.Add(3 * time.Minute), EntityID: "light.wohnzimmer", Action: "on", Person: "anna", Channel: "voice"},
 		{At: at.Add(4 * time.Minute), EntityID: "light.wohnzimmer", Action: "off", Channel: "background"},
 	}
-	got, automated := userActions(log, own, house())
+	read := userActions(log, nil, own, house())
+	got, automated := read.actions, read.automated
 	want := []string{"off stefan false", "on - false", "on anna true"}
 	var have []string
 	for _, a := range got {

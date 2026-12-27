@@ -1,0 +1,13 @@
+name: routine-position
+topic: Home control
+description: "Routinen, nächtlicher Auftrag: Anna fährt den Rollladen jeden Arbeitstag gegen neun auf 20 Prozent: eine Routine zur Uhrzeit, ihre Aufgabe setzt die Position und ist ausgeschaltet"
+setup:
+  routine_dossiers: routinen/rollladen-position.json
+steps:
+  - job: { skill: routine-anbieten, name: suchen, message: false }
+    expect:
+      result:
+        - routine_kept: { contains: "cover.living_room_window|position 20|time" }
+        - routine_task:
+            contains: [cover.living_room_window, set_cover_position, "20"]
+            off: true

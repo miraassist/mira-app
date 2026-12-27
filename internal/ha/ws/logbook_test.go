@@ -1,6 +1,7 @@
 package ws_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -43,5 +44,32 @@ func TestHistoriesReadsSeveralEntities(t *testing.T) {
 	}
 	if len(got["binary_sensor.haustuer"]) != 2 || got["binary_sensor.haustuer"][1].State != "on" || len(got["person.anna"]) != 1 {
 		t.Errorf("histories %+v", got)
+	}
+}
+
+// ActionCalls keeps a domain's calls with who called, as the test HA
+// (2026.12) and a real house answered them on 2026-12-27; a row that does
+// not parse is left out, and neither the log nor an error shows any data.
+func TestActionCallsReadsWhoCalled(t *testing.T) {
+	srv := fakeha.New()
+	defer srv.Close()
+	srv.SetRawList("logbook/get_action_calls", `[
+ {"domain": "cover", "service": "set_cover_position", "service_data": {"entity_id": "cover.a", "position": 20}, "when": 1798390992.27, "context_user_id": "u1"},
+ {"domain": "alarm_control_panel", "service": "alarm_disarm", "service_data": {"code": "4711"}, "when": 1798390993.0, "context_user_id": "u1"},
+ {"domain": "cover", "service": "open_cover", "service_data": {"entity_id": ["cover.a"]}, "when": 1798390994.0, "context_event_type": "scheduler_triggered"},
+ {"domain": 4711, "service": "x", "when": 1798390995.0}]`)
+	c, ctx := startClient(t, srv, "test-token")
+	start := time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC)
+	got, err := c.ActionCalls(ctx, "cover", start, start.Add(24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Service != "set_cover_position" || got[0].UserID != "u1" || got[0].EventType != "" ||
+		got[1].EventType != "scheduler_triggered" || got[0].At.Unix() != 1798390992 {
+		t.Errorf("calls %+v", got)
+	}
+	srv.SetRawList("logbook/get_action_calls", `{"code": "4711"}`)
+	if _, err := c.ActionCalls(ctx, "cover", start, start.Add(24*time.Hour)); err == nil || strings.Contains(err.Error(), "4711") {
+		t.Errorf("an answer that is no list: %v", err)
 	}
 }

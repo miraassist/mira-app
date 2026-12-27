@@ -87,3 +87,56 @@ func (c *Client) Histories(ctx context.Context, ids []string, start, end time.Ti
 	}
 	return out, nil
 }
+
+// ActionCall is one action call Home Assistant recorded, with who called:
+// a user alone for a person, an event type for an automation, a script or
+// another integration's schedule (docs/spec/routines.md, state table row 12).
+type ActionCall struct {
+	Service           string
+	At                time.Time
+	Data              json.RawMessage // the call's data with its targets
+	UserID, EventType string
+}
+
+// ActionCalls reads the recorded action calls of a domain between start and
+// end (`logbook/get_action_calls`, Home Assistant 2026.11; admins only).
+// Home Assistant gives every domain's calls and cannot filter them: the
+// others are dropped here at once. Their data can hold secrets (an alarm
+// code), so no error of this quotes the answer.
+func (c *Client) ActionCalls(ctx context.Context, domain string, start, end time.Time) ([]ActionCall, error) {
+	raw, err := c.Call(ctx, map[string]any{"type": "logbook/get_action_calls",
+		"start_time": start.UTC().Format(time.RFC3339), "end_time": end.UTC().Format(time.RFC3339)})
+	if err != nil {
+		return nil, err
+	}
+	var rows []json.RawMessage
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, fmt.Errorf("decode the action calls (%d bytes, not shown: they can hold secrets): no list", len(raw))
+	}
+	var out []ActionCall
+	unread := 0
+	for _, row := range rows {
+		var r struct {
+			Domain    string          `json:"domain"`
+			Service   string          `json:"service"`
+			Data      json.RawMessage `json:"service_data"`
+			When      float64         `json:"when"`
+			UserID    string          `json:"context_user_id"`
+			EventType string          `json:"context_event_type"`
+		}
+		if err := json.Unmarshal(row, &r); err != nil {
+			unread++
+			continue
+		}
+		if r.Domain != domain || r.When == 0 {
+			continue
+		}
+		out = append(out, ActionCall{Service: r.Service, At: time.UnixMilli(int64(r.When * 1000)), Data: r.Data,
+			UserID: r.UserID, EventType: r.EventType})
+	}
+	if unread > 0 {
+		c.log.Warn("recorded action calls left out, they do not parse; not shown, they can hold secrets",
+			"calls", unread, "of", len(rows), "from", start, "to", end)
+	}
+	return out, nil
+}

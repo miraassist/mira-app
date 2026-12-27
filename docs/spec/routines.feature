@@ -93,3 +93,75 @@ Feature: RO Routines (docs/spec/routines.md)
     Given a routine without an answer not found for 6 weeks, a declined one as old, and one whose light is gone from Home Assistant
     When the nightly cleanup runs
     Then the first and the third are deleted and the declined one stays
+
+  @step6
+  Scenario: RO-18 A cover an automation moves is no candidate
+    Given a cover whose "opening" is an automation's and whose "open" 14 seconds later has no cause, on 7 days
+    When the night's dossiers are built
+    Then the cover is in no dossier, neither with "open" nor with "opening"
+
+  @step6
+  Scenario: RO-19 A cover a person moves is one user action with its person, at its start
+    Given a cover Stefan closes in the app, whose "closed" 14 seconds later has no cause, on 7 days
+    When the night's dossiers are built
+    Then one dossier has the action "closed" with Stefan's 7 scenes at the times of "closing", and none has "closing"
+
+  @step6
+  Scenario: RO-20 A cover Mira moves counts as hers
+    Given a cover closed by Anna's voice through Mira and one closed by a job in the background, each ending after 14 seconds
+    When the user actions are read
+    Then the first counts once, as Anna's by voice, and the second not at all
+
+  @step6
+  Scenario: RO-21 A movement stopped halfway or reversed
+    Given a closing cover stopped halfway, a closing cover reversed to open, and an automation's opening a person stops
+    When the user actions are read
+    Then the first counts as nothing, of the second only the opening counts, and the third stays the automation's
+
+  @step6
+  Scenario: RO-22 A cover without a movement before its end counts as by hand
+    Given a cover that reports "closed" without "closing" before it and without a cause, on 7 days
+    When the night's dossiers are built
+    Then it has a dossier with the action "closed"
+
+  @step6
+  Scenario: RO-24 Only what the last search found is offered
+    Given a routine found last week and not offered, and one found tonight
+    When the nightly job ends
+    Then only the one of tonight is offered
+
+  @step7
+  Scenario: RO-25 A person's move between two positions is a user action
+    Given a cover Stefan sets from 80 % to 20 % in the app on 7 days, whose state stays "open"
+    When the night's dossiers are built
+    Then a dossier has the action "position 20" with Stefan's 7 scenes, and its task sets the position 20
+
+  @step7
+  Scenario: RO-26 A move between two positions by an automation or a scheduler is no candidate
+    Given a cover an automation sets to 20 % and a scheduler to 100 % every day
+    When the night's dossiers are built
+    Then the cover is in no dossier
+
+  @step6
+  Scenario: RO-27 A satellite's own parts are no candidates
+    Given a satellite's screen, the LED ring on a device that hangs off it, and a lamp in the same room, each switched without a cause on 7 days
+    When the night's dossiers are built
+    Then only the lamp has a dossier, and the logbook was not asked for the other two
+
+  @step6
+  Scenario: RO-28 Coming back from unavailable is no action
+    Given a light that goes "unavailable" and comes back "on" without a cause on 7 days
+    When the night's dossiers are built
+    Then the light is in no dossier
+
+  @step6
+  Scenario: RO-29 Another integration's schedule counts as an automation
+    Given a light a scheduler switches on 7 days and a person on 5 of them, and one an action call without a user switches
+    When the night's dossiers are built
+    Then neither light is in a dossier
+
+  @step6
+  Scenario: RO-30 Only what is exposed to Mira is searched
+    Given a light exposed to Assist and a switch that is not
+    When the night's dossiers are built
+    Then the logbook is asked for the light only, and while it is not known what is exposed the search ends with an error

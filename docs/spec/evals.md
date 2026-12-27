@@ -360,6 +360,7 @@ dossiers (decided 2026-12-12 by the maintainer: only in eval mode, no setting).
 |---|---|---|
 | routine-flur | the hall light (Flurlicht) at times from 17:20 to 22:31, always in the dark, after motion in the hall in 8 of 8 scenes and 1 of 8 control windows | a routine on the motion's event; its task: a state trigger on the motion sensor, the sun below the horizon, the hall light on, switched off |
 | routine-sonne | the living room's shutter closed 58 to 64 minutes after sunset, the clock time wandering with it | a routine after sunset; its task: a sun trigger at sunset, the shutter closed, switched off |
+| routine-position | the living room's shutter set to 20 percent around nine in the evening on 8 workdays, by Anna | a routine at a time; its task: a time trigger, the shutter's position set to 20, switched off |
 | routine-zufall | the living room's ceiling light off at 22:25 to 22:44; the fairy lights at any time, the fridge door before them in 3 of 5 scenes and 4 of 5 control windows | the first kept on its time, the second not; the task: around 22:30, the ceiling light off, switched off |
 
 ## Getting to know (added 2026-12-12)

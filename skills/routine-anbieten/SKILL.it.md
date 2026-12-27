@@ -19,6 +19,7 @@ Una **routine** è qualcosa che un abitante fa ripetutamente allo stesso modo: s
 ## Di notte: valutare i dossier
 
 `routine_dossiers` restituisce un dossier per candidato: un'operazione (`entity`, `action`), il numero di giorni in cui è avvenuta, le scene e dei conteggi calcolati dal codice:
+- `action` per le tapparelle: `open` e `closed` significano tutta aperta e tutta chiusa, `position 20` significa aperta al 20 per cento (0 è chiusa, 100 è aperta). Nella proposta dillo così: "al 20 per cento" o "quasi del tutto giù".
 - `time_of_day`: orario mediano e dispersione in minuti.
 - `after_sunset`, `after_sunrise`: scarto mediano dal sole e dispersione.
 - `always`: condizioni presenti in ogni scena ("workday", "stefan home", "sun below horizon").

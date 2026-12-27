@@ -107,6 +107,16 @@ func (s Snapshot) DeviceEntity(deviceID, domain string) string {
 	return ""
 }
 
+// OfSatellite says whether an entity is a satellite's own part: on the
+// satellite's device, or on one that hangs off it (a ring, a microphone).
+func (s Snapshot) OfSatellite(entityID string) bool {
+	id := s.Entities[entityID].DeviceID
+	if id == "" {
+		return false
+	}
+	return slices.Contains(s.SatelliteDevices, id) || slices.Contains(s.SatelliteDevices, s.Devices[id].ViaDeviceID)
+}
+
 // LabelConfirm is the id of the label "Mira: nachfragen", which the
 // integration creates; the label's name may be anything.
 const LabelConfirm = "mira_confirm"
