@@ -1,12 +1,15 @@
-# Test dependencies of the HA integration (custom_components/mira).
-# pytest-homeassistant-custom-component pins the Home Assistant version;
-# the rest are the requirements of HA's conversation and frontend
-# components, which the harness does not install by itself. Bump together.
-pytest-homeassistant-custom-component==0.13.375
+# Test dependencies of the fake devices in testenv (tests/ha).
+# pytest-homeassistant (Home Assistant core's own test package, released with
+# every Home Assistant version) pins the Home Assistant version; the rest are
+# the requirements of HA's conversation and frontend components, which the
+# harness does not install by itself. Bump together (scripts/ha_next.py pins).
+# Install them a second time with the versions Home Assistant pins for all
+# other packages (scripts/ha_next.py constraints), as README.md shows.
+pytest-homeassistant==2026.12.2
 gazetteer-matcher==1.1.0
-hassil==3.12.1
-home-assistant-intents==2026.10.6
-home-assistant-frontend==20260930.5
+hassil==3.13.1
+home-assistant-intents==2026.12.1
+home-assistant-frontend==20261125.5
 # Reading the actions' descriptions (the task check) imports HA's base
 # components; these are the requirements of camera, tts, ffmpeg and
 # assist_pipeline among them.
@@ -15,3 +18,6 @@ mutagen==1.48.1
 ha-ffmpeg==3.2.2
 pymicro-vad==1.0.1
 pyspeex-noise==1.0.2
+# Assist's voice support imports it; the old plugin brought it along,
+# pytest-homeassistant does not.
+aiohasupervisor==0.11.0

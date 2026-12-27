@@ -195,9 +195,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
     async def reachable(call: ServiceCall) -> None:
         wanted = call.data["device"]
-        found = [e for e in devices["devices"] if wanted in (e.key, e.device_info["name"])]
+        found = [e for e in devices["devices"] if wanted in (e.key, e.device_name)]
         if not found:
-            names = sorted({e.device_info["name"] for e in devices["devices"]})
+            names = sorted({e.device_name for e in devices["devices"]})
             raise vol.Invalid(f"{wanted} is none of the fake devices: {', '.join(names)}")
         for entity in found:
             entity.set_reachable(call.data["reachable"])

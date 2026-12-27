@@ -17,7 +17,7 @@ from homeassistant.helpers import label_registry as lr
 from homeassistant.helpers.template import Template
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
+from pytest_homeassistant.common import async_fire_time_changed, async_mock_service
 
 import custom_components
 from tests.ha.settle import settle
