@@ -76,6 +76,7 @@ var testRouteRights = map[string]api.Right{
 	"GET /v1/ui/connections":                       api.PageView,
 	"GET /v1/ui/diagnose":                          api.PageView,
 	"GET /v1/ui/diagnostics":                       api.PageView,
+	"GET /v1/ui/model-usage":                       api.PageView,
 	"GET /v1/ui/edit":                              api.PageView,
 	"GET /v1/ui/entities":                          api.PageView,
 	"GET /v1/ui/ha":                                api.PageView,

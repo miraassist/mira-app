@@ -184,6 +184,7 @@ erDiagram
 | `getting_to_know` | One row per person for getting to know: when the first run after switching on was made, since when the person is quiet, whether their learning is off ([Getting to know](spec/getting-to-know.md), decisions 13, 23) | the first runs; the person's two switches | the learning, the turns, the first runs |
 | `watch_declined` | The device watches the user declined, per sensor and blueprint: not offered again ([Device watch](spec/device-watch.md), decision 21) | `watch_decline`, the user's no to a watch offer; a watch saved by voice deletes its rows | the candidates on request (`watch_candidates`) |
 | `usage_counts` | The day's counts of the usage report, per local day and name (turns by source, failed, durations), only while the owner agrees ([Usage reports](spec/usage-reports.md), decision 10) | `internal/usage`, after every turn | the daily report; the page's preview |
+| `model_usage` | What the calls of each model entry used, summed per local day, entry and model: calls, input, cached and output tokens, calls without usage ([Model usage](spec/model-usage.md)) | `internal/modelusage`, after every answered model call | the card "Verbrauch" on the page's tab "Modelle" |
 | `bulletin_dismissals` | The bulletins an admin dismissed on Mira's page, per Home Assistant user ([Bulletins](spec/bulletins.md), decision 12) | the page (`POST /v1/ui/bulletins/dismiss`) | the page's bulletins |
 | `kv` | Single values and described families of keys (section "The key-value table") | several | several |
 | `schema_migrations` | The migrations applied | the store at start | the store at start |
@@ -215,6 +216,7 @@ Mira removes what has long been finished. Nothing open is ever removed.
 | `getting_to_know` | never; one row per person | – |
 | `watch_declined` | a row, when the watch is made by voice all the same (step 8 of [Device watch](spec/device-watch.md)) | at once |
 | `usage_counts` | a day sent or refused by Mira Cloud; a day older than 7 days; every row when the owner withdraws | at once |
+| `model_usage` | a day older than 90 days, on the first model call of a day and after a start | at once |
 | `bulletin_dismissals` | never; one row per dismissed bulletin and admin, a few a year | – |
 | `kv` | never; each key is overwritten; the keys and what they grow with: section "The key-value table" | – |
 

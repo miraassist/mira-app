@@ -10,6 +10,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/decide"
+	"github.com/miraassist/mira-app/internal/llm"
 )
 
 // decisionUses are Mira's own agents that ask decisions, not texts: their
@@ -138,6 +139,9 @@ func (r *Runtime) decideOnce(ctx context.Context, use, name string, mustBeLocal 
 	res, err := decide.ReadSystemOne(raw, req)
 	if err != nil {
 		return decide.Result{}, fmt.Errorf("model %s: %w", name, err)
+	}
+	if r.o.Used != nil && llm.Counted(ctx) {
+		r.o.Used(ctx, name, llm.CallUsage{Model: model.Model, Prompt: res.InputTokens, Completion: res.OutputTokens, NoUsage: res.NoUsage})
 	}
 	return res, nil
 }

@@ -9655,6 +9655,153 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/ui/model-usage:
+    get:
+      tags:
+        - page
+      summary: The tokens each model entry used today, yesterday and in the last 7 and 30 days
+      description: 'Right: page.view (roles: admin, integration).'
+      operationId: getV1UiModelUsage
+      security:
+        - bearer: []
+          signedCall: []
+      x-mira-right: page.view
+      x-mira-roles:
+        - admin
+        - integration
+      parameters:
+        - $ref: '#/components/parameters/PartnerUser'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type:
+                      - "null"
+                      - array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        model:
+                          type: string
+                        gone:
+                          type: boolean
+                        today:
+                          type: object
+                          properties:
+                            calls:
+                              type: integer
+                            prompt:
+                              type: integer
+                            cached:
+                              type: integer
+                            completion:
+                              type: integer
+                            no_usage:
+                              type: integer
+                          required:
+                            - calls
+                            - prompt
+                            - cached
+                            - completion
+                            - no_usage
+                        yesterday:
+                          type: object
+                          properties:
+                            calls:
+                              type: integer
+                            prompt:
+                              type: integer
+                            cached:
+                              type: integer
+                            completion:
+                              type: integer
+                            no_usage:
+                              type: integer
+                          required:
+                            - calls
+                            - prompt
+                            - cached
+                            - completion
+                            - no_usage
+                        last_7_days:
+                          type: object
+                          properties:
+                            calls:
+                              type: integer
+                            prompt:
+                              type: integer
+                            cached:
+                              type: integer
+                            completion:
+                              type: integer
+                            no_usage:
+                              type: integer
+                          required:
+                            - calls
+                            - prompt
+                            - cached
+                            - completion
+                            - no_usage
+                        last_30_days:
+                          type: object
+                          properties:
+                            calls:
+                              type: integer
+                            prompt:
+                              type: integer
+                            cached:
+                              type: integer
+                            completion:
+                              type: integer
+                            no_usage:
+                              type: integer
+                          required:
+                            - calls
+                            - prompt
+                            - cached
+                            - completion
+                            - no_usage
+                      required:
+                        - name
+                        - model
+                        - gone
+                        - today
+                        - yesterday
+                        - last_7_days
+                        - last_30_days
+                required:
+                  - entries
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/ui/models/{name}/check:
     post:
       tags:

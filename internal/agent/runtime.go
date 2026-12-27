@@ -53,6 +53,10 @@ type Options struct {
 	// Models resolves a model name to its client and settings; ok is false
 	// for a name it does not know.
 	Models func(name string) (Chatter, config.LLM, bool)
+	// Used gets the usage of each decision model's answer, with the model
+	// entry's name (docs/spec/model-usage.md); nil: not counted. Chat calls
+	// are counted by their client.
+	Used func(ctx context.Context, entry string, u llm.CallUsage)
 	// Tools and Guard run the tools an agent calls.
 	Tools *tools.Registry
 	Guard *tools.Guard

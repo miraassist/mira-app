@@ -40,17 +40,18 @@ By the spec that describes the block, the most used first; the names are how the
 | [api-tools](spec/api-tools.md) | A skill with a Starlark tool; Tools in Starlark | [angebote](spec/angebote.md), [kurioses](spec/kurioses.md), [mealie-cooking](spec/mealie-cooking.md) |
 | [calendar](spec/calendar.md) | Home Assistant's calendar; Personal calendars by convention; Reading the calendar with an own tool; The calendar's building block and its tool `calendar_create`; The calendar's one building block; The person's calendar by convention | [inbox](spec/inbox.md), [meal-plan](spec/meal-plan.md), [todo-due](spec/todo-due.md) |
 | [inbox](spec/inbox.md) | The inbox; The inbox's kinds by meaning; The token check | [access-tokens](spec/access-tokens.md), [permissions](spec/permissions.md), [todo-due](spec/todo-due.md) |
+| [models](spec/models.md) | Context size; Mira's page; Privacy as a rule; Structured answers; The model client; The model entries in `mira.yaml`; The models in `mira.yaml` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md), [model-usage](spec/model-usage.md) |
 | [oauth](spec/oauth.md) | Mira's page; The setup is tools of the skill's server that only the page calls; The web API tool | [access-tokens](spec/access-tokens.md), [api-tools](spec/api-tools.md), [skill-programs](spec/skill-programs.md) |
 | [scheduled-jobs](spec/scheduled-jobs.md) | A job template; A job template of a skill; A scheduled job | [kurioses](spec/kurioses.md), [meal-plan](spec/meal-plan.md), [routines](spec/routines.md) |
 | [skill-mcp](spec/skill-mcp.md) | A skill's tools; A skill's tools after `skill_open`; The skill `paperless` and its MCP server | [inbox](spec/inbox.md), [skill-files](spec/skill-files.md), [target-tools](spec/target-tools.md) |
 | [access-tokens](spec/access-tokens.md) | Access tokens | [companions](spec/companions.md), [permissions](spec/permissions.md) |
 | [channels](spec/channels.md) | A person's channels; The person's channels | [private-choices](spec/private-choices.md), [schedule-receiver](spec/schedule-receiver.md) |
+| [decision-models](spec/decision-models.md) | Mira's decision models in Home Assistant; The answer of a decision model | [generation-tasks](spec/generation-tasks.md), [model-usage](spec/model-usage.md) |
 | [device-onboarding](spec/device-onboarding.md) | A thread with a plan, bound to the room | [found-devices](spec/found-devices.md), [wifi-onboarding](spec/wifi-onboarding.md) |
 | [device-watch](spec/device-watch.md) | A blueprint's version is read as Mira's are; Mira's blueprints; The watch offer | [routines](spec/routines.md), [skill-files](spec/skill-files.md) |
 | [hacs-default](spec/hacs-default.md) | Mira's own automations; Mira's status | [repairs](spec/repairs.md), [skill-files](spec/skill-files.md) |
 | [hooks](spec/hooks.md) | A pending confirmation; Starlark in Mira | [api-tools](spec/api-tools.md), [private-choices](spec/private-choices.md) |
 | [memory](spec/memory.md) | The memory | [getting-to-know](spec/getting-to-know.md), [meal-plan](spec/meal-plan.md) |
-| [models](spec/models.md) | Context size; Privacy as a rule; Structured answers; The models in `mira.yaml` | [decision-models](spec/decision-models.md), [generation-tasks](spec/generation-tasks.md) |
 | [private-choices](spec/private-choices.md) | Telegram; The one place a private delivery goes out | [pictures](spec/pictures.md), [telegram-history](spec/telegram-history.md) |
 | [repairs](spec/repairs.md) | Mira's status; Problems and repairs | [diagnostics](spec/diagnostics.md), [routines](spec/routines.md) |
 | [skill-files](spec/skill-files.md) | A skill's metadata; Skill scripts | [api-tools](spec/api-tools.md), [random-pick](spec/random-pick.md) |
@@ -62,7 +63,6 @@ By the spec that describes the block, the most used first; the names are how the
 | [companions](spec/companions.md) | Companions | [permissions](spec/permissions.md) |
 | [day-overview](spec/day-overview.md) | The briefing's job `morgen` | [kurioses](spec/kurioses.md) |
 | [deadlines](spec/deadlines.md) | Deterministic is code | [calculating](spec/calculating.md) |
-| [decision-models](spec/decision-models.md) | Mira's decision models in Home Assistant | [generation-tasks](spec/generation-tasks.md) |
 | [diagnostics](spec/diagnostics.md) | The diagnostics file | [usage-reports](spec/usage-reports.md) |
 | [endings](spec/endings.md) | The one place where a thread ends | [thread-history](spec/thread-history.md) |
 | [found-devices](spec/found-devices.md) | Found devices | [wifi-onboarding](spec/wifi-onboarding.md) |
@@ -81,6 +81,7 @@ By the spec that describes the block, the most used first; the names are how the
 | [tests](spec/tests.md) | The clock | [calculating](spec/calculating.md) |
 | [thread-history](spec/thread-history.md) | The record in an own history | [telegram-history](spec/telegram-history.md) |
 | [todo-due](spec/todo-due.md) | The building block `todo.create` | [deadlines](spec/deadlines.md) |
+| [usage-reports](spec/usage-reports.md) | `internal/clock` | [model-usage](spec/model-usage.md) |
 | [users](spec/users.md) | Persons | [memory](spec/memory.md) |
 | [voicemail](spec/voicemail.md) | Playing: as the answering machine plays a recording | [music-quiz](spec/music-quiz.md) |
 | [web-search](spec/web-search.md) | Reading Deezer and MusicBrainz: `web_page` | [music-quiz](spec/music-quiz.md) |
@@ -162,6 +163,7 @@ A block without a link to the spec that describes it (a hint to add one):
 - [companions](spec/companions.md): The integration's panel
 - [decision-models](spec/decision-models.md): The integration's status
 - [mealie-cooking](spec/mealie-cooking.md): The cooking page
+- [model-usage](spec/model-usage.md): The store
 - [repairs](spec/repairs.md): The integration's texts
 - [service-update](spec/service-update.md): Whether the service is the HA app
 - [urgent-calls](spec/urgent-calls.md): Mira FRITZ!Box's line
@@ -221,6 +223,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/mcp/transport` | Package transport is one connection to an MCP server (docs/spec/mcp-connections.md): the SDK's client session over HTTP or stdio, with its own state (open, retired, closed) and the calls that use it. |
 | `internal/mealplan` | Package mealplan is the skill essensplan's part in Go (docs/spec/meal-plan.md): reading the meal plan calendar (essensplan) and entering a plan into it (essensplan_eintragen). |
 | `internal/memfile` | Package memfile writes Mira's memory as a Markdown file for people and reads it back (docs/spec/memory-file.md): a heading per owner, a fact per line, tags as #words at its end. |
+| `internal/modelusage` | Package modelusage adds up what Mira's model calls used, per local day and model entry (docs/spec/model-usage.md): a view for the owner on Mira's page, sent nowhere. |
 | `internal/modelwatch` | Package modelwatch asks the warmed local models whether they answer and warms one again when it comes back (docs/spec/models.md, When a local model comes back). |
 | `internal/music` | Package music is Mira's part in music with Music Assistant (docs/spec/music-players.md): which players play its music, for the prompt's prefix, music_move, which takes what plays along to another room with Music Assistant's transfer_queue, music_group, music_queue, music_more and music_seek. |
 | `internal/notifier` | Package notifier decides when, where and how pending messages reach a person. |

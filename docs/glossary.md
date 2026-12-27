@@ -286,6 +286,12 @@ is used in a spec; a term that is not here is not a term yet.
 | usage id | Nutzungs-ID | The random id a usage report carries so Mira Cloud can tell houses apart; made when the owner agrees, deleted when the owner withdraws; never Mira's `instance_id` or a license's installation | `kv` key `usage.id` (new) | installation id, instance id (for it) |
 | Mira Cloud | Mira Cloud | The vendor's server at `cloud.mira-assist.com`; for Mira's open part only the receiver of the usage reports | separate repository `mira-partner` | cloud (alone), backend |
 
+## Model usage ([Model usage](spec/model-usage.md))
+
+| English | German | Meaning | Code / database | Not |
+|---|---|---|---|---|
+| model usage | Modellverbrauch | The tokens Mira's model calls used, summed per local day and model entry: calls, input tokens, the cached part, output tokens, as the providers name them; shown on Mira's page, kept 90 days, sent nowhere | `internal/modelusage`, table `model_usage` | usage report (that is sent to Mira Cloud), costs, telemetry |
+
 ## Decided (2026-11-13)
 
 1. A device's usual behaviour is its **device profile** (Geräteprofil); the memory's is the **memory profile** (Gedächtnisprofil); "profile" alone is not used (changed the same day: first "habit").
@@ -310,3 +316,4 @@ is used in a spec; a term that is not here is not a term yet.
 19. The music of Music Assistant: what plays is **taken along** (`music_move`), players are **added** and **taken out** (`music_group`; "group" alone stays unused), a search hit goes into the **queue** (`music_queue`), **more of the same** is Music Assistant's radio mode (`music_more`), never a **radio station**, and **seeking** winds within the song (`music_seek`). Added 2026-11-20 for the release, to be confirmed.
 20. A deadline for a cancellation is worked out from its **end** (Ende) and its **notice period** (Kündigungsfrist); the first reminder comes the **lead time** (Vorlauf) before it. The thread that carries it is a **deadline thread** (Fristvorgang), its reminders are **deadline reminders** (Fristerinnerung, kind `deadline`); a thread that is not shown until a time is a **resting thread** (ruhender Vorgang). Added 2026-11-28 with [Deadlines](spec/deadlines.md), while building, to be confirmed.
 21. How Mira is used, counted per day and sent with the owner's consent, is a **usage report** (Nutzungsbericht) with a **usage id** (Nutzungs-ID); "telemetry" stays the log and OpenTelemetry. Added 2026-12-16 with [Usage reports](spec/usage-reports.md), confirmed the same day.
+22. The tokens Mira's model calls used, summed per day and model entry, are the **model usage** (Modellverbrauch), not a usage report. Added 2026-12-18 with [Model usage](spec/model-usage.md), confirmed 2026-12-27.
