@@ -121,6 +121,7 @@ class FakeDeviceEntity(RestoreEntity):
         self.entity_id = f"{self.platform_domain}.{slug}"
         self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, key)}, name=device, manufacturer="Fake Maker")
         self.key = key
+        self.device_name = device
         self._area = area
         self._value = value
 

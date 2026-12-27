@@ -76,6 +76,7 @@ models.
 ```sh
 go test -race -timeout 120s ./...                     # Mira service
 uv venv --python 3.14 && uv pip install -r requirements_test.txt
+uv pip install -r requirements_test.txt -c "$(.venv/bin/python scripts/ha_next.py constraints)"
 .venv/bin/python -m pytest                            # the fake devices of testenv
 go run ./cmd/testha up                                # test Home Assistant in Docker
 scripts/check.sh                                      # all CI checks, before a push
