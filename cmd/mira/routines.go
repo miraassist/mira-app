@@ -108,6 +108,9 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 				} else {
 					var err error
 					if res, err = a.routineSearch(ctx); err != nil {
+						// The model only gets the error and ends its run in
+						// silence; the log names it.
+						a.log.Warn("routines: the search failed; nothing found tonight, tried again next night", "error", err)
 						return "", err
 					}
 				}

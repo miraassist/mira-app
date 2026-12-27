@@ -137,3 +137,21 @@ func TestSJ27_TheRoutineToolsRefuseARunWithoutOwnerAlle(t *testing.T) {
 		}
 	}
 }
+
+// RO-23 (the trace): a search that fails leaves a warning with its error,
+// not only the tool's error to the model.
+func TestRO23_AFailedSearchLeavesAWarning(t *testing.T) {
+	var log strings.Builder
+	a := &app{lang: i18n.DE, log: slog.New(slog.NewTextHandler(&log, nil))} // no connection to Home Assistant
+	for _, tl := range a.routineTools() {
+		if tl.Name != "routine_dossiers" {
+			continue
+		}
+		if _, err := tl.Run(tools.WithEveryone(context.Background()), tools.Invocation{Name: tl.Name}); err == nil {
+			t.Error("the failed search gave no error")
+		}
+	}
+	if got := log.String(); !strings.Contains(got, "level=WARN") || !strings.Contains(got, "the search failed") || !strings.Contains(got, errNoHA.Error()) {
+		t.Errorf("log %q", got)
+	}
+}

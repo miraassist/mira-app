@@ -19,9 +19,19 @@ type fakeSource struct {
 	changes map[string][]haws.Change
 	calls   int
 	failAt  map[time.Time]bool // a history call ending here fails
+	// logSpans is what each logbook call spanned; one over logFail fails.
+	logSpans []time.Duration
+	logFail  time.Time
+	// causedAt is when an entry's cause came: named only by a call that
+	// reaches back to it, as Home Assistant does.
+	causedAt map[time.Time]time.Time
 }
 
 func (f *fakeSource) Logbook(_ context.Context, ids []string, start, end time.Time) ([]LogEntry, error) {
+	f.logSpans = append(f.logSpans, end.Sub(start))
+	if !f.logFail.IsZero() && start.Before(f.logFail) && end.After(f.logFail) {
+		return nil, fmt.Errorf("timed out")
+	}
 	want := map[string]bool{}
 	for _, id := range ids {
 		want[id] = true
@@ -29,6 +39,9 @@ func (f *fakeSource) Logbook(_ context.Context, ids []string, start, end time.Ti
 	var out []LogEntry
 	for _, e := range f.log {
 		if want[e.EntityID] && !e.At.Before(start) && !e.At.After(end) {
+			if c, ok := f.causedAt[e.At]; ok && c.Before(start) {
+				e.EventType = ""
+			}
 			out = append(out, e)
 		}
 	}
@@ -301,5 +314,48 @@ func TestRO14_AtMost20DossiersANight(t *testing.T) {
 	}
 	if len(res.Skipped) != 1 || !strings.Contains(res.Skipped[0], "light.l09") {
 		t.Errorf("skipped %v", res.Skipped)
+	}
+}
+
+// RO-23 The logbook is read day by day: no call over more than a day and
+// its lead, every entry once (one on the border too), a cause just before
+// the border still named; a day that cannot be read ends the search.
+func TestRO23_TheLogbookIsReadDayByDay(t *testing.T) {
+	f := &fakeSource{causedAt: map[time.Time]time.Time{}}
+	withSun(f, 30)
+	for n := 1; n <= 6; n++ {
+		border := now.Add(-time.Duration(n) * 24 * time.Hour)
+		at := border.Add(time.Second)
+		f.causedAt[at] = border.Add(-time.Second)
+		f.log = append(f.log,
+			LogEntry{EntityID: "light.kueche", State: "on", At: at, EventType: "automation_triggered"},
+			LogEntry{EntityID: "light.wohnzimmer", State: "off", At: border, UserID: "u-stefan", EventType: "call_service"},
+			LogEntry{EntityID: "light.wohnzimmer", State: "on", At: border.Add(-30 * time.Minute), UserID: "u-stefan", EventType: "call_service"})
+	}
+	res, err := Search(context.Background(), f, house(), nil, now, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.logSpans) != 42 {
+		t.Errorf("%d logbook calls, want one per day of the window", len(f.logSpans))
+	}
+	for _, s := range f.logSpans {
+		if s > 25*time.Hour {
+			t.Errorf("a logbook call over %v", s)
+		}
+	}
+	if len(res.Dossiers) != 2 {
+		t.Fatalf("dossiers %+v, want the living room light's off and on", res.Dossiers)
+	}
+	for _, d := range res.Dossiers {
+		if d.Entity != "light.wohnzimmer" || len(d.Scenes) != 6 {
+			t.Errorf("%s %s has %d scenes, want 6 of the living room light", d.Entity, d.Action, len(d.Scenes))
+		}
+	}
+
+	f.logFail = daysAgo(3, 12, 0)
+	_, err = Search(context.Background(), f, house(), nil, now, nil)
+	if err == nil || !strings.Contains(err.Error(), f.logFail.Format("2006-01-02")) || !strings.Contains(err.Error(), "timed out") {
+		t.Errorf("error %v, want the unreadable day named", err)
 	}
 }

@@ -32,6 +32,13 @@ const (
 	MaxDossiers = 20
 	// Before is how long before a user action its scene looks back.
 	Before = 15 * time.Minute
+	// logbookPart is how much of the window one logbook call reads: six
+	// weeks in one call did not come within its time at night (decision 18).
+	logbookPart = 24 * time.Hour
+	// logbookLead is how much earlier a part's call begins: Home Assistant
+	// names a cause only when it lies in the same call. The entries of the
+	// lead belong to the part before and are dropped.
+	logbookLead = time.Hour
 	// ownWindow is how long after one of Mira's calls a logbook entry of
 	// the same entity counts as hers (decision 14).
 	ownWindow = 5 * time.Second
@@ -190,9 +197,9 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 		res.Reach = now.Sub(changes[0].At)
 	}
 	res.Short = res.Reach < MinReach
-	log, err := src.Logbook(ctx, h.Switched, start, now)
+	log, err := logbook(ctx, src, h, start, now)
 	if err != nil {
-		return res, fmt.Errorf("the logbook: %w", err)
+		return res, err
 	}
 	actions, automated := userActions(log, own, h)
 	type key struct{ entity, action string }
@@ -237,6 +244,31 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 		}
 	}
 	return res, nil
+}
+
+// logbook reads the switched entities' entries between start and end, one
+// call per logbookPart, oldest first. A call that fails ends the search:
+// with a day missing, the counted days would be wrong.
+func logbook(ctx context.Context, src Source, h House, start, end time.Time) ([]LogEntry, error) {
+	var out []LogEntry
+	for from := start; from.Before(end); from = from.Add(logbookPart) {
+		to := from.Add(logbookPart)
+		if to.After(end) {
+			to = end
+		}
+		part, err := src.Logbook(ctx, h.Switched, from.Add(-logbookLead), to)
+		if err != nil {
+			return nil, fmt.Errorf("the logbook of %d entities from %s to %s: %w", len(h.Switched),
+				from.In(h.loc()).Format(time.RFC3339), to.In(h.loc()).Format(time.RFC3339), err)
+		}
+		for _, e := range part {
+			if e.At.Before(from) || (!e.At.Before(to) && to.Before(end)) {
+				continue // of the part before or after
+			}
+			out = append(out, e)
+		}
+	}
+	return out, nil
 }
 
 func (h House) loc() *time.Location {

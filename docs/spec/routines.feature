@@ -70,6 +70,12 @@ Feature: RO Routines (docs/spec/routines.md)
     When the night's dossiers are built
     Then the 20 with the most days are returned and the other 5 wait
 
+  @step2
+  Scenario: RO-23 The logbook is read day by day
+    Given an automation that starts just before the border of two parts and switches a light just after it, and a day that cannot be read
+    When the night's dossiers are built
+    Then no call spans more than a day and an hour, every entry counts once with its cause, and the unreadable day ends the search with an error naming it and a warning in the log
+
   @step3
   Scenario: RO-15 A draft is checked against its dossier
     Given a dossier of the hall light with the front door before it

@@ -50,6 +50,7 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 | 15 | The found routine (2026-12-12) | **Table `routines`**, one row per routine key (entity, action and what it hangs on: `time`, `sunset`, `sunrise`, `event:<event>`; not its minute, so a routine found again replaces its draft): whose it is, the model's draft (trigger, conditions, days, wording), when it was found, when it was offered with its thread and its automation, and the answer (`yes`, `no`, `cannot`; none while open or unanswered) |
 | 16 | Cleanup (2026-12-12) | A routine without an answer and without a task waiting for one goes when the night has not found it for 6 weeks (it is out of the whole window; found again, it comes back): in the store's cleanup with the voice actions ([Database](../database.md)). A routine with an answer stays, so nothing comes again; they grow only with the answers, at most one a day. A routine whose entity is gone from Home Assistant goes after the nightly job, with its answer and a task waiting for one |
 | 17 | The model is told (rule "What the code models, the model is told") | The skill `routine-anbieten` explains judging the dossiers and the answers to an offer; the tool descriptions of `routine_dossiers`, `routine_found`, `routine_accept`, `routine_decline` say what each does |
+| 18 | The logbook in parts (2026-12-27) | **One call per day of the window**, not one for all six weeks: in one house the one call, over the 126 switched entities exposed to Mira, did not come within the 15 seconds a call has, night after night; by day the same call took 1.5 seconds and a single day at most 0.24. Why it is slow at night is not known (assumption: the recorder's data is not in memory then); a day's part keeps each call small. Each call begins an hour earlier than its day, because Home Assistant names a cause only when it lies in the same call; the entries of that hour are dropped. A day that cannot be read ends the search: with days missing, the counts would be wrong |
 
 ## Example dialogues
 
@@ -114,7 +115,7 @@ signal: it is an entry, answered in a turn.
 | Step | Fails | Who learns of it |
 |---|---|---|
 | 1 | A voice action cannot be written (the database) | A warning naming the entity; the action is lost, the turn goes on |
-| 2 | The logbook or the history cannot be read (Home Assistant away, an answer that does not parse) | The tool's error to the job's model, naming the call and its start; the job's run ends with it as its last result and a warning in the log; the next night tries again |
+| 2 | The logbook or the history cannot be read (Home Assistant away, an answer that does not parse) | The tool's error to the job's model, naming the call, its day and the number of entities; a warning in the log (`the search failed`); the next night tries again |
 | 2 | One scene's history cannot be read | The scene is left out, with a warning naming the entity and the time; the dossier says it has one scene less |
 | 2 | The recorder reaches less than 3 weeks | A repair (decision 12); the search goes on with what there is |
 | 3 | The model's draft names an event or a condition that is not in the dossier, a switching no task repeats, or a routine already answered | `routine_found` refuses it with the reason; the model may correct it or leave the routine out |
@@ -130,7 +131,8 @@ signal: it is an entry, answered in a turn.
 
 - Noting: one row per voice action.
 - The night: one history call of the sun over the window (it also gives the recorder's reach and the sunsets), one
-  logbook call over the entities of decision 5, one read of the states of the sensor domains (the device classes);
+  logbook call per day of the window (42, one after the other; days the recorder no longer has come back empty) over the
+  entities of decision 5, one read of the states of the sensor domains (the device classes);
   then **two history calls per scene** (its 15 minutes and its control window), only for the candidates' scenes: at
   most 20 dossiers × 30 scenes × 2 = 1,200 calls a night, each over a few entities and 15 minutes; counting in code.
   No list is fetched whole to be filtered here.
@@ -149,7 +151,7 @@ signal: it is an entry, answered in a turn.
 
 ## Scenarios
 
-`RO-01` to `RO-06`, `RO-08` to `RO-10`, `RO-13` to `RO-17` in [routines.feature](routines.feature).
+`RO-01` to `RO-06`, `RO-08` to `RO-10`, `RO-13` to `RO-17`, `RO-23` in [routines.feature](routines.feature).
 
 ## Steps
 
