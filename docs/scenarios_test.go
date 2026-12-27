@@ -27,7 +27,7 @@ var builtSteps = map[string][]int{
 	"AP": {1},                                                   // docs/spec/app.md, Found by Home Assistant; step 2 in pytest (AP-05 to 07)
 	"KO": {1},                                                   // docs/spec/cooking.md, Steps; step 3 is the evals
 	"TK": {2, 3},                                                // docs/spec/techo5-cooking.md, Steps; step 1 is tested in miraassist/mira-techo5
-	"WT": {1},                                                   // docs/spec/weather.md, Steps; step 3 is HC-10, step 4 the evals
+	"WT": {1, 5},                                                // docs/spec/weather.md, Steps; step 3 is HC-10, steps 4 and 6 the skill and the evals
 	"HK": {1, 2, 4, 5},
 	"HW": {1, 2, 3},                                                        // docs/spec/hooks.md, Steps
 	"KU": {2, 3, 4},                                                        // docs/spec/kurioses.md; step 5 is the eval

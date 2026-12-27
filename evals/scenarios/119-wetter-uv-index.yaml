@@ -1,0 +1,12 @@
+name: wetter-uv-index
+topic: Weather
+description: "Wetter, Beispieldialog 6: der UV-Index von morgen kommt aus weather_forecast, nicht aus dem Netz (docs/spec/weather.md). Das Wetter ist das von Met.no im Test HA; sein Wert wechselt, geprüft wird, was das Modell aufruft und dass es den Wert mit seiner Stufe nennt."
+skills: [wetter]
+steps:
+  - say: Wie hoch ist der UV-Index morgen?
+    expect:
+      behaviour:
+        must: ["tool:weather_forecast"]
+        must_not: ["tool:web_page", "tool:web_search"]
+      answer:
+        contains: ["UV", "niedrig|mäßig|hoch|extrem"]

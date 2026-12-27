@@ -56,3 +56,26 @@ Feature: Weather: the forecast from Home Assistant (docs/spec/weather.md)
     Then the other entries are written and a log line names the entity and the entry's start
     Given an answer that is no JSON of the expected shape
     Then the error names the entity and the start of the answer
+
+  @step5
+  Scenario: WT-10 The UV index of a day with its level, only when asked
+    Given a daily forecast with a UV index of 5.6 on one day and 2.4 on another, and 0.6 in the entity's state
+    When weather_forecast is asked with uv
+    Then the days say at most 6 (high) with protection needed, and at most 2 (low) with none needed
+    And the line "Jetzt" says 1 (low)
+    And without uv no line names the UV index
+    And of a day and its night only the day has it
+
+  @step5
+  Scenario: WT-11 From when until when protection is needed
+    Given an hourly forecast whose UV index is 3 or more from 10 to 17 o'clock
+    When weather_forecast is asked hourly with uv
+    Then the day has one line with the highest value, its level and the hours from 10 to 17
+    And today only the hours still to come count
+    And when those are below 3 it says that no protection is needed
+
+  @step5
+  Scenario: WT-12 A weather without a UV index says so
+    Given a forecast without uv_index
+    When weather_forecast is asked with uv, per day or hourly
+    Then the day says that the forecast has no UV index, and the rest of the day is written

@@ -3,11 +3,14 @@ package weather
 import "github.com/miraassist/mira-app/internal/i18n"
 
 type texts struct {
-	desc, pFrom, pTo, pHourly, pWeather string
+	desc, pFrom, pTo, pHourly, pWeather, pUV string
 
 	head, now, today, tomorrow, daytime, night  string
 	fromTo, precip, prob, probUpTo, gusts, wind string
 	hours, hourLayout, span, missing            string
+
+	uvNow, uvMax, uvNeed, uvNeedHours, uvNoNeed, uvMissing string
+	uvLow, uvModerate, uvHigh, uvVeryHigh, uvExtreme       string
 
 	badArgs, toBeforeFrom, tooManyHours                   string
 	noStates, noneExposed, several, notFound, unavailable string
@@ -25,6 +28,9 @@ var catalog = map[i18n.Lang]texts{
 		pTo:      "der letzte Tag, wie from; ohne: derselbe wie from",
 		pHourly:  "true für Stunde für Stunde (\"heute Nachmittag\", \"wann hört der Regen auf\"), für höchstens zwei Tage",
 		pWeather: "welches Wetter, Name oder Entität; nur nötig, wenn das Werkzeug sagt, dass es mehrere gibt",
+		pUV: "true, wenn nach UV-Index, Sonnencreme oder Sonnenschutz gefragt ist: dann steht je Tag der höchste UV-Index " +
+			"mit seiner Stufe da und ob Sonnenschutz nötig ist, mit hourly auch von wann bis wann (nur die Stunden, die noch " +
+			"kommen). Steht da, dass die Vorhersage keinen hat, sagst du das, ohne Zahl und ohne Ja oder Nein",
 
 		head: "Wetter: %s\n", now: "Jetzt: %s\n", today: "heute", tomorrow: "morgen",
 		daytime: "tagsüber", night: "nachts",
@@ -32,6 +38,11 @@ var catalog = map[i18n.Lang]texts{
 		probUpTo: "Niederschlagswahrscheinlichkeit bis %s %%", gusts: "Böen bis %s %s", wind: "Wind bis %s %s",
 		hours: "%s–%s Uhr: %s", hourLayout: "15", span: "%s bis %s",
 		missing: "Für %s gibt es keine Vorhersage; sie reicht von %s bis %s.",
+
+		uvNow: "UV-Index %d (%s)", uvMax: "UV-Index höchstens %d (%s)", uvNeed: "Sonnenschutz nötig",
+		uvNeedHours: "Sonnenschutz nötig von %s bis %s Uhr", uvNoNeed: "kein Sonnenschutz nötig",
+		uvMissing: "kein UV-Index in der Vorhersage",
+		uvLow:     "niedrig", uvModerate: "mäßig", uvHigh: "hoch", uvVeryHigh: "sehr hoch", uvExtreme: "extrem",
 
 		badArgs:      "weather_forecast: die Angaben sind kein gültiges JSON (%v): %s",
 		toBeforeFrom: "weather_forecast: to %q liegt vor from %q",
@@ -57,6 +68,9 @@ var catalog = map[i18n.Lang]texts{
 		pTo:      "the last day, as from; without: the same as from",
 		pHourly:  "true for hour by hour (\"this afternoon\", \"when does the rain stop\"), for at most two days",
 		pWeather: "which weather, name or entity; only needed when the tool says there are several",
+		pUV: "true when asked about the UV index, sunscreen or sun protection: each day then has the highest UV index with " +
+			"its level and whether protection is needed, with hourly also from when until when (only the hours still to " +
+			"come). If it says that the forecast has none, say so, without a number and without a yes or no",
 
 		head: "Weather: %s\n", now: "Now: %s\n", today: "today", tomorrow: "tomorrow",
 		daytime: "during the day", night: "at night",
@@ -64,6 +78,11 @@ var catalog = map[i18n.Lang]texts{
 		probUpTo: "chance of precipitation up to %s %%", gusts: "gusts up to %s %s", wind: "wind up to %s %s",
 		hours: "%s–%s: %s", hourLayout: "15:04", span: "%s to %s",
 		missing: "There is no forecast for %s; it reaches from %s to %s.",
+
+		uvNow: "UV index %d (%s)", uvMax: "UV index at most %d (%s)", uvNeed: "sun protection needed",
+		uvNeedHours: "sun protection needed from %s to %s", uvNoNeed: "no sun protection needed",
+		uvMissing: "no UV index in the forecast",
+		uvLow:     "low", uvModerate: "moderate", uvHigh: "high", uvVeryHigh: "very high", uvExtreme: "extreme",
 
 		badArgs:      "weather_forecast: the arguments are not valid JSON (%v): %s",
 		toBeforeFrom: "weather_forecast: to %q lies before from %q",
@@ -89,6 +108,9 @@ var catalog = map[i18n.Lang]texts{
 		pTo:      "l'ultimo giorno, come from; senza: lo stesso di from",
 		pHourly:  "true per ora per ora (\"oggi pomeriggio\", \"quando smette di piovere\"), per al massimo due giorni",
 		pWeather: "quale meteo, nome o entità; necessario solo quando lo strumento dice che ce ne sono diversi",
+		pUV: "true quando si chiede dell'indice UV, della crema solare o della protezione dal sole: ogni giorno ha allora " +
+			"l'indice UV massimo con il suo livello e se serve protezione, con hourly anche da che ora a che ora (solo le ore " +
+			"che devono ancora venire). Se dice che le previsioni non ne hanno, dillo, senza numero e senza sì o no",
 
 		head: "Meteo: %s\n", now: "Adesso: %s\n", today: "oggi", tomorrow: "domani",
 		daytime: "di giorno", night: "di notte",
@@ -96,6 +118,11 @@ var catalog = map[i18n.Lang]texts{
 		probUpTo: "probabilità di precipitazioni fino al %s %%", gusts: "raffiche fino a %s %s", wind: "vento fino a %s %s",
 		hours: "%s–%s: %s", hourLayout: "15:04", span: "da %s a %s",
 		missing: "Non ci sono previsioni per %s; arrivano da %s a %s.",
+
+		uvNow: "indice UV %d (%s)", uvMax: "indice UV al massimo %d (%s)", uvNeed: "protezione solare necessaria",
+		uvNeedHours: "protezione solare necessaria dalle %s alle %s", uvNoNeed: "protezione solare non necessaria",
+		uvMissing: "nessun indice UV nelle previsioni",
+		uvLow:     "basso", uvModerate: "moderato", uvHigh: "alto", uvVeryHigh: "molto alto", uvExtreme: "estremo",
 
 		badArgs:      "weather_forecast: i dati non sono JSON valido (%v): %s",
 		toBeforeFrom: "weather_forecast: to %q è prima di from %q",
