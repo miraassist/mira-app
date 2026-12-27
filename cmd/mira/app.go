@@ -56,6 +56,7 @@ import (
 	"github.com/miraassist/mira-app/internal/matter"
 	"github.com/miraassist/mira-app/internal/mcp"
 	"github.com/miraassist/mira-app/internal/mealplan"
+	"github.com/miraassist/mira-app/internal/modelusage"
 	"github.com/miraassist/mira-app/internal/modelwatch"
 	"github.com/miraassist/mira-app/internal/music"
 	"github.com/miraassist/mira-app/internal/notifier"
@@ -180,6 +181,9 @@ type app struct {
 	usage *usage.Reporter
 	// usageSends is false when usage_reports.url is no address.
 	usageSends bool
+	// modelUsage adds up the tokens of the model entries' calls
+	// (docs/spec/model-usage.md).
+	modelUsage *modelusage.Counter
 	// country is Home Assistant's country at the start, two capital
 	// letters; empty when it could not be read (docs/spec/i18n.md, step 8).
 	country string
@@ -415,6 +419,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		}
 	}
 	a.signin = signin.New(ctx, signin.Options{Store: a.store, Secrets: config.DefaultSecrets(), Log: a.log}, subscribed)
+	a.modelUsage = modelusage.New(a.store, a.clock, time.Local, a.log)
 	a.models = map[string]*llm.Client{}
 	for name, m := range cfg.Models {
 		a.models[name] = a.modelClient(name, m, tel)
@@ -1422,6 +1427,9 @@ func (a *app) goRun(ctx context.Context, name string, fn func(context.Context) e
 func (a *app) modelClient(name string, m config.LLM, tel *telemetry.Provider) *llm.Client {
 	o := llm.Options{BaseURL: m.BaseURL, APIKey: m.APIKey, Model: m.Model,
 		Timeout: m.Timeout.Duration(), MaxRetries: 2, Telemetry: tel, Log: a.log}
+	if a.modelUsage != nil {
+		o.Used = func(ctx context.Context, u llm.CallUsage) { a.modelUsage.Count(ctx, name, u) }
+	}
 	if m.APIKey == config.TokenSubscription {
 		o.APIKey = ""
 		o.HTTPClient = &http.Client{Timeout: m.Timeout.Duration(), Transport: a.signin.Transport(name, nil)}
@@ -2351,7 +2359,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		},
 		Companions: comp,
 		Token:      cfg.Server.Token, Sections: config.UISections, Config: uiConfig{a: a, runCtx: runCtx},
-		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView, Usage: a.usageSwitch(), Bulletins: bulletinBoard{a},
+		Diagnostics: a.diagnosticsFile, Diagnose: a.diagnoseView, UrgentCalls: a.urgentCallsView, Usage: a.usageSwitch(), ModelUsage: a.modelUsageView, Bulletins: bulletinBoard{a},
 		GettingToKnow: cfg.Memory.GettingToKnow,
 		Store:         a.store, Entities: a.uiEntities, CompactProfile: compact, Logger: a.log, Version: version,
 		SetExposed: a.setExposed, SetLogins: a.setLogins, Phone: a.phonePage, Connections: connections{a: a}, Setup: setupCalls{a: a}, Try: starlarkTry{a: a}, Jobs: jobs{a: a},

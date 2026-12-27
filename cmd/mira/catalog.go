@@ -15,6 +15,7 @@ import (
 	"github.com/miraassist/mira-app/internal/decide"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/llm"
+	"github.com/miraassist/mira-app/internal/modelusage"
 	"github.com/miraassist/mira-app/internal/setup"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/ui"
@@ -107,10 +108,7 @@ func (a *app) catalog(ctx context.Context) ui.Catalog {
 // modelInfos are the models, main first: their settings, who takes them, how
 // their calls went and what the stored runs of the last hour used.
 func (a *app) modelInfos(ctx context.Context, agents []ui.AgentInfo) []ui.ModelInfo {
-	names := sortedNames(a.cfg.Models)
-	if i := slices.Index(names, config.MainModel); i > 0 {
-		names = append([]string{config.MainModel}, slices.Delete(names, i, i+1)...)
-	}
+	names := a.modelNames()
 	fromHA := false
 	if s, err := setup.Load(ctx, a.store); err == nil && s.LLM != nil {
 		fromHA = true
@@ -170,6 +168,7 @@ func (a *app) checkModel(ctx context.Context, name string) ui.CheckResult {
 	if c == nil || !ok {
 		return ui.CheckResult{Error: fmt.Sprintf("no model %q", name)}
 	}
+	ctx = llm.Uncounted(ctx) // the page's own trial (docs/spec/model-usage.md, decision 5)
 	began := a.store.Now()
 	if m.IsDecision() {
 		// One small question (docs/spec/decision-models.md, The page).
@@ -428,4 +427,19 @@ func (a *app) shownIn(l i18n.Lang) i18n.Lang {
 		return a.lang
 	}
 	return l
+}
+
+// modelNames are the model entries in the page's order: main first.
+func (a *app) modelNames() []string {
+	names := sortedNames(a.cfg.Models)
+	if i := slices.Index(names, config.MainModel); i > 0 {
+		names = append([]string{config.MainModel}, slices.Delete(names, i, i+1)...)
+	}
+	return names
+}
+
+// modelUsageView is the model usage of the page's tab "Modelle"
+// (docs/spec/model-usage.md).
+func (a *app) modelUsageView(ctx context.Context) (modelusage.View, error) {
+	return a.modelUsage.View(ctx, a.modelNames())
 }

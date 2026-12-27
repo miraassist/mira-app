@@ -18,6 +18,7 @@ import (
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/conversation"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/llm"
 	"github.com/miraassist/mira-app/internal/skills"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/threads"
@@ -27,9 +28,18 @@ import (
 // The agents (docs/spec/agents.md): one runtime for all of them, and the
 // internal agents described here.
 
+// countDecision counts a decision model's answer (docs/spec/model-usage.md);
+// a test's app counts nothing.
+func (a *app) countDecision(ctx context.Context, entry string, u llm.CallUsage) {
+	if a.modelUsage != nil {
+		a.modelUsage.Count(ctx, entry, u)
+	}
+}
+
 // newAgents is the runtime the agents run in. Model clients are the app's.
 func (a *app) newAgents(registry *tools.Registry, guard *tools.Guard) *agent.Runtime {
 	return agent.New(agent.Options{
+		Used:   a.countDecision,
 		Config: a.liveConfig,
 		Models: func(name string) (agent.Chatter, config.LLM, bool) {
 			if name == "" {

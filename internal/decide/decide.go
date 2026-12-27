@@ -80,8 +80,11 @@ type Answer struct {
 type Result struct {
 	Answers map[string]Answer
 	// Model is the model that answered, as its server names it.
-	Model       string
-	InputTokens int
+	Model string
+	// InputTokens and OutputTokens are what its server names; NoUsage: it
+	// named none (docs/spec/model-usage.md).
+	InputTokens, OutputTokens int
+	NoUsage                   bool
 	// Cost is in USD when the server names it.
 	Cost *float64
 	// Generated: a generation model answered (decision 7).
@@ -214,14 +217,16 @@ func ReadSystemOne(raw []byte, req Request) (Result, error) {
 		Model   string                     `json:"model"`
 		Answers map[string]json.RawMessage `json:"answers"`
 		Usage   struct {
-			InputTokens int      `json:"input_tokens"`
-			Cost        *float64 `json:"cost"`
+			InputTokens  int      `json:"input_tokens"`
+			OutputTokens int      `json:"output_tokens"`
+			Cost         *float64 `json:"cost"`
 		} `json:"usage"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
 		return unreadable("", err.Error())
 	}
-	res := Result{Answers: map[string]Answer{}, Model: body.Model, InputTokens: body.Usage.InputTokens, Cost: body.Usage.Cost}
+	res := Result{Answers: map[string]Answer{}, Model: body.Model, InputTokens: body.Usage.InputTokens,
+		OutputTokens: body.Usage.OutputTokens, NoUsage: body.Usage.InputTokens == 0 && body.Usage.OutputTokens == 0, Cost: body.Usage.Cost}
 	for _, name := range slices.Sorted(maps.Keys(req.Questions)) {
 		q := req.Questions[name]
 		item, ok := body.Answers[name]

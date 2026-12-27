@@ -1003,8 +1003,26 @@ customElements.define("mira-agent-defs", MiraAgentDefs);
 const checkWait = 35;
 
 class MiraModels extends EditPage {
-  static properties = { ...EditPage.properties, checking: { state: true } };
+  static properties = { ...EditPage.properties, checking: { state: true }, usage: { state: true }, usageError: { state: true } };
+  // The model usage is read each time the tab opens (docs/spec/model-usage.md).
+  connectedCallback() {
+    super.connectedCallback();
+    api("GET", "/v1/ui/model-usage").then(u => { this.usage = u; }, e => { this.usageError = e.message; });
+  }
   disconnectedCallback() { super.disconnectedCallback(); clearInterval(this.ticker); }
+  usageCard() {
+    if (this.usageError) return html`<section class="card"><h2>${T.mu_title}</h2><p class="msg err">${T.mu_failed(this.usageError)}</p></section>`;
+    if (!this.usage) return nothing;
+    const entries = this.usage.entries || [];
+    const line = (label, s) => html`<tr><td>${label}${s.no_usage ? html`<div class="hint">${T.mu_no_usage(s.no_usage)}</div>` : nothing}</td>
+      ${[s.calls, s.prompt, s.cached, s.completion].map(n => html`<td class="num">${T.mu_number(n)}</td>`)}</tr>`;
+    return html`<section class="card" id="model-usage"><h2>${T.mu_title}</h2>
+      ${entries.length ? entries.map(e => html`<h3>${e.name} · <code>${e.model}</code>${e.gone ? html` <span class="hint">(${T.mu_gone})</span>` : nothing}</h3>
+        <div class="diag-wrap"><table class="diag usage"><tr><th></th>${[T.mu_calls, T.mu_input, T.mu_cached, T.mu_output].map(h => html`<th class="num">${h}</th>`)}</tr>
+        ${line(T.mu_today, e.today)}${line(T.mu_yesterday, e.yesterday)}${line(T.mu_last_7, e.last_7_days)}${line(T.mu_last_30, e.last_30_days)}</table></div>`)
+        : html`<p class="hint">${T.mu_none}</p>`}
+      <p class="hint">${T.mu_hint}</p></section>`;
+  }
   // check opens the dialog, sends the model a short request and shows how
   // it went; a check that takes too long ends with a timeout.
   async check(name) {
@@ -1064,7 +1082,7 @@ class MiraModels extends EditPage {
       ${listHead(T.models_title, models.length, T.models_hint,
         this.canEdit ? html`<button class="secondary" @click=${() => openEditor("model", "")}><span aria-hidden="true">＋</span> ${T.ed_new_model}</button>` : nothing)}
       <div class="card-list">${models.map(m => this.model(m))}
-      ${this.pending("models", models.map(m => m.name))}</div></section>${this.dialog()}`;
+      ${this.pending("models", models.map(m => m.name))}</div></section>${this.usageCard()}${this.dialog()}`;
   }
   state(m) {
     if (m.last_failed && (!m.last_ok || m.last_failed > m.last_ok)) return badge(T.mod_failed, true);

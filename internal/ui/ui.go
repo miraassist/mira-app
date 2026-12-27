@@ -34,6 +34,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/diag"
 	"github.com/miraassist/mira-app/internal/memfile"
+	"github.com/miraassist/mira-app/internal/modelusage"
 	"github.com/miraassist/mira-app/internal/satellite"
 	"github.com/miraassist/mira-app/internal/store"
 	"github.com/miraassist/mira-app/internal/usage"
@@ -87,6 +88,9 @@ type Options struct {
 	// Usage is the usage reports' switch (docs/spec/usage-reports.md); nil:
 	// 404.
 	Usage UsageSwitch
+	// ModelUsage are the tokens each model entry used
+	// (docs/spec/model-usage.md); nil: 404.
+	ModelUsage func(ctx context.Context) (modelusage.View, error)
 	// Bulletins are the bulletins on the start page
 	// (docs/spec/bulletins.md); nil: an empty list.
 	Bulletins BulletinBoard
@@ -246,6 +250,7 @@ func New(opts Options) *Handler {
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/models/{name}/check", Right: api.SkillsTry, Summary: "Ask a model whether it answers", Response: CheckResult{}, Errors: []int{403, 404}}), h.auth(h.checkModel))
 	h.learningRoutes()
 	h.usageRoutes()
+	h.modelUsageRoutes()
 	h.bulletinRoutes()
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/agents", Right: api.PageView, Summary: "The stored agent runs", Response: RunList{}, Errors: []int{403, 500}}), h.auth(h.runs))
 	h.mux.Handle(pageRoute(api.Route{Method: "GET", Path: "/v1/ui/urgent_calls", Right: api.PageView, Summary: "Whom Mira phones for an urgent message, by which contact", Response: UrgentCalls{}, Errors: []int{403, 404}}), h.auth(h.serve(func() func(context.Context) any { return h.opts.UrgentCalls })))

@@ -182,6 +182,7 @@ details.profile > summary { cursor: pointer; color: var(--muted); font-weight: 6
 details.profile pre { background: var(--badge); padding: 10px 12px; border-radius: 10px; margin-top: 8px; }
 table.diag { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.diag th, table.diag td { text-align: left; vertical-align: top; padding: 4px 8px 4px 0; overflow-wrap: anywhere; }
+table.diag.usage th.num, table.diag.usage td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 table.diag .nowrap { white-space: nowrap; overflow-wrap: normal; }
 .diag-wrap { overflow-x: auto; }
 .runpre { background: var(--badge); padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto; font-size: 13px; }
@@ -956,6 +957,13 @@ const I18N = {
   "mod_check_full": "Ganze Meldung",
   "mod_check_timeout": s => `Keine Antwort nach ${s} s.`,
   "mod_check_close": "Schließen",
+  "mu_title": "Verbrauch", "mu_calls": "Aufrufe", "mu_input": "Eingabe-Token", "mu_cached": "davon aus dem Cache", "mu_output": "Ausgabe-Token",
+  "mu_today": "Heute", "mu_yesterday": "Gestern", "mu_last_7": "Letzte 7 Tage", "mu_last_30": "Letzte 30 Tage",
+  "mu_none": "Noch keine Modellaufrufe gezählt.", "mu_gone": "nicht mehr eingerichtet",
+  "mu_no_usage": n => `davon ${n} ohne Angaben vom Anbieter`,
+  "mu_failed": why => `Verbrauch gerade nicht lesbar: ${why}`,
+  "mu_hint": "Gezählt wird, was die Anbieter bei jeder Antwort melden. Abgerechnet wird beim Anbieter; dort steht der genaue Betrag, und er kann etwas höher liegen.",
+  "mu_number": n => n.toLocaleString("de-DE", n >= 1e6 ? { notation: "compact", maximumFractionDigits: 1 } : {}),
   "ed_edit": "Bearbeiten", "ed_save": "Speichern", "ed_cancel": "Abbrechen", "ed_delete": "Löschen",
   "ed_apply": "Übernehmen", "ed_applied": "Gespeichert, gilt nach einem Neustart.",
   "card_saved": "Gespeichert.", "person_open": "Ganze Karte und Stimme", "tag_announces": "sagt an", "tag_indicator": "Anzeige",
@@ -1623,6 +1631,13 @@ const I18N = {
   "mod_check_full": "Whole message",
   "mod_check_timeout": s => `No answer after ${s} s.`,
   "mod_check_close": "Close",
+  "mu_title": "Usage", "mu_calls": "Calls", "mu_input": "Input tokens", "mu_cached": "of these from the cache", "mu_output": "Output tokens",
+  "mu_today": "Today", "mu_yesterday": "Yesterday", "mu_last_7": "Last 7 days", "mu_last_30": "Last 30 days",
+  "mu_none": "No model calls counted yet.", "mu_gone": "no longer set up",
+  "mu_no_usage": n => `${n} of them without figures from the provider`,
+  "mu_failed": why => `Usage cannot be read right now: ${why}`,
+  "mu_hint": "This counts what the providers report with each answer. The provider does the billing; the exact amount is shown there and can be a little higher.",
+  "mu_number": n => n.toLocaleString("en-US", n >= 1e6 ? { notation: "compact", maximumFractionDigits: 1 } : {}),
   "ed_edit": "Edit", "ed_save": "Save", "ed_cancel": "Cancel", "ed_delete": "Delete",
   "ed_apply": "Apply", "ed_applied": "Saved; it counts after a restart.",
   "card_saved": "Saved.", "person_open": "Whole card and voice", "tag_announces": "announces", "tag_indicator": "indicator",
@@ -2290,6 +2305,13 @@ const I18N = {
   "mod_check_full": "Messaggio completo",
   "mod_check_timeout": s => `Nessuna risposta dopo ${s} s.`,
   "mod_check_close": "Chiudi",
+  "mu_title": "Consumo", "mu_calls": "Chiamate", "mu_input": "Token in ingresso", "mu_cached": "di cui dalla cache", "mu_output": "Token in uscita",
+  "mu_today": "Oggi", "mu_yesterday": "Ieri", "mu_last_7": "Ultimi 7 giorni", "mu_last_30": "Ultimi 30 giorni",
+  "mu_none": "Ancora nessuna chiamata a un modello contata.", "mu_gone": "non più configurato",
+  "mu_no_usage": n => `di cui ${n} senza dati dal fornitore`,
+  "mu_failed": why => `Consumo al momento non leggibile: ${why}`,
+  "mu_hint": "Si conta ciò che i fornitori comunicano con ogni risposta. La fatturazione è del fornitore: lì trovi l'importo esatto, che può essere un po' più alto.",
+  "mu_number": n => n.toLocaleString("it-IT", n >= 1e6 ? { notation: "compact", maximumFractionDigits: 1 } : {}),
   "ed_edit": "Modifica", "ed_save": "Salva", "ed_cancel": "Annulla", "ed_delete": "Elimina",
   "ed_apply": "Applica", "ed_applied": "Salvato; vale dopo un riavvio.",
   "card_saved": "Salvato.", "person_open": "Scheda completa e voce", "tag_announces": "annuncia", "tag_indicator": "indicatore",

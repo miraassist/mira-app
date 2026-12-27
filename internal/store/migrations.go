@@ -748,6 +748,23 @@ CREATE TABLE bulletin_dismissals (
 ALTER TABLE chat_messages ADD COLUMN owner TEXT NOT NULL DEFAULT '';
 ALTER TABLE chat_messages ADD COLUMN speaker TEXT NOT NULL DEFAULT '';`,
 	},
+	{
+		// The model usage: what the calls of each model entry used, per
+		// local day (docs/spec/model-usage.md).
+		name: "0051_model_usage",
+		stmt: `
+CREATE TABLE model_usage (
+    day        TEXT NOT NULL,
+    entry      TEXT NOT NULL,
+    model      TEXT NOT NULL,
+    calls      INTEGER NOT NULL DEFAULT 0,
+    prompt     INTEGER NOT NULL DEFAULT 0,
+    cached     INTEGER NOT NULL DEFAULT 0,
+    completion INTEGER NOT NULL DEFAULT 0,
+    no_usage   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, entry, model)
+);`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

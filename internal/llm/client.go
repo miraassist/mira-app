@@ -86,6 +86,10 @@ type Options struct {
 	// Clock is what the waits between attempts wait on; nil is the real
 	// one. Timeout bounds a connection and stays real time.
 	Clock clock.Clock
+	// Used gets each answered chat call's usage, on the caller's goroutine
+	// after the answer is complete (docs/spec/model-usage.md); nil: not
+	// counted. A decision's answer is counted where it is read.
+	Used func(ctx context.Context, u CallUsage)
 }
 
 type Client struct {
@@ -97,6 +101,7 @@ type Client struct {
 	tel     *telemetry.Provider
 	log     *slog.Logger
 	clock   clock.Clock
+	used    func(context.Context, CallUsage)
 	// codex: the model is at ChatGPT's codex endpoint and is asked through
 	// the Responses API (docs/spec/subscription-sign-in.md).
 	codex bool
@@ -162,8 +167,8 @@ func New(opts Options) *Client {
 		retries: opts.MaxRetries,
 		tel:     opts.Telemetry,
 		log:     opts.Log,
-		clock:   clock.Or(opts.Clock),
-		codex:   codexHost(opts.BaseURL),
+		used:    opts.Used, clock: clock.Or(opts.Clock),
+		codex: codexHost(opts.BaseURL),
 	}
 }
 
@@ -264,6 +269,9 @@ func (c *Client) chat(ctx context.Context, req ChatRequest, onText func(string))
 		CachedTokens: cached,
 		Duration:     latency,
 	})
+	if c.used != nil && Counted(ctx) {
+		c.used(ctx, callUsage(req.Model, resp))
+	}
 	return resp, nil
 }
 
