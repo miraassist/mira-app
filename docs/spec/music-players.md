@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Steps 18 and 19 (a stopped player as the source, podcasts by type, decisions 67 and 68, after live 2026-12-19): rows I1, I2, N7, N8 tried on the test HA, built 2026-12-19, not released. Step 20 (a part of an item through Music Assistant's interface, decisions 69 to 76) built 2026-12-19, not released. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Steps 18 and 19 (a stopped player as the source, podcasts by type, decisions 67 and 68, after live 2026-12-19): rows I1, I2, N7, N8 tried on the test HA, built 2026-12-19, not released. Step 20 (a part of an item through Music Assistant's interface, decisions 69 to 76) built 2026-12-19, not released. Step 21 (a device without a player of its own, decision 78) built 2026-12-27, not released. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -74,6 +74,7 @@ and that the others cannot.
 | 50 | "Hier", "auf diesem Gerät" (added 2026-11-29 after live) | The player of the device the user speaks to, never the room: a room is said by its name ("spiel im Wohnzimmer weiter"). The model leaves `to` out for it. That device's own Music Assistant player is found from Home Assistant's device registry: a Music Assistant player on the same device, else the one whose device has the same name as the integration gave it (not the name a user gave it), the same manufacturer and the same model (1A); Home Assistant links the two devices in no other way. Without exactly one such player (a phone, a device without one, a turn without a device, two that match), nothing moves: the tool says so and names the players of the turn's area, else all, and the model asks (2A). Only for `music_move` for now (3B). Reason, seen on live: "Spiele die Musik hier weiter" at an Echo Dot in the living room; the model passed the room, a player named "Wohnzimmer" (another Echo of that room) won by its name, and the speaker behind the user played (the maintainer) |
 | 56 | The room the user speaks in, as `to` (added 2026-12-10 after live) | Mira, not the model, keeps "hier" to the device (1A): when `to` is the area of the turn (its name or alias), or the name of a player named like that area (decision 49's case), and the turn's device has its own player as decision 50 finds it, that player is the target. A player with a name of its own in the same room ("auf dem Onkyo") stays the target, and so does a room the user does not speak in. Without a player of the device, `to` is taken as before. Reason, seen on live (2026-12-10 08:04): "Bitte Musik hier weiter abspielen" and "Bitte die Musik hierher transferieren" at the Dot 2 in the living room; the music went twice to the player named "Wohnzimmer" (another Echo of that room, unavailable since 2026-12-05), not to the Dot 2's own player. That the model passed "Wohnzimmer" is an assumption: without `to` the tool would have taken the Dot 2's player, and the arguments were not logged (the maintainer: "Hier ist hier und nicht irgendwo im Raum") |
 | 57 | A target that is not there (added 2026-12-10 after live) | Never a target (2B): a player whose state is `unavailable`, or that Home Assistant does not report, is not moved to. Named, the tool says it is not reachable and names the players of the turn's area that are there; within an area, it is left out before the area's players are counted (decision 6). Nothing moves. Reason, seen on live (2026-12-10): `music_assistant.transfer_queue` to an unavailable player succeeded in 9 ms, the source played on, and the tool said the music was moved; Home Assistant does not refuse such a move, as this part assumed until then |
+| 78 | A device without a player of its own (added 2026-12-27, issue #25; the maintainer) | Without `to` (`music_move`) or `player` (`music_play`), the only Music Assistant player of the turn's area that is there (decision 57) is the target. "Hier" stays the device as soon as it has its own player, also when that one is not reachable. None or several there, or a turn without an area: Mira asks as decision 50 says. Changes decisions 50 (2A) and 60. Reason: a self-built ESPHome satellite without a player, a single Music Assistant player in its room, and Mira asked for the only possible answer; the room as `player` took that player already. Not chosen: a setting for the music player of a satellite |
 | 58 | When the tool says "moved" (added 2026-12-10 after live) | Only when the target reports `playing` after the call (2B); the action's success alone is no longer the result. Without that signal within the bound of step 6, the tool says the move was asked for but the target has not started playing, and the model tells the user. Replaces "not waited for" of row T2 |
 
 ### What Music Assistant does (checked on live, 2026-11-20)
@@ -102,7 +103,7 @@ hierher", and "Lass die Musik hier weiterlaufen" when it plays in another room; 
 that sentence was taken as "unpause").
 
 1. **The Music Assistant players** are those of part 1. Without one the tool is not offered.
-2. **The target** (`to`): left out, it is the player of the device the user speaks to (decision 50): the Music Assistant player on the turn's device (`DeviceID`), else the one whose device has the same name as the integration gave it, the same manufacturer and the same model, read from the house structure (no call). Not exactly one: the tool says the device has no player of its own, names the players of the turn's area (all when the area has none or the turn has none) and nothing is moved; with two that match, a log line names the device and both. Given, `to` is a player's name (as the house structure has its names and aliases) or an area (its name or
+2. **The target** (`to`): left out, it is the player of the device the user speaks to (decision 50): the Music Assistant player on the turn's device (`DeviceID`), else the one whose device has the same name as the integration gave it, the same manufacturer and the same model, read from the house structure (no call). Not exactly one (with two that match, a log line names the device and both): the players of the turn's area are the candidates, and once their states are read (step 3) the only one that is there is the target (decision 78). Several there, or none: the tool says the device has no player of its own and names those that are there (all of the area when none is), and nothing is moved. When the area has no player or the turn no area, it says so with all players, and no state is read. Given, `to` is a player's name (as the house structure has its names and aliases) or an area (its name or
    alias). An area with one Music Assistant player is that player; with several, the tool answers with their names
    and nothing is moved, so the model names one; an area or name without one: the tool says so. A player named like
    an area ("Wohnzimmer") is that player: a name wins over an area. **The room the user speaks in** (decision 56):
@@ -122,7 +123,7 @@ that sentence was taken as "unpause").
 4. **Source and target the same**: the tool says that it plays there already; nothing is called.
 5. **The move:** `music_assistant.transfer_queue` with the target as entity and `source_player`. A log line names
    the source, the target, `to` as the model gave it (or none) and how the target was found (the device's own
-   player, a name, an area, the room the user speaks in), so a later case shows what the model passed.
+   player, a name, an area, the room the user speaks in, the only player there in the turn's area), so a later case shows what the model passed.
 6. **The target plays** (decision 58, row T2): before the call Mira subscribes to the target's state
    (`subscribe_entities` filtered to that one entity). Its first state is the one the target had and does not count;
    the first later state with `playing` and the source's `media_content_id` (read in step 3; a source without one:
@@ -140,7 +141,7 @@ that sentence was taken as "unpause").
 | Reading the states fails | the tool's error: the players cannot be read now | one line with the error |
 | Home Assistant refuses the move | the tool's error with Home Assistant's message | one line with the source, the target and the error |
 | An unknown room or player, several in an area, none playing | a sentence saying so, with the names to choose from | nothing (no error) |
-| "Here" without exactly one player of the device | a sentence saying so, with the players of the area to choose from | one line when two match, with the device and both; none is no error |
+| "Here" without exactly one player of the device, and not exactly one there in the turn's area (decision 78) | a sentence saying so, with the players of the area to choose from | one line when two match, with the device and both; one line with the area's players and how many are there |
 | The target is not reachable (decision 57) | a sentence saying so, with the players of the turn's area that are there | one line with the target and its state |
 | The subscription to the target cannot be opened | the tool's error: the move cannot be watched; nothing is called | one line with the target and the error |
 | The target does not play within 10 s, or turns unavailable (decision 58) | a sentence: the move was asked for, the target has not started playing | one line with source, target, its last state and the time waited |
@@ -640,7 +641,7 @@ The model's choice of the player ("Wohnzimmer" for "here") is the cause of decis
 | # | Question | Decision |
 |---|---|---|
 | 59 | Who plays | A tool of Mira's own, `music_play`, replaces Home Assistant's `media_player__play_media` (A), as `volume` replaced the volume tools (decision 55): hidden while there is an exposed Music Assistant player, with or without the domain before the name; a call of it is an unknown tool. Without Music Assistant players it stays. A departure from decision 3 ("not chosen: Mira rewriting a call") and from "do not rebuild what Home Assistant offers", given by the live case: Home Assistant's tool cannot know the device the user speaks to, and it reports success for a player that is not there |
-| 60 | Where it plays | As the target of `music_move` (decisions 50, 56 and 57): without `player` the device's own player; the room the user speaks in (or a player named like it) is the device's own player; a player's name or another area otherwise; a player not there is never a target |
+| 60 | Where it plays | As the target of `music_move` (decisions 50, 56 and 57): without `player` the device's own player, else the only one there in the turn's area (decision 78); the room the user speaks in (or a player named like it) is the device's own player; a player's name or another area otherwise; a player not there is never a target |
 | 61 | When it says "plays" | As decision 58: only when the target reports `playing` with the new media after the call, at most `PlayBound` (10 s) |
 | 62 | Searching (superseded 2026-12-12 by decision 64) | Stays Home Assistant's `media_player__search_media`: Music Assistant's ids (`library://…`) hold on every Music Assistant player, so the player of the search does not bind the play. Its player is still the model's choice; a search on a player that is not there fails with Home Assistant's error, and the model searches again. A tool of Mira's own for searching is a later decision |
 
@@ -667,7 +668,7 @@ player, left out for "hier" and for the room the user speaks in.
 
 1. **The arguments**: no JSON object, or no `media_content_id` or `media_content_type`: the tool's error naming the
    arguments; nothing is called.
-2. **The target**: as step 2 of `music_move` (decisions 50, 56, 57), with `player` in place of `to`; the same answers
+2. **The target**: as step 2 of `music_move` (decisions 50, 56, 57, 78), with `player` in place of `to`; the same answers
    when there is none, several or one not there.
 3. **The states**: one `GetStates` filtered to the target's candidates and the players of the turn's area.
 4. **The play** (decision 61): Mira subscribes to the target's state (`subscribe_entities` filtered to it); its first
@@ -683,7 +684,8 @@ player, left out for "hier" and for the room the user speaks in.
 ### What the code models, the model is told
 
 - `music_play`'s description and the description of `player` say that "hier" and the room the user speaks in leave
-  `player` out.
+  `player` out, and that a device without a player of its own plays on the only one in the room (decision 78;
+  `music_move`'s description and `to` say the same).
 - The section of part 1 names `music_play` instead of `media_player__play_media` ("Musik und Radiosender spielst du
   mit media_player__search_media und music_play nur auf diesen Playern").
 - `media_player__search_media`'s results carry Home Assistant's instruction to call `media_player__play_media`; Mira
@@ -1045,3 +1047,6 @@ prefix.
     it a show plays from its first episode) and how to make a token of a user with the role `user`. Scenarios to be
     written with the build: MU-84 to MU-94. Built 2026-12-19, not released; the run on live (a podcast's episode by its number, an audiobook from a
     chapter on, "Nächstes Kapitel" at the Dot 2, with the token on the page) is left for the maintainer.
+21. **A device without a player of its own takes the only one in its room** (decision 78, issue #25;
+    `internal/music`). Scenarios MU-96 to MU-98; MU-51 narrowed to rooms with several players. The descriptions of
+    both tools and the guide (de, en) say it. Built 2026-12-27.

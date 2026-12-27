@@ -33,7 +33,7 @@ var playCatalog = map[i18n.Lang]playTexts{
 	i18n.DE: {
 		desc: "Spielt Musik, ein Album, einen Künstler, eine Playlist oder einen Radiosender mit seinem Namen, in einem Aufruf " +
 			"(„Spiel SWR3“, „Spiel Queen II“, „Spiel Bohemian Rhapsody von Queen“); Music Assistant findet es selbst, vorher wird nichts gesucht. " +
-			"Ohne player spielt es auf dem Gerät, mit dem der Nutzer spricht. „Hier“ und der Raum, in dem der Nutzer gerade spricht, sind dieses Gerät: " +
+			"Ohne player spielt es auf dem Gerät, mit dem der Nutzer spricht, oder, hat es keinen eigenen Player, auf dem einzigen im Raum. „Hier“ und der Raum, in dem der Nutzer gerade spricht, sind dieses Gerät: " +
 			"dafür lass player weg. Einen anderen Raum oder Player nennt der Nutzer mit seinem Namen („in der Küche“).",
 		playerDesc: "Wo, nur wenn der Nutzer einen anderen Raum oder Player nennt: ein Raum oder der Name eines Music-Assistant-Players. " +
 			"Weglassen für „hier“ und für den Raum, in dem der Nutzer gerade spricht.",
@@ -55,7 +55,7 @@ var playCatalog = map[i18n.Lang]playTexts{
 	i18n.EN: {
 		desc: "Plays music, an album, an artist, a playlist or a radio station by its name, in one call " +
 			"(\"Play SWR3\", \"Play Queen II\", \"Play Bohemian Rhapsody by Queen\"); Music Assistant finds it itself, nothing is searched first. " +
-			"Without player it plays on the device the user speaks to. \"Here\" and the room the user speaks in are that device: " +
+			"Without player it plays on the device the user speaks to or, when that has no player of its own, on the only one in the room. \"Here\" and the room the user speaks in are that device: " +
 			"leave player out for them. Another room or player the user says by its name (\"in the kitchen\").",
 		playerDesc: "Where, only when the user names another room or player: a room or the name of a Music Assistant player. " +
 			"Leave it out for \"here\" and for the room the user speaks in.",
@@ -77,7 +77,7 @@ var playCatalog = map[i18n.Lang]playTexts{
 	i18n.IT: {
 		desc: "Riproduce musica, un album, un artista, una playlist o una stazione radio con il suo nome, in una sola chiamata " +
 			"(\"Metti SWR3\", \"Metti Queen II\", \"Metti Bohemian Rhapsody dei Queen\"); Music Assistant lo trova da solo, prima non si cerca nulla. " +
-			"Senza player suona sul dispositivo con cui parla l'utente. \"Qui\" e la stanza in cui l'utente sta parlando sono quel dispositivo: " +
+			"Senza player suona sul dispositivo con cui parla l'utente o, se non ha un proprio player, sull'unico nella stanza. \"Qui\" e la stanza in cui l'utente sta parlando sono quel dispositivo: " +
 			"per questi tralascia player. Un'altra stanza o un altro player l'utente lo dice con il suo nome (\"in cucina\").",
 		playerDesc: "Dove, solo quando l'utente nomina un'altra stanza o un altro player: una stanza o il nome di un player di Music Assistant. " +
 			"Tralascialo per \"qui\" e per la stanza in cui l'utente sta parlando.",

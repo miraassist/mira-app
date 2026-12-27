@@ -80,8 +80,8 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Musik und Radiosender spielst du mit music_play nur auf diesen Playern, mit ihrem " +
 			"Namen; music_play findet das Stück selbst. Andere Lautsprecher können keine Musik aus Music Assistant spielen.",
 		noArea:   "ohne Bereich",
-		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. Auch Musik, die anderswo angehalten wurde, holt es und spielt sie an der Stelle weiter, an der sie aufgehört hat („Ich habe vorhin im Bad den Podcast gehört, spiel ihn hier weiter“: from ist dann das Bad). „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
-		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht. Der Raum, in dem der Nutzer gerade spricht, steht ebenfalls für dieses Gerät.",
+		desc:     "Nimmt die Musik, die gerade läuft, mit in einen anderen Raum oder auf einen anderen Player: Titel, Warteschlange und Stelle im Stück wandern mit, am alten Ort hört sie auf („Nimm die Musik mit in die Küche“, „Mach die Musik im Bad weiter“, „Hol die Musik her“, „Verschieb die Musik hierher“). Auch „Lass die Musik hier weiterlaufen“, wenn sie gerade in einem anderen Raum läuft. Auch Musik, die anderswo angehalten wurde, holt es und spielt sie an der Stelle weiter, an der sie aufgehört hat („Ich habe vorhin im Bad den Podcast gehört, spiel ihn hier weiter“: from ist dann das Bad). „Hier“, „hierher“ und „auf diesem Gerät“ sind das Gerät, mit dem der Nutzer spricht, nicht der Raum: dafür lass to weg. Hat das Gerät keinen eigenen Player, nimmt das Werkzeug den einzigen im Raum. Einen Raum nennt der Nutzer mit seinem Namen („im Wohnzimmer“). Nur für Musik aus Music Assistant.",
+		toDesc:   "Wohin: ein Raum oder der Name eines Music-Assistant-Players. Weglassen für „hier“: dann ist es der Player des Geräts, mit dem der Nutzer spricht, oder, hat es keinen, der einzige in seinem Raum. Der Raum, in dem der Nutzer gerade spricht, steht ebenfalls für dieses Gerät.",
 		fromDesc: "Woher, nur wenn der Nutzer es sagt: ein Raum oder der Name eines Players. Sonst findet das Werkzeug selbst, wo Musik läuft.",
 		unknown:  "Ergebnis: nichts mitgenommen. „%s“ ist weder ein Raum mit einem Music-Assistant-Player noch ein solcher Player. Die Player: %s.",
 		severalTo: "Ergebnis: nichts mitgenommen. Im Raum %s gibt es mehrere Music-Assistant-Player: %s. Nimm einen davon mit " +
@@ -107,8 +107,8 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Play music and radio stations with music_play only on these players, by their " +
 			"name; music_play finds the item itself. Other speakers cannot play music from Music Assistant.",
 		noArea:   "no area",
-		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. Music stopped elsewhere it fetches too and plays on from where it stopped (\"I listened to the podcast in the bathroom earlier, play it on here\": from is then the bathroom). \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
-		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to. The room the user speaks in stands for that device as well.",
+		desc:     "Takes the music that plays along to another room or player: the title, the queue and the place in the song move along, and it stops where it was (\"Take the music to the kitchen\", \"Continue the music in the bathroom\", \"Bring the music here\", \"Move the music over here\"). Also \"Let the music go on here\" when it plays in another room. Music stopped elsewhere it fetches too and plays on from where it stopped (\"I listened to the podcast in the bathroom earlier, play it on here\": from is then the bathroom). \"Here\" and \"on this device\" are the device the user speaks to, not the room: leave to out for them. When the device has no player of its own, the tool takes the only one in the room. A room the user says by its name (\"in the living room\"). Only for music from Music Assistant.",
+		toDesc:   "Where to: a room or the name of a Music Assistant player. Leave it out for \"here\": then it is the player of the device the user speaks to or, when it has none, the only one in its room. The room the user speaks in stands for that device as well.",
 		fromDesc: "Where from, only when the user says so: a room or a player's name. Otherwise the tool finds where music plays.",
 		unknown:  "Result: nothing moved. \"%s\" is neither a room with a Music Assistant player nor such a player. The players: %s.",
 		severalTo: "Result: nothing moved. The room %s has several Music Assistant players: %s. Take one of them by its " +
@@ -134,8 +134,8 @@ var catalog = map[i18n.Lang]texts{
 		rule: "Riproduci musica e stazioni radio con music_play solo su questi player, con il loro " +
 			"nome; music_play trova il brano da solo. Gli altri altoparlanti non possono riprodurre musica di Music Assistant.",
 		noArea:   "senza area",
-		desc:     "Porta la musica in riproduzione in un'altra stanza o su un altro player: il titolo, la coda e il punto del brano si spostano con lei, e dove era si ferma (\"Porta la musica in cucina\", \"Continua la musica in bagno\", \"Porta qui la musica\", \"Sposta la musica qui\"). Anche \"Fai continuare la musica qui\" quando suona in un'altra stanza. Anche la musica fermata altrove la prende e la fa continuare dal punto in cui si era fermata (\"Prima ho ascoltato il podcast in bagno, fallo continuare qui\": from è allora il bagno). \"Qui\" e \"su questo dispositivo\" sono il dispositivo con cui parla l'utente, non la stanza: per questi tralascia to. Una stanza l'utente la dice con il suo nome (\"in soggiorno\"). Solo per la musica di Music Assistant.",
-		toDesc:   "Dove: una stanza o il nome di un player di Music Assistant. Tralascialo per \"qui\": allora è il player del dispositivo con cui parla l'utente. Anche la stanza in cui l'utente sta parlando vale per quel dispositivo.",
+		desc:     "Porta la musica in riproduzione in un'altra stanza o su un altro player: il titolo, la coda e il punto del brano si spostano con lei, e dove era si ferma (\"Porta la musica in cucina\", \"Continua la musica in bagno\", \"Porta qui la musica\", \"Sposta la musica qui\"). Anche \"Fai continuare la musica qui\" quando suona in un'altra stanza. Anche la musica fermata altrove la prende e la fa continuare dal punto in cui si era fermata (\"Prima ho ascoltato il podcast in bagno, fallo continuare qui\": from è allora il bagno). \"Qui\" e \"su questo dispositivo\" sono il dispositivo con cui parla l'utente, non la stanza: per questi tralascia to. Se il dispositivo non ha un proprio player, lo strumento prende l'unico nella stanza. Una stanza l'utente la dice con il suo nome (\"in soggiorno\"). Solo per la musica di Music Assistant.",
+		toDesc:   "Dove: una stanza o il nome di un player di Music Assistant. Tralascialo per \"qui\": allora è il player del dispositivo con cui parla l'utente o, se non ne ha, l'unico nella sua stanza. Anche la stanza in cui l'utente sta parlando vale per quel dispositivo.",
 		fromDesc: "Da dove, solo quando l'utente lo dice: una stanza o il nome di un player. Altrimenti lo strumento trova da solo dove suona la musica.",
 		unknown:  "Risultato: nulla spostato. \"%s\" non è né una stanza con un player di Music Assistant né un player del genere. I player: %s.",
 		severalTo: "Risultato: nulla spostato. Nella stanza %s ci sono più player di Music Assistant: %s. Prendine uno con il suo " +
@@ -442,6 +442,7 @@ const (
 	byName   = "a name"
 	byArea   = "an area"
 	byRoom   = "the room the user speaks in"
+	byOnly   = "the only player there in the area of the turn"
 )
 
 func move(ctx context.Context, o Options, t texts, log *slog.Logger, inv tools.Invocation, to, from string) (string, error) {
@@ -518,17 +519,23 @@ func (t texts) target() targetTexts {
 
 // targetFor is the candidates for where music goes (music_move's to,
 // music_play's player), before their states are read: without to the
-// device's own player (decision 50); the room the user speaks in, or a
+// device's own player (decision 50), or, when it has none, the players of
+// the turn's area, of which thereTarget takes the only one that is there
+// (decision 78); the room the user speaks in, or a
 // player named like it, the device's own player when it has one (decision
 // 56); else the player of that name or the players of that area. how says
 // which; answer is the sentence for the model when there is none.
 func targetFor(o Options, log *slog.Logger, tt targetTexts, players []Player, inv tools.Invocation, to string) (targets []Player, areaName, how, answer string) {
 	if strings.TrimSpace(to) == "" {
 		p, ok := own(o, log, players, inv.DeviceID)
-		if !ok {
-			return nil, "", "", fmt.Sprintf(tt.noOwnPlayer, list(inAreaID(players, inv.Area)))
+		if ok {
+			return []Player{p}, "", byDevice, ""
 		}
-		return []Player{p}, "", byDevice, ""
+		// inAreaID gives every player for an area without one: those are not here.
+		if near := inAreaID(players, inv.Area); inv.Area != "" && near[0].Area == inv.Area {
+			return near, "", byOnly, ""
+		}
+		return nil, "", "", fmt.Sprintf(tt.noOwnPlayer, list(players))
 	}
 	if p, ok := roomOfTurn(o, log, players, inv, to); ok {
 		return []Player{p}, "", byRoom, ""
@@ -546,9 +553,18 @@ func targetFor(o Options, log *slog.Logger, tt targetTexts, players []Player, in
 // thereTarget is the one target among the candidates that is there
 // (decision 57): a player not there is left out; none, or several in an
 // area, is the sentence for the model, near the players of the turn's area.
+// For a device without a player of its own (decision 78) that sentence is the
+// question which player to take: those that are there, all when none is.
 func thereTarget(log *slog.Logger, tool string, tt targetTexts, states map[string]State, targets, near []Player, areaName, how string) (Player, string) {
 	there := reachable(states, targets)
 	switch {
+	case how == byOnly && len(there) != 1:
+		log.Info(tool+": the device has no player of its own, and its area not exactly one that is there; nothing is called",
+			"players", list(targets), "there", len(there))
+		if len(there) == 0 {
+			there = targets
+		}
+		return Player{}, fmt.Sprintf(tt.noOwnPlayer, list(there))
 	case len(there) == 0 && how == byArea:
 		log.Info(tool+": no player of the area can be reached; nothing is called", "area", areaName, "players", list(targets))
 		return Player{}, fmt.Sprintf(tt.noneThere, areaName, list(reachable(states, near)))
