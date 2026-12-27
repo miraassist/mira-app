@@ -348,7 +348,7 @@ Feature: MU Music with Music Assistant
 
   @step11
   Scenario: MU-51 Without a player of its own, nothing moves and the tool names the room's players
-    Given a turn from a device with no matching Music Assistant player, a turn without a device, and a device two players match
+    Given a turn from a device with no matching Music Assistant player, a turn without a device, and a device two players match, in a room with several players
     When music_move runs without to
     Then nothing moves, the answer says the device has no player of its own and names the players of the turn's area
     And with two that match the log names the device and both
@@ -619,3 +619,23 @@ Feature: MU Music with Music Assistant
     When the page saves a token Music Assistant refuses, or Music Assistant cannot be reached, or Home Assistant has no device of a Music Assistant player
     Then nothing is saved and the page says why
     And a token Music Assistant takes is saved
+
+  @step21
+  Scenario: MU-96 A device without a player of its own takes the only one in its room
+    Given a turn from a device without a Music Assistant player, in an area with exactly one that is there
+    When music_play runs without player, or music_move without to
+    Then the music plays on, or moves to, that player
+    And a second player of the area that is unavailable does not count
+    And the log line says it was the only player there in the turn's area
+
+  @step21
+  Scenario: MU-97 The device's own player stays "hier"; otherwise Mira asks
+    Given the device's own player is unavailable and another player of the area is there
+    When music_play runs without player
+    Then nothing is played and the tool says the device's own player is not reachable
+    And from a device without one, with several there, none there, no player in the area or no area, nothing is played and the tool names the players to ask for
+    And of several players of the area only those that are there are named
+
+  @step21
+  Scenario: MU-98 The model is told
+    Then the descriptions of music_play and music_move say that a device without a player of its own uses the only one in the room

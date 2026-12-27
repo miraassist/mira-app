@@ -106,7 +106,7 @@ func TestMU51_WithoutAPlayerOfItsOwnNothingMoves(t *testing.T) {
 		var logs bytes.Buffer
 		ha := &fakeHA{states: map[string]string{"media_player.show_bad": "playing"}}
 		out := here(t, hereTool(ha, livingRoom(), &logs), c.device, c.area)
-		if len(ha.moves) != 0 || len(ha.read) != 0 {
+		if len(ha.moves) != 0 || len(ha.read) != 1 { // read: which of the area's players are there (decision 78)
 			t.Errorf("%s: moves %v, reads %v", c.name, ha.moves, ha.read)
 		}
 		if !strings.Contains(out, "keinen eigenen Music-Assistant-Player") || !strings.Contains(out, "Onkyo (Wohnzimmer)") ||
