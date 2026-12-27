@@ -19,7 +19,7 @@ func TestUC09_ThePageShowsEachPersonsNumberForACall(t *testing.T) {
 	}
 	// When an admin opens the persons, Then the card says Stefan's contact and Ben's problem
 	_, page := call(t, srv, "GET", "/ui", "", "")
-	for _, want := range []string{`Promise.resolve(personsView()).then(urgentCard)`, `api("GET", "/v1/ui/urgent_calls")`,
+	for _, want := range []string{`Promise.resolve(personsView()).then(() => urgentCard(here))`, `api("GET", "/v1/ui/urgent_calls")`,
 		`"urgent_no_contact": "kein Kontakt im Telefonbuch: wird nicht angerufen"`, `p.mobile ? T.urgent_mobile : T.urgent_other`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the page has no %s", want)

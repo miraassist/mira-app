@@ -2799,6 +2799,15 @@ function go(id) {
   render();
 }
 
+// opened tells a view whether its tab is still the open one: render makes a new
+// #view, so an answer that comes after a change of the tab finds its own gone,
+// and neither it nor its error is shown. A view asks when it starts (an action
+// may end after its tab was left) and after every wait.
+function opened(id) {
+  const view = tab === id ? $("#view") : null;
+  return () => !!view && view.isConnected;
+}
+
 function render() {
   // The tabs that follow themselves stop when another view opens; otherwise
   // their next round would draw over it.
@@ -2938,6 +2947,8 @@ function applied(form) {
 // ---- Nachrichten ----------------------------------------------------------
 let openOnly = false, messagePage = 0;
 async function messages() {
+  const here = opened("messages");
+  if (!here()) return;
   const view = $("#view");
   view.innerHTML = `<section class="list-section">${listHead(isAdmin ? T.messages_title : T.messages_house, undefined, "",
     `<label class="checkline"><input type="checkbox" id="open_only" ${openOnly ? "checked" : ""} onchange="openOnly = this.checked; messagePage = 0; messages()"> ${T.open_only}</label>`)}
@@ -2950,11 +2961,12 @@ async function messages() {
         ${r.more ? `<button class="secondary" onclick="messagePage++; messages()">${T.older}</button>` : ""}
       </div>` : "";
     const you = (await whoAmI()).person;
+    if (!here()) return;
     // The answering machine's as a teaser above the house's, linking to the box.
     const p = r.phone, line = p ? esc(T.phone_line(p.messages, p.missed)) : "";
     const phone = p ? `<p class="msg ok">${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${line}</a>` : line}</p>` : "";
     $("#list").innerHTML = phone + messageItems(r.items || [], n => isAdmin || (!!you && n.receiver === you)) + pager;
-  } catch (e) { message(e.message, false); }
+  } catch (e) { if (here()) message(e.message, false); }
 }
 // messageItems lists messages; done can be marked where may(n) says so.
 function messageItems(items, may) {
@@ -3036,16 +3048,19 @@ function saveNotifier() {
 // mira.yaml and the secrets file), the redirect to enter at the service,
 // connect (inside Home Assistant, which does the login) and disconnect.
 async function connections() {
+  const here = opened("connections");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   let list, remote = {};
   try { remote = await api("GET", "/v1/ui/connections"); list = remote.connections || []; }
-  catch (e) { $("#view").innerHTML = `<section class="card"><p class="hint">${T.conn_old_mira}</p></section>`; return; }
+  catch (e) { if (here()) $("#view").innerHTML = `<section class="card"><p class="hint">${T.conn_old_mira}</p></section>`; return; }
   // Inside Home Assistant: can the integration and Home Assistant connect?
   let note = embedded ? "" : T.conn_open_in_ha;
   if (embedded) {
     try { if (!(await haApi("GET", `${HA_BASE}/oauth`)).supported) note = T.conn_need_ha; }
     catch (e) { note = T.conn_old_integration; }
   }
+  if (!here()) return;
   const card = c => {
     const ready = c.client_id && c.secret_set, linked = c.state !== "none";
     const connect = !note && ready ? `<button type="button" class="primary" onclick="connectionStart('${esc(c.skill)}')">${T[linked ? "conn_reconnect" : "conn_connect"]}</button>` : "";
@@ -3347,6 +3362,8 @@ function saveRooms() {
 // card saves at once; the whole list is one section of mira.yaml.
 let characterModels = null, characterTags = () => "";
 async function characters() {
+  const here = opened("characters");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   if (!characterModels) {
     try { characterModels = Object.keys((await api("GET", "/v1/ui/edit")).models || {}).sort(); }
@@ -3355,7 +3372,8 @@ async function characters() {
   // Home Assistant's Telegram bots, read once per opening (decision 18).
   let bots = [];
   try { bots = (await api("GET", "/v1/ui/characters/telegram_bots")).bots || []; }
-  catch (e) { message(e.message, false); }
+  catch (e) { if (here()) message(e.message, false); }
+  if (!here()) return;
   const botTitle = id => (bots.find(b => b.id === id) || {}).title;
   const botSelect = current => `<select data-f="telegram_bot">${opt("", current, T.char_bot_none)}${bots.map(b => opt(b.id, current, b.title)).join("")}${current && !botTitle(current) ? opt(current, current, T.char_bot_gone) : ""}</select>`;
   const list = val("characters") || [];
@@ -3443,12 +3461,13 @@ async function removeCharacter(id) {
 // persons shows the persons, and below them whom Mira phones for an urgent
 // message (docs/spec/urgent-calls.md), in each of their views.
 function persons() {
-  Promise.resolve(personsView()).then(urgentCard);
+  const here = opened("persons");
+  Promise.resolve(personsView()).then(() => urgentCard(here));
 }
-async function urgentCard() {
+async function urgentCard(here) {
   let u;
   try { u = await api("GET", "/v1/ui/urgent_calls"); } catch (e) { return; }
-  if (!u.line || tab !== "persons" || !$("#view")) return;
+  if (!u.line || !here()) return;
   const why = p => p.problem === "no_contact" ? T.urgent_no_contact : p.problem === "several" ? T.urgent_several(esc((p.names || []).join(", ")))
     : T.urgent_no_number;
   const rows = (u.persons || []).map(p => factRow(esc(p.name), p.problem ? `<span class="hint">${why(p)}</span>`
@@ -3504,8 +3523,11 @@ const peopleList = () => (config.persons || {}).people || [];
 const personNameOf = key => (peopleList().find(p => p.key === key) || {}).name || key;
 const personEntityOf = key => (peopleList().find(p => p.key === key) || {}).entity || "";
 async function mine() {
+  const here = opened("me");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   const m = await whoAmI();
+  if (!here()) return;
   nav(); // the bar names the card once it is known whose
   if (!m.person) {
     $("#view").innerHTML = `<section class="card"><h2>${T.me_title}</h2><p class="hint">${T.me_no_person}</p></section>`;
@@ -3530,10 +3552,13 @@ async function cardSettings(key) {
 }
 let cardNotify = [], cardOwn = [];
 async function personCard(key, name, self) {
+  const here = opened(self ? "me" : "person");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card"><h2>${esc(name)}</h2><p>${T.loading}</p></section>`;
   let s;
-  try { s = await cardSettings(key); } catch (e) { message(e.message, false); s = {}; }
+  try { s = await cardSettings(key); } catch (e) { if (here()) message(e.message, false); s = {}; }
   const admin = isAdmin, voice = !!(await whoAmI()).voice;
+  if (!here()) return;
   $("#view").innerHTML = `
   <section class="list-section" id="me-settings">${listHead(T.card_settings, undefined, self ? "" : esc(personEntityOf(key)))}
   <section class="card" data-person="${esc(key)}">
@@ -3557,12 +3582,12 @@ async function personCard(key, name, self) {
     parts.push(api("GET", "/v1/ui/messages?mine=1").then(r => {
       const box = $("#me-messages");
       if (box) box.innerHTML = listHead(T.me_messages_title, (r.items || []).length) + messageItems(r.items || [], () => true);
-    }).catch(e => message(e.message, false)));
+    }).catch(e => { if (here()) message(e.message, false); }));
     parts.push(api("GET", "/v1/ui/memory").then(r => {
       const own = (r.memories || []).find(m => m.owner === r.you);
       const box = $("#me-memory");
       if (box && own) box.innerHTML = memoryCard(own, r);
-    }).catch(e => message(e.message, false)));
+    }).catch(e => { if (here()) message(e.message, false); }));
   }
   // A link of the start page's card "Ich" opens the card at its part, once
   // the parts above it are there.
@@ -3685,6 +3710,8 @@ async function forgetVoice(key, name, self) {
 // The admins' list of persons: a card each with what is set; opened, the
 // settings to change, and a link to the person's whole card (the voice).
 async function personList() {
+  const here = opened("persons");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   let settings = {}, samples = {}, voice = false, notify = [], own = [];
   try {
@@ -3692,8 +3719,9 @@ async function personList() {
     (d.items || []).forEach(i => { settings[i.entity] = i.settings || {}; });
     notify = d.notify || [];
     own = [d.calendars, d.todo_lists];
-  } catch (e) { message(e.message, false); }
+  } catch (e) { if (here()) message(e.message, false); }
   try { const v = await api("GET", "/v1/ui/voice"); voice = v.available; samples = v.samples || {}; } catch (e) { /* no voices then */ }
+  if (!here()) return;
   const people = peopleList();
   $("#view").innerHTML = `
   <section class="list-section">
@@ -3755,9 +3783,12 @@ async function haApi(method, path, body) {
   return data;
 }
 async function haSettings(kind) {
+  const here = opened(kind === "persons" ? "persons" : "rooms");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   let d;
-  try { d = await haApi("GET", `${HA_BASE}/settings/${kind}`); } catch (e) { message(e.message, false); return; }
+  try { d = await haApi("GET", `${HA_BASE}/settings/${kind}`); } catch (e) { if (here()) message(e.message, false); return; }
+  if (!here()) return;
   const lists = (id, items) => `<datalist id="${id}">${items.map(c => typeof c === "string" ? `<option value="${esc(c)}">` : `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}</datalist>`;
   const persons = kind === "persons";
   // How many satellites share each area: only there is one the primary.
@@ -3887,9 +3918,12 @@ function savePersons() {
 
 // ---- Gedächtnis ---------------------------------------------------------
 async function memory() {
+  const here = opened("memory");
+  if (!here()) return;
   $("#view").innerHTML = `<div id="memories">${T.loading}</div>`;
   try {
     const r = await api("GET", "/v1/ui/memory");
+    if (!here()) return;
     // One's own memory is on one's card; this page is the house's.
     const shown = r.memories.filter(m => !r.you || m.owner !== r.you);
     $("#memories").innerHTML = (r.unknown_person ? `<section class="card"><p class="hint">${T.unknown_person}</p></section>` : "")
@@ -3901,7 +3935,7 @@ async function memory() {
       <section class="card"><p class="hint">${T.mem_file_hint}</p>
       <div class="actions"><button class="secondary" onclick="exportMemory()">${T.mem_export}</button>
       <button class="secondary" onclick="importMemory()">${T.mem_import}</button></div></section>`;
-  } catch (e) { message(e.message, false); }
+  } catch (e) { if (here()) message(e.message, false); }
 }
 // gettingToKnowSave switches getting to know (docs/spec/getting-to-know.md,
 // decision 1): written to mira.yaml, it holds after a restart.
@@ -4024,7 +4058,8 @@ async function compact() {
 let runTimer = null;
 async function agents() {
   clearTimeout(runTimer);
-  if (tab !== "agents") return;
+  const here = opened("agents");
+  if (!here()) return;
   if (!$("#runlist")) {
     $("#view").innerHTML = `<mira-agent-defs></mira-agent-defs><div id="learninglog"></div><section class="list-section">${listHead(T.runs_title, undefined, T.agents_hint)}<div id="runlist">${T.loading}</div></section>`;
   }
@@ -4032,13 +4067,14 @@ async function agents() {
   if (!document.querySelector("#runlist details[open]")) {
     try {
       const list = (await api("GET", "/v1/ui/agents")).runs || [];
+      if (!here()) return;
       $("#runlist").innerHTML = list.length === 0 ? `<p class="hint">${T.no_runs}</p>` : `<div class="card-list">${list.map(r => cardItem({
         kind: "run", name: esc(r.agent), cls: "run", attrs: ` ontoggle="if (this.open) runDetail(this, '${esc(r.call_id)}')"`,
         short: `${esc(r.started)}${r.ended ? "–" + esc(r.ended) : ""} · ${(r.duration_ms / 1000).toFixed(1)} s${r.model ? ` · ${esc(r.model)} · ${r.model_calls} ${T.run_calls} · ${r.prompt_tokens + r.completion_tokens} ${T.run_tokens}` : ""}${r.route ? ` · ${esc(r.route)}` : ""}${r.parent_id ? ` · ${T.run_from} ${esc(r.parent_id)}` : ""}`,
         tags: badge(esc(r.status), r.status === "running") }, `<div class="rundetail">${T.loading}</div>`)).join("")}</div>`;
-    } catch (e) { message(e.message, false); }
+    } catch (e) { if (here()) message(e.message, false); }
   }
-  if (tab === "agents") runTimer = setTimeout(agents, 10000);
+  if (here()) runTimer = setTimeout(agents, 10000);
 }
 // learningLog shows the learning log's waiting rows (docs/spec/getting-to-know.md,
 // decision 27): while getting to know is on, or while rows are left.
@@ -4087,13 +4123,15 @@ let planTimer = null, planShown = "";
 // shows while she says it; the list is replaced only when it changed.
 async function plans() {
   clearTimeout(planTimer);
-  if (tab !== "plans") return;
+  const here = opened("plans");
+  if (!here()) return;
   if (!$("#planlist")) {
     $("#view").innerHTML = `<section class="list-section" id="planpage">${listHead(T.tab_plans, undefined, T.plans_hint)}<div id="planlist">${T.loading}</div></section>`;
     planShown = "";
   }
   try {
     const r = await api("GET", "/v1/ui/plans");
+    if (!here()) return;
     const list = r.plans || [];
     // A card opened stays open while the list follows the plans.
     const open = openIds("#planlist");
@@ -4110,8 +4148,8 @@ async function plans() {
     const shown = JSON.stringify(list);
     if (shown !== planShown) { $("#planpage .list-head .count")?.remove(); $("#planpage h2").insertAdjacentHTML("beforeend", `<span class="count">${list.length}</span>`);
       $("#planlist").innerHTML = html; planShown = shown; }
-  } catch (e) { message(e.message, false); }
-  if (tab === "plans") planTimer = setTimeout(plans, 2000);
+  } catch (e) { if (here()) message(e.message, false); }
+  if (here()) planTimer = setTimeout(plans, 2000);
 }
 // endPlan ends a running plan after asking (docs/spec/plan-end.md).
 async function endPlan(btn) {
@@ -4154,10 +4192,13 @@ function planHtml(md) {
 
 // ---- Aufträge -----------------------------------------------------------
 async function tasks() {
+  const here = opened("tasks");
+  if (!here()) return;
   const open = openIds("#tasklist");
   if (!$("#tasklist")) $("#view").innerHTML = `<section class="list-section" id="taskpage">${listHead(T.tab_tasks, undefined, T.tasks_hint)}<div id="tasklist">${T.loading}</div></section>`;
   try {
     const r = await api("GET", "/v1/ui/tasks");
+    if (!here()) return;
     const list = r.items || [], planning = r.planning || [];
     const warn = r.error ? `<p class="msg err">${T.tasks_ha_error}: ${esc(r.error)}</p>` : "";
     // Tasks still being planned: open threads, with what Mira said last.
@@ -4193,7 +4234,7 @@ async function tasks() {
     $("#taskpage").innerHTML = listHead(T.tab_tasks, list.length, T.tasks_hint) + `<div id="tasklist">${warn}
       ${planning.length ? groupLabel(T.tasks_planning, planning.length) + `<div class="card-list">${planned}</div>` + groupLabel(T.tab_tasks, list.length) : ""}
       ${list.length === 0 && !planning.length ? `<p class="hint">${T.no_tasks}</p>` : `<div class="card-list">${cards}</div>`}</div>`;
-  } catch (e) { message(e.message, false); }
+  } catch (e) { if (here()) message(e.message, false); }
 }
 // localTime shows an ISO time from Home Assistant (UTC) in local time.
 function localTime(iso) {
@@ -4338,14 +4379,17 @@ function guideToc() {
 // Read-only views of what Mira kept and did, for the household's admin, and
 // the diagnostics file to download.
 async function diagnose() {
+  const here = opened("diagnose");
+  if (!here()) return;
   $("#view").innerHTML = `<section class="card">${T.loading}</section>`;
   let v, jobs = [];
   try {
     v = await api("GET", "/v1/ui/diagnose");
     jobs = (await api("GET", "/v1/ui/schedules")).items || [];
-  } catch (e) { message(e.message, false); return; }
+  } catch (e) { if (here()) message(e.message, false); return; }
   let u = null;
   try { u = await api("GET", "/v1/ui/usage"); } catch (e) { /* no switch without the service's part */ }
+  if (!here()) return;
   const when = t => t && !t.startsWith("0001") ? esc(new Date(t).toLocaleString()) : "–";
   // table draws a part; the columns in nowrap (times) do not break.
   const table = (head, rows, nowrap = []) => {
@@ -4412,17 +4456,21 @@ async function downloadDiagnostics() {
 }
 
 async function guide() {
+  const here = opened("guide");
+  if (!here()) return;
   $("#view").innerHTML = `<div class="guide-wrap"><section class="card guide" id="guide">${T.loading}</section><details class="guide-toc" id="guide-toc"></details></div>`;
   try {
     const res = await fetch(url("/ui/guide/" + lang));
-    $("#guide").innerHTML = markdown(await res.text());
+    const text = await res.text();
+    if (!here()) return;
+    $("#guide").innerHTML = markdown(text);
     guideToc();
     if (guideAt !== null) {
       const h = document.getElementById(guideAt);
       guideAt = null;
       if (h) h.scrollIntoView({ block: "start" });
     }
-  } catch (e) { message(e.message, false); }
+  } catch (e) { if (here()) message(e.message, false); }
 }
 function inline(s) {
   return esc(s)
