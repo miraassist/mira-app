@@ -212,7 +212,6 @@ Was du immer wieder gleich machst, merkt Mira und bietet an, es dir abzunehmen: 
 - **Rollläden** erkennt Mira auch auf einer Position: Stellst du sie abends oft in der App, auf einem Dashboard oder per Sprache auf 20 Prozent, bietet sie genau das an. Eine Position, die du am Wandschalter einstellst, erkennt sie nicht.
 - Schlösser, die Alarmanlage und was das Label „Mira: nachfragen“ trägt, schlägt Mira nie vor; Medienplayer auch nicht.
 - **Zu wenig Verlauf:** Mira liest die Gewohnheiten aus dem Verlauf von Home Assistant, und der reicht ab Werk nur 10 Tage zurück. Dann zeigt Home Assistant die Reparatur „Zu wenig Verlauf für Routinen“. Setz in der `configuration.yaml` unter `recorder:` den Wert `purge_keep_days: 42` und starte Home Assistant neu; danach verschwindet die Meldung. Bis genug Verlauf gesammelt ist, dauert es drei Wochen, so lange sucht Mira in dem, was da ist.
-- **Eigene Auswahl beim Verlauf:** Hast du unter `recorder:` mit `include` festgelegt, was Home Assistant aufzeichnet, nimm dort auch `sun` (die Sonne) auf. Ohne sie erkennt Mira keine Gewohnheiten, die an Sonnenauf- oder -untergang hängen.
 - Nicht zu verwechseln mit dem Skill **Routine** („Lern die Routine Gute Nacht“): Dort sagst du selbst, welche Schritte zu einem Satz gehören.
 
 <!-- id: messages -->

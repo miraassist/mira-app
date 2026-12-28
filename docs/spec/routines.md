@@ -229,7 +229,8 @@ signal: it is an entry, answered in a turn.
    `recorder` in the manifest's `after_dependencies`; the repair's text `routines_problem` in all languages, which says
    today that the problem goes after three weeks: it goes after the restart. RO-36, RO-37 in pytest, against Home
    Assistant's real recorder. With it the guide, in both
-   languages: when this repair goes, and that a recorder with an `include` list needs `sun` in it.
+   languages: when this repair goes. Not in the guide: that `sun` belongs in an `include` list (2026-12-28: whoever
+   leaves the sun out does it on purpose).
 
    Older partners ([Versions](versions.md)): an older service ignores the parameters and keeps measuring the sun until
    it is updated; an older integration sends none, so there is no repair. No minimum is raised.

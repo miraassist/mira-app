@@ -212,7 +212,6 @@ What you do the same way again and again, Mira notices and offers to take over: 
 - **Shutters** Mira notices at a position too: if you often set them to 20 percent in the evening in the app, on a dashboard or by voice, she offers exactly that. A position you set at the wall switch she does not notice.
 - Mira never suggests locks, the alarm panel and what carries the label "Mira: nachfragen"; media players neither.
 - **Too little history:** Mira reads habits from Home Assistant's history, which by default goes back 10 days only. Home Assistant then shows the repair "Too little history for routines". Set `purge_keep_days: 42` under `recorder:` in `configuration.yaml` and restart Home Assistant; the message then goes. Collecting enough history takes three weeks; until then Mira looks through what is there.
-- **Your own choice of history:** if you set under `recorder:` with `include` what Home Assistant records, add `sun` there too. Without it Mira notices no habits that hang on sunrise or sunset.
 - Not to be confused with the skill **Routine** ("Learn the routine good night"): there you say yourself which steps belong to a sentence.
 
 <!-- id: messages -->
