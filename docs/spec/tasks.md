@@ -156,7 +156,12 @@ is no right to see the task. An automation that does not judge carries no owner.
   - Still blocked is what Mira only switches after an explicit yes in the conversation too, as the hook `critical.star` says (`DOMAINS` and `critical()`, [Hooks](hooks.md); by default locks, alarm and the label "Mira: nachfragen"). For such domains this also applies to targets via areas or devices.
   - What an action reaches is learnt from HA, not parsed by Mira (hardened 2026-10-26):
     - The target is gathered where HA takes it: `target`, `data`, `data_template` and an `entity_id` on the step. Any of them as a template is refused.
-    - HA resolves areas, devices, floors, labels and groups to entities. In an area or on a device only the entities of the action's own domain count, as HA switches them.
+    - **A target is read as HA reads it** (2026-12-28, after a review): an entity's registry id becomes its entity id, upper case becomes lower case, also in a `scene:` step. A target HA would not resolve is refused, and so is a template in a *key* of `target` or `data`: HA renders keys too.
+    - HA resolves areas, devices, floors, labels and groups to entities. An action of an entity domain (`light.turn_on`) switches only the entities of its own domain there, so only these count.
+    - **An integration's own action** (`nuki.lock_n_go`) acts on entities of other domains, and HA does not say which. On an area, device, floor or label every entity there counts (decided 2026-12-28, the maintainer). That also refuses a harmless action in a room with a lock; the error then says to name the entities.
+    - **`entity_id: all`** is resolved as HA does, to every entity of the action's domain (for an integration's own action: every entity), and each one is checked (decided 2026-12-28, the maintainer): "all lights off" stays possible, all scripts only if every one is exposed to Assist.
+    - It costs no call and no wait: HA's states and registries are in memory. The check of `all` grows with the number of entities.
+    - **Fails:** each refusal is the error of `mira/automation/validate`, as for any draft that may not be saved; it names the action and the entity.
     - Scenes and groups are followed into their members (the state attribute `entity_id`), so a scene that sets a lock is blocked like the lock.
     - A device action must name its entity; an integration's own device action without one is refused.
   - **A task from a blueprint is checked as Home Assistant fills it in** (2026-11-21, by the maintainer, after a
