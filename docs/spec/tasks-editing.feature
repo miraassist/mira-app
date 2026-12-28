@@ -41,6 +41,29 @@ Feature: AE Changing tasks in the conversation
     And a change that only adds "lock.unlock" to the input is refused
     And an unlock the task had before passes, as in any task
 
+  @step1
+  Scenario: AE-07 A target is read as Home Assistant reads it
+    Given the garage door "cover.garage", which needs a yes each time
+    When a task opens it by its registry id, or by a template as the key of its target
+    Then it is refused, as with "cover.garage"
+    And an id that Home Assistant does not know is refused
+    And a light by its registry id passes
+
+  @step1
+  Scenario: AE-08 The target "all" is every entity of the action's domain
+    Given a script that is not exposed to Assist and a scene that sets a lock
+    When a task starts all scripts or turns on all scenes
+    Then it is refused
+    And turning off all lights passes
+
+  @step1
+  Scenario: AE-09 An integration's own action on an area counts every entity there
+    Given a hall with a light and a lock, and a kitchen with a light
+    When a task calls an integration's own action on the hall
+    Then it is refused, and the error says to name the entities
+    And the same action on the kitchen passes
+    And "light.turn_on" on the hall passes
+
   # --- Finding --------------------------------------------------------------------------------------------
 
   @step2
