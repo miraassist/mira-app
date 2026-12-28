@@ -47,7 +47,7 @@ The sources today:
 | `config` | `mira.yaml` that cannot be read | `cmd/mira/limited.go` |
 | `picture` | Home Assistant cannot draw pictures | [Pictures](pictures.md) |
 | `urgent_call` | A person Mira cannot phone for an urgent message (`kind`, `args`) | [Urgent calls](urgent-calls.md) |
-| `routines` | The recorder keeps less than 3 weeks | [Routines](routines.md) |
+| `routines` | The recorder is set to keep less than 3 weeks | [Routines](routines.md) |
 
 Besides these, the integration raises repairs of its own (versions too old, the access, a restore, a calendar),
 with their own fix flows (`repairs.py`).

@@ -3353,6 +3353,21 @@ paths:
           name: fritz
           schema:
             type: string
+        - description: How many days Home Assistant's recorder is set to keep (purge_keep_days), for the routines' repair; heard only from the integration, like the next two (docs/spec/routines.md, step 8)
+          in: query
+          name: recorder_keep_days
+          schema:
+            type: string
+        - description: 'Whether the recorder deletes old states at all: true or false'
+          in: query
+          name: recorder_auto_purge
+          schema:
+            type: string
+        - description: The time of the recorder's oldest state in seconds since the epoch; left out without one
+          in: query
+          name: recorder_oldest
+          schema:
+            type: string
         - $ref: '#/components/parameters/PartnerUser'
       responses:
         "200":

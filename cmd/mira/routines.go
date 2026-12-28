@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/miraassist/mira-app/internal/channels/haconv"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
@@ -113,9 +112,10 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 					return "", errors.New(t.notEveryone)
 				}
 				var res routines.Result
+				var days *int
 				if d, ok := a.routineNight.eval(); ok {
 					a.log.Info("routines: the eval scenario's dossiers, no search", "dossiers", len(d))
-					res = routines.Result{Dossiers: d, Reach: routines.Window}
+					res, days = routines.Result{Dossiers: d}, &evalRecorderDays
 				} else {
 					var err error
 					if res, err = a.routineSearch(ctx); err != nil {
@@ -124,9 +124,10 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 						a.log.Warn("routines: the search failed; nothing found tonight, tried again next night", "error", err)
 						return "", err
 					}
+					days = a.recorder.days(a.store.Now())
 				}
 				a.routineNight.set(res.Dossiers, a.store.Now())
-				return routineDossiersResult(res)
+				return routineDossiersResult(res, days)
 			},
 		},
 		{
@@ -144,8 +145,13 @@ func (a *app) routineToolsIn(l i18n.Lang) []tools.InternalTool {
 	return out
 }
 
-// routineDossiersResult is the dossiers for the model, numbered from 1.
-func routineDossiersResult(res routines.Result) (string, error) {
+// evalRecorderDays is what an eval scenario's dossiers say of the recorder:
+// the whole window.
+var evalRecorderDays = int(routines.Window.Hours() / 24)
+
+// routineDossiersResult is the dossiers for the model, numbered from 1;
+// recorderDays is nil when it is not known, and then left out.
+func routineDossiersResult(res routines.Result, recorderDays *int) (string, error) {
 	type numbered struct {
 		ID int `json:"id"`
 		routines.Dossier
@@ -153,8 +159,8 @@ func routineDossiersResult(res routines.Result) (string, error) {
 	out := struct {
 		Dossiers     []numbered `json:"dossiers"`
 		Waiting      int        `json:"waiting_for_next_night,omitempty"`
-		RecorderDays int        `json:"recorder_days"`
-	}{Dossiers: []numbered{}, Waiting: res.Waiting, RecorderDays: int(res.Reach.Hours() / 24)}
+		RecorderDays *int       `json:"recorder_days,omitempty"`
+	}{Dossiers: []numbered{}, Waiting: res.Waiting, RecorderDays: recorderDays}
 	for i, d := range res.Dossiers {
 		out.Dossiers = append(out.Dossiers, numbered{ID: i + 1, Dossier: d})
 	}
@@ -220,17 +226,17 @@ type routineTexts struct{ dossiers, found, notEveryone string }
 
 var routineToolTexts = map[i18n.Lang]routineTexts{
 	i18n.DE: {
-		dossiers:    "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). Nur für den nächtlichen Auftrag.",
+		dossiers:    "Die Dossiers der Nacht: wiederkehrende Schaltungen der Bewohner mit ihren Szenen (Uhrzeit, Abstand zur Sonne, wer zu Hause war, Helligkeit, Wetter, was in den 15 Minuten davor geschah) und was der Code gezählt hat (was in jeder Szene galt: always; was davor kam und wie oft in Kontrollfenstern ohne die Schaltung: before). recorder_days: so viele Tage reicht der Verlauf zurück; fehlt es, ist das nicht bekannt. Nur für den nächtlichen Auftrag.",
 		found:       "Eine Routine behalten, die du in einem Dossier erkannt hast: woran sie hängt (Uhrzeit, Sonne mit Abstand oder ein Ereignis aus before), die Bedingungen aus always, die Tage, ein Satz, was die Person tut, und ein oder zwei Sätze, was Mira künftig tun würde und warum. Mira prüft den Entwurf gegen das Dossier und sagt, was nicht passt; was schon beantwortet ist (already_answered), behält sie nicht noch einmal.",
 		notEveryone: "Nur in einem Lauf für alle Personen (owner: alle).",
 	},
 	i18n.EN: {
-		dossiers:    "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). Only for the nightly job.",
+		dossiers:    "The night's dossiers: switchings the household repeats, with their scenes (time, offset from the sun, who was home, brightness, weather, what happened in the 15 minutes before) and what the code counted (what held in every scene: always; what came before and how often in control windows without the switching: before). recorder_days: how many days the history goes back; missing when it is not known. Only for the nightly job.",
 		found:       "Keep a routine you recognised in a dossier: what it hangs on (a time, the sun with an offset, or an event from before), the conditions from always, the days, one sentence of what the person does, and one or two of what Mira would do from now on and why. Mira checks the draft against the dossier and says what does not fit; what was already answered (already_answered) she does not keep again.",
 		notEveryone: "Only in a run for every person (owner: alle).",
 	},
 	i18n.IT: {
-		dossiers:    "I dossier della notte: azioni che la famiglia ripete, con le loro scene (ora, distanza dal sole, chi era in casa, luminosità, meteo, cosa è successo nei 15 minuti prima) e ciò che il codice ha contato (ciò che valeva in ogni scena: always; ciò che è venuto prima e quanto spesso nelle finestre di controllo senza l'azione: before). Solo per l'incarico notturno.",
+		dossiers:    "I dossier della notte: azioni che la famiglia ripete, con le loro scene (ora, distanza dal sole, chi era in casa, luminosità, meteo, cosa è successo nei 15 minuti prima) e ciò che il codice ha contato (ciò che valeva in ogni scena: always; ciò che è venuto prima e quanto spesso nelle finestre di controllo senza l'azione: before). recorder_days: di quanti giorni risale la cronologia; manca se non è noto. Solo per l'incarico notturno.",
 		found:       "Conserva una routine che hai riconosciuto in un dossier: da cosa dipende (un'ora, il sole con una distanza o un evento da before), le condizioni da always, i giorni, una frase su cosa fa la persona e una o due su cosa farebbe Mira d'ora in poi e perché. Mira confronta la bozza con il dossier e dice cosa non torna; ciò che ha già una risposta (already_answered) non lo conserva una seconda volta.",
 		notEveryone: "Solo in un'esecuzione per tutte le persone (owner: alle).",
 	},
@@ -432,9 +438,9 @@ func (a *app) routineHouse(ctx context.Context) (routines.House, error) {
 }
 
 // routineSearch is a night's search (docs/spec/routines.md, step 2): the
-// house, Mira's switchings of the window, the dossiers. It keeps the repair
-// when the recorder reaches less than 3 weeks (decision 12) and names every
-// scene it had to leave out.
+// house, Mira's switchings of the window, the dossiers. It names in the log
+// every scene it had to leave out, a sun that is not recorded and how long
+// the recorder keeps.
 func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if a.ha == nil {
 		return routines.Result{}, errNoHA
@@ -469,14 +475,16 @@ func (a *app) routineSearch(ctx context.Context) (routines.Result, error) {
 	if err != nil {
 		return res, err
 	}
-	a.routineProblem.set(res.Short, res.Reach, a.lang)
+	if res.NoSun {
+		a.log.Warn("routines: Home Assistant has no history of sun.sun (left out of the recorder?); the scenes come without the sun")
+	}
 	if res.CallsFailed != nil {
 		a.log.Warn("routines: the covers' action calls could not be read; tonight without positions", "error", res.CallsFailed)
 	}
 	for _, s := range res.Skipped {
 		a.log.Warn("routines: a scene left out, its history could not be read", "scene", s)
 	}
-	a.log.Info("routines searched", "result", res.Describe())
+	a.log.Info("routines searched", "result", res.Describe(), "recorder", a.recorder.describe(now))
 	return res, nil
 }
 
@@ -486,35 +494,4 @@ func answerWord(answer string) string {
 		return "task"
 	}
 	return answer
-}
-
-// routineProblem is the repair of a recorder that keeps too little.
-type routineProblem struct {
-	mu   sync.Mutex
-	text string
-}
-
-func (p *routineProblem) set(short bool, reach time.Duration, lang i18n.Lang) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.text = ""
-	if short {
-		p.text = fmt.Sprintf(i18n.Pick(recorderTexts, lang), int(reach.Hours()/24))
-	}
-}
-
-// problem is the repair, if there is one.
-func (p *routineProblem) problem() (haconv.Problem, bool) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.text == "" {
-		return haconv.Problem{}, false
-	}
-	return haconv.Problem{Source: "routines", Name: "recorder", Text: p.text}, true
-}
-
-var recorderTexts = map[i18n.Lang]string{
-	i18n.DE: "Home Assistant hebt seinen Verlauf nur %d Tage auf. Damit Mira wiederkehrende Abläufe gut erkennt, braucht sie mindestens 3 Wochen: Setze in der configuration.yaml unter recorder den Wert purge_keep_days auf 42 und starte Home Assistant neu.",
-	i18n.EN: "Home Assistant keeps its history for only %d days. To notice routines well, Mira needs at least 3 weeks: set purge_keep_days under recorder to 42 in configuration.yaml and restart Home Assistant.",
-	i18n.IT: "Home Assistant conserva la sua cronologia solo per %d giorni. Per riconoscere bene le routine, Mira ha bisogno di almeno 3 settimane: in configuration.yaml, sotto recorder, imposta purge_keep_days a 42 e riavvia Home Assistant.",
 }

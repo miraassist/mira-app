@@ -86,7 +86,7 @@ var builtSteps = map[string][]int{
 	"KL": {1, 2, 3},                                                        // docs/spec/keep-listening.md, Steps
 	"LG": {1, 2, 3, 4, 5, 6, 8, 11},                                        // docs/spec/i18n.md, Steps; step 7 in Go (LG-35 to 37) and pytest (LG-38, 39) in miraassist/mira
 	"LB": {1, 2},                                                           // docs/spec/setting-labels.md, Steps
-	"RO": {1, 2, 3, 4, 5, 6, 7},                                            // docs/spec/routines.md, Steps
+	"RO": {1, 2, 3, 4, 5, 6, 7, 8},                                         // docs/spec/routines.md, Steps; step 9 in pytest (RO-36, RO-37)
 	"BB": {1, 2},                                                           // docs/spec/building-blocks.md, Steps
 	"CA": {1, 2, 3, 4, 5},                                                  // docs/spec/calendar.md, Steps
 	"HD": {},                                                               // docs/spec/hacs-default.md; steps 1 and 2 in pytest, step 3 in pytest (HD-22) and Go (HD-23, 25, 26), step 5 in pytest (HD-30 to 38), step 6 in Go (HD-40 to 44)

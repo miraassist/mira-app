@@ -265,9 +265,9 @@ type app struct {
 	// guarded by proactiveMu.
 	notifier *notifier.Notifier
 	ha       *haws.Client
-	// routineProblem is the repair of a recorder that keeps too little
-	// (docs/spec/routines.md, decision 17).
-	routineProblem routineProblem
+	// recorder is how long Home Assistant's recorder keeps, as the
+	// integration told it last (docs/spec/routines.md, decision 29).
+	recorder recorderKeeps
 	// routineNight is the last search's dossiers, for routine_found.
 	routineNight routineNight
 	// routineTaskHooks replace Mira's tasks for the routines' offer in
@@ -2289,7 +2289,7 @@ func (a *app) httpHandler(runCtx context.Context) http.Handler {
 		Eval: cfg.Server.Eval, EvalRoutines: a.evalRoutines, Token: cfg.Server.Token, HATokenRepair: a.haFromSetup, Conversation: a.engine, Store: a.store, Version: version, InstanceID: a.instanceID(),
 		Logger: a.log, TurnTimeout: longestTimeout(cfg), Checks: a.healthChecks(),
 		Persons: a.persons, Places: a.messagePlaces, Ask: a.ask, HAUser: a.haUser, Tasks: a.tasks,
-		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(), Rooms: a.roomAreas,
+		Problems: a.allProblems, RepairLang: a.haLang, Diagnostics: a.diagnosticsFile, Cleanup: a.cleanup, CallNote: a.callNote, ExposedHash: a.exposedHash, IntegrationVersions: a.integrationVersions, Recorder: a.recorderTold, RunsAsApp: runsAsApp(), LatestRelease: a.latestRelease, Agents: a.agents, StartSkill: a.startSkill, RunJob: a.jobStarter(), Rooms: a.roomAreas,
 		Backup: func(ctx context.Context, w io.Writer) error { return backup.Make(ctx, a.backupMira(), w) },
 		Logins: a.oauth,
 		Restore: func(ctx context.Context, r io.Reader) (any, error) {
@@ -2858,8 +2858,9 @@ func (a *app) allProblems() []haconv.Problem {
 	}
 	// Home Assistant cannot draw pictures (docs/spec/pictures.md, Errors):
 	// goes away when a picture is drawn.
-	// The recorder keeps too little for the routines (docs/spec/routines.md, decision 17).
-	if p, ok := a.routineProblem.problem(); ok {
+	// The recorder is set to keep too little for the routines
+	// (docs/spec/routines.md, decision 30).
+	if p, ok := a.recorder.problem(a.lang); ok {
 		out = append(out, p)
 	}
 	if a.pictures != nil {

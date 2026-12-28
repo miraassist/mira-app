@@ -3,7 +3,9 @@
 Status 2026-12-12: steps 1 to 5 built, with the eval scenarios of step 3 (on gemini-flash-lite-voice: 9 of 9). Decisions by the
 maintainer; the state table checked on the test HA the same day. A job's own model, which the nightly search needs
 ([Scheduled jobs](scheduled-jobs.md), decision 15), is built. Steps 6 and 7 (who counts as a person, a cover's movement
-and its positions; decisions 18 to 28) are built 2026-12-27.
+and its positions; decisions 18 to 28) are built 2026-12-27. Steps 8 and 9 (how long the recorder keeps, told by the
+integration; decisions 29 to 32, [issue 28](https://github.com/miraassist/mira-app/issues/28)) are built
+2026-12-28.
 
 ## Goal
 
@@ -45,7 +47,7 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 | 9 | What is already a task | A routine whose entity and action an existing task of Mira or an automation of the house already does on most of its days is no candidate |
 | 10 | What Mira keeps herself (2026-12-12: "only what is not in Home Assistant") | **Only Mira's own switchings**: Home Assistant sees the owner's user switch (state table, row 4), not the person who spoke. Table `user_actions`: time, entity, action, person, area and channel; every successful call of Home Assistant's switching tools, on every channel. One by voice or Telegram is a voice action (a user action with its person); one in the background (a job, an agent on its own) is Mira on her own: it only marks the logbook's entry as hers (decision 14). Kept 6 weeks, deleted by the nightly cleanup. Everything else Mira reads from the recorder at night, filtered at the source |
 | 11 | Scenes and dossiers (2026-12-12) | A **scene** is one user action with what surrounded it: time, weekday, workday or not (`binary_sensor.workday*` when there is one), offset from sunset and sunrise, who was home, brightness (an illuminance sensor of the area; the sun below the horizon is "dark"), the weather condition, and what changed in the 15 minutes before: doors and windows, presence, media players, motion in the same area, other user actions. A **dossier** is a candidate's scenes (at most 30, the newest) with what the code counted: what holds in every scene, what came before in at least half of them and in how many **control windows** (the same 15 minutes the day before, when the action did not come within an hour of it), the spread of the time and of the sun's offset (median and the median distance to it; the time of day on the clock, so 23:50 and 00:10 lie 20 minutes apart), and **what of this entity and action was already answered** (a no, a task: by what it hangs on). The model gets dossiers, never the recorder's rows |
-| 12 | How far back (2026-12-12) | **As far as the recorder keeps**, at most 6 weeks. When it keeps less than 3 weeks (Home Assistant's default is 10 days), a repair says so and how to raise it (`recorder: purge_keep_days`); routines are still found, on fewer days |
+| 12 | How far back (2026-12-12) | **As far as the recorder keeps**, at most 6 weeks. When it keeps less than 3 weeks (Home Assistant's default is 10 days), a repair says so and how to raise it (`recorder: purge_keep_days`); routines are still found, on fewer days. How Mira learns it: decision 29 |
 | 13 | Too many candidates | At most 20 dossiers a night, those with the most days first; the rest wait for the next night |
 | 14 | Mira's own switchings (2026-12-12, from the state table, row 4) | Mira's calls carry the owner's user like a person's click. A logbook entry that matches one of Mira's voice actions (the same entity and state, within 5 seconds after her successful call) is hers: it counts once, as the voice action with its person, not again as the owner's by hand |
 | 15 | The found routine (2026-12-12) | **Table `routines`**, one row per routine key (entity, action and what it hangs on: `time`, `sunset`, `sunrise`, `event:<event>`; not its minute, so a routine found again replaces its draft): whose it is, the model's draft (trigger, conditions, days, wording), when it was found, when it was offered with its thread and its automation, and the answer (`yes`, `no`, `cannot`; none while open or unanswered) |
@@ -62,6 +64,10 @@ Not the goal: Mira automating the house on her own. Nothing acts without a yes.
 | 26 | `unavailable` and `unknown` | Never an action, and neither is the state an entity comes back with: a light that is `on` after a restart was not switched by anyone. Read in the same pass as decision 20: the entry before it of the same entity says so |
 | 27 | What counts as an automation | Every cause that is not a person's call: besides `automation_triggered` and `script_started` also another integration's, such as `scheduler_triggered`. A `call_service` without a user is no person's either and counts as nothing |
 | 28 | Only what is exposed to Mira (2026-12-27) | The search reads only the entities exposed to Assist: what Mira may not switch she cannot take over. Before, it read every entity Home Assistant had not switched off. While the integration has not sent what is exposed, the search ends with an error and a warning |
+| 29 | How long the recorder keeps (2026-12-28, [issue 28](https://github.com/miraassist/mira-app/issues/28)) | **The integration reads it from Home Assistant's recorder and tells the service**: the days set (`purge_keep_days`), whether it deletes at all (`auto_purge`), and the time of its oldest state (state table, row 13). Until then Mira took the oldest state of `sun.sun` for it, because Home Assistant's API does not name the setting. That was wrong: a recorder with an `include` list without `sun` has no state of it, so with 42 days set the repair said "only 0 days" |
+| 30 | When the repair comes | **Only by the setting**: `auto_purge` is on and `purge_keep_days` is less than 21. It names the days set. A history that is still young (a new database, the setting raised last week) makes no repair: nothing is left for the user to do, and the search uses the days there are. After the setting is raised and Home Assistant restarted, the repair goes with the next status read |
+| 31 | When the setting is not known | **No repair, and no guess** from any entity's history: an older integration, or a Home Assistant whose recorder does not give the values. It leaves a log line |
+| 32 | The sun | Only a part of a scene (decision 11), never a measure of the recorder. A house that does not record `sun.sun` has scenes without the sun; the search says so in the log |
 
 ## Example dialogues
 
@@ -96,13 +102,14 @@ the routine comes again when a later night finds it again.
 | 3 | A light switched by an automation | the automation | `context_event_type: automation_triggered`, `context_entity_id` the automation; **`context_user_id` may be set too** (the user who fired its trigger) | as row 1; left out by `context_event_type` (also `script_started`), not by a missing user | 2026-12-12: an automation on an event fired with the owner's token: `automation_triggered`, `automation.routinen_probe`, and the owner's `context_user_id` |
 | 4 | A light switched by Mira | a tool call of Mira (Home Assistant's MCP `intent__HassTurnOff`) | `context_user_id` **the owner's** (Mira works with the owner's token, [HACS default](hacs-default.md)), `call_service`, `context_domain: homeassistant` | **not from the entry**: the user is the same as a person's click, and `homeassistant` is no sure mark (assumption: a card may call `homeassistant.turn_on` too). Mira knows her own (decision 14) | 2026-12-12: `intent__HassTurnOff`/`On` on "Küchenlicht": the owner's `context_user_id`, `call_service`, `homeassistant`/`turn_off` |
 | 5 | The states around a scene | — | the recorder's states of the scene's context entities in a window | `/api/history/period/<start>?filter_entity_id=…&end_time=…&minimal_response&no_attributes` (or `history/history_during_period`), one call per scene; times in UTC with `Z` (`+00:00` is read as a space and refused) | 2026-12-12: a 20-minute window over the front door and the kitchen light: both entities, the door with its state at the start |
-| 6 | How far the recorder reaches | — | a window 3 weeks back returns no state for `sun.sun` | the history of `sun.sun` over one day, 21 days ago (Home Assistant names no `purge_keep_days` through its API) | 2026-12-12: the test HA (default 10 days): 21 days back 0 states, 11 days back its first state of 2026-12-01 |
+| 6 | How far the recorder reaches (**replaced by row 13**, decision 29) | — | a window 3 weeks back returns no state for `sun.sun` | the history of `sun.sun` over one day, 21 days ago (Home Assistant names no `purge_keep_days` through its API) | 2026-12-12: the test HA (default 10 days): 21 days back 0 states, 11 days back its first state of 2026-12-01 |
 | 7 | A cover opened by an automation | the automation's `cover.open_cover` | `opening` with `automation_triggered`; `open` 9 s later **without any `context_*`** | as row 1; the end joined to its start (decision 20) | 2026-12-27, `cover.hall_window`: `opening` `automation_triggered`, `automation.probe_issue19`; `open` with no cause |
 | 8 | A cover opened or closed by a person | the user's call | `closing` with `call_service` and the user; `closed` 10 s later without any `context_*` | as row 7 | 2026-12-27: the same both ways |
 | 9 | A closing cover stopped halfway | the user's `cover.stop_cover` | `closing` with its cause, then `open` with the cause of the **stop** (`call_service`) | as row 7; counts as nothing (decision 21) | 2026-12-27: stopped after 7 s: `open`, `call_service`, `stop_cover`. An automation's movement stopped by a person: `opening` `automation_triggered`, `open` `stop_cover`; it stays the automation's |
 | 10 | A cover reversed | a second call while it moves | `closing`, then `opening`, each with its own cause, then `open` without one | as row 7; the second movement counts (decision 21) | 2026-12-27: reversed after 2 s: as named |
 | 11 | A cover moved between two positions | a scheduler's `cover.set_cover_position` | the state stays `open`; only `current_position` changes (first after 5 s, then at the end), without any cause; no logbook entry | not from the logbook (decision 24) | 2026-12-27, read in a real house's recorder: a Z-Wave cover, 20 % to 100 % and back |
 | 12 | Who called an action | any call | `logbook/get_action_calls`: `domain`, `service`, `service_data` (`entity_id`, `position`), `when`; `context_user_id` for a person, `context_event_type` `automation_triggered` or `scheduler_triggered` else | the command over the websocket, one call per day; admin only (Mira has the owner's token) | 2026-12-27: test HA (2026.12): a person's calls with the user alone, the automation's with `automation_triggered` and the user; a real house: `scheduler_triggered` without a user |
+| 13 | How long the recorder keeps | Home Assistant starts with its configuration (the setting changes only with a restart) | in Home Assistant's own process, `homeassistant.helpers.recorder.get_instance(hass)`: `keep_days`, `auto_purge`, `states_manager.oldest_ts` (seconds, `None` without a state) | the integration reads them and sends them with its status read, every minute (step 9) | 2026-12-28 (2026.12.0), read by a throwaway component: default configuration: 10, on, the oldest state the same as `min(last_updated_ts)` in the database, though `sun.sun` begins later; `include` without `sun`, 42 days, a new database: 42, on, `None`, and `sun.sun` has 0 states (issue 28); `auto_purge: false`, 5 days: 5, off, `None`. The values are there when a component that loads after the recorder is set up |
 
 Interrupting and cancelling: nothing waits on these signals; the nightly job reads them once. The offer waits for no
 signal: it is an entry, answered in a turn.
@@ -113,8 +120,7 @@ signal: it is an entry, answered in a turn.
    (Home Assistant's `HassTurnOn`, `HassTurnOff`, `HassSetPosition`, a script) succeeds in a turn.
 2. **Scenes and dossiers** (decisions 5, 9, 11, 12, 13). The tool `routine_dossiers`: it reads the user actions of the
    window (the logbook, rows 1 to 4; Mira's voice actions), finds the candidates, builds each scene from the recorder
-   (row 5), counts, names what was already answered, and returns at most 20 dossiers. When the recorder reaches less
-   than 3 weeks (row 6), it makes the repair.
+   (row 5), counts, names what was already answered, and returns at most 20 dossiers.
 3. **The nightly job** (decision 6): the job template `suchen` of `routine-anbieten`, its first job at 3:45, with the
    task to judge the dossiers and call `routine_found` for each routine. `routine_found` checks the draft against the
    dossier, refuses a routine already answered, and keeps it (decision 15). The skill is always on, as
@@ -126,6 +132,13 @@ signal: it is an entry, answered in a turn.
    it.
 5. **The yes and the no** (decision 8). `routine_accept` switches the task on and ends the offer as done;
    `routine_decline` deletes the task, keeps the no and ends the offer. The nightly cleanup (decision 16).
+6. **How long the recorder keeps** (decisions 29 to 31). The integration reads the three values (row 13) at each of its
+   status reads and sends them as optional query parameters of `GET /v1/status`, as it does with Music Assistant's
+   version: `recorder_keep_days` (a whole number), `recorder_auto_purge` (`true` or `false`), `recorder_oldest`
+   (seconds since the epoch; left out without a state). The service keeps the last values in memory, heard only from
+   the integration; a read without them clears them. The repair is made from them when the problems are gathered, so
+   it is in the answer of the same read. `routine_dossiers` gives the model `recorder_days`: the days since the
+   oldest state, at most 42; left out when it is not known, never 0 for "not known".
 
 ### When a step fails
 
@@ -136,7 +149,11 @@ signal: it is an entry, answered in a turn.
 | 2 | One scene's history cannot be read | The scene is left out, with a warning naming the entity and the time; the dossier says it has one scene less |
 | 2 | A cover's movement has no end that fits (decision 21) | Nobody: it is no error, the movement is only no candidate; the search's log line counts those left out (`movements_dropped`) |
 | 2 | The action calls cannot be read (Home Assistant away) | A warning naming the day and the error; the search goes on without positions |
-| 2 | The recorder reaches less than 3 weeks | A repair (decision 12); the search goes on with what there is |
+| 2 | `sun.sun` has no history (not recorded) | A warning in the search's log: the scenes come without the sun; the search goes on |
+| 6 | The recorder is set to keep less than 3 weeks | A repair with the days set (decision 30); the search goes on with what there is |
+| 6 | The integration cannot read the values (no recorder; Home Assistant changed them: they are attributes of its recorder, not a promised interface) | A warning in Home Assistant's log naming what failed, once per start; the parameters are left out, the status read goes on; no repair |
+| 6 | The service was told nothing (an older integration, or the row before) | The search's log line says `recorder=unknown`; no repair |
+| 6 | A value does not parse | A warning in the service's log naming the parameter and its text; it counts as not told; the status is answered |
 | 3 | The model's draft names an event or a condition that is not in the dossier, a switching no task repeats, or a routine already answered | `routine_found` refuses it with the reason; the model may correct it or leave the routine out |
 | 3 | The job's run fails (the model, its time) | As every job: the last result on the page and a warning; nothing is offered that night |
 | 4 | The code cannot write the task (a condition without its entity, a switching no task repeats) | A warning naming the routine and the reason; the routine is kept as `cannot` (decision 8) and the next one is tried |
@@ -149,7 +166,9 @@ signal: it is an entry, answered in a turn.
 ### Cost
 
 - Noting: one row per voice action.
-- The night: one history call of the sun over the window (it also gives the recorder's reach and the sunsets), one
+- How long the recorder keeps: no call of its own and no database query; three attributes read in memory, once a
+  minute, sent with a request that goes out anyway.
+- The night: one history call of the sun over the window (the sunsets and sunrises), one
   logbook call per day of the window (42, one after the other; days the recorder no longer has come back empty) over the
   entities of decision 5, one read of the states of the sensor domains (the device classes);
   then **two history calls per scene** (its 15 minutes and its control window), only for the candidates' scenes: at
@@ -174,7 +193,7 @@ signal: it is an entry, answered in a turn.
 
 ## Scenarios
 
-`RO-01` to `RO-06`, `RO-08` to `RO-10`, `RO-13` to `RO-30` in [routines.feature](routines.feature).
+`RO-01` to `RO-06`, `RO-08` to `RO-10`, `RO-13` to `RO-37` in [routines.feature](routines.feature).
 
 ## Steps
 
@@ -202,3 +221,15 @@ signal: it is an entry, answered in a turn.
    a dossier's action is still `open` or `closed`, its scenes now lie at the start of the movement.
 7. **Movements between two positions** (decision 24; built 2026-12-27; `logbook/get_action_calls` is there since Home Assistant 2026.11, Mira's oldest): RO-25, RO-26, HC-04, the eval scenario `routine-position`. The skill `routine-anbieten` is
    told in the same step what the action `position 20` means.
+8. **How long the recorder keeps, the service** (decisions 29 to 32; built 2026-12-28, `cmd/mira/recorder.go`): the parameters of `GET /v1/status`
+   (`docs/openapi.yaml` too), the repair from them, `recorder_days` and its words in the description of
+   `routine_dossiers`, the sun no longer a measure, the log lines. RO-13 (its test is rewritten: it measured the sun),
+   RO-31 to RO-35, as unit tests.
+9. **How long the recorder keeps, the integration** (decisions 29 to 31; built 2026-12-28): reading and sending the values,
+   `recorder` in the manifest's `after_dependencies`; the repair's text `routines_problem` in all languages, which says
+   today that the problem goes after three weeks: it goes after the restart. RO-36, RO-37 in pytest, against Home
+   Assistant's real recorder. With it the guide, in both
+   languages: when this repair goes, and that a recorder with an `include` list needs `sun` in it.
+
+   Older partners ([Versions](versions.md)): an older service ignores the parameters and keeps measuring the sun until
+   it is updated; an older integration sends none, so there is no repair. No minimum is raised.
