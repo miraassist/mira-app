@@ -281,9 +281,8 @@ func TestRO06_WhatIsAutomatedExcludedOrRareIsNoCandidate(t *testing.T) {
 	}
 }
 
-// RO-13 A recorder that keeps less than 3 weeks makes the repair; the
-// dossiers use what there is.
-func TestRO13_ARecorderThatKeepsLessThan3WeeksIsShort(t *testing.T) {
+// RO-13 (the search): with 10 days of history the dossiers use the 10 days.
+func TestRO13_TheDossiersUseTheDaysThereAre(t *testing.T) {
 	f := &fakeSource{}
 	withSun(f, 10)
 	for n := 1; n <= 6; n++ {
@@ -293,13 +292,32 @@ func TestRO13_ARecorderThatKeepsLessThan3WeeksIsShort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Short || res.Reach > 11*24*time.Hour || len(res.Dossiers) != 1 {
-		t.Errorf("short %v reach %v dossiers %d", res.Short, res.Reach, len(res.Dossiers))
+	if res.NoSun || len(res.Dossiers) != 1 || res.Dossiers[0].Days != 6 {
+		t.Errorf("no sun %v dossiers %+v", res.NoSun, res.Dossiers)
 	}
-	f = &fakeSource{}
-	withSun(f, 30)
-	if res, _ := Search(context.Background(), f, house(), nil, now, nil); res.Short {
-		t.Errorf("30 days counted as short: %v", res.Reach)
+}
+
+// RO-33 (the search): a house that does not record the sun gets its dossier,
+// with scenes that name no sun.
+func TestRO33_WithoutTheSunTheScenesNameNone(t *testing.T) {
+	f := &fakeSource{}
+	for n := 1; n <= 7; n++ {
+		f.log = append(f.log, LogEntry{EntityID: "light.wohnzimmer", State: "off", At: daysAgo(n, 22, 30)})
+	}
+	res, err := Search(context.Background(), f, house(), nil, now, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.NoSun || len(res.Dossiers) != 1 || len(res.Dossiers[0].Scenes) != 7 {
+		t.Fatalf("no sun %v dossiers %+v", res.NoSun, res.Dossiers)
+	}
+	for _, s := range res.Dossiers[0].Scenes {
+		if s.Sun != "" || s.Sunset != nil || s.Sunrise != nil {
+			t.Errorf("a scene names the sun: %+v", s)
+		}
+	}
+	if !strings.Contains(res.Describe(), "no_sun=true") {
+		t.Errorf("log %q", res.Describe())
 	}
 }
 

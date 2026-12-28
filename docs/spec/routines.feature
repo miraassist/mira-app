@@ -60,9 +60,9 @@ Feature: RO Routines (docs/spec/routines.md)
 
   @step2
   Scenario: RO-13 A recorder that keeps less than 3 weeks makes a repair
-    Given a recorder whose oldest state change is 10 days old
-    When the night's dossiers are built
-    Then a repair says the recorder keeps too little and how to raise it, and the dossiers use the 10 days
+    Given a recorder set to keep 10 days
+    When the integration reads the status and the night's dossiers are built
+    Then a repair names the 10 days and how to raise them, and the dossiers use the 10 days
 
   @step2
   Scenario: RO-14 At most 20 dossiers a night
@@ -165,3 +165,45 @@ Feature: RO Routines (docs/spec/routines.md)
     Given a light exposed to Assist and a switch that is not
     When the night's dossiers are built
     Then the logbook is asked for the light only, and while it is not known what is exposed the search ends with an error
+
+  @step8
+  Scenario: RO-31 A long setting with a young history makes no repair
+    Given a recorder set to keep 42 days whose oldest state is 7 days old
+    When the integration reads the status and the night's dossiers are built
+    Then there is no repair, and the dossiers use the 7 days and say so
+
+  @step8
+  Scenario: RO-32 A recorder that deletes nothing makes no repair
+    Given a recorder set to keep 5 days with its automatic deletion switched off
+    When the integration reads the status
+    Then there is no repair
+
+  @step8
+  Scenario: RO-33 A recorder without the sun makes no repair
+    Given a recorder set to keep 42 days that does not record the sun, and a light switched by hand on 7 days
+    When the night's dossiers are built
+    Then there is no repair, the light has a dossier whose scenes name no sun, and the log says the sun is not recorded
+
+  @step8
+  Scenario: RO-34 A setting that is not known makes no repair
+    Given an integration that sends nothing about the recorder, and one that sends a number of days that does not parse
+    When the integration reads the status and the night's dossiers are built
+    Then there is no repair, the dossiers name no recorder days, and the log says why
+
+  @step8
+  Scenario: RO-35 The repair goes when the setting is raised
+    Given the repair of a recorder set to keep 10 days
+    When the integration's next status read says 42 days
+    Then the answer of this read has no repair any more
+
+  @step9
+  Scenario: RO-36 The integration tells how long the recorder keeps
+    Given Home Assistant's recorder with an include list without the sun, set to keep 42 days
+    When the integration reads the status
+    Then it sends 42 days, that old states are deleted, and the time of the oldest state
+
+  @step9
+  Scenario: RO-37 Recorder values that cannot be read do not stop the status
+    Given a Home Assistant whose recorder does not give the values
+    When the integration reads the status twice
+    Then both reads go out without them, and one warning names what failed

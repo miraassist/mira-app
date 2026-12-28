@@ -22,8 +22,9 @@ import (
 const (
 	// Window is how far back the search reads, at most.
 	Window = 42 * 24 * time.Hour
-	// MinReach is what the recorder should keep; less makes the repair.
-	MinReach = 21 * 24 * time.Hour
+	// MinKeepDays is what the recorder should be set to keep; less makes the
+	// repair (decision 30).
+	MinKeepDays = 21
 	// MinDays is on how many days a candidate's action came.
 	MinDays = 5
 	// MaxScenes is the newest scenes a dossier keeps.
@@ -187,10 +188,9 @@ type Dossier struct {
 // Result is a night's search.
 type Result struct {
 	Dossiers []Dossier
-	// Reach is how far back the recorder has states; Short when it is
-	// less than MinReach (the repair, decision 12).
-	Reach time.Duration
-	Short bool
+	// NoSun is set when sun.sun has no history (Home Assistant does not
+	// record it): the scenes then come without the sun (decision 32).
+	NoSun bool
 	// Waiting are the candidates beyond MaxDossiers.
 	Waiting int
 	// Dropped are the covers' movements without an end that fits (decision
@@ -217,10 +217,7 @@ func Search(ctx context.Context, src Source, h House, own []store.UserAction, no
 	if err != nil {
 		return res, fmt.Errorf("the sun's history: %w", err)
 	}
-	if changes := sun[Sun]; len(changes) > 0 {
-		res.Reach = now.Sub(changes[0].At)
-	}
-	res.Short = res.Reach < MinReach
+	res.NoSun = len(sun[Sun]) == 0
 	log, err := logbook(ctx, src, h, start, now)
 	if err != nil {
 		return res, err
@@ -696,7 +693,7 @@ func median(vals []int) int {
 // Describe is a line for the log.
 func (r Result) Describe() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "dossiers=%d waiting=%d reach_days=%.0f short=%v skipped=%d movements_dropped=%d",
-		len(r.Dossiers), r.Waiting, r.Reach.Hours()/24, r.Short, len(r.Skipped), r.Dropped)
+	fmt.Fprintf(&b, "dossiers=%d waiting=%d no_sun=%v skipped=%d movements_dropped=%d",
+		len(r.Dossiers), r.Waiting, r.NoSun, len(r.Skipped), r.Dropped)
 	return b.String()
 }

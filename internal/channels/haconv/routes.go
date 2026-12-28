@@ -28,7 +28,10 @@ func (s *Server) routes() {
 		Summary: "Forget a conversation's history", Request: ConversationReset{}, Response: ResetDone{}, Errors: []int{400, 500}}, s.resetConversation)
 	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/status", Right: api.StatusRead, Tag: tag,
 		Summary: "What waits, quiet mode, problems for the repairs", Response: Status{}, Errors: []int{500},
-		Query: []api.Param{{Name: "music_assistant", Description: "Music Assistant's version when it is loaded, for the usage report; heard only from the integration (docs/spec/usage-reports.md, decision 21)"}, {Name: "fritz", Description: "Mira FRITZ!Box's version when it is set up, for the bulletins; heard only from the integration (docs/spec/bulletins.md, step 9)"}}}, s.status)
+		Query: []api.Param{{Name: "music_assistant", Description: "Music Assistant's version when it is loaded, for the usage report; heard only from the integration (docs/spec/usage-reports.md, decision 21)"}, {Name: "fritz", Description: "Mira FRITZ!Box's version when it is set up, for the bulletins; heard only from the integration (docs/spec/bulletins.md, step 9)"},
+			{Name: "recorder_keep_days", Description: "How many days Home Assistant's recorder is set to keep (purge_keep_days), for the routines' repair; heard only from the integration, like the next two (docs/spec/routines.md, step 8)"},
+			{Name: "recorder_auto_purge", Description: "Whether the recorder deletes old states at all: true or false"},
+			{Name: "recorder_oldest", Description: "The time of the recorder's oldest state in seconds since the epoch; left out without one"}}}, s.status)
 	m.Handle(api.Route{Method: http.MethodGet, Path: "/v1/diagnostics", Right: api.DiagnosticsRead, Tag: tag,
 		Summary: "The diagnostics file, without personal data (docs/spec/diagnostics.md)", Response: diag.File{}, Errors: []int{404}}, s.diagnostics)
 	m.Handle(api.Route{Method: http.MethodPost, Path: "/v1/cleanup", Right: api.ServiceSetup, Tag: tag,

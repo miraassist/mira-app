@@ -124,6 +124,11 @@ type Options struct {
 	// (the parameter fritz, docs/spec/bulletins.md, step 9); only the
 	// integration's own call is heard.
 	IntegrationVersions func(integration, musicAssistant, fritz string)
+	// Recorder gets how long Home Assistant's recorder keeps, as the
+	// integration sends it with its status call; "" for what it does not send
+	// (docs/spec/routines.md, step 8). Called before Problems, so the repair
+	// of the same answer follows it. Nil: nobody wants it.
+	Recorder func(keepDays, autoPurge, oldest string)
 	// RunsAsApp: the service is the HA app (docs/spec/service-update.md,
 	// decision 5); LatestRelease the newest release read from GitHub, nil
 	// when none is read or none is asked for.
@@ -700,10 +705,13 @@ type StatusRelease struct {
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
-	if s.opts.IntegrationVersions != nil {
-		if c, ok := access.CallerFrom(r.Context()); ok && c.Integration() {
-			q := r.URL.Query()
+	if c, ok := access.CallerFrom(r.Context()); ok && c.Integration() {
+		q := r.URL.Query()
+		if s.opts.IntegrationVersions != nil {
 			s.opts.IntegrationVersions(r.Header.Get(headerIntegration), q.Get("music_assistant"), q.Get("fritz"))
+		}
+		if s.opts.Recorder != nil {
+			s.opts.Recorder(q.Get("recorder_keep_days"), q.Get("recorder_auto_purge"), q.Get("recorder_oldest"))
 		}
 	}
 	pending, err := s.opts.Store.CountPendingMessages(r.Context())
