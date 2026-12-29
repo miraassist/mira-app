@@ -118,9 +118,9 @@ Everything is read only.
 
 | Field | Meaning |
 |---|---|
-| `call.tool.name` | the tool's name without its server (`HassTurnOff`, `memory_save`, `search`) |
+| `call.tool.name` | the tool's name without its server and, for Home Assistant's tools, without the integration before it (`HassTurnOff`, `memory_save`, `search`); see A tool's name |
 | `call.tool.server` | the MCP server (`ha`, `paperless`), empty for Mira's own tools |
-| `call.tool.qualified` | the name as the model calls it (`ha__HassTurnOff`) |
+| `call.tool.qualified` | the name as the model calls it (`ha__intent__HassTurnOff`) |
 | `call.tool.read_only` | the tool only reads |
 | `call.tool.own` | one of Mira's own tools |
 | `call.tool.web_content` | its result is web content (web search, web page) |
@@ -177,6 +177,20 @@ name: the automation editor picks a label by name and saves `label_id: kinderzim
     as a hook that never fires.
   - `label` that is no string: the hook fails, as every hook with a wrong argument (a failed hook counts as deny,
     HK-50).
+
+**A tool's name** (decided 2026-12-29, the maintainer). Since 2026.10 Home Assistant puts the integration before a tool's
+name (`intent__HassTurnOff`, `light__HassLightSet`). Hooks saw that name, while the guide, the reference for writing
+rules and its example said `HassTurnOff`: a rule like "an unknown voice unlocks nothing" never applied, and nothing said
+so. Now both names work:
+
+- `call.tool.name` is the short name, `HassTurnOff`, as the documents say.
+- **A hook that names the tool by its long name sees the long name**: a string in its code that is `intent__HassTurnOff` or
+  its beginning with the integration (`intent__`). This is decided per hook and tool when the call comes; a comment does
+  not count. So a rule someone changed to the long name keeps working.
+- A script's tool keeps its name (`script__alles_auf`): without `script__` a script could not be told from a tool of the
+  same name.
+- Only Home Assistant's server (`ha`); other servers' names stay as they are.
+- **Cost**: the strings of a hook are read once, when it loads.
 
 **A script called as a tool** (decided 2026-12-29, the maintainer). Home Assistant offers each script exposed to Assist as
 a tool of its own, `script__<script>`, with the script's fields as arguments. Until then such a call had no target, so
@@ -439,6 +453,7 @@ model; until 2026-10-28 nothing checked it. Now the action passes the hooks as a
    `has_label`; the model's reference for writing rules (`internal/hooks/reference.md`) and the guide (DE, EN) say so.
    HK-87 to HK-90. Built 2026-12-18, not released.
 6. **A script is a target** (decided 2026-12-29, the maintainer; built): see A script called as a tool. HK-91 to HK-95.
+7. **Both names of a tool** (decided 2026-12-29, the maintainer; built): see A tool's name. HK-96 to HK-98.
 
 ## Later
 

@@ -149,7 +149,10 @@ func (e *Engine) predeclared() starlark.StringDict {
 
 // callValue is the call as a hook sees it (docs/spec/hooks.md, What a hook
 // sees); frozen, so hooks only read it.
-func callValue(c tools.Call) starlark.Value {
+func callValue(c tools.Call) starlark.Value { return callNamed(c, shortName(c.Spec)) }
+
+// callNamed is callValue with the name the tool has for the hook (names.go).
+func callNamed(c tools.Call, short string) starlark.Value {
 	who := c.PersonBy
 	if c.Person != "" && who == "" {
 		who = "signed_in"
@@ -170,7 +173,7 @@ func callValue(c tools.Call) starlark.Value {
 	for _, e := range c.Candidates {
 		candidates = append(candidates, entityValue(e))
 	}
-	server, short := c.Spec.Server, c.Spec.Name
+	server := c.Spec.Server
 	v := object(starlark.StringDict{
 		"tool": object(starlark.StringDict{
 			"name":               starlark.String(short),

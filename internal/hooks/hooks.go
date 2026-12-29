@@ -60,6 +60,8 @@ type hook struct {
 	globals     starlark.StringDict
 	// active is false for a hook with ACTIVE = False: loaded, not called.
 	active bool
+	// strings are the string literals of its code (names.go).
+	strings []string
 }
 
 // id is how the log and the verdict name a hook: "system/web.star".
@@ -328,6 +330,9 @@ func (e *Engine) compile(level, name string, src []byte) (*hook, error) {
 		return nil, describeErr(err)
 	}
 	h.globals = globals
+	if h.strings, err = literals(name, src); err != nil {
+		return nil, err
+	}
 	desc, ok := globals["DESCRIPTION"].(starlark.String)
 	if !ok || strings.TrimSpace(string(desc)) == "" {
 		return nil, errors.New("DESCRIPTION is missing")
@@ -383,13 +388,21 @@ func (e *Engine) textsIn(ctx context.Context) texts { return textsFor(i18n.In(ct
 func (e *Engine) Decide(ctx context.Context, c tools.Call) tools.Decision {
 	t := e.textsIn(ctx)
 	call := callValue(c)
+	var long starlark.Value // with the tool's long name, made when a hook names it
 	cur := &verdictValue{kind: kindAllow}
 	for _, h := range e.cur.Load().chain {
 		thread := e.thread(h)
 		thread.SetLocal("call", c)
 		thread.SetLocal("texts", t)
 		thread.SetLocal("labels", c.LabelNames)
-		res, err := starlark.Call(thread, h.pre, starlark.Tuple{call, cur}, nil)
+		seen := call
+		if h.namesLong(c.Spec) {
+			if long == nil {
+				long = callNamed(c, c.Spec.Name)
+			}
+			seen = long
+		}
+		res, err := starlark.Call(thread, h.pre, starlark.Tuple{seen, cur}, nil)
 		var v *verdictValue
 		if err == nil {
 			v, err = asVerdict(res)

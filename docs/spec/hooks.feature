@@ -309,3 +309,26 @@ Feature: HK Hooks
     Given third-party text before the turn
     When the model calls script__alles_auf or intent__HassTurnOff for the lock
     Then the questions are "Soll ich das Skript „Alles aufschließen“ ausführen?" and "Soll ich Haustür aufschließen?"
+
+  # --- A tool's name (hooks.md, step 7) -------------------------------------------------------------------
+
+  @step7
+  Scenario: HK-96 The guide's example rule applies to Home Assistant's real tool names
+    Given the example "an unknown voice unlocks nothing" from the guide, in German and English, and from the reference
+    When an unknown voice has the lock unlocked through intent__HassTurnOff
+    Then the rule refuses it
+    And locking through intent__HassTurnOn is not refused by it
+
+  @step7
+  Scenario: HK-97 A rule with the long name keeps working
+    Given a rule that compares call.tool.name with "intent__HassTurnOff", names it in a list, or asks for the beginning "intent__"
+    When the tool is called
+    Then the rule applies
+    And a rule that names one tool long and another short applies to both
+    And the long name in a comment changes nothing
+
+  @step7
+  Scenario: HK-98 Scripts and other servers keep their names
+    Given a rule that compares call.tool.name with "script__alles_auf" or with another server's "a__b"
+    When that tool is called
+    Then the rule applies
