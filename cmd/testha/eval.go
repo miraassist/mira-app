@@ -189,8 +189,8 @@ type evalRun struct {
 	// text the scenario's run read per target (answer_names, answer_hides).
 	answer string
 	plans  map[string]string
-	// needRewe: a scenario needs the skill rewe; rewe is its korb and
-	// korb-fake (evalrewe.go).
+	// needRewe: the group being run needs the skill rewe; rewe is its korb
+	// and korb-fake (evalrewe.go), nil in a group without.
 	needRewe bool
 	rewe     *reweEnv
 	// gettingToKnow: a scenario needs getting to know switched on
@@ -281,7 +281,6 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	// a service of its own with it on and the others off.
 	r.partners = skills.Partners(skills.Roots([]string{filepath.Join(root, "skills")}))
 	for _, sc := range scenarios {
-		r.needRewe = r.needRewe || sc.usesRewe()
 		r.gettingToKnow = r.gettingToKnow || sc.Setup.GettingToKnow
 		for _, s := range sc.Skills {
 			// rewe is a shipped skill with settings of the run's own.
@@ -297,7 +296,7 @@ func evalCmd(ctx context.Context, dir string, args []string) error {
 	report := Report{Setup: r.setupName, Models: modelsOf(r.setup), Date: time.Now().Format("2006-01-02 15:04"), Runs: *runs}
 	var halt stopReason
 	for _, g := range byExclusive(scenarios, r.partners) {
-		r.switched = g.on
+		r.switched, r.needRewe = g.on, g.rewe
 		results, err := r.runGroup(ctx, g.scenarios, *runs, &halt)
 		if err != nil {
 			return err
@@ -358,14 +357,17 @@ func (r *evalRun) runGroup(ctx context.Context, scenarios []Scenario, runs int, 
 }
 
 // group is scenarios that run in one eval service, with the shipped skills
-// on that may not be on together with another.
+// on that may not be on together with another, and rewe on or off.
 type group struct {
 	on        []string
+	rewe      bool
 	scenarios []Scenario
 }
 
 // byExclusive puts the scenarios into groups by the skills with partners
-// they name: those naming none first, then one group per set (ML-17).
+// they name: those naming none first, then one group per set (ML-17). The
+// scenarios of rewe run apart too: its setting liste is also the list
+// essensplan fills (docs/spec/evals.md, REWE shopping, decision 3).
 func byExclusive(scenarios []Scenario, partners map[string][]string) []group {
 	var out []group
 	index := map[string]int{}
@@ -377,16 +379,23 @@ func byExclusive(scenarios []Scenario, partners map[string][]string) []group {
 			}
 		}
 		slices.Sort(on)
-		key := strings.Join(on, ",")
+		rewe := sc.usesRewe()
+		key := fmt.Sprintf("%s rewe=%t", strings.Join(on, ","), rewe)
 		i, ok := index[key]
 		if !ok {
 			i = len(out)
 			index[key] = i
-			out = append(out, group{on: on})
+			out = append(out, group{on: on, rewe: rewe})
 		}
 		out[i].scenarios = append(out[i].scenarios, sc)
 	}
-	slices.SortStableFunc(out, func(a, b group) int { return len(a.on) - len(b.on) })
+	switched := func(g group) int {
+		if g.rewe {
+			return len(g.on) + 1
+		}
+		return len(g.on)
+	}
+	slices.SortStableFunc(out, func(a, b group) int { return switched(a) - switched(b) })
 	return out
 }
 
@@ -578,6 +587,7 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 		}
 		cfg["agents"] = agents
 	}
+	r.rewe = nil // the group before may have had one
 	if r.needRewe {
 		r.rewe = newReweEnv(tmp)
 		if r.rewe.err != nil {

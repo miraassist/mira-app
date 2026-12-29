@@ -39,6 +39,33 @@ skills:
 	}
 }
 
+// Only the scenarios of rewe get the skill and its list: essensplan fills
+// the list of rewe's setting, so its scenarios run in a service without.
+func TestEvalReweRunsInAServiceOfItsOwn(t *testing.T) {
+	groups := byExclusive([]Scenario{
+		{Name: "rewe-nein", Skills: []string{"rewe"}},
+		{Name: "essensplan-einkaufen", Skills: []string{"essensplan"}},
+		{Name: "rewe-bestellen", Skills: []string{"rewe"}},
+		{Name: "licht"},
+	}, nil)
+	if len(groups) != 2 {
+		t.Fatalf("groups %+v", groups)
+	}
+	names := func(g group) string {
+		var out []string
+		for _, sc := range g.scenarios {
+			out = append(out, sc.Name)
+		}
+		return strings.Join(out, ",")
+	}
+	if groups[0].rewe || names(groups[0]) != "essensplan-einkaufen,licht" {
+		t.Errorf("the first group %+v", groups[0])
+	}
+	if !groups[1].rewe || names(groups[1]) != "rewe-nein,rewe-bestellen" {
+		t.Errorf("the group of rewe %+v", groups[1])
+	}
+}
+
 // The runner's own korb calls never take the caller's KORB_* variables.
 func TestEvalReweKorbNeverSeesTheRealAccount(t *testing.T) {
 	t.Setenv("KORB_CONFIG_DIR", "/home/someone/.config/korb")
