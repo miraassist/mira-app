@@ -225,9 +225,9 @@ func lastToolMessage(req llm.ChatRequest) string {
 // M1 acceptance, in fakes: a light is switched and a sensor read over Telegram.
 func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}},
 		fakellm.Step{Content: "Das Küchenlicht ist an."},
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "In der Küche sind es 21,5 °C."},
 	)
 
@@ -235,9 +235,9 @@ func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 	if resp.Text != "Das Küchenlicht ist an." || resp.ToolRounds != 1 {
 		t.Fatalf("turn 1 = %+v", resp)
 	}
-	calls := h.haCalls("HassTurnOn")
+	calls := h.haCalls("intent__HassTurnOn")
 	if len(calls) != 1 || calls[0].Args["name"] != "Küchenlicht" {
-		t.Fatalf("HassTurnOn calls = %+v", calls)
+		t.Fatalf("intent__HassTurnOn calls = %+v", calls)
 	}
 	if got := lastToolMessage(h.llm.Last().Request); got != `{"success":true}` {
 		t.Errorf("model saw tool result %q", got)
@@ -248,7 +248,7 @@ func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 		t.Fatalf("turn 2 = %+v", resp)
 	}
 	if got := lastToolMessage(h.llm.Last().Request); !strings.Contains(got, "21,5 °C") {
-		t.Errorf("GetLiveContext result not passed to the model: %q", got)
+		t.Errorf("homeassistant__GetLiveContext result not passed to the model: %q", got)
 	}
 
 	reqs := h.llm.Requests()
@@ -275,7 +275,7 @@ func TestTelegramSwitchesLightAndReadsSensor(t *testing.T) {
 func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 	h := newHarness(t,
 		fakellm.Step{Content: "Hallo!"},
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "21,5 Grad."},
 		fakellm.Step{Content: "Gern."},
 	)
@@ -310,7 +310,7 @@ func TestConsecutiveTurnsKeepThePrefixCached(t *testing.T) {
 
 // M1 acceptance, in fakes: a lock command only runs after the user confirms.
 func TestLockRunsOnlyAfterConfirmation(t *testing.T) {
-	lock := []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Haustür"}`)}
+	lock := []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Haustür"}`)}
 	h := newHarness(t,
 		fakellm.Step{ToolCalls: lock},
 		fakellm.Step{Content: "Soll ich die Haustür wirklich abschließen?"},
@@ -319,7 +319,7 @@ func TestLockRunsOnlyAfterConfirmation(t *testing.T) {
 	)
 
 	r1 := h.say(t, config.ChannelTelegram, "1", "Schließ die Haustür ab")
-	if n := len(h.haCalls("HassTurnOn")); n != 0 {
+	if n := len(h.haCalls("intent__HassTurnOn")); n != 0 {
 		t.Fatalf("lock ran without confirmation (%d calls)", n)
 	}
 	if got := lastToolMessage(h.llm.Last().Request); !strings.Contains(got, "NICHT AUSGEFÜHRT") {
@@ -330,18 +330,18 @@ func TestLockRunsOnlyAfterConfirmation(t *testing.T) {
 	}
 
 	h.say(t, config.ChannelTelegram, "1", "Ja")
-	if n := len(h.haCalls("HassTurnOn")); n != 1 {
+	if n := len(h.haCalls("intent__HassTurnOn")); n != 1 {
 		t.Fatalf("lock calls after confirmation = %d, want 1", n)
 	}
 	reqs := h.llm.Requests()
 	layer7 := reqs[2].Request.Messages[len(reqs[2].Request.Messages)-1].Content
-	if !strings.Contains(layer7, "Du wartest auf eine Bestätigung für: ha__HassTurnOn") {
+	if !strings.Contains(layer7, "Du wartest auf eine Bestätigung für: ha__intent__HassTurnOn") {
 		t.Errorf("pending confirmation missing from layer 7:\n%s", layer7)
 	}
 }
 
 func TestDeclinedConfirmationDoesNotRun(t *testing.T) {
-	lock := []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Haustür"}`)}
+	lock := []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Haustür"}`)}
 	h := newHarness(t,
 		fakellm.Step{ToolCalls: lock},
 		fakellm.Step{Content: "Soll ich abschließen?"},
@@ -351,7 +351,7 @@ func TestDeclinedConfirmationDoesNotRun(t *testing.T) {
 	)
 	h.say(t, config.ChannelTelegram, "1", "Schließ die Haustür ab")
 	h.say(t, config.ChannelTelegram, "1", "Nein, lass mal")
-	if n := len(h.haCalls("HassTurnOn")); n != 0 {
+	if n := len(h.haCalls("intent__HassTurnOn")); n != 0 {
 		t.Fatalf("lock ran after a no (%d calls)", n)
 	}
 }
@@ -359,11 +359,11 @@ func TestDeclinedConfirmationDoesNotRun(t *testing.T) {
 func TestWebContentLocksCriticalToolsForTheTurn(t *testing.T) {
 	h := newHarness(t,
 		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "search__web_search", `{"query":"news"}`)}},
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__HassTurnOff", `{"name":"Haustür"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__intent__HassTurnOff", `{"name":"Haustür"}`)}},
 		fakellm.Step{Content: "Erledigt."},
 	)
 	h.say(t, config.ChannelTelegram, "1", "Was gibt es Neues?")
-	if n := len(h.haCalls("HassTurnOff")); n != 0 {
+	if n := len(h.haCalls("intent__HassTurnOff")); n != 0 {
 		t.Fatal("injected unlock ran")
 	}
 	if got := lastToolMessage(h.llm.Last().Request); !strings.Contains(got, "Abgelehnt") {
@@ -401,7 +401,7 @@ func TestWebContentStaysForeignInTheConversation(t *testing.T) {
 }
 
 func TestToolRoundLimitForcesAnAnswer(t *testing.T) {
-	loop := fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c", "ha__GetLiveContext", `{}`)}}
+	loop := fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c", "ha__homeassistant__GetLiveContext", `{}`)}}
 	h := newHarness(t, loop, loop, loop, loop, fakellm.Step{Content: "Fertig."})
 	resp := h.say(t, config.ChannelTelegram, "1", "Status?")
 	reqs := h.llm.Requests()
@@ -420,7 +420,7 @@ func TestBadToolCallsAreReportedToTheModel(t *testing.T) {
 	h := newHarness(t,
 		fakellm.Step{ToolCalls: []llm.ToolCall{
 			fakellm.ToolCall("", "ha__Nope", `{}`),
-			fakellm.ToolCall("", "ha__HassTurnOn", `{"name":`),
+			fakellm.ToolCall("", "ha__intent__HassTurnOn", `{"name":`),
 		}},
 		fakellm.Step{Content: "Das ging nicht."},
 	)
@@ -571,7 +571,7 @@ func TestVoiceConfirmationRequestKeepsListening(t *testing.T) {
 	// The model words its confirmation request without a question mark; the
 	// satellite must still listen for the yes.
 	h := newHarness(t,
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Haustür"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Haustür"}`)}},
 		fakellm.Step{Content: "Bitte bestätige, dass ich die Haustür abschließen soll."},
 	)
 	resp := h.say(t, config.ChannelVoice, "v1", "Schließ die Haustür ab")
@@ -1015,7 +1015,7 @@ func TestDeviceLinesGoInTheTurnAndNotInLayerFour(t *testing.T) {
 func TestFB04_ATurnWhoseToolRoundsAreUsedUpSaysItDidNotFinish(t *testing.T) {
 	// Given the model still asks for tools after its last round (the harness allows 3)
 	look := func(id string) fakellm.Step {
-		return fakellm.Step{Content: "Erledigt.", ToolCalls: []llm.ToolCall{fakellm.ToolCall(id, "ha__GetLiveContext", `{}`)}}
+		return fakellm.Step{Content: "Erledigt.", ToolCalls: []llm.ToolCall{fakellm.ToolCall(id, "ha__homeassistant__GetLiveContext", `{}`)}}
 	}
 	h := newHarness(t, look("c1"), look("c2"), look("c3"), look("c4"))
 	// When the turn ends

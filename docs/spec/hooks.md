@@ -178,6 +178,23 @@ name: the automation editor picks a label by name and saves `label_id: kinderzim
   - `label` that is no string: the hook fails, as every hook with a wrong argument (a failed hook counts as deny,
     HK-50).
 
+**A script called as a tool** (decided 2026-12-29, the maintainer). Home Assistant offers each script exposed to Assist as
+a tool of its own, `script__<script>`, with the script's fields as arguments. Until then such a call had no target, so
+"Mira: nachfragen" on the script did nothing, and a lock in one of its fields was not seen. Now:
+
+- **The script is a target**: the entity whose unique id is the script's name, so a renamed entity is found too, else
+  `script.<script>`. Its label counts as any entity's.
+- **What its fields name is a target**: every value that is an entity id (also several, comma-separated or as a list),
+  known or not, and every value that is exactly a name of an entity Mira knows. "Haustür" in a text field asks too then;
+  accepted, it costs a yes.
+- **A script Mira cannot find** (`call.unknown_script`): `critical.star` asks, and a log line names the tool.
+- **The user's yes** to a script counts for the same arguments only, not for "the same targets".
+- **What a script without the label does inside** is the household's: Mira does not read it. The guide says to put the
+  label on a script that unlocks something. Asking for every script after third-party text was the other option; a
+  waiting mail would then make "Einschlafen mit Regen" ask each time.
+- **Cost**: no call; the house structure in memory is read.
+- Scripts a skill of Mira brings (`<skill>__<id>`) are Mira's own tools, not these.
+
 ### `call.who`, `call.where`, `call.origin`, `call.turn`, `call.time`
 
 | Field | Meaning |
@@ -345,6 +362,9 @@ def pre_tool(call, verdict):
         return None
     if [d for d in call.domains if d in DOMAINS]:
         return confirm(text("critical"))
+    # A script Mira cannot find in the house could be a labelled one.
+    if call.unknown_script:
+        return confirm(text("critical"))
     for e in call.targets + call.candidates:
         if critical(e):
             return confirm(text("critical"))
@@ -418,6 +438,7 @@ model; until 2026-10-28 nothing checked it. Now the action passes the hooks as a
    the label names in the structure (`config/label_registry/list`, `label_registry_updated`); the built-in
    `has_label`; the model's reference for writing rules (`internal/hooks/reference.md`) and the guide (DE, EN) say so.
    HK-87 to HK-90. Built 2026-12-18, not released.
+6. **A script is a target** (decided 2026-12-29, the maintainer; built): see A script called as a tool. HK-91 to HK-95.
 
 ## Later
 

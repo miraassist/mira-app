@@ -13,8 +13,10 @@ import (
 
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/config"
+	"github.com/miraassist/mira-app/internal/ha/structure"
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/mcp"
+	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/testsupport/fakemcp"
 )
 
@@ -323,5 +325,24 @@ func TestHC12_AUserMadeAdminIsReportedAsUserUpdated(t *testing.T) {
 	cancel() // the wait ends at once: no event is coming
 	if r := checkUserEvents(ctx, &usersFake{silent: true}); r.ok || !strings.Contains(r.detail, "no user_updated") {
 		t.Errorf("a silent Home Assistant passed: %v", r)
+	}
+}
+
+// HC-14 Mira's code knows Home Assistant's tools by their real names
+func TestHC14_MirasCodeKnowsHomeAssistantsToolsByTheirRealNames(t *testing.T) {
+	tool := func(name string) mcp.Tool { return mcp.Tool{ToolDef: prompt.ToolDef{Server: "ha", Name: name}} }
+	snap := structure.Build(structure.Registry{Entities: []haws.Entity{
+		{EntityID: "script.umbenannt", UniqueID: "alles_auf", Platform: "script", Name: "Alles auf"}}})
+	ctx := context.Background()
+	if r := checkQuestions(ctx, []mcp.Tool{tool("intent__HassTurnOff"), tool("script__alles_auf")}, snap); !r.ok {
+		t.Errorf("the names of now: %s", r)
+	}
+	for name, list := range map[string][]mcp.Tool{
+		"another name for switching off": {tool("intent__TurnOff")},
+		"a script without its entity":    {tool("intent__HassTurnOff"), tool("script__weg")},
+	} {
+		if r := checkQuestions(ctx, list, snap); r.ok || r.detail == "" {
+			t.Errorf("%s: %s", name, r)
+		}
 	}
 }

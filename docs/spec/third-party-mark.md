@@ -87,6 +87,7 @@ When a call needs a yes and third-party text is in this turn or before it, **Mir
 |---|---|
 | a lock | "Soll ich Haustür aufschließen?" / "… abschließen?" |
 | `HassTurnOn`, `HassTurnOff`, a cover | "Soll ich Garage öffnen?", "Soll ich Pumpe einschalten?" |
+| a script (`script__…`) | "Soll ich das Skript „Alles aufschließen“ ausführen?", with each argument if there is one |
 | `memory_save` | "Soll ich mir merken: …?" |
 | `message_send` | "Soll ich Ben ausrichten: …?" |
 | `reminder_set` for someone else | "Soll ich Ben erinnern (Zeit: …): …?" |
@@ -96,6 +97,8 @@ When a call needs a yes and third-party text is in this turn or before it, **Mir
 | `thread_confirm` | the request with every field the finish takes, by the field's label, times in words, or the draft as it was proposed, then "Soll ich das so machen?"; a new rule is saved this way too |
 | `agent_answer` | "Soll ich das als Antwort weitergeben: …?" |
 | anything else | "Soll ich das ausführen: \<tool\>, \<each argument with its value\>?" |
+
+Home Assistant's tools carry their integration in the name (`intent__HassTurnOff`, since 2026.10): the last part counts.
 
 **Cost**: one model round less than today. The names come from the house structure in memory.
 

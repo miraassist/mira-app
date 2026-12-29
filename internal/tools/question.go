@@ -23,6 +23,7 @@ type questionTexts struct {
 	openOn, openOff,
 	switchOn, switchOff string // %s = the names
 	general           string // %s = the tool, with its arguments
+	script            string // %s = its name, %s = its arguments in brackets or nothing
 	each, all         string // several calls in one question: %d. %s; then all
 	remember, forAll  string // remember: %s = forAll or nothing, %s = the text
 	tags              string // %s = the tags
@@ -41,6 +42,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		lockOn: "%s abschließen", lockOff: "%s aufschließen", openOn: "%s öffnen", openOff: "%s schließen",
 		switchOn: "%s einschalten", switchOff: "%s ausschalten",
 		general: "Soll ich das ausführen: %s?",
+		script:  "das Skript „%s“ ausführen%s",
 		each:    "%d. %s.", all: "Soll ich das alles machen?",
 		remember: "mir%s merken: %s", forAll: " fürs ganze Haus", tags: " (Stichwörter: %s)",
 		passOn: "%s%s ausrichten: %s", passOnAt: " (Zeit: %s)", inMinutes: "in %d Minuten", theHouse: "allen im Haus",
@@ -53,6 +55,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		lockOn: "lock %s", lockOff: "unlock %s", openOn: "open %s", openOff: "close %s",
 		switchOn: "turn on %s", switchOff: "turn off %s",
 		general: "Shall I do this: %s?",
+		script:  "run the script “%s”%s",
 		each:    "%d. %s.", all: "Shall I do all of that?",
 		remember: "remember%s: %s", forAll: " for the whole house", tags: " (keywords: %s)",
 		passOn: "tell %s%s: %s", passOnAt: " (time: %s)", inMinutes: "in %d minutes", theHouse: "everyone in the house",
@@ -65,6 +68,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		lockOn: "chiudere a chiave %s", lockOff: "aprire la serratura %s", openOn: "aprire %s", openOff: "chiudere %s",
 		switchOn: "accendere %s", switchOff: "spegnere %s",
 		general: "Devo eseguire questo: %s?",
+		script:  "eseguire lo script «%s»%s",
 		each:    "%d. %s.", all: "Devo fare tutto questo?",
 		remember: "ricordare%s: %s", forAll: " per tutta la casa", tags: " (parole chiave: %s)",
 		passOn: "dire a %s%s: %s", passOnAt: " (ora: %s)", inMinutes: "tra %d minuti", theHouse: "tutti in casa",
@@ -125,7 +129,22 @@ func (g *Guard) question(ctx context.Context, ts *TurnState, spec Spec, raw json
 	if what := switchQuestion(t, spec, c); what != "" {
 		return Question{What: what}
 	}
-	what := described(spec.QualifiedName(), c.Args)
+	if script, ok := scriptOf(spec); ok {
+		if id, known := g.structure().Script(script); known {
+			name, with := EntityOf(g.structure(), id).Name, ""
+			if name == "" {
+				name = id
+			}
+			if len(c.Args) > 0 {
+				with = " (" + arguments(c.Args) + ")"
+			}
+			return Question{What: fmt.Sprintf(t.script, name, with)}
+		}
+	}
+	what := spec.QualifiedName()
+	if len(c.Args) > 0 {
+		what += ", " + arguments(c.Args)
+	}
 	return Question{What: what, Ask: fmt.Sprintf(t.general, what)}
 }
 
@@ -135,9 +154,9 @@ func (t *TurnState) invocation(spec Spec, args json.RawMessage) Invocation {
 		Person: t.Person, Area: t.Area, Place: t.Place, DeviceID: t.DeviceID, Foreign: t.ForeignInPlay()}
 }
 
-// described names a tool and each argument with its value.
-func described(tool string, args map[string]any) string {
-	parts := []string{tool}
+// arguments names each argument with its value.
+func arguments(args map[string]any) string {
+	var parts []string
 	keys := make([]string, 0, len(args))
 	for k := range args {
 		keys = append(keys, k)
@@ -162,8 +181,9 @@ var switchArgs = []string{"name", "area", "floor", "domain", "device_class"}
 // they lock and unlock, on a cover or a valve they open and close. "" for
 // anything else, and when nothing is known of what the call reaches.
 func switchQuestion(t questionTexts, spec Spec, c Call) string {
-	on := spec.Name == "HassTurnOn"
-	if spec.Internal || !on && spec.Name != "HassTurnOff" {
+	name := spec.BareName()
+	on := name == "HassTurnOn"
+	if spec.Internal || !on && name != "HassTurnOff" {
 		return ""
 	}
 	for k := range c.Args {

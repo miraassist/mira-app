@@ -125,7 +125,7 @@ func TestST02_AfterAToolRoundTheAnswerIsHandedOnInPieces(t *testing.T) {
 	const answer = "In der Küche sind es 21,5 Grad, und das Küchenlicht ist aus."
 	gate := make(chan struct{})
 	h := newHarness(t,
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: answer, PieceGate: gate},
 	)
 	resp, p := streamedGated(t, h.engine, "Wie warm ist es in der Küche?", gate)
@@ -164,7 +164,7 @@ func TestST04_ThinkingIsNeverSpoken(t *testing.T) {
 // between it and the answer.
 func TestStreamedTextBeforeToolsAndTheAnswerAreSentences(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{Content: "Ich schaue nach.", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Ich schaue nach.", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "Das Küchenlicht ist aus."},
 	)
 	_, p := streamed(t, h.engine, "Ist das Küchenlicht an?")
@@ -228,11 +228,11 @@ func TestST06_AModelThatFailsAfterTheFirstPieceGetsNoFallback(t *testing.T) {
 // sentence of Mira's own comes.
 func TestST13_AModelThatSpeaksBeforeItsToolsIsHandedOnFirst(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{Content: "Ich schaue im Kalender nach. ", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Ich schaue im Kalender nach. ", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "Morgen hast du keine Termine."},
 	)
 	_, p := streamed(t, h.engine, "Was steht morgen an?")
-	want := []string{"Ich schaue im Kalender nach. ", "call:ha__GetLiveContext", "done:ha__GetLiveContext", "Morgen hast du keine Termine."}
+	want := []string{"Ich schaue im Kalender nach. ", "call:ha__homeassistant__GetLiveContext", "done:ha__homeassistant__GetLiveContext", "Morgen hast du keine Termine."}
 	if got := p.merged(); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("order %q", got)
 	}
@@ -338,7 +338,7 @@ func TestST18_ATurnEndedBeforeAnythingWasSaidIsNoError(t *testing.T) {
 func TestST14_TextSpokenBeforeATool_IsNotedInItsResult(t *testing.T) {
 	steps := func() []fakellm.Step {
 		return []fakellm.Step{
-			{Content: "Richtig!", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+			{Content: "Richtig!", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 			{Content: "Nächste Frage: Wofür steht RAM?"},
 		}
 	}
@@ -364,7 +364,7 @@ func TestST14_TextSpokenBeforeATool_IsNotedInItsResult(t *testing.T) {
 // writes nothing, Mira does not add that she did not finish.
 func TestST15_ARoundWithTextAndAToolIsAnAnswer(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{Content: "Richtig! Nächste Frage: Wofür steht RAM?", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Richtig! Nächste Frage: Wofür steht RAM?", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: ""},
 	)
 	_, p := streamed(t, h.engine, "Central Processing Unit")
@@ -377,7 +377,7 @@ func TestST15_ARoundWithTextAndAToolIsAnAnswer(t *testing.T) {
 // a filler: the satellite listens all the same.
 func TestST16_AQuestionBeforeAToolOrAFillerKeepsTheSatelliteListening(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{Content: "Richtig! Wie viele Beine hat eine Spinne?", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Richtig! Wie viele Beine hat eine Spinne?", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "Ich warte auf deine Antwort."},
 	)
 	resp, _ := streamed(t, h.engine, "Ich denke der Blauwal.")
@@ -392,7 +392,7 @@ func TestST16_AQuestionBeforeAToolOrAFillerKeepsTheSatelliteListening(t *testing
 // (docs/spec/telegram-streaming.md).
 func TestTG11_ATelegramTurnStreamsAPreview(t *testing.T) {
 	h := newHarness(t,
-		fakellm.Step{Content: "Ich schaue im Kalender nach. ", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{Content: "Ich schaue im Kalender nach. ", ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "Ich habe nachgeschaut: morgen hast du keine Termine."},
 	)
 	p := &pieces{}

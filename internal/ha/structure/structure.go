@@ -331,6 +331,20 @@ func (s Snapshot) ResolveName(name, area string) []string {
 	return out
 }
 
+// Script is the entity of a script by the script's own name, which Home
+// Assistant names its action and its tool by: the entity's unique id, so a
+// renamed entity is found too (docs/spec/hooks.md, A script called as a tool).
+func (s Snapshot) Script(name string) (string, bool) {
+	for id, e := range s.Entities {
+		if e.Platform == "script" && string(e.UniqueID) == name {
+			return id, true
+		}
+	}
+	id := "script." + name
+	_, ok := s.Entities[id]
+	return id, ok
+}
+
 // ResolveArea maps an area id, name or alias to the area id, or "".
 func (s Snapshot) ResolveArea(area string) string {
 	return s.AreaKeys[normalizeName(area)]

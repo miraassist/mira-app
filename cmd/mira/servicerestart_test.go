@@ -31,7 +31,7 @@ func TestBS48_ARestartLetsACallOnItsWayFinish(t *testing.T) {
 		fakellm.Step{Content: ".", Taken: warmed[2]}, // startup warmups
 		// held while the restart is asked for; then a tool of Home Assistant,
 		// whose connection lives as long as the service's loops
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}, Taken: taken, Hold: hold},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}, Taken: taken, Hold: hold},
 		fakellm.Step{Content: "Fertig."},
 	)
 	t.Cleanup(model.Close)
@@ -125,7 +125,7 @@ func TestBS48_ARestartLetsACallOnItsWayFinish(t *testing.T) {
 	if err := json.Unmarshal(a.body, &out); err != nil || a.status != http.StatusOK || out["text"] != "Fertig." {
 		t.Fatalf("turn = %d %s", a.status, a.body)
 	}
-	if calls := haMCP.Calls(); len(calls) != 1 || calls[0].Tool != "HassTurnOn" {
+	if calls := haMCP.Calls(); len(calls) != 1 || calls[0].Tool != "intent__HassTurnOn" {
 		t.Fatalf("the turn's tool did not reach Home Assistant: %+v", calls)
 	}
 	if err := <-done; !errors.Is(err, errRestart) {

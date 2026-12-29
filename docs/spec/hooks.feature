@@ -275,3 +275,37 @@ Feature: HK Hooks
     When the model switches lights twice
     Then has_label is false both times
     And one log line names the hook and "Kinderzimer"
+
+  # --- A script called as a tool (hooks.md, step 6) ------------------------------------------------------
+
+  @step6
+  Scenario: HK-91 A script with the label asks when it is called as a tool
+    Given the script "Alles aufschließen" with the label "Mira: nachfragen", its entity renamed
+    When the model calls its tool script__alles_auf
+    Then the call waits for a yes
+    And a script without the label runs
+
+  @step6
+  Scenario: HK-92 A lock in a script's fields asks
+    Given a script without the label
+    When the model calls it with lock.haustuer, a list with it, or the name "Haustür" in any field
+    Then the call waits for a yes
+    And with a light, a number or a text it runs
+
+  @step6
+  Scenario: HK-93 A script Mira cannot find asks
+    Given a script tool whose entity is not in the house structure
+    When the model calls it
+    Then the call waits for a yes and a log line names the tool
+
+  @step6
+  Scenario: HK-94 The yes to a script counts for the same arguments only
+    Given a labelled script the user was asked about with one argument
+    When the user says "Ja" and the model calls it with another argument
+    Then the call waits for a new yes
+
+  @step6
+  Scenario: HK-95 The fixed question names the script and the real tool names
+    Given third-party text before the turn
+    When the model calls script__alles_auf or intent__HassTurnOff for the lock
+    Then the questions are "Soll ich das Skript „Alles aufschließen“ ausführen?" and "Soll ich Haustür aufschließen?"

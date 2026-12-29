@@ -43,25 +43,25 @@ func TestToolsAreAggregatedPrefixedAndSorted(t *testing.T) {
 			{Name: "search", Transport: config.TransportHTTP, URL: search.Endpoint(), WebContent: true},
 			{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Token: "ha-secret"},
 		},
-		ReadOnlyTools: []string{"ha__GetLiveContext"},
+		ReadOnlyTools: []string{"ha__homeassistant__GetLiveContext"},
 	})
 
 	var names []string
 	for _, tool := range h.Tools() {
 		names = append(names, tool.QualifiedName())
 	}
-	want := "ha__GetLiveContext ha__HassTurnOff ha__HassTurnOn search__web_search"
+	want := "ha__homeassistant__GetLiveContext ha__intent__HassTurnOff ha__intent__HassTurnOn search__web_search"
 	if got := strings.Join(names, " "); got != want {
 		t.Fatalf("tools = %s, want %s", got, want)
 	}
 
-	live, _ := h.Lookup("ha__GetLiveContext")
+	live, _ := h.Lookup("ha__homeassistant__GetLiveContext")
 	if !live.ReadOnly {
-		t.Error("GetLiveContext must be read-only through the configured list")
+		t.Error("homeassistant__GetLiveContext must be read-only through the configured list")
 	}
-	on, _ := h.Lookup("ha__HassTurnOn")
+	on, _ := h.Lookup("ha__intent__HassTurnOn")
 	if on.ReadOnly || on.WebContent {
-		t.Errorf("HassTurnOn flags = %+v", on)
+		t.Errorf("intent__HassTurnOn flags = %+v", on)
 	}
 	web, _ := h.Lookup("search__web_search")
 	if !web.ReadOnly || !web.WebContent {
@@ -80,15 +80,15 @@ func TestCallRoutesToTheRightServer(t *testing.T) {
 	}})
 	ctx := context.Background()
 
-	res, err := h.Call(ctx, "ha__GetLiveContext", nil)
+	res, err := h.Call(ctx, "ha__homeassistant__GetLiveContext", nil)
 	if err != nil || res.IsError || res.Text != "Wohnzimmer: 21,5 °C" {
-		t.Fatalf("GetLiveContext = %+v, %v", res, err)
+		t.Fatalf("homeassistant__GetLiveContext = %+v, %v", res, err)
 	}
-	if _, err := h.Call(ctx, "ha__HassTurnOn", json.RawMessage(`{"name":"Deckenlicht","area":"Küche"}`)); err != nil {
-		t.Fatalf("HassTurnOn: %v", err)
+	if _, err := h.Call(ctx, "ha__intent__HassTurnOn", json.RawMessage(`{"name":"Deckenlicht","area":"Küche"}`)); err != nil {
+		t.Fatalf("intent__HassTurnOn: %v", err)
 	}
 	calls := ha.Calls()
-	if len(calls) != 2 || calls[1].Tool != "HassTurnOn" || calls[1].Args["area"] != "Küche" {
+	if len(calls) != 2 || calls[1].Tool != "intent__HassTurnOn" || calls[1].Args["area"] != "Küche" {
 		t.Fatalf("recorded calls = %+v", calls)
 	}
 
@@ -98,7 +98,7 @@ func TestCallRoutesToTheRightServer(t *testing.T) {
 	if _, err := h.Call(ctx, "other__GetLiveContext", nil); !errors.Is(err, mcp.ErrUnknownTool) {
 		t.Errorf("unknown server error = %v", err)
 	}
-	if _, err := h.Call(ctx, "ha__HassTurnOn", json.RawMessage(`[1]`)); err == nil {
+	if _, err := h.Call(ctx, "ha__intent__HassTurnOn", json.RawMessage(`[1]`)); err == nil {
 		t.Error("non-object arguments must be rejected")
 	}
 }
@@ -149,9 +149,9 @@ func TestToolListChangeFiresOnChange(t *testing.T) {
 	<-latest // the initial build counts as a change from nothing
 	_ = h
 
-	ha.RemoveTool("HassTurnOff")
+	ha.RemoveTool("intent__HassTurnOff")
 	for _, tool := range <-latest {
-		if tool.Name == "HassTurnOff" {
+		if tool.Name == "intent__HassTurnOff" {
 			t.Fatal("removed tool still listed")
 		}
 	}
@@ -159,7 +159,7 @@ func TestToolListChangeFiresOnChange(t *testing.T) {
 
 func TestPromptQualifiesToolNames(t *testing.T) {
 	ha := fakemcp.HA("ok")
-	ha.SetPrompt("Assist", "Use HassTurnOn to lock and HassTurnOff to unlock. Ask GetLiveContext. ha__HassTurnOn stays; HassTurnOnly is no tool.")
+	ha.SetPrompt("Assist", "Use intent__HassTurnOn to lock and intent__HassTurnOff to unlock. Ask homeassistant__GetLiveContext. ha__intent__HassTurnOn stays; HassTurnOnly is no tool.")
 	t.Cleanup(ha.Close)
 	h := start(t, mcp.Options{Servers: []config.MCPServer{
 		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint()},
@@ -168,7 +168,7 @@ func TestPromptQualifiesToolNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "Use ha__HassTurnOn to lock and ha__HassTurnOff to unlock. Ask ha__GetLiveContext. ha__HassTurnOn stays; HassTurnOnly is no tool."
+	want := "Use ha__intent__HassTurnOn to lock and ha__intent__HassTurnOff to unlock. Ask ha__homeassistant__GetLiveContext. ha__intent__HassTurnOn stays; HassTurnOnly is no tool."
 	if got != want {
 		t.Errorf("prompt =\n%s\nwant\n%s", got, want)
 	}
@@ -184,7 +184,7 @@ func TestPromptQualifiesToolNames(t *testing.T) {
 // 2026.11 ("Assist" became "Device control"): no name takes the server's.
 func TestPromptWithoutANameTakesTheServersPrompt(t *testing.T) {
 	ha := fakemcp.HA("ok")
-	ha.SetPrompt("Device control", "Use HassTurnOn.")
+	ha.SetPrompt("Device control", "Use intent__HassTurnOn.")
 	none := fakemcp.Search("ok")
 	t.Cleanup(ha.Close)
 	t.Cleanup(none.Close)
@@ -193,7 +193,7 @@ func TestPromptWithoutANameTakesTheServersPrompt(t *testing.T) {
 		{Name: "none", Transport: config.TransportHTTP, URL: none.Endpoint()},
 	}})
 	got, err := h.Prompt(context.Background(), "ha", "")
-	if err != nil || got != "Use ha__HassTurnOn." {
+	if err != nil || got != "Use ha__intent__HassTurnOn." {
 		t.Fatalf("prompt = %q, %v", got, err)
 	}
 	if _, err := h.Prompt(context.Background(), "none", ""); err == nil {
@@ -210,7 +210,7 @@ func TestCallReconnectsWhenTheServerForgotTheSession(t *testing.T) {
 		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint()},
 	}})
 	ha.ForgetSessions()
-	res, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+	res, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 	if err != nil || res.Text != "Küche: Licht an" {
 		t.Fatalf("after the server forgot the session: %+v, %v", res, err)
 	}
@@ -235,7 +235,7 @@ func TestDeviceContextBringsTheToolsOfTheSatelliteAlong(t *testing.T) {
 	if _, ok := h.Lookup("ha__HassStartTimer"); !ok {
 		t.Fatalf("the satellite's timer tool is missing: %v", h.Tools())
 	}
-	if _, ok := h.Lookup("ha__GetLiveContext"); !ok {
+	if _, ok := h.Lookup("ha__homeassistant__GetLiveContext"); !ok {
 		t.Error("the plain tools are missing")
 	}
 	// Once without a satellite and once as each.
@@ -248,7 +248,7 @@ func TestDeviceContextBringsTheToolsOfTheSatelliteAlong(t *testing.T) {
 	if _, err := h.Call(ctx, "ha__HassStartTimer", json.RawMessage(`{"minutes":5}`)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.Call(context.Background(), "ha__HassTurnOn", json.RawMessage(`{"name":"x"}`)); err != nil {
+	if _, err := h.Call(context.Background(), "ha__intent__HassTurnOn", json.RawMessage(`{"name":"x"}`)); err != nil {
 		t.Fatal(err)
 	}
 	calls := ha.Calls()
@@ -332,10 +332,10 @@ func TestConfirmMarksTheNamedTools(t *testing.T) {
 	ha := fakemcp.HA("ok")
 	t.Cleanup(ha.Close)
 	h := start(t, mcp.Options{Servers: []config.MCPServer{
-		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Confirm: []string{"HassTurnOff"}},
+		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Confirm: []string{"intent__HassTurnOff"}},
 	}})
-	off, _ := h.Lookup("ha__HassTurnOff")
-	on, _ := h.Lookup("ha__HassTurnOn")
+	off, _ := h.Lookup("ha__intent__HassTurnOff")
+	on, _ := h.Lookup("ha__intent__HassTurnOn")
 	if !off.Confirm || on.Confirm {
 		t.Errorf("confirm: off %v, on %v", off.Confirm, on.Confirm)
 	}
@@ -346,10 +346,10 @@ func TestCX07_AServerNamesItsPersonalTools(t *testing.T) {
 	ha := fakemcp.HA("ok")
 	t.Cleanup(ha.Close)
 	h := start(t, mcp.Options{Servers: []config.MCPServer{
-		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Personal: []string{"HassTurnOff"}},
+		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Personal: []string{"intent__HassTurnOff"}},
 	}})
-	off, _ := h.Lookup("ha__HassTurnOff")
-	on, _ := h.Lookup("ha__HassTurnOn")
+	off, _ := h.Lookup("ha__intent__HassTurnOff")
+	on, _ := h.Lookup("ha__intent__HassTurnOn")
 	if !off.Personal || on.Personal {
 		t.Errorf("personal: off %v, on %v", off.Personal, on.Personal)
 	}
@@ -361,41 +361,41 @@ func TestPG09_SetupToolsNeverReachAModel(t *testing.T) {
 	ha := fakemcp.HA("ok")
 	t.Cleanup(ha.Close)
 	h := start(t, mcp.Options{Servers: []config.MCPServer{
-		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Setup: []config.SetupTool{{Tool: "HassTurnOff", Label: "Aus"}}},
+		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Setup: []config.SetupTool{{Tool: "intent__HassTurnOff", Label: "Aus"}}},
 	}})
-	if _, ok := h.Lookup("ha__HassTurnOff"); ok {
+	if _, ok := h.Lookup("ha__intent__HassTurnOff"); ok {
 		t.Fatal("a setup tool is in the model's list")
 	}
 	for _, tl := range h.Tools() {
-		if tl.Name == "HassTurnOff" {
+		if tl.Name == "intent__HassTurnOff" {
 			t.Fatal("a setup tool is among the tools")
 		}
 	}
-	if _, err := h.Call(context.Background(), "ha__HassTurnOff", json.RawMessage(`{"name":"Licht"}`)); !errors.Is(err, mcp.ErrUnknownTool) {
+	if _, err := h.Call(context.Background(), "ha__intent__HassTurnOff", json.RawMessage(`{"name":"Licht"}`)); !errors.Is(err, mcp.ErrUnknownTool) {
 		t.Fatalf("a model's call: %v", err)
 	}
-	if _, ok := h.Lookup("ha__HassTurnOn"); !ok {
+	if _, ok := h.Lookup("ha__intent__HassTurnOn"); !ok {
 		t.Fatal("the other tools are gone")
 	}
 	// Named under tools as well (status), a model gets it too.
 	both := start(t, mcp.Options{Servers: []config.MCPServer{
-		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Tools: []string{"HassTurnOff"},
-			Setup: []config.SetupTool{{Tool: "HassTurnOff", Label: "Aus"}, {Tool: "HassTurnOn", Label: "An"}}},
+		{Name: "ha", Transport: config.TransportHTTP, URL: ha.Endpoint(), Tools: []string{"intent__HassTurnOff"},
+			Setup: []config.SetupTool{{Tool: "intent__HassTurnOff", Label: "Aus"}, {Tool: "intent__HassTurnOn", Label: "An"}}},
 	}})
-	if _, ok := both.Lookup("ha__HassTurnOff"); !ok {
+	if _, ok := both.Lookup("ha__intent__HassTurnOff"); !ok {
 		t.Error("a setup tool named under tools is not offered")
 	}
-	if _, ok := both.Lookup("ha__HassTurnOn"); ok {
+	if _, ok := both.Lookup("ha__intent__HassTurnOn"); ok {
 		t.Error("a setup tool not under tools is offered")
 	}
-	def, ok := h.SetupTool("ha", "HassTurnOff")
+	def, ok := h.SetupTool("ha", "intent__HassTurnOff")
 	if !ok || len(def.Schema) == 0 {
 		t.Fatalf("setup tool for the page: %v %+v", ok, def)
 	}
-	if _, err := h.CallSetup(context.Background(), "ha", "HassTurnOff", json.RawMessage(`{"name":"Licht"}`)); err != nil {
+	if _, err := h.CallSetup(context.Background(), "ha", "intent__HassTurnOff", json.RawMessage(`{"name":"Licht"}`)); err != nil {
 		t.Fatalf("the page's call: %v", err)
 	}
-	if _, err := h.CallSetup(context.Background(), "ha", "HassTurnOn", nil); !errors.Is(err, mcp.ErrUnknownTool) {
+	if _, err := h.CallSetup(context.Background(), "ha", "intent__HassTurnOn", nil); !errors.Is(err, mcp.ErrUnknownTool) {
 		t.Fatalf("a tool that is no setup tool: %v", err)
 	}
 }

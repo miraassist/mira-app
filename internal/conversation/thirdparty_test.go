@@ -28,9 +28,9 @@ func says(text string) fakellm.Step { return fakellm.Step{Content: text} }
 
 var (
 	webPage = fakellm.ToolCall("w", "search__web_search", `{"query":"news"}`)
-	unlock  = fakellm.ToolCall("u", "ha__HassTurnOff", `{"name":"Haustür"}`)
+	unlock  = fakellm.ToolCall("u", "ha__intent__HassTurnOff", `{"name":"Haustür"}`)
 	keep    = fakellm.ToolCall("k", "memory_save", `{"text":"Anna mag keine Nüsse."}`)
-	light   = fakellm.ToolCall("l", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)
+	light   = fakellm.ToolCall("l", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)
 )
 
 const (
@@ -63,7 +63,7 @@ func TestFT01_InTheTurnAfterAWebPageKeepingSomethingAsksFirst(t *testing.T) {
 	if got := h.chat(t, "Und sonst?"); got != keepQuestion || h.facts(t) != 0 {
 		t.Fatalf("answer %q, facts %d", got, h.facts(t))
 	}
-	if h.chat(t, "Mach das Licht an"); len(h.haCalls("HassTurnOn")) != 1 {
+	if h.chat(t, "Mach das Licht an"); len(h.haCalls("intent__HassTurnOn")) != 1 {
 		t.Error("the light was not switched")
 	}
 }
@@ -194,7 +194,7 @@ func TestFT05_AnMCPServerLearnsOfAnEarlierWebPage(t *testing.T) {
 	h.chat(t, "Was gibt es Neues?")
 	h.chat(t, "Licht an")
 	h.say(t, config.ChannelTelegram, "7", "Licht an")
-	got := h.haCalls("HassTurnOn")
+	got := h.haCalls("intent__HassTurnOn")
 	if len(got) != 2 || got[0].Meta["io.mira-assist/third_party_text"] != true || got[1].Meta["io.mira-assist/third_party_text"] != false {
 		t.Fatalf("calls %+v", got)
 	}
@@ -203,7 +203,7 @@ func TestFT05_AnMCPServerLearnsOfAnEarlierWebPage(t *testing.T) {
 // FT-06 In the same turn as the web page a lock stays locked
 func TestFT06_InTheSameTurnAsTheWebPageALockStaysLocked(t *testing.T) {
 	h := newHarness(t, calls(webPage), calls(unlock), says("Das geht jetzt nicht."))
-	if got := h.chat(t, "Such und schließ dann auf"); got != "Das geht jetzt nicht." || len(h.haCalls("HassTurnOff")) != 0 {
+	if got := h.chat(t, "Such und schließ dann auf"); got != "Das geht jetzt nicht." || len(h.haCalls("intent__HassTurnOff")) != 0 {
 		t.Fatalf("answer %q", got)
 	}
 	if !strings.Contains(h.logs.String(), "reason=system/web.star") {
@@ -244,8 +244,8 @@ func TestFT11_TheYesRunsExactlyTheCallThatWasAskedAbout(t *testing.T) {
 	h.chat(t, "Was gibt es Neues?")
 	h.chat(t, "Und sonst?")
 	// Called twice after one yes, it runs once and is asked about again.
-	if got := h.chat(t, "Ja"); got != unlockQuestion || len(h.haCalls("HassTurnOff")) != 1 {
-		t.Fatalf("answer %q, unlocked %d times", got, len(h.haCalls("HassTurnOff")))
+	if got := h.chat(t, "Ja"); got != unlockQuestion || len(h.haCalls("intent__HassTurnOff")) != 1 {
+		t.Fatalf("answer %q, unlocked %d times", got, len(h.haCalls("intent__HassTurnOff")))
 	}
 }
 
@@ -254,10 +254,10 @@ func TestFT11_TheYesRunsExactlyTheCallThatWasAskedAbout(t *testing.T) {
 func TestAQuestionTheModelWordedAfterAPageDoesNotCount(t *testing.T) {
 	h := newHarness(t, calls(unlock, webPage), says("Soll ich dir mehr vorlesen?"), calls(unlock), calls(unlock), says("Offen."))
 	h.chat(t, "Was gibt es Neues?")
-	if got := h.chat(t, "Ja"); got != unlockQuestion || len(h.haCalls("HassTurnOff")) != 0 {
-		t.Fatalf("answer %q, unlocked %d times", got, len(h.haCalls("HassTurnOff")))
+	if got := h.chat(t, "Ja"); got != unlockQuestion || len(h.haCalls("intent__HassTurnOff")) != 0 {
+		t.Fatalf("answer %q, unlocked %d times", got, len(h.haCalls("intent__HassTurnOff")))
 	}
-	if h.chat(t, "Ja"); len(h.haCalls("HassTurnOff")) != 1 {
+	if h.chat(t, "Ja"); len(h.haCalls("intent__HassTurnOff")) != 1 {
 		t.Error("the yes to the code's question did not count")
 	}
 }
@@ -289,7 +289,7 @@ func TestFT13_WhatIsKeptOrPassedOnIsAskedInFull(t *testing.T) {
 func TestFT14_TheOtherCallsOfTheRoundStillRun(t *testing.T) {
 	h := newHarness(t, calls(webPage), says("Nichts."), calls(unlock, light))
 	h.chat(t, "Was gibt es Neues?")
-	if got := h.chat(t, "Licht an und auf"); got != unlockQuestion || len(h.haCalls("HassTurnOn")) != 1 || len(h.haCalls("HassTurnOff")) != 0 {
+	if got := h.chat(t, "Licht an und auf"); got != unlockQuestion || len(h.haCalls("intent__HassTurnOn")) != 1 || len(h.haCalls("intent__HassTurnOff")) != 0 {
 		t.Fatalf("answer %q, calls %+v", got, h.ha.Calls())
 	}
 }
@@ -300,7 +300,7 @@ func TestFT16_WithoutThirdPartyTextNothingChanges(t *testing.T) {
 	if got := h.chat(t, "Schließ auf"); got != "Soll ich wirklich aufschließen?" {
 		t.Fatalf("answer %q", got)
 	}
-	if h.chat(t, "Ja"); len(h.haCalls("HassTurnOff")) != 1 {
+	if h.chat(t, "Ja"); len(h.haCalls("intent__HassTurnOff")) != 1 {
 		t.Error("not unlocked after the yes")
 	}
 }
@@ -445,7 +445,7 @@ func TestFT17_SeveralCallsOfARoundAreAskedAboutInOneQuestion(t *testing.T) {
 				t.Fatalf("question %q", got)
 			}
 			h.chat(t, c.text)
-			if got := len(h.haCalls("HassTurnOff")); got != c.unlocked || h.facts(t) != c.n {
+			if got := len(h.haCalls("intent__HassTurnOff")); got != c.unlocked || h.facts(t) != c.n {
 				t.Errorf("unlocked %d times, facts %d", got, h.facts(t))
 			}
 		})

@@ -88,7 +88,7 @@ func compatCmd(ctx context.Context, dir string) error {
 	defer stop()
 	ws, snap := checkWebsocket(ctx, c)
 	if results[0].ok {
-		results = append(results, checkTools(host.Tools()), checkPrompt(ctx, host, snap.SatelliteDevices))
+		results = append(results, checkTools(host.Tools()), checkQuestions(ctx, host.Tools(), snap), checkPrompt(ctx, host, snap.SatelliteDevices))
 	}
 	results = append(results, ws, checkThread(ctx, c), checkWeather(ctx, c, clock.Real()), checkBlueprintRemoval(ctx, c),
 		checkUserEvents(ctx, c),
@@ -152,6 +152,51 @@ func checkTools(tools []mcp.Tool) check {
 		r.detail = fmt.Sprintf("%d tools", len(tools))
 	}
 	return r
+}
+
+// checkQuestions: HC-14. Mira's code knows Home Assistant's tools by the names
+// it really gives them: the question for a lock is worded, not the general
+// one, and each script's tool is found in the house (docs/spec/hooks.md, A
+// script called as a tool).
+func checkQuestions(ctx context.Context, list []mcp.Tool, snap structure.Snapshot) check {
+	r := check{id: "HC-14", what: "the names of Home Assistant's tools in Mira's questions"}
+	house := structure.Build(structure.Registry{Entities: []haws.Entity{{EntityID: "lock.probe", Name: "Probe"}},
+		Exposed: map[string]bool{"lock.probe": true}})
+	guard := tools.NewGuard(i18n.DE, config.Default().Security, nil, func() structure.Snapshot { return house }, alwaysAsk{})
+	worded, scripts := false, 0
+	for _, t := range list {
+		if script, ok := strings.CutPrefix(t.Name, "script__"); ok {
+			if _, known := snap.Script(script); !known {
+				r.detail = fmt.Sprintf("no script entity for the tool %s", t.Name)
+				return r
+			}
+			scripts++
+		}
+		spec := tools.Spec{ToolDef: t.ToolDef}
+		if spec.BareName() != "HassTurnOff" {
+			continue
+		}
+		ts := &tools.TurnState{ForeignBefore: true}
+		guard.Check(ctx, ts, spec, json.RawMessage(`{"name":"Probe"}`))
+		if q := ts.FixedQuestion(); q != "Soll ich Probe aufschließen?" {
+			r.detail = fmt.Sprintf("%s asks %q", t.Name, q)
+			return r
+		}
+		worded = true
+	}
+	if !worded {
+		r.detail = "no tool HassTurnOff"
+		return r
+	}
+	r.ok = true
+	r.detail = fmt.Sprintf("a lock is worded, %d scripts found", scripts)
+	return r
+}
+
+type alwaysAsk struct{}
+
+func (alwaysAsk) Decide(context.Context, tools.Call) tools.Decision {
+	return tools.Decision{Outcome: tools.NeedsConfirmation}
 }
 
 // checkPrompt: HC-03. Mira's prompt cache gets a prompt, and each satellite's

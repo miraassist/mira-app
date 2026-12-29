@@ -33,6 +33,7 @@ make Mira stricter. Rules run before Mira's own; the system has the last word.
 | `call.domains` | domains the arguments name (`domain`) |
 | `call.targets` | entities the call surely reaches: `e.id`, `e.domain`, `e.name`, `e.area`, `e.area_name`, `e.labels` |
 | `call.candidates` | entities it could reach (a floor, a domain alone, a name that resolved to nothing); look at both |
+| `call.unknown_script` | a Home Assistant script called as a tool (`script__…`) that Mira does not find in the house; else a script is in `call.targets`, with what its fields name |
 | `call.who.person` | the person's key, `""` when nobody is known |
 | `call.who.name` | how Mira names them |
 | `call.who.by` | `signed_in`, `voice`, `alone`, `conversation`, or `""` |

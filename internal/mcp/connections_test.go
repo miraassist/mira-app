@@ -94,7 +94,7 @@ func TestMX02_AReconnectDoesNotCutACallOnTheOldConnection(t *testing.T) {
 	if fresh := s.replaced(context.Background(), old, errors.New("the session is gone")); fresh == nil || fresh == old {
 		t.Fatalf("replaced by %v", fresh)
 	}
-	if res, err := h.Call(context.Background(), "ha__GetLiveContext", nil); err != nil || res.Text != "Küche: Licht an" {
+	if res, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil); err != nil || res.Text != "Küche: Licht an" {
 		t.Fatalf("the other call: %+v %v", res, err)
 	}
 	if current(s) == old {
@@ -126,7 +126,7 @@ func TestMX03_TwoCallsThatFailOnALostSessionConnectOnce(t *testing.T) {
 	done := make(chan callResult, 2)
 	for range 2 {
 		go func() {
-			res, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+			res, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 			done <- callResult{res, err}
 		}()
 	}
@@ -191,7 +191,7 @@ func TestMX05_AChangeOfTheServersConnectionLetsRunningCallsFinish(t *testing.T) 
 		t.Error("the old connection is still open")
 	}
 	before := fresh.Uses()
-	if _, err := h.Call(context.Background(), "ha__GetLiveContext", nil); err != nil || fresh.Uses() != before {
+	if _, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil); err != nil || fresh.Uses() != before {
 		t.Errorf("the next call: %v", err)
 	}
 }
@@ -222,7 +222,7 @@ func TestMX06_ACallThatStartsWhileALostSessionIsReplacedWaitsForIt(t *testing.T)
 	g.ForgetSessions()
 	done := make(chan callResult, 2)
 	call := func() {
-		res, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+		res, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 		done <- callResult{res, err}
 	}
 	go call()
@@ -254,11 +254,11 @@ func TestPC11_AThreadsFinishToolSaysTheThreadAModelsCallDoesNot(t *testing.T) {
 	g := newGated(t)
 	h, _ := gatedHost(t, g)
 	// When a thread finishes with its skill's tool
-	if _, err := h.Call(WithThread(WithThirdParty(context.Background(), true), "th1"), "ha__GetLiveContext", nil); err != nil {
+	if _, err := h.Call(WithThread(WithThirdParty(context.Background(), true), "th1"), "ha__homeassistant__GetLiveContext", nil); err != nil {
 		t.Fatal(err)
 	}
 	// And a call of a turn (third-party mark only)
-	if _, err := h.Call(WithThirdParty(context.Background(), false), "ha__GetLiveContext", nil); err != nil {
+	if _, err := h.Call(WithThirdParty(context.Background(), false), "ha__homeassistant__GetLiveContext", nil); err != nil {
 		t.Fatal(err)
 	}
 	calls := g.Calls()
@@ -322,7 +322,7 @@ func TestMX07_ACallOnAServerKnownAsDownConnectsItOnce(t *testing.T) {
 		t.Fatal("still connected")
 	}
 	// When a tool of it is called
-	res, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+	res, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 	// Then Mira connects the server at once and the call runs on that connection
 	if err != nil || res.Text != "Küche: Licht an" || dials.Load() != 2 || !s.connected() {
 		t.Fatalf("call: %+v %v, dialled %d", res, err, dials.Load())
@@ -331,7 +331,7 @@ func TestMX07_ACallOnAServerKnownAsDownConnectsItOnce(t *testing.T) {
 	end(s)
 	refuse.Store(true)
 	for want := 1; want <= 2; want++ {
-		_, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+		_, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 		if !errors.Is(err, ErrServerDown) || !strings.Contains(err.Error(), "connection refused") {
 			t.Fatalf("call %d: %v", want, err)
 		}
@@ -348,14 +348,14 @@ func TestMX07_ACallOnAServerKnownAsDownConnectsItOnce(t *testing.T) {
 func TestMX08_ACallOnAServerWithAFatalErrorDoesNotTryIt(t *testing.T) {
 	h, s, dials := downHost(t, func() error { return &TokenRefused{Status: 401, URL: "http://ha/mcp"} })
 	// Given a server whose token was refused (the first call's connect)
-	if _, err := h.Call(context.Background(), "ha__GetLiveContext", nil); !errors.Is(err, ErrServerDown) {
+	if _, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil); !errors.Is(err, ErrServerDown) {
 		t.Fatalf("first call: %v", err)
 	}
 	if n := dials.Load(); n != 2 {
 		t.Fatalf("dialled %d", n)
 	}
 	// When a tool of it is called again
-	_, err := h.Call(context.Background(), "ha__GetLiveContext", nil)
+	_, err := h.Call(context.Background(), "ha__homeassistant__GetLiveContext", nil)
 	// Then Mira does not connect it, and the call fails at once as "mcp server not connected"
 	if !errors.Is(err, ErrServerDown) || dials.Load() != 2 || s.connected() {
 		t.Errorf("call: %v, dialled %d", err, dials.Load())

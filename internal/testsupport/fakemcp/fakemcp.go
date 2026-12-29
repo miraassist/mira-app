@@ -227,17 +227,17 @@ func (s *Server) ResetCalls() {
 // service's policy looks at.
 const intentSchema = `{"type":"object","properties":{"name":{"type":"string"},"area":{"type":"string"},"floor":{"type":"string"},"domain":{"type":"array","items":{"type":"string"}},"device_class":{"type":"array","items":{"type":"string"}}}}`
 
-// HA builds a server shaped like Home Assistant's MCP server: GetLiveContext
-// returns the given text, HassTurnOn and HassTurnOff record and succeed.
+// HA builds a server shaped like Home Assistant's MCP server: homeassistant__GetLiveContext
+// returns the given text, intent__HassTurnOn and intent__HassTurnOff record and succeed.
 func HA(liveContext string) *Server {
 	s := New("home-assistant")
-	s.AddTool("GetLiveContext", "Provides real-time information about the CURRENT state, value, or mode of devices, sensors, entities, or areas.",
+	s.AddTool("homeassistant__GetLiveContext", "Provides real-time information about the CURRENT state, value, or mode of devices, sensors, entities, or areas.",
 		`{"type":"object","properties":{}}`, false, func(map[string]any) (string, bool) {
 			return liveContext, false
 		})
-	s.AddTool("HassTurnOn", "Turns on/opens/presses a device or entity. For locks, this performs a 'lock' action.", intentSchema, false,
+	s.AddTool("intent__HassTurnOn", "Turns on/opens/presses a device or entity. For locks, this performs a 'lock' action.", intentSchema, false,
 		func(map[string]any) (string, bool) { return `{"success":true}`, false })
-	s.AddTool("HassTurnOff", "Turns off/closes a device or entity. For locks, this performs an 'unlock' action.", intentSchema, false,
+	s.AddTool("intent__HassTurnOff", "Turns off/closes a device or entity. For locks, this performs an 'unlock' action.", intentSchema, false,
 		func(map[string]any) (string, bool) { return `{"success":true}`, false })
 	// Its one prompt, named after the LLM API as Home Assistant 2026.11 does;
 	// Mira does not answer without it (docs/spec/context.md, 1.2).

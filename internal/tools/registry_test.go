@@ -24,10 +24,10 @@ func TestHomeAssistantToolsGetTheSatellite(t *testing.T) {
 	}
 	defer host.Close()
 	reg := NewRegistry(host)
-	if _, _, err := reg.Execute(ctx, Invocation{Name: "ha__HassTurnOn", Args: []byte(`{"name":"x"}`), DeviceID: "sat-wohnzimmer"}); err != nil {
+	if _, _, err := reg.Execute(ctx, Invocation{Name: "ha__intent__HassTurnOn", Args: []byte(`{"name":"x"}`), DeviceID: "sat-wohnzimmer"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := reg.Execute(ctx, Invocation{Name: "ha__HassTurnOn", Args: []byte(`{"name":"x"}`)}); err != nil {
+	if _, _, err := reg.Execute(ctx, Invocation{Name: "ha__intent__HassTurnOn", Args: []byte(`{"name":"x"}`)}); err != nil {
 		t.Fatal(err)
 	}
 	calls := ha.Calls()
@@ -79,12 +79,12 @@ func TestASupplementIsAddedToAnMCPAnswer(t *testing.T) {
 	defer host.Close()
 	reg := NewRegistry(host)
 	reg.Supplement(func(_ context.Context, inv Invocation, _ bool) string {
-		if inv.Name == "ha__HassTurnOn" {
+		if inv.Name == "ha__intent__HassTurnOn" {
 			return "Außerdem: etwas"
 		}
 		return ""
 	})
-	out, _, err := reg.Execute(ctx, Invocation{Name: "ha__HassTurnOn", Args: []byte(`{"name":"x"}`)})
+	out, _, err := reg.Execute(ctx, Invocation{Name: "ha__intent__HassTurnOn", Args: []byte(`{"name":"x"}`)})
 	if err != nil || !strings.HasSuffix(out, "\nAußerdem: etwas") {
 		t.Errorf("answer %q: %v", out, err)
 	}
@@ -105,10 +105,10 @@ func TestAReplacementTakesThePlaceOfAnMCPAnswer(t *testing.T) {
 	var seen string
 	reg.Replace(func(_ context.Context, inv Invocation, text string, _ bool) (string, bool) {
 		seen = text
-		return "Erledigt.", inv.Name == "ha__HassTurnOn"
+		return "Erledigt.", inv.Name == "ha__intent__HassTurnOn"
 	})
 	reg.Supplement(func(context.Context, Invocation, bool) string { return "Außerdem: etwas" })
-	out, isError, err := reg.Execute(ctx, Invocation{Name: "ha__HassTurnOn", Args: []byte(`{"name":"x"}`)})
+	out, isError, err := reg.Execute(ctx, Invocation{Name: "ha__intent__HassTurnOn", Args: []byte(`{"name":"x"}`)})
 	if err != nil || isError || out != "Erledigt.\nAußerdem: etwas" || seen == "" {
 		t.Errorf("answer %q, error %v: %v; the replacement saw %q", out, isError, err, seen)
 	}

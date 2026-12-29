@@ -21,14 +21,14 @@ func TestRO01_ASwitchingByVoiceIsNotedAsAVoiceAction(t *testing.T) {
 	harnessOptions = func(o *conversation.Options) { o.HAServer = "ha" }
 	t.Cleanup(func() { harnessOptions = nil })
 	h := newHarness(t,
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOff", `{"name":"Küchenlicht"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOff", `{"name":"Küchenlicht"}`)}},
 		fakellm.Step{Content: "Das Küchenlicht ist aus."},
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c2", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}},
 		fakellm.Step{Content: "Das ging nicht."},
 	)
-	h.ha.AddTool("HassTurnOff", "Turns off a device.", `{"type":"object","properties":{"name":{"type":"string"}}}`, false,
+	h.ha.AddTool("intent__HassTurnOff", "Turns off a device.", `{"type":"object","properties":{"name":{"type":"string"}}}`, false,
 		func(map[string]any) (string, bool) { return haAnswer, false })
-	h.ha.AddTool("HassTurnOn", "Turns on a device.", `{"type":"object","properties":{"name":{"type":"string"}}}`, false,
+	h.ha.AddTool("intent__HassTurnOn", "Turns on a device.", `{"type":"object","properties":{"name":{"type":"string"}}}`, false,
 		func(map[string]any) (string, bool) { return "No matching entities", true })
 	h.identify = func(context.Context, conversation.Request) (string, string) { return "anna", "" }
 

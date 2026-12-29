@@ -14,6 +14,9 @@ def pre_tool(call, verdict):
         return None
     if [d for d in call.domains if d in DOMAINS]:
         return confirm(text("critical"))
+    # A script Mira cannot find in the house could be a labelled one.
+    if call.unknown_script:
+        return confirm(text("critical"))
     for e in call.targets + call.candidates:
         if critical(e):
             return confirm(text("critical"))

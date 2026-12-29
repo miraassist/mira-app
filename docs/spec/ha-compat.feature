@@ -64,3 +64,10 @@ Feature: Compatibility with Home Assistant (docs/spec/ha-compat.md)
     Given MA_TOKEN and a device of a Music Assistant player that names its server
     Then the library's first show has a newest episode, found again by its title, and the first audiobook with chapters has chapters with a length
     And without the token or such a device the check says skip, and a refused token, a missing episode or a chapter without a length fail it
+
+  @step1
+  Scenario: HC-14 Mira's code knows Home Assistant's tools by their real names
+    Given the tools Home Assistant's MCP server lists
+    When Mira words the question for the tool that switches a lock off, and looks up each script's tool
+    Then the question names the lock and what is done, and every script is found
+    And a Home Assistant that names them otherwise fails the check

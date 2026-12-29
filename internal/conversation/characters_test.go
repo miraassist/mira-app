@@ -269,15 +269,15 @@ func TestCR27_ACharacterWithoutDeviceControlGetsNothingOfTheHouse(t *testing.T) 
 	// A call of one of Home Assistant's tools anyway is unknown to him.
 	h.housePrompt = harnessHousePrompt
 	h.llm.Push(fakellm.Step{ToolCalls: []llm.ToolCall{{ID: "1", Type: "function",
-		Function: llm.FunctionCall{Name: "ha__GetLiveContext", Arguments: `{}`}}}}, fakellm.Step{Content: "Geht nicht."})
+		Function: llm.FunctionCall{Name: "ha__homeassistant__GetLiveContext", Arguments: `{}`}}}}, fakellm.Step{Content: "Geht nicht."})
 	if _, err := h.engine.Handle(context.Background(), conversation.Request{Channel: config.ChannelVoice,
 		ConversationID: "c-billy-2", Text: "Wie warm ist es?", Language: "de", Character: "billy"}); err != nil {
 		t.Fatal(err)
 	}
-	if calls := h.haCalls("GetLiveContext"); len(calls) != 0 {
+	if calls := h.haCalls("homeassistant__GetLiveContext"); len(calls) != 0 {
 		t.Errorf("Home Assistant's tool ran for billy: %v", calls)
 	}
-	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "ha__GetLiveContext") {
+	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "ha__homeassistant__GetLiveContext") {
 		t.Errorf("the tool's result: %q", res)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -87,7 +88,10 @@ type Call struct {
 	// Targets are the entities the call surely reaches, Candidates those it
 	// could reach and Mira cannot narrow down.
 	Targets, Candidates []Entity
-	Summary             string
+	// UnknownScript: the call is a script's tool whose entity Mira does not
+	// find in the house (docs/spec/hooks.md, A script called as a tool).
+	UnknownScript bool
+	Summary       string
 
 	Person, PersonName, PersonBy string
 	Channel                      config.Channel
@@ -518,10 +522,68 @@ func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
 		c.Domains = append(c.Domains, strings.ToLower(d))
 	}
 	targets, candidates := resolve(snap, args, c.Domains)
+	if script, ok := scriptOf(spec); ok {
+		id, known := snap.Script(script)
+		if known {
+			targets = append(targets, id)
+		} else {
+			c.UnknownScript = true
+			slog.Warn("a script's tool has no script in the house structure; the hooks are told so", "tool", spec.QualifiedName())
+		}
+		targets = compact(append(targets, namedIn(snap, args)...))
+	}
 	c.Targets = entities(snap, targets)
 	c.Candidates = entities(snap, candidates)
 	c.Summary = describe(spec.QualifiedName(), raw, targetIDs(c))
 	return c
+}
+
+// haServer is Home Assistant's MCP server, by the name the setup gives it
+// (as in system/whole_area.star).
+const haServer = "ha"
+
+// scriptOf is the script a tool of Home Assistant runs: it offers each
+// exposed script as "script__<script>".
+func scriptOf(spec Spec) (string, bool) {
+	if spec.Internal || spec.Server != haServer {
+		return "", false
+	}
+	return strings.CutPrefix(spec.Name, "script__")
+}
+
+// BareName is the tool's name without the integration Home Assistant puts
+// before it since 2026.10: "HassTurnOff" for "intent__HassTurnOff".
+func (s Spec) BareName() string {
+	if i := strings.LastIndex(s.Name, "__"); i >= 0 {
+		return s.Name[i+len("__"):]
+	}
+	return s.Name
+}
+
+var entityID = regexp.MustCompile(`^[a-z_][a-z0-9_]*\.[a-z0-9_]+$`)
+
+// namedIn are the entities a script's arguments name in any field: by id,
+// several in a list or separated by commas, or by exactly their name.
+func namedIn(snap structure.Snapshot, v any) []string {
+	var out []string
+	switch x := v.(type) {
+	case string:
+		out = append(out, snap.ResolveName(x, "")...)
+		for _, part := range strings.Split(x, ",") {
+			if id := strings.ToLower(strings.TrimSpace(part)); entityID.MatchString(id) {
+				out = append(out, id)
+			}
+		}
+	case []any:
+		for _, e := range x {
+			out = append(out, namedIn(snap, e)...)
+		}
+	case map[string]any:
+		for _, e := range x {
+			out = append(out, namedIn(snap, e)...)
+		}
+	}
+	return out
 }
 
 // resolve finds the entities a call surely reaches and those it could reach.
@@ -659,7 +721,8 @@ func (g *Guard) matches(c store.Confirmation, name string, args json.RawMessage,
 	if c.Arguments == canonicalArgs(args) {
 		return true
 	}
-	if len(targets) == 0 || c.Question != "" {
+	// What a script does with its arguments is not known: only the same ones.
+	if _, script := scriptOf(Spec{ToolDef: specDef(name)}); script || len(targets) == 0 || c.Question != "" {
 		return false
 	}
 	pending := g.call(&TurnState{}, Spec{ToolDef: specDef(name)}, json.RawMessage(c.Arguments))

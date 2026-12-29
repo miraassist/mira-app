@@ -25,7 +25,7 @@ func TestPG10_ThePageBuildsTheFormFromTheToolsSchema(t *testing.T) {
 	var logs bytes.Buffer
 	a := &app{log: slog.New(slog.NewTextHandler(&logs, nil))}
 	srv := config.MCPServer{Name: "laden", Skill: "laden", Transport: config.TransportHTTP, URL: ha.Endpoint(),
-		Setup: []config.SetupTool{{Tool: "HassTurnOff", Label: "Ausschalten"}, {Tool: "gibtsnicht", Label: "Fehlt"}}}
+		Setup: []config.SetupTool{{Tool: "intent__HassTurnOff", Label: "Ausschalten"}, {Tool: "gibtsnicht", Label: "Fehlt"}}}
 	a.skillsOn = []skills.Skill{{Name: "laden", MCP: &srv, DataDir: "/config/skill-data/laden",
 		Program: &skills.Program{Name: "korb", Version: "0.9.0", SHA256: strings.Repeat("a", 64)}}}
 	a.mcp = mcp.New(mcp.Options{Servers: []config.MCPServer{srv}, Logger: a.log})
@@ -46,16 +46,16 @@ func TestPG10_ThePageBuildsTheFormFromTheToolsSchema(t *testing.T) {
 		t.Errorf("program %+v, folder %q", info.Program, info.DataDir)
 	}
 
-	res, err := setupCalls{a: a}.Call(context.Background(), "admin-1", "laden", "HassTurnOff", json.RawMessage(`{"name":"Geheimnis"}`))
+	res, err := setupCalls{a: a}.Call(context.Background(), "admin-1", "laden", "intent__HassTurnOff", json.RawMessage(`{"name":"Geheimnis"}`))
 	if err != nil || res.IsError {
 		t.Fatalf("call: %+v %v", res, err)
 	}
 	line := logs.String()
-	if !strings.Contains(line, "setup tool called") || !strings.Contains(line, "admin-1") || !strings.Contains(line, "HassTurnOff") ||
+	if !strings.Contains(line, "setup tool called") || !strings.Contains(line, "admin-1") || !strings.Contains(line, "intent__HassTurnOff") ||
 		strings.Contains(line, "Geheimnis") {
 		t.Errorf("log %q", line)
 	}
-	if _, err := (setupCalls{a: a}).Call(context.Background(), "admin-1", "laden", "HassTurnOn", nil); !errors.Is(err, ui.ErrNoSetupTool) {
+	if _, err := (setupCalls{a: a}).Call(context.Background(), "admin-1", "laden", "intent__HassTurnOn", nil); !errors.Is(err, ui.ErrNoSetupTool) {
 		t.Errorf("a tool that is no setup tool: %v", err)
 	}
 }

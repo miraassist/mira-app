@@ -123,7 +123,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	model := fakellm.New(
 		fakellm.Step{Content: ".", Taken: warmed[0]}, fakellm.Step{Content: ".", Taken: warmed[1]},
 		fakellm.Step{Content: ".", Taken: warmed[2]}, // startup warmups
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}},
 		fakellm.Step{Content: "Das Licht in der Küche ist an."},
 	)
 	t.Cleanup(model.Close)
@@ -176,7 +176,7 @@ func TestAgentEndToEnd(t *testing.T) {
 	}
 
 	calls := haMCP.Calls()
-	if len(calls) != 1 || calls[0].Tool != "HassTurnOn" {
+	if len(calls) != 1 || calls[0].Tool != "intent__HassTurnOn" {
 		t.Fatalf("mcp calls = %+v", calls)
 	}
 	reqs := model.Requests()

@@ -106,11 +106,11 @@ func TestSC08_AStaleReadingEndsItsRun(t *testing.T) {
 func TestSC09_ARunStopsAtAToolThatDoesNotOnlyRead(t *testing.T) {
 	h := newHarness(t)
 	warm(t, h)
-	h.llm.Push(fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}})
+	h.llm.Push(fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}})
 	ready := h.logs.Await("speculative run ready")
 	h.engine.Speculate(reading("s1", 1, "Mach das Licht in der Küche an", 0.8), sat)
 	<-ready
-	if n := len(h.haCalls("HassTurnOn")); n != 0 {
+	if n := len(h.haCalls("intent__HassTurnOn")); n != 0 {
 		t.Fatalf("the run turned the light on %d times", n)
 	}
 	if n := len(h.llm.Requests()); n != 1 {
@@ -122,14 +122,14 @@ func TestSC10_ARunRunsAReadOnlyTool(t *testing.T) {
 	h := newHarness(t)
 	warm(t, h)
 	h.llm.Push(
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__GetLiveContext", `{}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__homeassistant__GetLiveContext", `{}`)}},
 		fakellm.Step{Content: "Das Küchenlicht ist aus."},
 	)
 	ready := h.logs.Await("speculative run ready")
 	h.engine.Speculate(reading("s1", 1, "Ist das Licht in der Küche an?", 0.8), sat)
 	<-ready
-	if n := len(h.haCalls("GetLiveContext")); n != 1 {
-		t.Fatalf("GetLiveContext ran %d times", n)
+	if n := len(h.haCalls("homeassistant__GetLiveContext")); n != 1 {
+		t.Fatalf("homeassistant__GetLiveContext ran %d times", n)
 	}
 	if got := lastToolMessage(h.llm.Last().Request); !strings.Contains(got, "Küchenlicht aus") {
 		t.Fatalf("the second round lacks the result: %q", got)
@@ -143,7 +143,7 @@ func TestSC11_NoRunWhileAConfirmationWaits(t *testing.T) {
 		t.Fatal("the question did not keep the satellite listening")
 	}
 	ctx := context.Background()
-	if err := h.store.PutConfirmation(ctx, store.Confirmation{ID: "k1", SessionKey: "voice:c1", ToolName: "ha__HassTurnOn",
+	if err := h.store.PutConfirmation(ctx, store.Confirmation{ID: "k1", SessionKey: "voice:c1", ToolName: "ha__intent__HassTurnOn",
 		Arguments: `{}`, Summary: "Haustür aufschließen"}, 5*time.Minute); err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +208,7 @@ func TestSC14_ATakenRoundsWritingCallRunsInTheTurn(t *testing.T) {
 	h := newHarness(t)
 	warm(t, h)
 	h.llm.Push(
-		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__HassTurnOn", `{"name":"Küchenlicht"}`)}},
+		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("c1", "ha__intent__HassTurnOn", `{"name":"Küchenlicht"}`)}},
 		fakellm.Step{Content: "Das Küchenlicht ist an."},
 	)
 	ready := h.logs.Await("speculative run ready")
@@ -218,7 +218,7 @@ func TestSC14_ATakenRoundsWritingCallRunsInTheTurn(t *testing.T) {
 	if resp.Text != "Das Küchenlicht ist an." {
 		t.Fatalf("answer %q", resp.Text)
 	}
-	if n := len(h.haCalls("HassTurnOn")); n != 1 {
+	if n := len(h.haCalls("intent__HassTurnOn")); n != 1 {
 		t.Fatalf("the light was turned on %d times", n)
 	}
 	if n := len(h.llm.Requests()); n != 2 {
