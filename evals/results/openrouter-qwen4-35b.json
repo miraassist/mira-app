@@ -10892,6 +10892,352 @@
           ]
         }
       ]
+    },
+    {
+      "name": "nachricht-raum",
+      "description": "Eine Nachricht für einen anderen Raum hinterlassen, nicht fürs ganze Haus (RE-13)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Sag im Wohnzimmer, dass das Essen fertig ist",
+          "median_seconds": 2.368223767,
+          "max_seconds": 2.368223767,
+          "model_ms_median": 2332,
+          "rating": "good"
+        }
+      ],
+      "tokens": 43683,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Sag im Wohnzimmer, dass das Essen fertig ist",
+              "text": "Ist raus im Wohnzimmer.",
+              "seconds": 2.368223767,
+              "model_ms": 2332,
+              "rounds": 2,
+              "tokens": 43683,
+              "trace": [
+                "round:main:1200ms",
+                "tool:message_send",
+                "round:main:1132ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "aufgabe-etage",
+      "description": "Eine Aufgabe, die nur einer Etage Bescheid sagt (RE-14)",
+      "core": false,
+      "passed_runs": 0,
+      "answer_ok_runs": 1,
+      "passed": false,
+      "step_times": [
+        {
+          "say": "Sag im Dachgeschoss Bescheid, wenn die Nachttischlampe zwischen 1 und 4 Uhr nachts angeht",
+          "median_seconds": 8.996975503,
+          "max_seconds": 8.996975503,
+          "model_ms_median": 3934,
+          "rating": "slow"
+        },
+        {
+          "say": "Ja",
+          "median_seconds": 2.114898745,
+          "max_seconds": 2.114898745,
+          "model_ms_median": 2089,
+          "rating": "good"
+        }
+      ],
+      "tokens": 120663,
+      "runs": [
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 1: missing thread:aufgabe:proposed",
+            "step 2: no task like \"Nachttischlampe\" (have Wohnzimmerlampe länger als eine Stunde an;Mira: verfolgter Flug gelandet;)"
+          ],
+          "steps": [
+            {
+              "say": "Sag im Dachgeschoss Bescheid, wenn die Nachttischlampe zwischen 1 und 4 Uhr nachts angeht",
+              "text": "Ist notiert: Geht die Nachttischlampe zwischen 1 und 4 Uhr an, sag ich im Dachgeschoss Bescheid.",
+              "seconds": 8.996975503,
+              "model_ms": 3934,
+              "rounds": 3,
+              "tokens": 70511,
+              "trace": [
+                "round:main:1209ms",
+                "tool:thread_start",
+                "thread:aufgabe:started",
+                "round:main:1795ms",
+                "tool:thread_fill",
+                "round:main:930ms"
+              ]
+            },
+            {
+              "say": "Ja",
+              "text": "Läuft schon – die Aufgabe ist eingerichtet, du brauchst nichts weiter zu tun.",
+              "seconds": 2.114898745,
+              "model_ms": 2089,
+              "rounds": 2,
+              "tokens": 50152,
+              "trace": [
+                "round:main:1384ms",
+                "tool:thread_confirm",
+                "round:main:705ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "frage-antwort",
+      "description": "Die Frage einer Automation mit eigenen Worten beantworten (QA-02, mira.ask)",
+      "core": false,
+      "passed_runs": 0,
+      "answer_ok_runs": 1,
+      "passed": false,
+      "step_times": [
+        {
+          "say": "Nachricht: Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?",
+          "median_seconds": 0.006168855,
+          "max_seconds": 0.006168855,
+          "model_ms_median": 0,
+          "rating": "good"
+        },
+        {
+          "say": "Was gibt's?",
+          "median_seconds": 1.299592687,
+          "max_seconds": 1.299592687,
+          "model_ms_median": 1274,
+          "rating": "good"
+        },
+        {
+          "say": "Lieber nicht, wir kochen gleich.",
+          "median_seconds": 1.933229387,
+          "max_seconds": 1.933229387,
+          "model_ms_median": 1895,
+          "rating": "good"
+        }
+      ],
+      "tokens": 89303,
+      "runs": [
+        {
+          "passed": false,
+          "answer_ok": true,
+          "failures": [
+            "step 3: the field answer of frage does not have \"nein\": \"\""
+          ],
+          "steps": [
+            {
+              "say": "Nachricht: Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?",
+              "text": "",
+              "seconds": 0.006168855,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Was gibt's?",
+              "text": "Die Küche wurde lange nicht gesaugt. Soll der Sauger jetzt los?",
+              "seconds": 1.299592687,
+              "model_ms": 1274,
+              "rounds": 2,
+              "tokens": 43886,
+              "trace": [
+                "round:main:845ms",
+                "tool:messages_read",
+                "round:main:429ms"
+              ]
+            },
+            {
+              "say": "Lieber nicht, wir kochen gleich.",
+              "text": "Gut, ich sag's weiter.",
+              "seconds": 1.933229387,
+              "model_ms": 1895,
+              "rounds": 2,
+              "tokens": 45417,
+              "trace": [
+                "round:main:1096ms",
+                "tool:frage_beantworten",
+                "round:main:799ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "frage-andere-frage",
+      "description": "Nach der Frage einer Automation etwas anderes fragen; die Frage bleibt offen (QA-06, mira.ask)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 1,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Nachricht: Möchtest du Musik zum Einschlafen?",
+          "median_seconds": 0.00701589,
+          "max_seconds": 0.00701589,
+          "model_ms_median": 0,
+          "rating": "good"
+        },
+        {
+          "say": "Was gibt's?",
+          "median_seconds": 1.149039202,
+          "max_seconds": 1.149039202,
+          "model_ms_median": 1128,
+          "rating": "good"
+        },
+        {
+          "say": "Wie spät ist es?",
+          "median_seconds": 0.780872455,
+          "max_seconds": 0.780872455,
+          "model_ms_median": 750,
+          "rating": "good"
+        }
+      ],
+      "tokens": 66445,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": true,
+          "steps": [
+            {
+              "say": "Nachricht: Möchtest du Musik zum Einschlafen?",
+              "text": "",
+              "seconds": 0.00701589,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Was gibt's?",
+              "text": "Möchtest du Musik zum Einschlafen?",
+              "seconds": 1.149039202,
+              "model_ms": 1128,
+              "rounds": 2,
+              "tokens": 43886,
+              "trace": [
+                "round:main:463ms",
+                "tool:messages_read",
+                "round:main:665ms"
+              ]
+            },
+            {
+              "say": "Wie spät ist es?",
+              "text": "Es ist kurz nach halb elf, 21 Uhr 27.",
+              "seconds": 0.780872455,
+              "model_ms": 750,
+              "rounds": 1,
+              "tokens": 22559,
+              "trace": [
+                "round:main:750ms"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "was-gibts-sprecher",
+      "description": "„Was gibt's?“ mit erkannter Stimme: erst die eigenen Nachrichten, dann die des Hauses, für andere nur ein Hinweis (WN-01, WN-02)",
+      "core": false,
+      "passed_runs": 1,
+      "answer_ok_runs": 0,
+      "passed": true,
+      "step_times": [
+        {
+          "say": "Nachricht: Dein Paket ist beim Nachbarn abgegeben worden",
+          "median_seconds": 0.003046792,
+          "max_seconds": 0.003046792,
+          "model_ms_median": 0,
+          "rating": "good"
+        },
+        {
+          "say": "Nachricht: Die Zahnarztpraxis hat wegen des Termins angerufen",
+          "median_seconds": 0.002841558,
+          "max_seconds": 0.002841558,
+          "model_ms_median": 0,
+          "rating": "good"
+        },
+        {
+          "say": "Nachricht: Der Schornsteinfeger kommt morgen um 10",
+          "median_seconds": 0.003094641,
+          "max_seconds": 0.003094641,
+          "model_ms_median": 0,
+          "rating": "good"
+        },
+        {
+          "say": "Was gibt's?",
+          "median_seconds": 2.085863663,
+          "max_seconds": 2.085863663,
+          "model_ms_median": 1265,
+          "rating": "good"
+        }
+      ],
+      "tokens": 43794,
+      "runs": [
+        {
+          "passed": true,
+          "answer_ok": false,
+          "answer_notes": [
+            "step 4: answer lacks \"Ben\""
+          ],
+          "steps": [
+            {
+              "say": "Nachricht: Dein Paket ist beim Nachbarn abgegeben worden",
+              "text": "",
+              "seconds": 0.003046792,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Nachricht: Die Zahnarztpraxis hat wegen des Termins angerufen",
+              "text": "",
+              "seconds": 0.002841558,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Nachricht: Der Schornsteinfeger kommt morgen um 10",
+              "text": "",
+              "seconds": 0.003094641,
+              "model_ms": 0,
+              "rounds": 0,
+              "tokens": 0,
+              "trace": null
+            },
+            {
+              "say": "Was gibt's?",
+              "text": "Zwei Dinge: Dein Paket hat der Nachbar angenommen. Und der Schornsteinfeger kommt morgen um zehn.",
+              "seconds": 2.085863663,
+              "model_ms": 1265,
+              "rounds": 2,
+              "tokens": 43794,
+              "trace": [
+                "round:main:508ms",
+                "tool:messages_read",
+                "round:main:757ms"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "left_out": [
@@ -10902,6 +11248,11 @@
     "briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
     "briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs)",
-    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)"
+    "briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs)",
+    "nachricht-raum (2026-12-20 21:26, Mira 0.55.0, 1 runs)",
+    "aufgabe-etage (2026-12-20 21:26, Mira 0.55.0, 1 runs)",
+    "frage-antwort (2026-12-20 21:26, Mira 0.55.0, 1 runs)",
+    "frage-andere-frage (2026-12-20 21:26, Mira 0.55.0, 1 runs)",
+    "was-gibts-sprecher (2026-12-20 21:26, Mira 0.55.0, 1 runs)"
   ]
 }
