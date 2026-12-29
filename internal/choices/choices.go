@@ -311,7 +311,8 @@ type Options struct {
 	// Persons are the persons with their channels and Home Assistant users.
 	Persons func() map[string]config.Person
 	// Tell says a thread's outcome to its person privately.
-	Tell func(ctx context.Context, person, text string) error
+	// foreign: the thread has the third-party mark.
+	Tell func(ctx context.Context, person, text string, foreign bool) error
 	// Turn takes a typed answer as a turn of the person, made in the app by
 	// that Home Assistant user.
 	Turn func(ctx context.Context, person, haUser, text string) error
@@ -502,7 +503,7 @@ func (s *Service) Handle(ctx context.Context, t Tap) {
 		s.o.Log.Info("a thread confirmed by a tap", "thread", t.Thread, "person", th.Person)
 	}
 	if s.o.Tell != nil && strings.TrimSpace(done) != "" {
-		if err := s.o.Tell(ctx, th.Person, done); err != nil {
+		if err := s.o.Tell(ctx, th.Person, done, th.ThirdParty()); err != nil {
 			s.o.Log.Warn("a tap's outcome could not be told", "thread", t.Thread, "person", th.Person, "error", err)
 		}
 	}
@@ -529,7 +530,7 @@ func (s *Service) choose(ctx context.Context, t Tap, th store.Thread) {
 		s.o.Log.Info("a thread's proposal chosen by a tap", "thread", t.Thread, "person", th.Person, "choice", t.Choice)
 	}
 	if s.o.Tell != nil && strings.TrimSpace(done) != "" {
-		if err := s.o.Tell(ctx, th.Person, done); err != nil {
+		if err := s.o.Tell(ctx, th.Person, done, th.ThirdParty()); err != nil {
 			s.o.Log.Warn("a tap's outcome could not be told", "thread", t.Thread, "person", th.Person, "error", err)
 		}
 	}

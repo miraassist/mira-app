@@ -193,7 +193,10 @@ type CallContext struct {
 	Depth                int
 	// Foreign: third-party text is already involved in the call.
 	Foreign bool
-	Mode    Mode
+	// ForeignBefore: some is in the history of the turn that makes the call
+	// (docs/spec/third-party-mark.md); the run knows of it, but is not marked.
+	ForeignBefore bool
+	Mode          Mode
 	// Skill is the skill the call runs for (a skill's schedule): the tools
 	// of its MCP server come along (docs/spec/skill-mcp.md).
 	Skill string

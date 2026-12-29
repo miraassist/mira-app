@@ -164,6 +164,7 @@ func (m *Manager) AgentResult(ctx context.Context, id, into string, rec store.Ag
 			return nil
 		}
 		value := strings.TrimSpace(rec.Output)
+		th.Foreign = th.Foreign || rec.Foreign
 		if into == PlanField {
 			c := planOf(*th)
 			c.Plan = value

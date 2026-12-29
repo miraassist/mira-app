@@ -81,6 +81,7 @@ func (m *Manager) toolsIn(l i18n.Lang) []tools.InternalTool {
 		},
 		{
 			Name: ToolConfirm, Description: t.confirmDesc, AskAfterWeb: true,
+			Question: m.confirmQuestion, Asked: m.confirmAsked,
 			Schema: fmt.Sprintf(`{"type":"object","properties":{"id":{"type":"string","description":%q},"fields":{"type":"object","description":%q,"additionalProperties":{"type":"string"}}}}`,
 				t.confirmIDDesc, t.confirmFieldsDesc),
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {

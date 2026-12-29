@@ -350,10 +350,14 @@ the one place for the schema.
   user adds that themselves in HA's editor if needed.
 - **Critical actions** need a yes from the user. After web content
   in the same turn they are blocked. Background tasks never write.
+- **Third-party text counts as long as it is in the history**: in later turns
+  critical actions, keeping, passing on and changing a rule need a yes, and
+  Mira's code words the question, so the model cannot hide what the yes is
+  for ([The third-party mark](spec/third-party-mark.md)).
 - **What Mira keeps or passes on** (`memory_save`, `message_send`,
   `thread_confirm`, in the spec `AskAfterWeb`) it only executes after
   web content in the same turn after the user's yes. The question back
-  uses the same technique as for critical actions, but is not a block.
+  is worded by Mira's code; it is not a block.
   The same applies in every conversation in which a **third-party plan** is in the context
   (one that Mira wrote in a conversation with web content,
   for example from a recipe); critical actions are then not blocked,

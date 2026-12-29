@@ -192,7 +192,7 @@ func TestSM08_TheSkillsSchedulesGetItsTools(t *testing.T) {
 	// Given a skill with an mcp section and a schedule
 	p := newPaperless(t, fakellm.Step{Content: `{"importance":0,"spoken":""}`}, fakellm.Step{Content: `{"importance":0,"spoken":""}`})
 	// When the schedule runs
-	if _, err := p.engine.RunTask(context.Background(), "paperless", "", "", nil, "Prüf die neuen Dokumente."); err != nil {
+	if _, _, err := p.engine.RunTask(context.Background(), "paperless", "", "", nil, "Prüf die neuen Dokumente."); err != nil {
 		t.Fatal(err)
 	}
 	// Then the skill's tools are offered to skill.task

@@ -206,9 +206,10 @@ func callValue(c tools.Call) starlark.Value {
 			"can_ask": starlark.Bool(c.Channel != config.ChannelBackground),
 		}),
 		"turn": object(starlark.StringDict{
-			"web_read": starlark.Bool(c.WebRead),
-			"foreign":  starlark.Bool(c.Foreign),
-			"text":     starlark.String(c.Text),
+			"web_read":       starlark.Bool(c.WebRead),
+			"foreign":        starlark.Bool(c.Foreign),
+			"foreign_before": starlark.Bool(c.ForeignBefore),
+			"text":           starlark.String(c.Text),
 		}),
 		"time": object(starlark.StringDict{
 			"hour":    starlark.MakeInt(c.Time.Hour()),

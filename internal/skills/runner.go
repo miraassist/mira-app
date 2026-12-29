@@ -27,7 +27,7 @@ type Tasker interface {
 	// person is whom a job runs for (its key; "" for the house): its tools
 	// run with that person as the speaker (docs/spec/day-overview.md,
 	// decision 3).
-	RunTask(ctx context.Context, skill, person, model string, uses []string, instruction string) (string, error)
+	RunTask(ctx context.Context, skill, person, model string, uses []string, instruction string) (text string, foreign bool, err error)
 }
 
 // maxTaskImportance caps what a scheduled job may report. Its input is
@@ -650,7 +650,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		task += "\n\n" + t.ownerHouse
 	}
 	instruction := r.Set.withHome(ctx, fmt.Sprintf(t.taskIntro, sk.Name)+sk.BodyIn(l)+"\n\n---\n\n"+task+rules+t.taskLanguage)
-	raw, err := r.Tasker.RunTask(ctx, sk.Name, runAs, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
+	raw, foreign, err := r.Tasker.RunTask(ctx, sk.Name, runAs, sk.Schedules[index].Model, r.uses(sk.Schedules[index].Uses), instruction)
 	if err != nil {
 		return false, "", err
 	}
@@ -690,7 +690,7 @@ func (r *Runner) task(ctx context.Context, sk Skill, index int, p Person) (bool,
 		ID: ulid.Make().String(), Kind: store.KindFor(res.Importance, confidentiality), Source: store.SourceSchedule,
 		DedupeKey:  dedupe,
 		Importance: res.Importance, Receiver: receiver,
-		Spoken: res.Spoken, Details: strings.TrimSpace(res.Details),
+		Spoken: res.Spoken, Details: strings.TrimSpace(res.Details), Foreign: foreign,
 		ExpiresAt: now.Add(time.Duration(res.ExpiresInHours * float64(time.Hour))),
 	})
 	return err == nil, res.Spoken, err

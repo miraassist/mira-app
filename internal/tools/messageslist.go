@@ -87,6 +87,9 @@ func messagesList(l i18n.Lang, list MessageLister) InternalTool {
 				if len(n.Entries) == 0 {
 					n.Entries = []store.Entry{{ID: n.ID, Importance: n.Importance, Text: n.Spoken, Details: n.Details}}
 				}
+				if n.Foreign {
+					TurnOf(ctx).MarkForeign()
+				}
 				for _, e := range n.Entries {
 					fmt.Fprintf(&b, t.messageLine, e.ID, e.Importance, n.State, e.Text)
 					if to != "" {

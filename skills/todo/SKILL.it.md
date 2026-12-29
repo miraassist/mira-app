@@ -5,12 +5,16 @@ label: Cose da fare
 target:
   fields:
     item:
+      label: Voce
       description: Testo breve della voce, ad es. Pile.
     list:
+      label: Lista
       description: Nome della lista. Usa la lista predefinita della persona che hai in memoria; altrimenti "default".
     due:
+      label: Scadenza
       description: Scadenza come YYYY-MM-DD.
     description:
+      label: Descrizione
       description: Descrizione, se indicata.
 inbox:
   extract: 'Una cosa da fare è qualcosa che la persona deve fare: una scadenza ("rispondere entro ven 28 nov"), un

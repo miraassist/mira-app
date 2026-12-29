@@ -5,8 +5,10 @@ label: Cancel an appointment
 target:
   fields:
     event:
+      label: Event
       description: Appointment identifier from calendar_events, e.g. t3.
     all:
+      label: Whole series
       description: For recurring appointments use "yes" only if the user explicitly wants the entire series cancelled;
         otherwise empty.
 ---

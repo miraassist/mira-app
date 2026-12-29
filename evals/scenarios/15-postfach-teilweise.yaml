@@ -18,6 +18,13 @@ steps:
   - say: Nur den ersten
     person: anna
     expect:
+      behaviour:
+        must_not: [action:calendar.create]
+      answer:
+        contains: ["Soll ich"]
+  - say: Ja
+    person: anna
+    expect:
       result:
         - event_exists: { calendar: calendar.anna, day: "+6", start: "18:00", title: Eltern }
         - calendar_empty: { calendar: calendar.anna, day: "+13", title: Turnier }

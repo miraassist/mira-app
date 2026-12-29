@@ -31,6 +31,13 @@ func (m *memConfirmations) PutConfirmation(_ context.Context, c store.Confirmati
 	return nil
 }
 
+func (m *memConfirmations) pending() []store.Confirmation {
+	if m.last == nil {
+		return nil
+	}
+	return []store.Confirmation{*m.last}
+}
+
 func house() structure.Snapshot {
 	return structure.Build(structure.Registry{
 		Areas: []haws.Area{{AreaID: "flur", Name: "Flur"}, {AreaID: "garage", Name: "Garage"}, {AreaID: "kueche", Name: "Küche"}},
@@ -186,7 +193,7 @@ func TestHK07_TheConfirmedCallRunsOnce(t *testing.T) {
 	}
 
 	// Turn 2: the user says yes. Exactly one matching call may run.
-	t2 := &tools.TurnState{SessionKey: "telegram:1", Channel: config.ChannelTelegram, UserText: "Ja, bitte", Pending: f.mem.last}
+	t2 := &tools.TurnState{SessionKey: "telegram:1", Channel: config.ChannelTelegram, UserText: "Ja, bitte", Pending: f.mem.pending()}
 	if v := f.g.Check(ctx, t2, turnOn, call); v.Outcome != tools.Allow || v.Reason != "confirmed" {
 		t.Fatalf("confirmed call verdict = %+v", v)
 	}
@@ -199,7 +206,7 @@ func TestConfirmationMatchesByTarget(t *testing.T) {
 	f := newFixture(t, nil)
 	ctx := context.Background()
 	f.g.Check(ctx, voice(), turnOn, args(`{"name":"Haustür"}`))
-	t2 := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "ok", Pending: f.mem.last}
+	t2 := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "ok", Pending: f.mem.pending()}
 	if v := f.g.Check(ctx, t2, turnOn, args(`{"name":"Haustür","area":"Flur"}`)); v.Outcome != tools.Allow {
 		t.Fatalf("same target with extra area should match: %+v", v)
 	}
@@ -224,7 +231,7 @@ func TestConfirmationIsNotTransferable(t *testing.T) {
 	}
 	for _, c := range cases {
 		p := *pending
-		ts := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: c.text, Pending: &p}
+		ts := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: c.text, Pending: []store.Confirmation{p}}
 		if v := f.g.Check(ctx, ts, c.spec, args(c.args)); v.Outcome == tools.Allow {
 			t.Errorf("%s: call was allowed", c.name)
 		}
@@ -238,7 +245,7 @@ func TestHK08_ADenyStaysADenyEvenForTheConfirmedCall(t *testing.T) {
 	f.g.Check(ctx, voice(), turnOn, args(`{"name":"Haustür"}`))
 	// Even with a valid yes from the user, a turn that read web content may
 	// not run critical tools: the web page could have steered the call.
-	ts := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "ja", Pending: f.mem.last}
+	ts := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "ja", Pending: f.mem.pending()}
 	if v := f.g.Check(ctx, ts, search, args(`{"query":"x"}`)); v.Outcome != tools.Allow {
 		t.Fatalf("search itself must be allowed: %+v", v)
 	}
@@ -295,7 +302,7 @@ func TestAskAfterWebContent(t *testing.T) {
 	ts := voice()
 	f.g.Observe(ts, search)
 	v := f.g.Check(ctx, ts, memorySave, save)
-	if v.Outcome != tools.NeedsConfirmation || v.Reason != "system/web.star" || !strings.Contains(v.Message, "Nachfrage") {
+	if v.Outcome != tools.NeedsConfirmation || v.Reason != "system/web.star" || !strings.Contains(v.Message, "NICHT AUSGEFÜHRT") {
 		t.Fatalf("after web content: %+v", v)
 	}
 	if f.mem.last == nil {
@@ -309,7 +316,7 @@ func TestAskAfterWebContent(t *testing.T) {
 	}
 
 	// The next turn: the user says yes, the same call goes through once.
-	next := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "Ja, bitte", Pending: f.mem.last}
+	next := &tools.TurnState{SessionKey: "s", Channel: config.ChannelVoice, UserText: "Ja, bitte", Pending: f.mem.pending()}
 	f.g.Observe(next, search)
 	if v := f.g.Check(ctx, next, memorySave, save); v.Outcome != tools.Allow || v.Reason != "confirmed" {
 		t.Errorf("after the user's yes: %+v", v)
@@ -651,7 +658,7 @@ func TestRW06_OrderingNeedsAYes(t *testing.T) {
 		t.Fatalf("order without a yes = %+v, stored %+v", v, f.mem.last)
 	}
 
-	t2 := &tools.TurnState{SessionKey: "voice:1", Channel: config.ChannelVoice, UserText: "Ja", Pending: f.mem.last}
+	t2 := &tools.TurnState{SessionKey: "voice:1", Channel: config.ChannelVoice, UserText: "Ja", Pending: f.mem.pending()}
 	if v := f.g.Check(ctx, t2, order, call); v.Outcome != tools.Allow || v.Reason != "confirmed" {
 		t.Fatalf("order after the yes = %+v", v)
 	}
@@ -659,7 +666,7 @@ func TestRW06_OrderingNeedsAYes(t *testing.T) {
 		t.Fatalf("one yes ordered twice: %+v", v)
 	}
 	// Another total than the one asked about is another call: it asks again.
-	t3 := &tools.TurnState{SessionKey: "voice:1", Channel: config.ChannelVoice, UserText: "Ja", Pending: f.mem.last}
+	t3 := &tools.TurnState{SessionKey: "voice:1", Channel: config.ChannelVoice, UserText: "Ja", Pending: f.mem.pending()}
 	if v := f.g.Check(ctx, t3, order, args(`{"total":"99,00"}`)); v.Outcome != tools.NeedsConfirmation {
 		t.Fatalf("a yes for another total = %+v", v)
 	}

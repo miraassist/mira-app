@@ -138,24 +138,33 @@ type Confirmation struct {
 	ToolName   string
 	Arguments  string
 	Summary    string
-	CreatedAt  time.Time
-	ExpiresAt  time.Time
+	// Question is what Mira's code asked for it, "" when the model worded
+	// the question (docs/spec/third-party-mark.md).
+	Question string
+	// Beside: asked about together with the session's other calls, in one
+	// question; it is added to them instead of replacing them. Not stored.
+	Beside    bool
+	CreatedAt time.Time
+	ExpiresAt time.Time
 }
 
 // PutConfirmation stores a pending confirmation, replacing any earlier one for
-// the same session: only the most recent request can be answered with "yes".
+// the same session: only the most recent question can be answered with "yes".
+// Several calls asked about in one question stand side by side (Beside).
 func (s *Store) PutConfirmation(ctx context.Context, c Confirmation, ttl time.Duration) error {
 	now := s.now()
 	c.CreatedAt = now
 	c.ExpiresAt = now.Add(ttl)
 	return s.withTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM confirmations WHERE session_key = ?`, c.SessionKey); err != nil {
-			return err
+		if !c.Beside {
+			if _, err := tx.ExecContext(ctx, `DELETE FROM confirmations WHERE session_key = ?`, c.SessionKey); err != nil {
+				return err
+			}
 		}
 		_, err := tx.ExecContext(ctx, `
-INSERT INTO confirmations(id, session_key, tool_name, arguments, summary, created_at, expires_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			c.ID, c.SessionKey, c.ToolName, c.Arguments, c.Summary,
+INSERT INTO confirmations(id, session_key, tool_name, arguments, summary, question, created_at, expires_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			c.ID, c.SessionKey, c.ToolName, c.Arguments, c.Summary, c.Question,
 			formatTime(c.CreatedAt), formatTime(c.ExpiresAt))
 		return err
 	})
@@ -170,27 +179,59 @@ func (s *Store) HasConfirmation(ctx context.Context, sessionKey string) (bool, e
 	return n > 0, err
 }
 
-// TakeConfirmation returns and removes the pending confirmation of a session.
-// Taking it is destructive on purpose: one approval authorises one call.
-func (s *Store) TakeConfirmation(ctx context.Context, sessionKey string) (Confirmation, error) {
-	var c Confirmation
-	var created, expires string
-	err := s.db.QueryRowContext(ctx, `
-SELECT id, session_key, tool_name, arguments, summary, created_at, expires_at
-FROM confirmations WHERE session_key = ? AND expires_at > ?
-ORDER BY created_at DESC LIMIT 1`, sessionKey, formatTime(s.now())).
-		Scan(&c.ID, &c.SessionKey, &c.ToolName, &c.Arguments, &c.Summary, &created, &expires)
-	if err == sql.ErrNoRows {
-		return Confirmation{}, ErrNotFound
-	}
+// TakeConfirmations returns and removes the pending confirmations of a
+// session, in the order they were asked about; ErrNotFound without one.
+// Taking them is destructive on purpose: one approval authorises each call once.
+func (s *Store) TakeConfirmations(ctx context.Context, sessionKey string) ([]Confirmation, error) {
+	var out []Confirmation
+	err := s.withTx(ctx, func(tx *sql.Tx) error {
+		rows, err := tx.QueryContext(ctx, `
+SELECT id, session_key, tool_name, arguments, summary, question, created_at, expires_at
+FROM confirmations WHERE session_key = ? AND expires_at > ? ORDER BY rowid`, sessionKey, formatTime(s.now()))
+		if err != nil {
+			return err
+		}
+		defer rows.Close() // closed again after the loop: one connection, more queries follow
+		for rows.Next() {
+			var c Confirmation
+			var created, expires string
+			if err := rows.Scan(&c.ID, &c.SessionKey, &c.ToolName, &c.Arguments, &c.Summary, &c.Question, &created, &expires); err != nil {
+				return err
+			}
+			c.CreatedAt, c.ExpiresAt = parseTime(created), parseTime(expires)
+			out = append(out, c)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM confirmations WHERE session_key = ?`, sessionKey)
+		return err
+	})
 	if err != nil {
-		return Confirmation{}, err
+		return nil, err
 	}
-	c.CreatedAt, c.ExpiresAt = parseTime(created), parseTime(expires)
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM confirmations WHERE id = ?`, c.ID); err != nil {
-		return Confirmation{}, err
+	if len(out) == 0 {
+		return nil, ErrNotFound
 	}
-	return c, nil
+	return out, nil
+}
+
+// MoveConfirmations gives a session's pending confirmations to another session:
+// the turn that asked moved there, and so does the yes that answers it
+// (docs/spec/third-party-mark.md).
+func (s *Store) MoveConfirmations(ctx context.Context, from, to string) error {
+	return s.withTx(ctx, func(tx *sql.Tx) error {
+		var n int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM confirmations WHERE session_key = ?`, from).Scan(&n); err != nil || n == 0 {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM confirmations WHERE session_key = ?`, to); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE confirmations SET session_key = ? WHERE session_key = ?`, to, from)
+		return err
+	})
 }
 
 // ClearConfirmations drops a session's pending confirmation without using it.

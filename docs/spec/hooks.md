@@ -192,7 +192,8 @@ name: the automation editor picks a label by name and saves `label_id: kinderzim
 | `origin.rights` | for an agent's run: its effective rights, as names |
 | `origin.can_ask` | someone can answer a question: not in the background |
 | `turn.web_read` | this turn read web content |
-| `turn.foreign` | the turn has third-party text before it: web content it read, a calendar's entries, or a third-party plan |
+| `turn.foreign` | third-party text came into this turn: web content it read, a calendar's entries, a marked thread or message ([The third-party mark](third-party-mark.md)) |
+| `turn.foreign_before` | third-party text of an earlier turn is still in the history this turn runs in |
 | `turn.text` | the user's message of this turn |
 | `time.hour`, `time.minute`, `time.weekday` (1 = Monday), `time.date` | now, local |
 
@@ -273,7 +274,7 @@ DESCRIPTION = "After web content nothing critical; keeping or passing something 
 def pre_tool(call, verdict):
     if verdict.kind == "confirm" and call.turn.web_read:
         return deny(text("deny_after_web"))
-    if call.tool.keeps_or_passes_on and call.turn.foreign:
+    if call.tool.keeps_or_passes_on and (call.turn.foreign or call.turn.foreign_before):
         return confirm(text("ask_after_web"))
 ```
 

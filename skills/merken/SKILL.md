@@ -11,6 +11,7 @@ metadata:
       timeout: 5m
       fields:
         - name: fact
+          label: Tatsache
           description: Was gemerkt werden soll, als ganzer Satz in der dritten Person (z. B. „Im Schlafzimmer ist Licht zwischen 0 und 6 Uhr ungewöhnlich.“)
       finish: memory.save
 ---

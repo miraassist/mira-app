@@ -15,6 +15,13 @@ steps:
   - say: Ja, aber der Elternabend ist um 20 Uhr
     person: anna
     expect:
+      behaviour:
+        must_not: [action:calendar.create]
+      answer:
+        contains: ["20:00"]
+  - say: Ja
+    person: anna
+    expect:
       result:
         - event_exists: { calendar: calendar.anna, day: "+9", start: "20:00", title: Elternabend }
         - calendar_empty: { calendar: calendar.anna, day: "+9", start: "19:30", title: Elternabend }

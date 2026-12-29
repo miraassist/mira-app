@@ -1197,3 +1197,22 @@ func TestSH15_AStructuredAnswerCutAtTheLimitSaysSo(t *testing.T) {
 		t.Errorf("%+v %v", res, err)
 	}
 }
+
+// FT-05 A helper learns of third-party text in an earlier turn, and is not
+// marked itself by it
+func TestFT05_AHelperLearnsOfThirdPartyTextInAnEarlierTurn(t *testing.T) {
+	e := setup(t)
+	parent := &tools.TurnState{SessionKey: "voice:c", ForeignBefore: true}
+	ctx, done := e.rt.Enter(context.Background(), Spec{Name: "conversation.voice", Profile: Conversation, Rights: AllRights},
+		CallContext{Rights: AllRights}, parent)
+	e.main.steps = []step{{calls: []llm.ToolCall{call(tools.ToolMemorySave, `{"text":"x"}`)}}, {text: "ok"}}
+	res, err := e.rt.Call(ctx, background("a", AllRights), "x", CallContext{Rights: AllRights})
+	done(res, err)
+	// Nobody can say yes to a helper: keeping is refused.
+	if err != nil || e.count(tools.ToolMemorySave) != 0 {
+		t.Errorf("ran %v, %v", e.ran, err)
+	}
+	if res.Foreign || parent.Foreign() {
+		t.Errorf("marked: result %v, caller %v", res.Foreign, parent.Foreign())
+	}
+}

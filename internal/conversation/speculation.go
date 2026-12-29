@@ -420,7 +420,7 @@ func (e *Engine) runRounds(ctx context.Context, r *specRun) error {
 	area := snap.DeviceArea[req.DeviceID]
 	own, place := belongsTo(req.Channel, req.ConversationID, person, area, snap.Private[area])
 	var pre turnPre
-	pre.messageText, pre.followedUp, pre.announced = e.messageContext(ctx, req.DeviceID)
+	e.messageContext(ctx, req.DeviceID, &pre)
 	pre.thread = e.threadOf(ctx, req, pre.followedUp, pre.announced, area, snap)
 	if pre.thread != "" {
 		return errNoRun{"the turn runs in a thread"}

@@ -131,8 +131,9 @@ hooks like every tool call. A new system hook `self.star`:
   admin flag, nothing new from the integration.
 - **Always with a yes**: for a new rule the thread's proposal is that question; switching and deleting ask as every
   critical call.
-- **Never after web content or other third-party text** (`turn.foreign`): a web page or a mail must not be able to
-  slip in a rule or switch one off.
+- **Never after web content or other third-party text in the same turn** (`turn.foreign`): a web page or a mail must not be
+  able to slip in a rule or switch one off. After such text in an earlier turn Mira's code words the question
+  ([The third-party mark](third-party-mark.md)).
 - **Only household rules**: never a system hook, never a default hook (`critical.star`, `skill_confirm.star`).
 
 ## Where one sees it

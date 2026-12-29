@@ -199,7 +199,7 @@ func (d *Deadlines) setUp(ctx context.Context, inv tools.Invocation) (string, er
 	for i, at := range dl.Reminders {
 		m := store.Message{ID: ulid.Make().String(), Kind: store.KindDeadline, Source: store.SourceDeadline, Importance: 2,
 			Receiver: receiver, Spoken: reminderText(tx, dl, i, now, d.opts.Location), Details: description(tx, l, dl),
-			DeliverAt: at, AreaID: area, OriginDevice: device, SessionKey: inv.SessionKey, ThreadID: th.ID}
+			DeliverAt: at, AreaID: area, OriginDevice: device, SessionKey: inv.SessionKey, ThreadID: th.ID, Foreign: inv.Foreign}
 		if _, err := d.opts.Schedule(ctx, m); err != nil {
 			d.log.Error("could not keep a deadline reminder; the deadline is taken back", "thread", th.ID, "at", at, "error", err)
 			if cerr := d.opts.Threads.CancelThread(ctx, th.ID); cerr != nil {

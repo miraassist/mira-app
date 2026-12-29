@@ -14,6 +14,7 @@ metadata:
       timeout: 2m
       fields:
         - name: kamera
+          label: Kamera
           description: Die Kamera, die gezeigt werden soll, als Entität (camera.…)
           check: entities
       finish:

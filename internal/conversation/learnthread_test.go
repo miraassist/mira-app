@@ -36,7 +36,7 @@ func TestKN35_HowAThreadEndedGoesIntoTheLog(t *testing.T) {
 	var told [][]string
 	kochen := skills.Skill{Name: "kochen", Description: "Kochen", Body: "Koch.", Target: &skills.Target{Plan: true, Bound: skills.BoundRoom}}
 	m := threads.New(threads.Options{Lang: i18n.DE, Store: st, Targets: []skills.Skill{kochen}, Logger: quiet,
-		Record: func(context.Context, string, string, string) error { return nil },
+		Record: func(context.Context, string, string, string, bool) error { return nil },
 		Summarized: func(ctx context.Context, th store.Thread, persons []string, summary string) {
 			mu.Lock()
 			told = append(told, persons)

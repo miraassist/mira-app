@@ -330,14 +330,14 @@ func TestConfirmationIsSingleUse(t *testing.T) {
 	}, 5*time.Minute); err != nil {
 		t.Fatalf("PutConfirmation: %v", err)
 	}
-	got, err := s.TakeConfirmation(ctx, "voice:x")
+	taken, err := s.TakeConfirmations(ctx, "voice:x")
 	if err != nil {
-		t.Fatalf("TakeConfirmation: %v", err)
+		t.Fatalf("TakeConfirmations: %v", err)
 	}
-	if got.ToolName != "ha__lock" {
-		t.Errorf("tool = %q", got.ToolName)
+	if len(taken) != 1 || taken[0].ToolName != "ha__lock" {
+		t.Errorf("taken %+v", taken)
 	}
-	if _, err := s.TakeConfirmation(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.TakeConfirmations(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("a confirmation must authorise exactly one call, got %v", err)
 	}
 
@@ -346,7 +346,7 @@ func TestConfirmationIsSingleUse(t *testing.T) {
 		t.Fatalf("PutConfirmation: %v", err)
 	}
 	clk.Add(2 * time.Minute)
-	if _, err := s.TakeConfirmation(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
+	if _, err := s.TakeConfirmations(ctx, "voice:x"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("expired confirmation was accepted: %v", err)
 	}
 }

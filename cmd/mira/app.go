@@ -1888,11 +1888,11 @@ func (a *app) startProactive(parent context.Context) {
 // summary (docs/spec/thread-history.md) and a delivery into a Telegram chat
 // (docs/spec/telegram-history.md). Bound late: the engine is built after
 // the threads.
-func (a *app) record(ctx context.Context, key, record, ack string) error {
+func (a *app) record(ctx context.Context, key, record, ack string, foreign bool) error {
 	if a.engine == nil {
 		return errors.New("no conversation engine yet")
 	}
-	return a.engine.Record(ctx, key, record, ack)
+	return a.engine.Record(ctx, key, record, ack, foreign)
 }
 
 // haUser is the service's Home Assistant user id, asked once: the integration

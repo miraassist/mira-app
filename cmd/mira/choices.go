@@ -93,9 +93,9 @@ func (a *app) threadLabels(ctx context.Context, id string, lang i18n.Lang) choic
 }
 
 // tellPrivately leaves a private message for a person: a tap's outcome.
-func (a *app) tellPrivately(ctx context.Context, person, text string) error {
+func (a *app) tellPrivately(ctx context.Context, person, text string, foreign bool) error {
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindPrivate,
-		Source: store.SourceTask, DedupeKey: "choice:" + ulid.Make().String(), Importance: 1, Receiver: store.PersonReceiver(person), Spoken: text})
+		Source: store.SourceTask, DedupeKey: "choice:" + ulid.Make().String(), Importance: 1, Receiver: store.PersonReceiver(person), Spoken: text, Foreign: foreign})
 	return err
 }
 
@@ -110,7 +110,7 @@ func (a *app) choiceTurn(ctx context.Context, person, haUser, text string) error
 	if err != nil {
 		return err
 	}
-	return a.tellPrivately(ctx, person, resp.Text)
+	return a.tellPrivately(ctx, person, resp.Text, false)
 }
 
 // askThreadPrivately sends a thread's proposal to its person as a private
@@ -124,6 +124,6 @@ func (a *app) askThreadPrivately(ctx context.Context, th store.Thread, text stri
 	}
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindPrivate,
 		Source: store.SourceTask, DedupeKey: "ask:" + th.ID, Importance: 1, Receiver: store.PersonReceiver(th.Person), Spoken: text,
-		ThreadID: th.ID, ExpiresAt: th.ExpiresAt})
+		ThreadID: th.ID, Foreign: th.ThirdParty(), ExpiresAt: th.ExpiresAt})
 	return err
 }

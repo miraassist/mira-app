@@ -6,6 +6,7 @@ label: Remember
 target:
   fields:
     fact:
+      label: Fact
       description: What to remember, as a complete third-person sentence, e.g. "Bedroom lights between midnight
         and 6 am are unusual."
 ---

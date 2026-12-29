@@ -17,6 +17,8 @@ type texts struct {
 	badName, protected, smokeFailed, noDescription           string
 	// proposal: %s = the rule's sentence. saved: %s = the file.
 	proposal, saved, noRule string
+	// what a fixed question asks for (docs/spec/third-party-mark.md): %s = the file
+	askSwitchOn, askSwitchOff, askDelete string
 }
 
 var catalog = map[i18n.Lang]texts{
@@ -38,6 +40,10 @@ var catalog = map[i18n.Lang]texts{
 		failed:          "Abgelehnt: Die Regel %s ist fehlgeschlagen. Die Aktion wurde nicht ausgeführt.",
 		notLoaded:       "Die Regel ist nicht aktiv: %s",
 		criticalMissing: "critical.star braucht DOMAINS und critical(entity), weil es auch sagt, was eine Aufgabe nicht schalten darf.",
+
+		askSwitchOn:  "die Regel %s einschalten",
+		askSwitchOff: "die Regel %s ausschalten",
+		askDelete:    "die Regel %s löschen",
 
 		listDesc:      "Listet die eigenen Regeln des Haushalts: Name, was sie tut, an oder aus, wer sie wollte.",
 		switchDesc:    "Schaltet eine eigene Regel an oder aus, ohne sie zu löschen („Heute Abend gilt die Regel mit der Musik nicht“).",
@@ -84,6 +90,10 @@ var catalog = map[i18n.Lang]texts{
 		notLoaded:       "The rule is not active: %s",
 		criticalMissing: "critical.star needs DOMAINS and critical(entity), since it also says what a task may not switch.",
 
+		askSwitchOn:  "switch the rule %s on",
+		askSwitchOff: "switch the rule %s off",
+		askDelete:    "delete the rule %s",
+
 		listDesc:      "Lists the household's own rules: name, what it does, on or off, who asked for it.",
 		switchDesc:    "Switches one of the household's rules on or off without deleting it (\"Tonight the music rule does not apply\").",
 		deleteDesc:    "Deletes one of the household's rules.",
@@ -128,6 +138,10 @@ var catalog = map[i18n.Lang]texts{
 		failed:          "Rifiutato: la regola %s non è riuscita. L'azione non è stata eseguita.",
 		notLoaded:       "La regola non è attiva: %s",
 		criticalMissing: "critical.star richiede DOMAINS e critical(entity), perché dice anche cosa un compito non può comandare.",
+
+		askSwitchOn:  "attivare la regola %s",
+		askSwitchOff: "disattivare la regola %s",
+		askDelete:    "eliminare la regola %s",
 
 		listDesc:      "Elenca le regole proprie della famiglia: nome, cosa fa, attiva o disattivata, chi l'ha voluta.",
 		switchDesc:    "Attiva o disattiva una regola della famiglia senza cancellarla (\"Stasera la regola della musica non vale\").",

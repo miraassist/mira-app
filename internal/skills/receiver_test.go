@@ -150,9 +150,9 @@ type countingTasker struct {
 	models []string
 }
 
-func (f *countingTasker) RunTask(_ context.Context, _, _, model string, uses []string, instruction string) (string, error) {
+func (f *countingTasker) RunTask(_ context.Context, _, _, model string, uses []string, instruction string) (string, bool, error) {
 	f.models = append(f.models, model)
 	f.seen = append(f.seen, instruction)
 	f.uses = append(f.uses, uses)
-	return f.answer, nil
+	return f.answer, false, nil
 }

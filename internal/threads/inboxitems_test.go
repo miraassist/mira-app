@@ -264,3 +264,33 @@ func TestThreadConfirmWithIDAndFieldsInOneCall(t *testing.T) {
 		t.Fatal("another person's thread was confirmed")
 	}
 }
+
+// FT-18 A thread's question names its fields by their labels
+func TestFT18_AThreadsQuestionNamesItsFieldsByTheirLabels(t *testing.T) {
+	e, _ := itemsEnv(t)
+	th := e.item(t, "termin", store.KindAppointment, "Elternbrief: Elternabend",
+		map[string]string{"title": "Elternabend", "proposals": "2026-12-03 19:30–20:30 · Aula"}, e.clk.Now().Add(48*time.Hour))
+	inv := e.annasTurn(t)
+	inv.Args = []byte(`{"id":"` + th.ID + `","fields":{"start":"2026-12-03 19:30","calendar":"default","day":"- hat eine Uhrzeit"}}`)
+	for l, want := range map[i18n.Lang]string{
+		i18n.DE: "Elternbrief: Elternabend (Titel: Elternabend; Beginn: Donnerstag, 3. Dezember 2026, 19:30 Uhr; Kalender: Standard). Soll ich das so machen?",
+		i18n.EN: "Elternbrief: Elternabend (Title: Elternabend; Start: Thursday, 3 December 2026, 19:30; Calendar: the default). Shall I do it like this?",
+	} {
+		if got := e.m.confirmQuestion(i18n.WithLang(context.Background(), l), inv).Ask; got != want {
+			t.Errorf("%s: %q", l, got)
+		}
+	}
+	// Every field a yes to a Home Assistant action or a tool names has a
+	// label, in the bundled skills.
+	loaded, _ := skills.Load([]string{"../../skills"}, map[string]map[string]any{"termin": nil, "todo": nil, "wecker": nil, "kamera": nil,
+		"termin-absagen": nil, "merken": nil})
+	for _, sk := range loaded {
+		for _, l := range i18n.All {
+			for _, f := range sk.TargetIn(l).Fields {
+				if f.Label == "" {
+					t.Errorf("%s: field %s has no label in %s", sk.Name, f.Name, l)
+				}
+			}
+		}
+	}
+}

@@ -10,6 +10,7 @@ settings:
 target:
   fields:
     kamera:
+      label: Telecamera
       description: L'entità della telecamera da mostrare (camera.…).
 ---
 # Telecamere

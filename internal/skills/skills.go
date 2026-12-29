@@ -262,7 +262,10 @@ type ChoiceLabels struct {
 }
 
 type TargetField struct {
-	Name        string   `yaml:"name"`
+	Name string `yaml:"name"`
+	// Label is the field's name for the user, in the question for a yes
+	// (docs/spec/third-party-mark.md); without it the field's name stands.
+	Label       string   `yaml:"label"`
 	Description string   `yaml:"description"`
 	Check       string   `yaml:"check"`
 	Enum        []string `yaml:"enum"`

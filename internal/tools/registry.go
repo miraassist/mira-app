@@ -62,6 +62,11 @@ type Spec struct {
 	// calendars, lists); in a history its call and result are the speaker's
 	// (docs/spec/context-history.md, decisions 5 to 7).
 	Personal bool
+	// Question words the fixed question for a call, none for the general
+	// wording; Asked says that Mira's code has just asked about exactly this
+	// call, so the user's yes counts at once (docs/spec/third-party-mark.md).
+	Question func(ctx context.Context, inv Invocation) Question
+	Asked    func(ctx context.Context, inv Invocation) bool
 }
 
 // Invocation is a call as the conversation loop hands it over.
@@ -82,7 +87,8 @@ type Invocation struct {
 	// DeviceID is the satellite's device id of a voice turn. Home Assistant's
 	// tools get it, so they act as for its own conversation agents.
 	DeviceID string
-	// Foreign: the turn has third-party text before it (TurnState.Foreign).
+	// Foreign: third-party text is in the turn or before it
+	// (TurnState.ForeignInPlay).
 	Foreign bool
 	// ContextTokens is the context window of the model that runs the call:
 	// a result may take a quarter of it (docs/spec/context.md, 5.1).
@@ -135,6 +141,9 @@ type InternalTool struct {
 	Confirm bool
 	// Personal: see Spec.
 	Personal bool
+	// Question, Asked: see Spec.
+	Question func(ctx context.Context, inv Invocation) Question
+	Asked    func(ctx context.Context, inv Invocation) bool
 	// DescribeIn, when set, gives the description in a turn's language: for
 	// tools that list skills, whose texts may come in several languages
 	// (docs/spec/skill-languages.md). Description is then the one in the
@@ -349,6 +358,8 @@ func internalSpec(t InternalTool) Spec {
 		PlaysAfter:  t.PlaysAfter,
 		Confirm:     t.Confirm,
 		Personal:    t.Personal,
+		Question:    t.Question,
+		Asked:       t.Asked,
 	}
 }
 

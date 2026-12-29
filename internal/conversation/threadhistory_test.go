@@ -130,8 +130,8 @@ func newHistoryHouse(t *testing.T) *historyHouse {
 	vokabeln := skills.Skill{Name: "vokabeln", Description: "Vokabeln", Body: "Frag ab.", Target: &skills.Target{Plan: true}}
 	h.threads = threads.New(threads.Options{Lang: i18n.DE, Store: st, Targets: []skills.Skill{kochen, vokabeln},
 		Clock: h.clk, Logger: quietLogger(),
-		Record: func(ctx context.Context, key, record, ack string) error {
-			err := h.engine.Record(ctx, key, record, ack)
+		Record: func(ctx context.Context, key, record, ack string, foreign bool) error {
+			err := h.engine.Record(ctx, key, record, ack, foreign)
 			h.noteRecorded(key + ": " + record)
 			return err
 		}})
@@ -482,7 +482,7 @@ func TestTV11_ASummaryThatCannotBeWrittenLeavesATraceAndSparesTheOthers(t *testi
 	kochen := skills.Skill{Name: "kochen", Description: "Kochen", Body: "Koch.", Target: &skills.Target{Plan: true, Bound: skills.BoundRoom}}
 	m := threads.New(threads.Options{Lang: i18n.DE, Store: st, Targets: []skills.Skill{kochen},
 		Logger: slog.New(slog.NewTextHandler(&log, nil)),
-		Record: func(_ context.Context, key, record, _ string) error {
+		Record: func(_ context.Context, key, record, _ string, _ bool) error {
 			if key == "voice:person:anna" {
 				return errors.New("disk full")
 			}
@@ -678,7 +678,7 @@ func TestTC12_ANewConversationKeepsTheChatKnownForDeliveries(t *testing.T) {
 		t.Errorf("the chat's history after /neu: %q", got)
 	}
 	// The next delivery is recorded in it (the notifier writes it with Record).
-	if err := h.engine.Record(ctx, key, "Von Mira selbst in diesen Chat geschickt", "Paket kommt heute."); err != nil {
+	if err := h.engine.Record(ctx, key, "Von Mira selbst in diesen Chat geschickt", "Paket kommt heute.", false); err != nil {
 		t.Fatal(err)
 	}
 	if got := h.history(t, key); !strings.Contains(got, "Paket kommt heute.") {

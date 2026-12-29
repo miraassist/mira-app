@@ -101,7 +101,7 @@ func newBench(t *testing.T, state string) *bench {
 				"ben":  {UserID: "u-ben", Channels: []string{"notify.telegram_ben"}},
 			}
 		},
-		Tell: func(_ context.Context, person, text string) error {
+		Tell: func(_ context.Context, person, text string, _ bool) error {
 			b.told = append(b.told, person+": "+text)
 			return nil
 		},

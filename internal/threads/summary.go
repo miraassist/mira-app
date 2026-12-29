@@ -30,7 +30,7 @@ func (m *Manager) Summarize(ctx context.Context, threadID, how string) {
 	record := m.record(th, how, m.lastSaid(ctx, histories))
 	t := m.textsIn(ctx)
 	for _, p := range th.Participants {
-		if err := m.opts.Record(ctx, p, record, t.recordAck); err != nil {
+		if err := m.opts.Record(ctx, p, record, t.recordAck, th.ThirdParty()); err != nil {
 			m.log.Warn("could not write the thread's summary", "thread", th.ID, "participant", p, "error", err)
 		}
 	}

@@ -268,6 +268,9 @@ type Begin struct {
 	Fields                        map[string]string
 	Deadline                      time.Time
 	Source                        string
+	// Foreign: the fields or the plan come from a document or a mail, or the
+	// turn that starts it has third-party text (docs/spec/third-party-mark.md).
+	Foreign bool
 	// RestsUntil makes a resting thread (docs/spec/threads.md, Resting
 	// threads): not shown waiting until then.
 	RestsUntil time.Time
@@ -294,7 +297,7 @@ func (m *Manager) StartAt(ctx context.Context, b Begin) (store.Thread, error) {
 	}
 	th := store.Thread{ID: strings.ToLower(ulid.Make().String()), Target: target, Place: place,
 		Person: person, State: store.ThreadCollecting, Request: strings.TrimSpace(request), Fields: map[string]string{},
-		Deadline: b.Deadline, Source: b.Source, RestsUntil: b.RestsUntil, Area: b.Area, Device: b.Device}
+		Deadline: b.Deadline, Source: b.Source, RestsUntil: b.RestsUntil, Area: b.Area, Device: b.Device, Foreign: b.Foreign}
 	if sk.Target.Plan {
 		for k, v := range fields {
 			th.Fields[k] = v
@@ -342,6 +345,7 @@ func (m *Manager) StartHere(ctx context.Context, inv tools.Invocation, b Begin) 
 	}
 	turn := m.withTurnArea(ctx, inv)
 	b.Place, b.Person, b.Area, b.Device = place, inv.Person, areaOf(turn), deviceOf(turn)
+	b.Foreign = b.Foreign || inv.Foreign
 	return m.StartAt(ctx, b)
 }
 

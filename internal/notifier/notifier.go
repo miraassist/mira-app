@@ -93,7 +93,7 @@ type Options struct {
 	// conversation engine's Record): a delivery into a Telegram chat is
 	// recorded in the chat's history (docs/spec/telegram-history.md). Nil
 	// records nothing.
-	Record func(ctx context.Context, key, record, ack string) error
+	Record func(ctx context.Context, key, record, ack string, foreign bool) error
 	// Asks says whether a thread waits for its person's answer: for a yes
 	// (no proposals; the buttons "Ja" and "Nein") or for a choice among its
 	// proposals (docs/spec/private-choices.md, decision 2). Nil: no buttons.
@@ -125,7 +125,7 @@ type Notifier struct {
 	// means unknown.
 	indicatorOn map[string]string
 	phone       func(ctx context.Context) (PhoneNews, error)
-	record      func(ctx context.Context, key, record, ack string) error
+	record      func(ctx context.Context, key, record, ack string, foreign bool) error
 	asks        func(ctx context.Context, thread string) (proposals []string, ok bool)
 	urgent      func(m store.Message)
 	labels      func(ctx context.Context, thread string, lang i18n.Lang) choices.Labels
@@ -1188,7 +1188,7 @@ func (n *Notifier) recordDelivery(ctx context.Context, nt store.Message, person,
 		lang = n.langs.ForPerson(ctx, person)
 	}
 	header := fmt.Sprintf(textsFor(lang).deliveryRecord, nt.ID, nt.Kind)
-	if err := n.record(ctx, key, header, text); err != nil {
+	if err := n.record(ctx, key, header, text, nt.Foreign); err != nil {
 		n.log.Warn("could not write the delivery record", "message", nt.ID, "session", key, "error", err)
 	}
 }

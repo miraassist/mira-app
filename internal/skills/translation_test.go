@@ -416,12 +416,12 @@ type langTasker struct {
 	persons      []string
 }
 
-func (f *langTasker) RunTask(ctx context.Context, _, person, _ string, _ []string, instruction string) (string, error) {
+func (f *langTasker) RunTask(ctx context.Context, _, person, _ string, _ []string, instruction string) (string, bool, error) {
 	l, _ := i18n.FromContext(ctx)
 	f.instructions = append(f.instructions, instruction)
 	f.langs = append(f.langs, l)
 	f.persons = append(f.persons, person)
-	return `{"importance":0}`, nil
+	return `{"importance":0}`, false, nil
 }
 
 // LG-21 A Starlark tool is described in the turn's language.

@@ -23,6 +23,10 @@ type turnPre struct {
 	messageText string
 	followedUp  []string
 	announced   string
+	// foreign: an announced message has the third-party mark; threads are
+	// those the announcement was about (docs/spec/third-party-mark.md).
+	foreign bool
+	threads []string
 	// thread is the thread whose history the turn runs in, "" for the own
 	// history; own is the speaker's own history's key.
 	thread string
@@ -203,6 +207,12 @@ func (e *Engine) afterTurn(ctx context.Context, key, own string, pre turnPre, re
 	if err != nil {
 		e.log.Error("could not move the turn into the thread's history", "thread", threadID, "session", key, "error", err)
 	}
+	// A question it asked waits for its yes there: the next turn runs in the
+	// thread's history.
+	if err := e.store.MoveConfirmations(ctx, key, to); err != nil {
+		e.log.Error("could not move the turn's pending confirmation into the thread's history; its yes will not be known",
+			"thread", threadID, "session", key, "error", err)
+	}
 	// The skills the turn opened go with it.
 	if open, err := e.store.SessionSkills(ctx, key); err == nil {
 		for _, sk := range open {
@@ -228,13 +238,14 @@ func (e *Engine) writeHeld(ctx context.Context, held []tools.HeldSummary) {
 // Record writes a thread's summary into an own history as one turn: the
 // record and the answer that closes it (docs/spec/thread-history.md). The
 // history is created or kept alive by its channel's time; no lock is taken,
-// so a turn running in it may end after the record.
-func (e *Engine) Record(ctx context.Context, key, record, ack string) error {
+// so a turn running in it may end after the record. foreign: the thread has
+// the third-party mark, and so has its summary.
+func (e *Engine) Record(ctx context.Context, key, record, ack string, foreign bool) error {
 	ch, _, _ := strings.Cut(key, ":")
 	if err := e.store.TouchSession(ctx, key, ch, e.cfg.SessionTTL(config.Channel(ch)).Duration()); err != nil {
 		return err
 	}
 	return e.store.AppendChatMessages(ctx, key,
-		store.ChatMessage{Role: "user", Content: record},
-		store.ChatMessage{Role: "assistant", Content: ack})
+		store.ChatMessage{Role: "user", Content: record, Foreign: foreign},
+		store.ChatMessage{Role: "assistant", Content: ack, Foreign: foreign})
 }

@@ -17,7 +17,7 @@ func TestKU11_AJobsRunGetsTheToolsOfTheSkillsItUses(t *testing.T) {
 	p := newPaperless(t,
 		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("q", "paperless__query_documents", `{"query":"x"}`)}},
 		fakellm.Step{Content: `{"importance":0,"spoken":""}`})
-	if _, err := p.engine.RunTask(context.Background(), "abfall", "", "", []string{"paperless"}, "Prüf den Kalender."); err != nil {
+	if _, _, err := p.engine.RunTask(context.Background(), "abfall", "", "", []string{"paperless"}, "Prüf den Kalender."); err != nil {
 		t.Fatal(err)
 	}
 	// Then its run is offered that skill's tools
@@ -34,7 +34,7 @@ func TestKU11_AJobsRunGetsTheToolsOfTheSkillsItUses(t *testing.T) {
 // run ends with the missing model named.
 func TestSJ25_ARemovedModelStopsTheJob(t *testing.T) {
 	p := newPaperless(t, fakellm.Step{Content: `{"importance":0,"spoken":""}`})
-	_, err := p.engine.RunTask(context.Background(), "abfall", "", "weg", nil, "Prüf den Kalender.")
+	_, _, err := p.engine.RunTask(context.Background(), "abfall", "", "weg", nil, "Prüf den Kalender.")
 	if err == nil || !strings.Contains(err.Error(), `"weg"`) {
 		t.Fatalf("run: %v", err)
 	}

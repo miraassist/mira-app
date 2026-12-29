@@ -418,7 +418,7 @@ func (a *app) voicemailArrived(ctx context.Context, count int) {
 	for _, r := range recs {
 		if _, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindVoicemail,
 			Source: store.SourceVoicemail, DedupeKey: "voicemail:" + r.ID, Importance: 1, Receiver: store.ReceiverHouse,
-			Spoken: r.Line, ThreadID: th.ID, ExpiresAt: th.ExpiresAt}); err != nil {
+			Spoken: r.Line, ThreadID: th.ID, Foreign: true, ExpiresAt: th.ExpiresAt}); err != nil {
 			a.log.Warn("could not add a recording to the answering machine's message; the thread keeps it", "recording", r.ID,
 				"line", r.Line, "error", err)
 		}

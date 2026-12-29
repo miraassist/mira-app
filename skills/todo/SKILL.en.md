@@ -5,12 +5,16 @@ label: To-dos
 target:
   fields:
     item:
+      label: Entry
       description: Short item text, e.g. Batteries.
     list:
+      label: List
       description: List name. Use the person's remembered default list; otherwise "default".
     due:
+      label: Due
       description: Due date as YYYY-MM-DD.
     description:
+      label: Description
       description: Description, if specified.
 inbox:
   extract: 'A to-do is something the person must do: a deadline ("reply by Fri Nov 28"), payment with amount, or

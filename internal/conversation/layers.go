@@ -211,12 +211,13 @@ func (e *Engine) personProfile(ctx context.Context, person string) string {
 
 // messageContext links a voice turn to messages announced on the same
 // satellite moments ago, so "Was genau?" can be answered from the details.
-// It also returns the ids of the messages that are still open, so the turn
-// can acknowledge them once it is answered, and the thread the announcement
-// named itself, if any.
-func (e *Engine) messageContext(ctx context.Context, deviceID string) (string, []string, string) {
+// Into pre it writes their text, the ids of those still open, so the turn
+// can acknowledge them once it is answered, the thread the announcement
+// named itself, if any, whether third-party text came with them, and the
+// threads it was about.
+func (e *Engine) messageContext(ctx context.Context, deviceID string, pre *turnPre) {
 	if deviceID == "" {
-		return "", nil, ""
+		return
 	}
 	a, err := e.store.RecentAnnouncement(ctx, deviceID, e.cfg.Notifier.FollowUpWindow.Duration())
 	if err != nil {
@@ -224,10 +225,13 @@ func (e *Engine) messageContext(ctx context.Context, deviceID string) (string, [
 			// docs/spec/fallbacks.md, row 27.
 			e.log.Warn("could not read what was just announced at the satellite; the turn does not know it", "device", deviceID, "error", err)
 		}
-		return "", nil, ""
+		return
+	}
+	pre.announced = a.ThreadID
+	if a.ThreadID != "" {
+		pre.threads = append(pre.threads, a.ThreadID)
 	}
 	var b strings.Builder
-	var open []string
 	for _, id := range a.MessageIDs {
 		n, err := e.store.GetMessage(ctx, id)
 		if err != nil {
@@ -239,7 +243,16 @@ func (e *Engine) messageContext(ctx context.Context, deviceID string) (string, [
 			continue
 		}
 		if n.State == store.MessageDelivered {
-			open = append(open, n.ID)
+			pre.followedUp = append(pre.followedUp, n.ID)
+		}
+		pre.foreign = pre.foreign || n.Foreign
+		if n.ThreadID != "" {
+			pre.threads = append(pre.threads, n.ThreadID)
+		}
+		for _, entry := range n.Entries {
+			if entry.ThreadID != "" {
+				pre.threads = append(pre.threads, entry.ThreadID)
+			}
 		}
 		b.WriteString("- [" + n.ID + "] " + n.Spoken)
 		if n.Details != "" {
@@ -247,7 +260,7 @@ func (e *Engine) messageContext(ctx context.Context, deviceID string) (string, [
 		}
 		b.WriteByte('\n')
 	}
-	return strings.TrimRight(b.String(), "\n"), open, a.ThreadID
+	pre.messageText = strings.TrimRight(b.String(), "\n")
 }
 
 // history loads layer 6, and the rows it was made of. A thread's history is

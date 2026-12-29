@@ -167,8 +167,8 @@ type answerTasker struct {
 	err    error
 }
 
-func (f *answerTasker) RunTask(context.Context, string, string, string, []string, string) (string, error) {
-	return f.answer, f.err
+func (f *answerTasker) RunTask(context.Context, string, string, string, []string, string) (string, bool, error) {
+	return f.answer, false, f.err
 }
 
 func lastRun(t *testing.T, st *store.Store, key store.RunKey) store.LastRun {
@@ -234,8 +234,8 @@ func TestZP11_a_per_person_schedule_keeps_one_last_run_per_person(t *testing.T) 
 
 type taskerFunc func(instruction string) string
 
-func (f taskerFunc) RunTask(_ context.Context, _, _, _ string, _ []string, instruction string) (string, error) {
-	return f(instruction), nil
+func (f taskerFunc) RunTask(_ context.Context, _, _, _ string, _ []string, instruction string) (string, bool, error) {
+	return f(instruction), false, nil
 }
 
 func TestZP12_miras_own_schedule_keeps_its_last_run(t *testing.T) {

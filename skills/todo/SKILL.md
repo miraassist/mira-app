@@ -28,14 +28,18 @@ metadata:
       timeout: 10m
       fields:
         - name: item
+          label: Eintrag
           description: Der Eintrag, kurz, z. B. Batterien
           reading_required: true
         - name: list
+          label: Liste
           description: Die Liste (Name). Steht im Gedächtnis eine Standard-Liste der Person, nimm sie; sonst "default"
         - name: due
+          label: Fällig
           description: Fällig am, als YYYY-MM-DD
           optional: true
         - name: description
+          label: Beschreibung
           description: Beschreibung, falls genannt
           optional: true
       finish:

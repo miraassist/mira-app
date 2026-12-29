@@ -346,7 +346,7 @@ func (r *Runtime) prepare(ctx context.Context, spec Spec, input string, cc CallC
 	rights := cc.Rights.And(spec.Rights)
 	ex.me = &run{agent: spec.Name, profile: spec.Profile, cc: cc, rights: rights,
 		ts: &tools.TurnState{SessionKey: sessionKey(cc), Channel: config.ChannelBackground, Person: cc.Person,
-			Area: cc.Place, DeviceID: cc.DeviceID, ForeignContext: cc.Foreign, ByRights: true, Rights: rights.Names()}}
+			Area: cc.Place, DeviceID: cc.DeviceID, ForeignContext: cc.Foreign, ForeignBefore: cc.ForeignBefore, ByRights: true, Rights: rights.Names()}}
 	ctx = context.WithValue(ctx, runKey{}, ex.me)
 
 	b, offered, err := r.build(ctx, spec, input, cc)
@@ -525,6 +525,7 @@ func inherit(p *run, cc CallContext) CallContext {
 	cc.Origin = FromAgent
 	cc.Rights = p.rights
 	cc.Foreign = cc.Foreign || p.ts.Foreign()
+	cc.ForeignBefore = cc.ForeignBefore || p.ts.ForeignBefore
 	if cc.Person == "" {
 		cc.Person = p.cc.Person
 	}
@@ -704,7 +705,7 @@ func (r *Runtime) runTool(ctx context.Context, me *run, call llm.ToolCall, t tex
 		}
 	}
 	text, isError, err := r.o.Tools.Execute(tools.WithTurn(ctx, me.ts), tools.Invocation{Name: name, Args: args, SessionKey: me.ts.SessionKey,
-		Channel: me.ts.Channel, Person: me.cc.Person, Area: me.cc.Place, DeviceID: me.cc.DeviceID, Foreign: me.ts.Foreign(),
+		Channel: me.ts.Channel, Person: me.cc.Person, Area: me.cc.Place, DeviceID: me.cc.DeviceID, Foreign: me.ts.ForeignInPlay(),
 		ContextTokens: model.ContextTokens, Lang: lang(me.cc)})
 	if r.o.Guard != nil {
 		r.o.Guard.Observe(me.ts, spec)

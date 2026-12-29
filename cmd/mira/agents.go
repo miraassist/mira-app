@@ -210,7 +210,7 @@ func (a *app) resultMessage(ctx context.Context, rec store.AgentRun, d agent.Del
 	}
 	return nf.Tell(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindReply, Source: store.SourceTask,
 		DedupeKey: "agent:" + rec.CallID, Importance: 2, Receiver: receiver, Spoken: spoken,
-		Details: about, OriginDevice: d.Device}, d.Area)
+		Details: about, OriginDevice: d.Device, Foreign: rec.Foreign}, d.Area)
 }
 
 var resultSchema = json.RawMessage(`{"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}`)

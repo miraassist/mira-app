@@ -26,8 +26,9 @@ type translation struct {
 	Random   []Axis
 	Settings map[string]Texts
 	Jobs     map[string]jobTexts
-	// Fields are the target's fields' descriptions by the field's name.
-	Fields       map[string]string
+	// Fields are the target's fields' labels and descriptions by the
+	// field's name.
+	Fields       map[string]Texts
 	Agents       map[string]agentTexts
 	MailExtract  string
 	InboxExtract string
@@ -293,7 +294,7 @@ func (r reader) top(root *yaml.Node, t *translation) *Problem {
 				return p
 			})
 		case "target":
-			t.Fields = map[string]string{}
+			t.Fields = map[string]Texts{}
 			p = r.each(v, path, func(k string, v *yaml.Node, path string) *Problem {
 				if k != "fields" {
 					return r.noText(path)
@@ -302,8 +303,8 @@ func (r reader) top(root *yaml.Node, t *translation) *Problem {
 					if !s.hasField(field) {
 						return r.unknown(path)
 					}
-					x, p := r.texts(v, path, "", nil)
-					t.Fields[field] = x.Description
+					x, p := r.texts(v, path, "label", nil)
+					t.Fields[field] = x
 					return p
 				})
 			})
@@ -591,7 +592,8 @@ func (s Skill) TargetIn(l i18n.Lang) *Target {
 	c := *s.Target
 	c.Fields = make([]TargetField, len(s.Target.Fields))
 	for i, f := range s.Target.Fields {
-		f.Description = pick(f.Description, t.Fields[f.Name])
+		f.Description = pick(f.Description, t.Fields[f.Name].Description)
+		f.Label = pick(f.Label, t.Fields[f.Name].Label)
 		c.Fields[i] = f
 	}
 	return &c
@@ -758,7 +760,10 @@ func (s Skill) MissingIn(l i18n.Lang) []string {
 	}
 	if s.Target != nil {
 		for _, f := range s.Target.Fields {
-			need("target.fields."+f.Name+".description", f.Description, t.Fields[f.Name])
+			need("target.fields."+f.Name+".description", f.Description, t.Fields[f.Name].Description)
+			if f.Label != "" {
+				need("target.fields."+f.Name+".label", f.Label, t.Fields[f.Name].Label)
+			}
 		}
 	}
 	for name, a := range s.Agents {

@@ -40,8 +40,8 @@ Anleitung.
 
 type stepTasker struct{ answer string }
 
-func (s stepTasker) RunTask(context.Context, string, string, string, []string, string) (string, error) {
-	return s.answer, nil
+func (s stepTasker) RunTask(context.Context, string, string, string, []string, string) (string, bool, error) {
+	return s.answer, false, nil
 }
 
 // scheduleApp is an app with a mira.yaml, the skill plan and Mira's own

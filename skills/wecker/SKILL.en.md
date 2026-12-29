@@ -8,16 +8,21 @@ label: Alarms
 target:
   fields:
     time:
+      label: Time
       description: Time as HH:MM, e.g. 06:00 or 06:30.
     days:
+      label: Days
       description: Repeat pattern, e.g. weekdays or mon,wed; empty for one occurrence at the next matching time.
     music:
+      label: Music
       description: 'Requested wake-up audio instead of the alarm tone, using the user''s name for it: radio station
         (SWR3), playlist (Morning Mix), album (A Night at the Opera), artist (Queen), song, or favourite. If unspecified,
         use "-" for Mira''s alarm tone.'
     music_kind:
+      label: Kind of music
       description: The music type—radio, playlist, album, artist, or track; "-" if unspecified.
     light:
+      label: Light
       description: Use "yes" only if the user explicitly requests wake-up lighting ("gradually turn the light on").
         It fades in beforehand and reaches full brightness at alarm time. Without a lighting request, use "-".
 ---

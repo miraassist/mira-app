@@ -17,6 +17,7 @@ import (
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -284,10 +285,6 @@ type Engine struct {
 	// turns counts the turns running, for the stop of the service
 	// (docs/spec/endings.md, EN-06).
 	turns sync.WaitGroup
-	// webSeen notes the conversations that read web content, and when: what
-	// Mira writes down in a later turn of one (a plan) counts as foreign.
-	webMu   sync.Mutex
-	webSeen map[string]time.Time
 
 	// lastPrefix is the hash of each channel's last request start, to log
 	// when it changes (ctxlog.go).
@@ -356,7 +353,6 @@ func New(opts Options) *Engine {
 		clock:             opts.Clock,
 		loc:               opts.Location,
 		sessions:          sessionLocks{held: map[string]*sessionLock{}},
-		webSeen:           map[string]time.Time{},
 		lastPrefix:        map[config.Channel]string{},
 		warm:              make(chan string, 1),
 	}
@@ -462,7 +458,7 @@ func (e *Engine) handle(ctx context.Context, req Request) (Response, error) {
 	// A turn that belongs to a thread by the code's rules runs in the
 	// thread's history, whoever speaks (docs/spec/thread-history.md).
 	var pre turnPre
-	pre.messageText, pre.followedUp, pre.announced = e.messageContext(ctx, req.DeviceID)
+	e.messageContext(ctx, req.DeviceID, &pre)
 	pre.thread = e.threadOf(ctx, req, pre.followedUp, pre.announced, area, snap)
 	key := own
 	pre.own = own
@@ -682,6 +678,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		if err != nil {
 			return turnBuild{}, nil, err
 		}
+		ts.ForeignBefore = slices.ContainsFunc(stored, func(m store.ChatMessage) bool { return m.Foreign })
 	}
 
 	person := ts.Person
@@ -694,7 +691,8 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 	}
 	messageText, followedUp, announced := pre.messageText, pre.followedUp, pre.announced
 	threadText, foreign := e.threadContext(ctx, sess, ts.Place, followedUp, announced)
-	ts.ForeignContext = foreign
+	ts.ForeignContext = foreign || pre.foreign
+	ts.AnnouncedThreads = pre.threads
 	turn := prompt.Turn{
 		Lang:           e.lang(ctx),
 		Now:            now.In(e.loc),
@@ -730,9 +728,13 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		if e.interrupted != nil {
 			turn.HeardUpTo, turn.Interrupted = e.interrupted(key)
 		}
-		if c, err := e.store.TakeConfirmation(ctx, key); err == nil {
-			ts.Pending = &c
-			turn.PendingConfirmation = c.Summary
+		if waiting, err := e.store.TakeConfirmations(ctx, key); err == nil {
+			ts.Pending = waiting
+			sums := make([]string, len(waiting))
+			for i, c := range waiting {
+				sums[i] = c.Summary
+			}
+			turn.PendingConfirmation = strings.Join(sums, "; ")
 		} else if !errors.Is(err, store.ErrNotFound) {
 			return turnBuild{}, nil, err
 		}
@@ -947,6 +949,16 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 			msgs = append(msgs, tm)
 			added = append(added, tm)
 		}
+		// A call waits for a yes while third-party text is in play: Mira's
+		// code asks, and the turn ends with it, so the model cannot put
+		// another question over it (docs/spec/third-party-mark.md).
+		if q := ts.FixedQuestion(); q != "" {
+			final = llm.Message{Role: llm.RoleAssistant, Content: q}
+			if pass != nil {
+				pass.add(q)
+			}
+			break
+		}
 		// Asked for silence at a satellite: the turn ends here, without
 		// another round and without an answer (docs/spec/streaming.md,
 		// decision 16).
@@ -987,7 +999,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	if !ended && !silent && req.Channel == config.ChannelVoice && sess.AreaID != "" && e.afterword != nil &&
 		!expectsReply(final.Content) && !ts.ConfirmationRequested() && !calledTool(added, tools.ToolMessagesRead) &&
 		!calledTool(added, tools.ToolKeepListening) {
-		if extra := e.afterword(ctx, sess.AreaID, req.DeviceID, ts.Person); extra != "" {
+		if extra := e.afterword(tools.WithTurn(ctx, ts), sess.AreaID, req.DeviceID, ts.Person); extra != "" {
 			final.Content = strings.TrimSpace(final.Content) + " " + extra
 			if pass != nil {
 				pass.add(extra)
@@ -995,7 +1007,7 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		}
 	}
 	added = append(added, final)
-	if err := e.store.AppendChatMessages(storeCtx, key, e.recorded(turn, added)...); err != nil {
+	if err := e.store.AppendChatMessages(storeCtx, key, e.recorded(turn, added, ts.Foreign())...); err != nil {
 		return Response{}, fmt.Errorf("store transcript: %w", err)
 	}
 
@@ -1012,11 +1024,6 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 	// confirmation request: the user's "yes" must reach this session. The
 	// model may also ask for it with keep_listening, when it expects a quick
 	// word without asking ("weiter" after a short step).
-	// A calendar's entries count on in the conversation as web content
-	// does (docs/spec/calendar.md, decision 7).
-	if ts.Foreign() {
-		e.noteWeb(key)
-	}
 	// Never after a tool that plays something after the answer, nor while
 	// something played after an earlier one still plays: the satellite's
 	// microphone would hear it.
@@ -1221,7 +1228,7 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 	began := e.clock()
 	text, isError, err := e.tools.Execute(tools.WithTurn(ctx, ts), tools.Invocation{
 		Name: name, Args: args, SessionKey: ts.SessionKey, Channel: ts.Channel, Person: ts.Person, Area: ts.Area,
-		Place: ts.Place, DeviceID: ts.DeviceID, Foreign: ts.Foreign() || e.sawWeb(ts.SessionKey),
+		Place: ts.Place, DeviceID: ts.DeviceID, Foreign: ts.ForeignInPlay(),
 		ContextTokens: model.ContextTokens, Lang: e.lang(ctx),
 	})
 	e.guard.Observe(ts, spec)
@@ -1422,33 +1429,6 @@ func (s *sessionLocks) lock(key string, log *slog.Logger) (unlock func()) {
 		}
 		s.mu.Unlock()
 	}
-}
-
-// webMemory is how long a conversation's web content counts; longer than
-// any voice conversation lasts.
-const webMemory = time.Hour
-
-// noteWeb remembers that a conversation read web content or other
-// third-party text.
-func (e *Engine) noteWeb(key string) {
-	e.webMu.Lock()
-	defer e.webMu.Unlock()
-	now := e.clock()
-	for k, at := range e.webSeen {
-		if now.Sub(at) > webMemory {
-			delete(e.webSeen, k)
-		}
-	}
-	e.webSeen[key] = now
-}
-
-// sawWeb reports whether a conversation read web content or other
-// third-party text in an earlier turn.
-func (e *Engine) sawWeb(key string) bool {
-	e.webMu.Lock()
-	defer e.webMu.Unlock()
-	at, ok := e.webSeen[key]
-	return ok && e.clock().Sub(at) <= webMemory
 }
 
 // nameOf is how the model calls a person: Home Assistant's name, else the key.

@@ -15,9 +15,13 @@ import (
 // call and result are the speaker's. A model answer that calls personal and
 // other tools at once is split into two, the shared calls first, each
 // followed by its results (decision 17). An unknown speaker owns nothing:
-// the tools gave them only the house's.
-func (e *Engine) recorded(turn prompt.Turn, added []llm.Message) []store.ChatMessage {
+// the tools gave them only the house's. foreign: third-party text came into
+// the turn, so every message of it is marked (docs/spec/third-party-mark.md).
+func (e *Engine) recorded(turn prompt.Turn, added []llm.Message, foreign bool) []store.ChatMessage {
 	rows := toStore(added)
+	for i := range rows {
+		rows[i].Foreign = foreign
+	}
 	if len(rows) == 0 {
 		return rows
 	}
@@ -77,7 +81,7 @@ func (e *Engine) recorded(turn prompt.Turn, added []llm.Message) []store.ChatMes
 			a.ToolCalls, _ = json.Marshal(shared)
 			out = append(out, a)
 			out = append(out, results(false)...)
-			b := store.ChatMessage{Role: llm.RoleAssistant, Owner: turn.Person}
+			b := store.ChatMessage{Role: llm.RoleAssistant, Owner: turn.Person, Foreign: foreign}
 			b.ToolCalls, _ = json.Marshal(personal)
 			out = append(out, b)
 			out = append(out, results(true)...)

@@ -8,16 +8,21 @@ label: Sveglie
 target:
   fields:
     time:
+      label: Ora
       description: Ora come HH:MM, ad es. 06:00 o 06:30.
     days:
+      label: Giorni
       description: Ripetizione, ad es. weekdays o mon,wed; vuoto per una volta sola alla prossima ora adatta.
     music:
+      label: Musica
       description: 'L''audio richiesto per la sveglia al posto del suono, con il nome che l''utente gli dà: stazione
         radio (SWR3), playlist (Morning Mix), album (A Night at the Opera), artista (Queen), brano o preferito. Se non
         è indicato, usa "-" per il suono di sveglia di Mira.'
     music_kind:
+      label: Tipo di musica
       description: Il tipo di musica (radio, playlist, album, artist o track); "-" se non indicato.
     light:
+      label: Luce
       description: Usa "yes" solo se l'utente chiede esplicitamente la luce per svegliarsi ("accendi piano piano la
         luce"). Si accende gradualmente prima e raggiunge la piena luminosità all'ora della sveglia. Senza una
         richiesta di luce, usa "-".

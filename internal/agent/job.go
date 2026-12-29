@@ -37,7 +37,7 @@ func (r *Runtime) Job(ctx context.Context, spec Spec, cc CallContext, fn func(ct
 	rights := cc.Rights.And(spec.Rights)
 	me := &run{agent: spec.Name, profile: spec.Profile, cc: cc, rights: rights,
 		ts: &tools.TurnState{SessionKey: sessionKey(cc), Channel: config.ChannelBackground, Person: cc.Person,
-			Area: cc.Place, ForeignContext: cc.Foreign, ByRights: true, Rights: rights.Names()},
+			Area: cc.Place, ForeignContext: cc.Foreign, ForeignBefore: cc.ForeignBefore, ByRights: true, Rights: rights.Names()},
 		usage: &usage{}}
 	var err error
 	select {

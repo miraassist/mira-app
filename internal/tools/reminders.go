@@ -78,10 +78,26 @@ func reminders(o ReminderOptions) []InternalTool {
 	}
 	t := textsFor(o.Lang)
 	decode := func(raw json.RawMessage, v any) error { return decodeArgs(t, raw, v) }
+	receiverCalled := func(to string) string {
+		persons := o.Persons()
+		switch r := resolveReceiver(to, persons); {
+		case r == "":
+			pl := o.Places()
+			if found, ok := pl.Find(to); ok {
+				return pl.Name(found)
+			}
+			return ""
+		case r.IsHouse():
+			return "house"
+		default:
+			return receiverName(persons, r.String())
+		}
+	}
 	return []InternalTool{
 		{
 			Name:        ToolMessageSend,
 			AskAfterWeb: true,
+			Question:    passOnQuestion(o.Lang, receiverCalled),
 			Description: t.messageSendDesc,
 			Schema: schema(`{"type":"object","properties":{"to":{"type":"string","description":%q},"text":{"type":"string","description":%q},"at":{"type":"string","description":%q},"in_minutes":{"type":"integer","description":%q}},"required":["to","text"]}`,
 				t.messageTo, t.messageSendText, t.reminderAt, t.reminderInMinutes),
@@ -141,7 +157,7 @@ func reminders(o ReminderOptions) []InternalTool {
 				}
 				m := store.Message{ID: ulid.Make().String(), Kind: store.KindSimple, Source: store.SourcePerson, Sender: senderOf(inv),
 					Importance: 1, Receiver: receiver, Spoken: spoken, SessionKey: inv.SessionKey,
-					OriginArea: inv.Area, OriginDevice: inv.DeviceID, ExpiresAt: o.Clock().Add(7 * 24 * time.Hour)}
+					OriginArea: inv.Area, OriginDevice: inv.DeviceID, Foreign: inv.Foreign, ExpiresAt: o.Clock().Add(7 * 24 * time.Hour)}
 				if a.At != "" || a.InMinutes != 0 {
 					now := o.Clock().In(o.Location)
 					due, err := dueTime(now, a.At, a.InMinutes, o.Location, o.Lang)
@@ -206,7 +222,7 @@ func reminders(o ReminderOptions) []InternalTool {
 				}
 				m := store.Message{ID: ulid.Make().String(), Kind: store.KindReminder, Source: store.SourceReminder, Importance: 2,
 					Spoken: strings.TrimSpace(a.Text), DeliverAt: due, SessionKey: inv.SessionKey,
-					Receiver: receiver}
+					Receiver: receiver, Foreign: inv.Foreign}
 				if !m.Receiver.IsHouse() && m.Receiver.Person() != inv.Person {
 					// A reminder for someone else is a message from the
 					// speaker: their settings decide, and it says who.
@@ -251,6 +267,9 @@ func reminders(o ReminderOptions) []InternalTool {
 				persons := o.Persons()
 				var b strings.Builder
 				line := func(r store.Message, to string) {
+					if r.Foreign {
+						TurnOf(ctx).MarkForeign()
+					}
 					fmt.Fprintf(&b, "- [%s] %s: %s", r.ID, i18n.FormatTime(o.Lang, r.DeliverAt.In(o.Location)), r.Spoken)
 					switch {
 					case to != "":

@@ -5,23 +5,32 @@ label: Aggiungere un appuntamento
 target:
   fields:
     title:
+      label: Titolo
       description: Titolo breve dell'appuntamento, ad es. Dentista.
     start:
+      label: Inizio
       description: Inizio come YYYY-MM-DD HH:MM; per un evento di tutto il giorno lascialo vuoto e compila day.
     end:
+      label: Fine
       description: Fine come YYYY-MM-DD HH:MM; se non è indicata, un'ora dopo l'inizio.
     day:
+      label: Giorno
       description: Solo per eventi di tutto il giorno, il giorno come YYYY-MM-DD; altrimenti vuoto.
     day_after:
+      label: finisce prima di
       description: Solo per eventi di tutto il giorno, il giorno dopo l'ultimo giorno come YYYY-MM-DD (per un evento
         di un giorno, il giorno seguente); altrimenti vuoto.
     location:
+      label: Luogo
       description: Luogo, se indicato.
     description:
+      label: Descrizione
       description: Descrizione, se indicata; per appuntamenti presi dalla posta, la fonte.
     proposals:
+      label: Proposte
       description: Solo per appuntamenti presi dalla posta; lo compila Mira, non impostarlo mai tu. Una proposta per riga.
     calendar:
+      label: Calendario
       description: Nome del calendario. Usa il calendario predefinito della persona che hai in memoria; altrimenti "default" (il calendario proprio della persona; se ne ha più di uno, la verifica chiede quale).
 inbox:
   extract: Un appuntamento avviene a un'ora, spesso in un luogo (riunione dei genitori, festa, gita, medico; vacanze

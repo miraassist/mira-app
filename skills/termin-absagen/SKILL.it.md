@@ -5,8 +5,10 @@ label: Disdire un appuntamento
 target:
   fields:
     event:
+      label: Appuntamento
       description: Identificativo dell'appuntamento da calendar_events, ad es. t3.
     all:
+      label: Tutta la serie
       description: Per gli appuntamenti ricorrenti usa "yes" solo se l'utente vuole esplicitamente disdire tutta la serie;
         altrimenti vuoto.
 ---

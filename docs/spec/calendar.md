@@ -60,7 +60,7 @@ the rest of it, not web read:
 | keeping or passing on (`memory_save`, `message_send`, a reminder, `thread_confirm`, a skill's writing Starlark tool) | only after the user's yes (`ask_after_web`) | the same |
 | changing a hook (`hook_save`, `hook_switch`, `hook_delete`) | denied (`rules_foreign`) | the same |
 | a plan Mira writes in this turn | third-party, in every later turn | the same |
-| what Mira writes down in a later turn of the same conversation (within an hour) | third-party | the same |
+| later turns, while the text is in the history ([The third-party mark](third-party-mark.md)) | keeping, passing on, critical actions and hook changes: Mira's code words the question; what she writes down is third-party | the same |
 | a helper (agent) that reads it | its result counts as third-party for the caller | the same |
 
 So "was steht an, erinnere mich daran" still works, with one question: Mira says what she would set and asks for the

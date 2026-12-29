@@ -47,7 +47,7 @@ read.
     calendar: { description: The calendar … }
   target:
     fields:
-      title: { description: The event's title, short, e.g. Dentist }
+      title: { label: Title, description: The event's title, short, e.g. Dentist }
       start: { description: … }
   schedules:
     - task: >-

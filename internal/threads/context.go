@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // maxLog bounds the thread log shown to the model.
@@ -23,8 +24,8 @@ const maxLog = 12
 // belongs to) is shown, and the model decides whether the user continues
 // it, cancels it or talks about something else.
 //
-// foreign reports a thread that carries third-party text (a plan made from
-// a web page): the turn then asks before it keeps or passes anything on.
+// foreign reports a thread with the third-party mark (a plan made from a web
+// page, fields read from a mail): the turn then asks before it keeps or passes anything on.
 func (m *Manager) Context(ctx context.Context, sess store.Session, place string, followedUp []string, announced string) (text string, foreign bool) {
 	if !m.HasTargets() {
 		return "", false
@@ -36,6 +37,14 @@ func (m *Manager) Context(ctx context.Context, sess store.Session, place string,
 		text = strings.TrimSpace(text + "\n\n" + line)
 	}
 	return text, foreign
+}
+
+// inTurn marks the turn a thread's text comes into when the thread has the
+// third-party mark (docs/spec/third-party-mark.md).
+func inTurn(ctx context.Context, th store.Thread) {
+	if th.ThirdParty() {
+		tools.TurnOf(ctx).MarkForeign()
+	}
 }
 
 func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, place string, followedUp []string, announced string) (text string, foreign bool) {
@@ -68,7 +77,7 @@ func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, plac
 	}
 	if sess.ThreadID != "" {
 		if th, err := m.opts.Store.GetThread(ctx, sess.ThreadID); err == nil && store.ThreadOpen(th.State) {
-			return t.current(sess.Channel) + "\n" + m.describe(th, m.lang(ctx)), m.isPlan(th) && planOf(th).Foreign
+			return t.current(sess.Channel) + "\n" + m.describe(th, m.lang(ctx)), th.ThirdParty()
 		}
 	}
 	open, err := m.openAt(ctx, visible(place, sess.AreaID))
@@ -89,7 +98,7 @@ func (m *Manager) showWaiting(ctx context.Context, sess store.Session, threads [
 	for _, th := range threads {
 		m.openSkill(ctx, sess.Key, th.Target)
 		parts = append(parts, m.textsIn(ctx).headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
-		foreign = foreign || (m.isPlan(th) && planOf(th).Foreign)
+		foreign = foreign || th.ThirdParty()
 	}
 	return strings.Join(parts, "\n\n"), foreign
 }
@@ -105,8 +114,15 @@ func (m *Manager) describe(th store.Thread, l i18n.Lang) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, t.lineTarget, th.Target, sk.DescriptionIn(l))
 	fmt.Fprintf(&b, t.lineRequest, th.Request)
-	if th.Source != "" && !sk.Target.Plan {
-		b.WriteString(t.fieldsForeign + "\n")
+	if !sk.Target.Plan {
+		if th.Source != "" {
+			b.WriteString(t.fieldsForeign + "\n")
+		}
+		if th.ThirdParty() {
+			// Mira's code asks for the yes (docs/spec/third-party-mark.md,
+			// decision 5).
+			b.WriteString(t.codeAsks + "\n")
+		}
 	}
 	b.WriteString(m.status(th, l))
 	log := th.Log

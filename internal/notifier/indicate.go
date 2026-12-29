@@ -12,6 +12,7 @@ import (
 	haws "github.com/miraassist/mira-app/internal/ha/ws"
 	"github.com/miraassist/mira-app/internal/places"
 	"github.com/miraassist/mira-app/internal/store"
+	"github.com/miraassist/mira-app/internal/tools"
 )
 
 // In a room with mode "indicate", messages are not spoken when someone comes
@@ -440,6 +441,9 @@ func (n *Notifier) ReadOut(ctx context.Context, area, device string, receiver st
 				}
 			}
 			r.Leads = append(r.Leads, ld)
+			if e.Foreign {
+				tools.TurnOf(ctx).MarkForeign()
+			}
 		}
 	}
 	if len(said) > 0 {
@@ -450,6 +454,7 @@ func (n *Notifier) ReadOut(ctx context.Context, area, device string, receiver st
 			return Reading{}, err
 		}
 		r.Text = text
+		markForeign(ctx, said)
 	}
 	via := "telegram"
 	if area != "" {
@@ -551,6 +556,14 @@ func (n *Notifier) forReceiver(ctx context.Context, receiver store.Receiver) ([]
 	return out, nil
 }
 
+// markForeign marks the turn the messages are read out in when one of them
+// has the third-party mark (docs/spec/third-party-mark.md).
+func markForeign(ctx context.Context, list []store.Message) {
+	if slices.ContainsFunc(list, func(m store.Message) bool { return m.Foreign }) {
+		tools.TurnOf(ctx).MarkForeign()
+	}
+}
+
 // Afterword is what follows an answer on a satellite: the messages waiting
 // for its area, worded by the model as "Übrigens: ..." (docs/spec/messages.md,
 // decision 32), marked heard. Nothing during quiet hours (a light switched
@@ -618,6 +631,7 @@ func (n *Notifier) Afterword(ctx context.Context, area, device, person string) s
 	}); err != nil {
 		n.log.Error("could not record announcement", "area", area, "error", err)
 	}
+	markForeign(ctx, list)
 	n.tel.RecordMessageDelivery(ctx, "afterword", len(ids))
 	n.log.Info("messages added to an answer", "area", area, "messages", len(ids))
 	n.syncIndicators(ctx)

@@ -189,9 +189,9 @@ type fakeTasker struct {
 	instruction string
 }
 
-func (f *fakeTasker) RunTask(_ context.Context, _, _, _ string, _ []string, instruction string) (string, error) {
+func (f *fakeTasker) RunTask(_ context.Context, _, _, _ string, _ []string, instruction string) (string, bool, error) {
 	f.instruction = instruction
-	return f.answer, nil
+	return f.answer, false, nil
 }
 
 func TestRunJob(t *testing.T) {
@@ -431,15 +431,15 @@ type perPersonTasker struct {
 	persons []string // whom each task ran for
 }
 
-func (f *perPersonTasker) RunTask(_ context.Context, _, person, _ string, _ []string, instruction string) (string, error) {
+func (f *perPersonTasker) RunTask(_ context.Context, _, person, _ string, _ []string, instruction string) (string, bool, error) {
 	f.seen = append(f.seen, instruction)
 	f.persons = append(f.persons, person)
 	for name, a := range f.answers {
 		if strings.Contains(instruction, "Termine von "+name) {
-			return a, nil
+			return a, false, nil
 		}
 	}
-	return `{"importance":0}`, nil
+	return `{"importance":0}`, false, nil
 }
 
 // SM-01 A skill's server is connected with the skill's settings (the

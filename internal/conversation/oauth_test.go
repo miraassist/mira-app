@@ -3,7 +3,6 @@ package conversation_test
 import (
 	"context"
 	"net/http"
-	"strings"
 	"testing"
 
 	fakeclock "github.com/miraassist/mira-app/internal/clock"
@@ -63,15 +62,14 @@ def post(text):
 		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("s1", "search__web_search", `{"query":"Spruch des Tages"}`)}},
 		// When the model calls the skill's writing tool
 		fakellm.Step{ToolCalls: []llm.ToolCall{fakellm.ToolCall("p1", "dienst__post", post)}},
-		fakellm.Step{Content: "Soll ich „Guten Morgen“ posten?"},
 	)
-	h.say(t, config.ChannelTelegram, "42", "Such einen Spruch und poste ihn.")
-	// Then Mira asks the user first and calls it only after the yes
+	asked := h.say(t, config.ChannelTelegram, "42", "Such einen Spruch und poste ihn.")
+	// Then Mira's code asks the user first and calls it only after the yes
 	if n := len(svc.Calls()); n != 0 {
 		t.Fatalf("posted before the yes: %+v", svc.Calls())
 	}
-	if res := lastToolMessage(h.llm.Last().Request); !strings.Contains(res, "fremder Text (aus dem Web") {
-		t.Errorf("the tool's answer: %q", res)
+	if asked.Text != "Soll ich das ausführen: dienst__post, text: Guten Morgen?" {
+		t.Errorf("the question: %q", asked.Text)
 	}
 	// Without third-party text in the turn it runs as the skill says (CO-18).
 	h2 := newHarnessTools(t, nil, append(set.Tools(), skills.StarlarkTools([]skills.Skill{sk}, m, nil, nil)...),

@@ -6,5 +6,6 @@ def pre_tool(call, verdict):
     if verdict.kind == "confirm" and call.turn.web_read:
         return deny(text("deny_after_web"))
     # What a page could talk the model into keeping or passing on asks first.
-    if call.tool.keeps_or_passes_on and call.turn.foreign:
+    # Also when the page is from an earlier turn and still in the history.
+    if call.tool.keeps_or_passes_on and (call.turn.foreign or call.turn.foreign_before):
         return confirm(text("ask_after_web"))

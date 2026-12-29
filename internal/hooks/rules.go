@@ -327,6 +327,13 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 		{Name: ToolList, Description: listDesc(l), DescribeIn: listDesc, Schema: empty(l), SchemaIn: empty, ReadOnly: true, Skill: skill,
 			Run: func(ctx context.Context, _ tools.Invocation) (string, error) { return e.list(e.textsIn(ctx)), nil }},
 		{Name: ToolSwitch, Description: switchDesc(l), DescribeIn: switchDesc, Skill: skill,
+			Question: func(ctx context.Context, inv tools.Invocation) tools.Question {
+				t, a := e.textsIn(ctx), parse(string(inv.Args))
+				if a.On {
+					return tools.Question{What: fmt.Sprintf(t.askSwitchOn, fileName(a.Name))}
+				}
+				return tools.Question{What: fmt.Sprintf(t.askSwitchOff, fileName(a.Name))}
+			},
 			Schema: switchSchema(l), SchemaIn: switchSchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				t := e.textsIn(ctx)
@@ -340,6 +347,9 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 				return fmt.Sprintf(t.switchedOff, fileName(a.Name)), nil
 			}},
 		{Name: ToolDelete, Description: deleteDesc(l), DescribeIn: deleteDesc, Skill: skill, Schema: deleteSchema(l), SchemaIn: deleteSchema,
+			Question: func(ctx context.Context, inv tools.Invocation) tools.Question {
+				return tools.Question{What: fmt.Sprintf(e.textsIn(ctx).askDelete, fileName(parse(string(inv.Args)).Name))}
+			},
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				t := e.textsIn(ctx)
 				a := parse(string(inv.Args))

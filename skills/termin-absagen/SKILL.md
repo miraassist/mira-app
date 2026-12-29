@@ -12,9 +12,11 @@ metadata:
       confirm: true
       fields:
         - name: event
+          label: Termin
           description: Kennung des Termins aus calendar_events, z. B. t3
           check: calendar_event
         - name: all
+          label: Ganze Serie
           description: Bei Serienterminen "yes", wenn der Nutzer ausdrücklich alle Termine der Serie absagen will; sonst leer
           enum: ["yes"]
           optional: true

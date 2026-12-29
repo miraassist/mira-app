@@ -19,11 +19,11 @@ type ownerTasker struct {
 	instructions []string
 }
 
-func (f *ownerTasker) RunTask(ctx context.Context, _, person, _ string, _ []string, instruction string) (string, error) {
+func (f *ownerTasker) RunTask(ctx context.Context, _, person, _ string, _ []string, instruction string) (string, bool, error) {
 	f.persons = append(f.persons, person)
 	f.everyone = append(f.everyone, tools.EveryoneFrom(ctx))
 	f.instructions = append(f.instructions, instruction)
-	return `{"importance":0}`, nil
+	return `{"importance":0}`, false, nil
 }
 
 // ownerSkill is jobSkill with an owner on its template.

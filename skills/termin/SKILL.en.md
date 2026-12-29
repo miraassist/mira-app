@@ -5,23 +5,32 @@ label: Add an appointment
 target:
   fields:
     title:
+      label: Title
       description: Short appointment title, e.g. Dentist.
     start:
+      label: Start
       description: Start as YYYY-MM-DD HH:MM; for an all-day event leave empty and fill day.
     end:
+      label: End
       description: End as YYYY-MM-DD HH:MM; if unspecified, one hour after start.
     day:
+      label: Day
       description: For all-day events only, the day as YYYY-MM-DD; otherwise empty.
     day_after:
+      label: ends before
       description: For all-day events only, the day after the last day as YYYY-MM-DD (the following day for a one-day
         event); otherwise empty.
     location:
+      label: Place
       description: Location, if specified.
     description:
+      label: Description
       description: Description, if specified; for mail-derived appointments, the source.
     proposals:
+      label: Proposals
       description: Mail-derived appointments only; Mira fills this, never set it yourself—one proposal per line.
     calendar:
+      label: Calendar
       description: Calendar name. Use the person's remembered default calendar; otherwise "default" (the person's own calendar; if they have several own calendars, validation asks which).
 inbox:
   extract: An appointment occurs at a time, often a place (parent meeting, celebration, outing, doctor; holidays

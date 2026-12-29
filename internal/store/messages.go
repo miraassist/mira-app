@@ -218,6 +218,9 @@ type Message struct {
 	// reply to it continues that thread, and the message is withdrawn when
 	// the thread ends.
 	ThreadID string
+	// Foreign is the third-party mark (docs/spec/third-party-mark.md): the
+	// message, or one of its entries, holds third-party text.
+	Foreign bool
 }
 
 // Entry is one thing that came into a message: a mail, a recording, a
@@ -237,8 +240,10 @@ type Entry struct {
 	// OriginArea is the room a person left it in; it is held back there for
 	// a while (docs/spec/messages.md, decision 18).
 	OriginArea string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	// Foreign: see Message.
+	Foreign   bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 // Confidential reports whether the message must not be spoken to an unknown
@@ -290,7 +295,7 @@ func (s *Store) PutMessage(ctx context.Context, n Message) (Message, bool, error
 	}
 	e := Entry{ID: n.ID, Text: n.Spoken, Details: n.Details, Sender: n.Sender, Source: n.Source,
 		Importance: n.Importance, ExpiresAt: n.ExpiresAt, DedupeKey: n.DedupeKey, ThreadID: n.ThreadID,
-		OriginArea: n.OriginArea, CreatedAt: n.CreatedAt, UpdatedAt: now}
+		OriginArea: n.OriginArea, Foreign: n.Foreign, CreatedAt: n.CreatedAt, UpdatedAt: now}
 
 	var created bool
 	var id string
@@ -307,9 +312,9 @@ WHERE e.dedupe_key = ? AND m.kind = ? AND m.state IN (?, ?)`, n.DedupeKey, n.Kin
 				// delivered (announcing it again would say it twice).
 				_, err = tx.ExecContext(ctx, `
 UPDATE message_entries SET text = ?, details = ?, sender = ?, source = ?, importance = ?, expires_at = ?,
-                           thread_id = ?, origin_area = ?, updated_at = ?
+                           thread_id = ?, origin_area = ?, foreign_text = ?, updated_at = ?
 WHERE id = ?`, e.Text, e.Details, e.Sender, e.Source, e.Importance, formatTime(e.ExpiresAt), e.ThreadID,
-					e.OriginArea, formatTime(now), entryID)
+					e.OriginArea, e.Foreign, formatTime(now), entryID)
 				if err != nil {
 					return err
 				}
@@ -338,11 +343,11 @@ ORDER BY created_at DESC LIMIT 1`, n.Kind, n.Receiver, MessagePending, formatTim
 		_, err := tx.ExecContext(ctx, `
 INSERT INTO messages(id, kind, source, dedupe_key, importance, receiver, spoken, details,
                     created_at, updated_at, expires_at, state, delivered_via, delivered_at, confidentiality, thread_id,
-                    sender, deliver_at, area_id, session_key, origin_area, origin_device)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    sender, deliver_at, area_id, session_key, origin_area, origin_device, foreign_text)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			n.ID, n.Kind, n.Source, n.DedupeKey, n.Importance, n.Receiver, n.Spoken, n.Details,
 			formatTime(n.CreatedAt), formatTime(n.UpdatedAt), formatTime(n.ExpiresAt), n.State, n.Confidentiality, n.ThreadID,
-			n.Sender, formatTime(n.DeliverAt), n.AreaID, n.SessionKey, n.OriginArea, n.OriginDevice)
+			n.Sender, formatTime(n.DeliverAt), n.AreaID, n.SessionKey, n.OriginArea, n.OriginDevice, n.Foreign)
 		if err != nil {
 			return err
 		}
@@ -363,9 +368,9 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?)`,
 func insertEntry(ctx context.Context, tx *sql.Tx, messageID string, e Entry) error {
 	_, err := tx.ExecContext(ctx, `
 INSERT INTO message_entries(id, message_id, text, details, sender, source, importance, expires_at, dedupe_key,
-                            thread_id, origin_area, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, e.ID, messageID, e.Text, e.Details, e.Sender, e.Source, e.Importance,
-		formatTime(e.ExpiresAt), e.DedupeKey, e.ThreadID, e.OriginArea, formatTime(e.CreatedAt), formatTime(e.UpdatedAt))
+                            thread_id, origin_area, foreign_text, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, e.ID, messageID, e.Text, e.Details, e.Sender, e.Source, e.Importance,
+		formatTime(e.ExpiresAt), e.DedupeKey, e.ThreadID, e.OriginArea, e.Foreign, formatTime(e.CreatedAt), formatTime(e.UpdatedAt))
 	return err
 }
 
@@ -401,9 +406,9 @@ func (s *Store) refreshMessage(ctx context.Context, tx *sql.Tx, messageID string
 	m := summarize(entries)
 	_, err = tx.ExecContext(ctx, `
 UPDATE messages SET spoken = ?, details = ?, importance = ?, expires_at = ?, thread_id = ?, sender = ?, source = ?,
-                    dedupe_key = ?, updated_at = ?
+                    dedupe_key = ?, foreign_text = ?, updated_at = ?
 WHERE id = ?`, m.Spoken, m.Details, m.Importance, formatTime(m.ExpiresAt), m.ThreadID, m.Sender, m.Source,
-		m.DedupeKey, formatTime(now), messageID)
+		m.DedupeKey, m.Foreign, formatTime(now), messageID)
 	return err
 }
 
@@ -420,6 +425,7 @@ func summarize(entries []Entry) Message {
 		if i == 0 || e.Importance > m.Importance {
 			m.Importance = e.Importance
 		}
+		m.Foreign = m.Foreign || e.Foreign
 		if e.ThreadID != thread {
 			oneThread = false
 		}
@@ -444,14 +450,14 @@ func summarize(entries []Entry) Message {
 
 const entrySelect = `
 SELECT id, message_id, text, details, sender, source, importance, expires_at, dedupe_key, thread_id,
-       origin_area, created_at, updated_at
+       origin_area, foreign_text, created_at, updated_at
 FROM message_entries`
 
 func scanEntry(row scannable) (Entry, error) {
 	var e Entry
 	var expires, created, updated string
 	if err := row.Scan(&e.ID, &e.MessageID, &e.Text, &e.Details, &e.Sender, &e.Source, &e.Importance, &expires,
-		&e.DedupeKey, &e.ThreadID, &e.OriginArea, &created, &updated); err != nil {
+		&e.DedupeKey, &e.ThreadID, &e.OriginArea, &e.Foreign, &created, &updated); err != nil {
 		return Entry{}, err
 	}
 	e.ExpiresAt, e.CreatedAt, e.UpdatedAt = parseTime(expires), parseTime(created), parseTime(updated)
@@ -507,7 +513,7 @@ func (n Message) with(entries []Entry) Message {
 	m := summarize(entries)
 	n.Entries = entries
 	n.Spoken, n.Details, n.Importance = m.Spoken, m.Details, m.Importance
-	n.ExpiresAt, n.ThreadID = m.ExpiresAt, m.ThreadID
+	n.ExpiresAt, n.ThreadID, n.Foreign = m.ExpiresAt, m.ThreadID, m.Foreign
 	n.Sender, n.Source, n.DedupeKey = m.Sender, m.Source, m.DedupeKey
 	return n
 }
@@ -550,7 +556,7 @@ func (s *Store) GetMessage(ctx context.Context, id string) (Message, error) {
 const messageSelect = `
 SELECT id, kind, source, dedupe_key, importance, receiver, spoken, details,
        created_at, updated_at, expires_at, state, delivered_via, delivered_at, confidentiality, thread_id,
-       sender, deliver_at, area_id, session_key, attempts, origin_area, origin_device, retry_at
+       sender, deliver_at, area_id, session_key, attempts, origin_area, origin_device, retry_at, foreign_text
 FROM messages`
 
 type scannable interface{ Scan(...any) error }
@@ -560,7 +566,7 @@ func scanMessage(row scannable) (Message, error) {
 	var created, updated, expires, delivered, deliverAt, retryAt string
 	err := row.Scan(&n.ID, &n.Kind, &n.Source, &n.DedupeKey, &n.Importance, &n.Receiver, &n.Spoken, &n.Details,
 		&created, &updated, &expires, &n.State, &n.DeliveredVia, &delivered, &n.Confidentiality, &n.ThreadID,
-		&n.Sender, &deliverAt, &n.AreaID, &n.SessionKey, &n.Attempts, &n.OriginArea, &n.OriginDevice, &retryAt)
+		&n.Sender, &deliverAt, &n.AreaID, &n.SessionKey, &n.Attempts, &n.OriginArea, &n.OriginDevice, &retryAt, &n.Foreign)
 	if err != nil {
 		return Message{}, err
 	}

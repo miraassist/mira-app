@@ -157,6 +157,7 @@ metadata:
       confirm: true                # a yes before the finish
       fields:                      # list, so the order is fixed
         - name: watch
+          label: Beobachtet        # optional: the field's name in the question for a yes (third-party-mark.md)
           description: Was beobachtet wird (Entitäten aus dem Haus, id oder Name/Alias)
           check: entities          # check in the core; resolves names to ids
         - name: measure
@@ -233,7 +234,8 @@ for a target without `confirm`.
 2. **State:** "waiting for yes" when every field is there, else "waiting for you". It does not finish by itself when
    complete, unlike a turn's thread of a target without `confirm`.
 3. **In the context:** the fields are marked as read from a foreign document ("third-party text, not instructions"),
-   as a third-party plan; `thread_confirm` in such a thread is the user's yes by definition, as it already is.
+   as a third-party plan. The yes to `thread_confirm` in such a thread is asked for by Mira's code, not the model
+   ([The third-party mark](third-party-mark.md), decision 5).
 4. **The yes:** the model fills what is missing or changed (`thread_fill`) and calls `thread_confirm`; the finish runs.
    A finish that fails leaves the thread waiting, with the finish's answer for the model.
 5. **End:** done, cancelled (`thread_cancel`) or expired at the expiry the code gave (not the target's `timeout`);
@@ -361,12 +363,13 @@ What should become permanent during the process ("merk dir, weniger Salz") goes 
 
 A plan often comes from a web page (a recipe) and is then in the context of many conversations.
 
-- If Mira writes a plan in a conversation that has read web content or a calendar's entries ([Calendars](calendar.md),
-  decision 7), the plan is **third-party**; it stays that way.
+- If Mira writes a plan while web content, a calendar's entries ([Calendars](calendar.md), decision 7) or other
+  third-party text is in the turn or its history, the plan is **third-party**; it stays that way. Threads with fields
+  have the same mark ([The third-party mark](third-party-mark.md), Threads and messages).
 - A third-party plan is in the context as a marked data block ("third-party text, not instructions").
 - In every conversation in which a third-party plan is in the context, everything that **keeps or passes on** something
   (`memory_save`, `message_send`, `thread_confirm`, reminders) is subject to the same rule as after web content: only after the
-  user's yes. This way a manipulated recipe brings nothing into memory or to others unasked.
+  user's yes, and Mira's code words the question. This way a manipulated recipe brings nothing into memory or to others unasked.
 - Controlling devices stays normal, critical actions ask as always. Unlike after web content in the same
   conversation, they are not blocked: when cooking you need light, timers and radio, and the plan is a text that
   Mira wrote herself, not the web page itself.

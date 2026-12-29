@@ -12,7 +12,10 @@ import (
 
 // The delivery record (docs/spec/telegram-history.md, step 3).
 
-type recorded struct{ key, record, ack string }
+type recorded struct {
+	key, record, ack string
+	foreign          bool
+}
 
 type fakeRecord struct {
 	mu   sync.Mutex
@@ -20,13 +23,13 @@ type fakeRecord struct {
 	fail error
 }
 
-func (f *fakeRecord) record(_ context.Context, key, record, ack string) error {
+func (f *fakeRecord) record(_ context.Context, key, record, ack string, foreign bool) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fail != nil {
 		return f.fail
 	}
-	f.got = append(f.got, recorded{key, record, ack})
+	f.got = append(f.got, recorded{key, record, ack, foreign})
 	return nil
 }
 

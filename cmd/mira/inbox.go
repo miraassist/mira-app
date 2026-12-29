@@ -186,7 +186,7 @@ func (a *app) inboxAsk(ctx context.Context, q inbox.Question) error {
 		return fmt.Errorf("no skill takes the kind %q", q.Kind)
 	}
 	th, err := a.threads.StartAt(ctx, threads.Begin{Target: skill, Person: q.Person, Request: q.Line,
-		Fields: q.Fields, Deadline: q.Deadline, Source: q.Doc.Key})
+		Fields: q.Fields, Deadline: q.Deadline, Source: q.Doc.Key, Foreign: true})
 	if err != nil {
 		return err
 	}
@@ -196,7 +196,7 @@ func (a *app) inboxAsk(ctx context.Context, q inbox.Question) error {
 		return nil
 	}
 	_, _, err = a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: q.Kind, Source: store.SourceTask,
-		DedupeKey: "inbox:" + th.ID, Importance: 1, Receiver: store.Receiver(q.Person), Spoken: q.Line, ThreadID: th.ID,
+		DedupeKey: "inbox:" + th.ID, Importance: 1, Receiver: store.Receiver(q.Person), Spoken: q.Line, ThreadID: th.ID, Foreign: true,
 		ExpiresAt: th.ExpiresAt})
 	return err
 }
@@ -212,7 +212,7 @@ func (a *app) inboxDrop(ctx context.Context, key string) {
 // inboxTell leaves a message of the inbox for a person or the house.
 func (a *app) inboxTell(ctx context.Context, receiver, text string) error {
 	_, _, err := a.store.PutMessage(ctx, store.Message{ID: ulid.Make().String(), Kind: store.KindSimple, Source: store.SourceTask,
-		DedupeKey: "inbox:" + ulid.Make().String(), Importance: 1, Receiver: store.Receiver(receiver), Spoken: text,
+		DedupeKey: "inbox:" + ulid.Make().String(), Importance: 1, Receiver: store.Receiver(receiver), Spoken: text, Foreign: true,
 		ExpiresAt: a.store.Now().Add(72 * time.Hour)})
 	return err
 }

@@ -5,6 +5,7 @@ label: Ricordare
 target:
   fields:
     fact:
+      label: Fatto
       description: Cosa ricordare, come frase completa in terza persona, ad es. "Le luci della camera da letto tra mezzanotte
         e le 6 sono insolite."
 ---

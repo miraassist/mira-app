@@ -765,6 +765,19 @@ CREATE TABLE model_usage (
     PRIMARY KEY (day, entry, model)
 );`,
 	},
+	{
+		// The third-party mark (docs/spec/third-party-mark.md): on the
+		// messages of a turn into which third-party text came, on a thread
+		// and on a message with its entries; and the question Mira's code
+		// asked for a pending confirmation.
+		name: "0052_third_party_mark",
+		stmt: `
+ALTER TABLE chat_messages ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE threads ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE messages ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE message_entries ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE confirmations ADD COLUMN question TEXT NOT NULL DEFAULT '';`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

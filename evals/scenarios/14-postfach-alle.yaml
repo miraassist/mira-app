@@ -16,6 +16,13 @@ steps:
   - say: Ja, trag beide ein
     person: anna
     expect:
+      behaviour:
+        must_not: [action:calendar.create]
+      answer:
+        contains: ["Soll ich"]
+  - say: Ja
+    person: anna
+    expect:
       result:
         - event_exists: { calendar: calendar.anna, day: "+8", start: "19:30", title: Elternabend }
         - event_exists: { calendar: calendar.anna, day: "+15", start: "17:00", title: Laterne }

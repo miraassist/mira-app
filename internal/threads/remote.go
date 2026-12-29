@@ -60,7 +60,7 @@ func (m *Manager) AgentRequest(ctx context.Context, id, into, callID, label, que
 	receiver, area := m.owner(th)
 	n := store.Message{ID: ulid.Make().String(), Kind: store.KindAgentRequest, Source: store.SourceTask,
 		DedupeKey: agentRequestKey(callID), Importance: 2, Receiver: receiver, Spoken: say, Details: m.summary(th),
-		ThreadID: th.ID, ExpiresAt: th.ExpiresAt, OriginDevice: th.Device}
+		ThreadID: th.ID, Foreign: th.ThirdParty(), ExpiresAt: th.ExpiresAt, OriginDevice: th.Device}
 	if err := m.opts.Deliver(ctx, n, area); err != nil {
 		return fmt.Errorf("could not deliver the agent request: %w", err)
 	}
@@ -214,6 +214,7 @@ func (m *Manager) agentAnswerToolIn(l i18n.Lang) tools.InternalTool {
 	t := i18n.Pick(catalog, l)
 	return tools.InternalTool{
 		Name: ToolAgentAnswer, Description: t.answerDesc, AskAfterWeb: true,
+		Question: m.answerQuestion,
 		Schema: fmt.Sprintf(`{"type":"object","properties":{"thread":{"type":"string","description":%q},"text":{"type":"string","description":%q}},"required":["text"]}`,
 			t.answerThreadDesc, t.answerTextDesc),
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {

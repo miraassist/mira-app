@@ -11,17 +11,22 @@ metadata:
       timeout: 5m
       fields:
         - name: time
+          label: Zeit
           description: Uhrzeit im Format HH:MM, z. B. 06:00 oder 06:30
         - name: days
+          label: Tage
           description: Wiederholung, z. B. weekdays oder mon,wed; leer für einmal (zum nächsten Mal dieser Uhrzeit)
           optional: true
         - name: music
+          label: Musik
           description: "Womit der Nutzer statt des Wecktons geweckt werden will, mit dem Namen, den er sagt: ein Radiosender (SWR3), eine Playlist (Morgen-Mix), ein Album (A Night at the Opera), ein Künstler (Queen), ein Lied, auch ein Favorit. Sagt er nichts dergleichen: -, dann klingelt Miras Weckton"
           optional: true
         - name: music_kind
+          label: Art der Musik
           description: "Was music ist: radio, playlist, album, artist oder track; - wenn er es nicht sagt"
           optional: true
         - name: light
+          label: Licht
           description: "yes nur, wenn der Nutzer ausdrücklich Licht zum Wecken will („mach langsam das Licht an“); es geht dann vorher langsam an und ist zur Weckzeit ganz an. Sagt er nichts von Licht: -"
           enum: ["yes", "-"]
           optional: true

@@ -32,31 +32,40 @@ metadata:
       timeout: 10m
       fields:
         - name: title
+          label: Titel
           description: Titel des Termins, kurz, z. B. Zahnarzt
         - name: start
+          label: Beginn
           description: Beginn als YYYY-MM-DD HH:MM; bei einem ganztägigen Termin leer lassen und day ausfüllen
           optional: true
         - name: end
+          label: Ende
           description: Ende als YYYY-MM-DD HH:MM; ohne Angabe eine Stunde nach Beginn
           optional: true
         - name: day
+          label: Tag
           description: Nur bei ganztägigen Terminen der Tag als YYYY-MM-DD, sonst leer
           optional: true
         - name: day_after
+          label: endet vor
           description: Nur bei ganztägigen Terminen der Tag nach dem letzten Tag als YYYY-MM-DD (bei einem Tag also der nächste), sonst leer
           optional: true
         - name: location
+          label: Ort
           description: Ort, falls genannt
           optional: true
         - name: description
+          label: Beschreibung
           description: Beschreibung, falls genannt (bei einem Termin aus der Post die Quelle)
           optional: true
         - name: proposals
+          label: Vorschläge
           description: Nur bei einem Termin aus der Post, von Mira ausgefüllt, nie selbst setzen - die Vorschläge, einer pro Zeile
           optional: true
           list: true
           reading_required: true
         - name: calendar
+          label: Kalender
           description: Kalender (Name). Steht im Gedächtnis ein Standard-Kalender der Person, nimm ihn; sonst "default" (der eigene Kalender der Person; hat sie mehrere eigene, fragt die Prüfung zurück, welchen)
           check: calendar_writable
       finish:

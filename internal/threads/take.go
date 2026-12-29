@@ -28,6 +28,7 @@ func (m *Manager) Take(ctx context.Context, inv tools.Invocation, id string) (st
 		if store.ThreadOpen(th.State) && contains(places, th.Place) {
 			th = m.toRoom(ctx, inv, th)
 			m.link(ctx, inv.SessionKey, th)
+			inTurn(ctx, th)
 			m.log.Info("thread taken up", "thread", th.ID, "target", th.Target, "session", inv.SessionKey)
 			return t.current(string(inv.Channel)) + "\n" + m.describe(th, m.lang(ctx)), nil
 		}

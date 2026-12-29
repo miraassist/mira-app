@@ -10,6 +10,7 @@ settings:
 target:
   fields:
     kamera:
+      label: Camera
       description: The camera entity to show (camera.…).
 ---
 # Cameras

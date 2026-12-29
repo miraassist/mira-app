@@ -141,7 +141,8 @@ type Options struct {
 	// Record writes a thread's summary into a participant's own history as
 	// one turn: the record and the answer that closes it
 	// (docs/spec/thread-history.md). Without it nothing is written.
-	Record func(ctx context.Context, key, record, ack string) error
+	// foreign: the thread has the third-party mark.
+	Record func(ctx context.Context, key, record, ack string, foreign bool) error
 	// Summarized gets an ended thread's summary with the persons it belongs
 	// to (who started it, and participants known as a person), for getting
 	// to know's learning log (docs/spec/getting-to-know.md, decision 31).
@@ -428,6 +429,7 @@ func (m *Manager) openSkill(ctx context.Context, sessionKey, skill string) {
 func (m *Manager) current(ctx context.Context, inv tools.Invocation) (store.Thread, error) {
 	if sess, err := m.opts.Store.GetSession(ctx, inv.SessionKey); err == nil && sess.ThreadID != "" {
 		if th, err := m.opts.Store.GetThread(ctx, sess.ThreadID); err == nil && store.ThreadOpen(th.State) {
+			inTurn(ctx, th)
 			return th, nil
 		}
 	}
@@ -445,6 +447,7 @@ func (m *Manager) current(ctx context.Context, inv tools.Invocation) (store.Thre
 	if cur, err := m.opts.Store.GetThread(ctx, th.ID); err == nil {
 		th = cur
 	}
+	inTurn(ctx, th)
 	return th, nil
 }
 
@@ -546,6 +549,7 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 				if inv.SessionKey != "" {
 					m.link(ctx, inv.SessionKey, old)
 				}
+				inTurn(ctx, old)
 				return fmt.Sprintf(m.textsIn(ctx).planRunning, old.Request, m.planStatus(old)), old, nil
 			}
 			m.end(ctx, old, store.ThreadCancelled)
@@ -554,7 +558,7 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 	turn := m.withTurnArea(ctx, inv)
 	th := store.Thread{ID: strings.ToLower(ulid.Make().String()), Target: target, Place: place, Person: inv.Person,
 		State: store.ThreadCollecting, Request: strings.TrimSpace(request), Fields: map[string]string{},
-		Area: areaOf(turn), Device: deviceOf(turn)}
+		Area: areaOf(turn), Device: deviceOf(turn), Foreign: inv.Foreign}
 	m.logEntry(&th, "user", th.Request)
 	launches := m.dispatch(&th)
 	if err := m.save(ctx, &th); err != nil {
@@ -581,6 +585,8 @@ func (m *Manager) begin(ctx context.Context, inv tools.Invocation, target, reque
 		if cur, err := m.opts.Store.GetThread(ctx, th.ID); err == nil {
 			th = cur
 		}
+		// An agent's result came into the turn with it.
+		inTurn(ctx, th)
 		if _, _, _, _, asks := m.asking(th); asks {
 			// Its remote agent asked back while the turn waited: the user
 			// answers in the next turn, and the satellite listens for it
@@ -723,6 +729,7 @@ func (m *Manager) ConfirmWith(ctx context.Context, inv tools.Invocation, id stri
 		m.log.Info("thread_confirm refused: not open, or not the asker's", "thread", id, "error", err)
 		return "", errors.New(m.textsIn(ctx).noThread)
 	}
+	inTurn(ctx, th)
 	if err := m.opts.Store.SetSessionThread(ctx, inv.SessionKey, th.ID); err != nil {
 		m.log.Warn("could not link the turn to its thread", "thread", th.ID, "error", err)
 	}
@@ -782,6 +789,7 @@ func (m *Manager) fill(ctx context.Context, inv tools.Invocation, th store.Threa
 			}
 		}
 		th.Fields[name] = value
+		th.Foreign = th.Foreign || inv.Foreign
 		m.logEntry(&th, "user", name+": "+value)
 	}
 	if th.State == store.ThreadWaiting || th.State == store.ThreadProposed {
@@ -1003,6 +1011,9 @@ func (m *Manager) apply(ctx context.Context, th store.Thread, res Result, tell b
 			if m.askPrivately(ctx, th) {
 				return t.askedPrivately
 			}
+			if th.ThirdParty() {
+				return fmt.Sprintf(t.proposeForeign, say)
+			}
 			return fmt.Sprintf(t.proposeUser, say)
 		}
 	}
@@ -1138,7 +1149,7 @@ func (m *Manager) tell(ctx context.Context, th store.Thread, text string) {
 	receiver, area := m.owner(th)
 	n := store.Message{ID: ulid.Make().String(), Kind: store.KindReply, Source: store.SourceTask, DedupeKey: "thread:" + th.ID + ":" + ulid.Make().String(),
 		Importance: 2, Receiver: receiver, Spoken: text, Details: m.summary(th), ThreadID: th.ID,
-		ExpiresAt: th.ExpiresAt, OriginDevice: th.Device}
+		Foreign: th.ThirdParty(), ExpiresAt: th.ExpiresAt, OriginDevice: th.Device}
 	if err := m.opts.Deliver(ctx, n, area); err != nil {
 		m.log.Error("could not deliver a thread message", "thread", th.ID, "error", err)
 	}

@@ -95,9 +95,10 @@ type Call struct {
 	// Agent: the call comes from an agent's run with these rights.
 	Agent  bool
 	Rights []string
-	// WebRead: this turn read web content; Foreign: it has third-party text
-	// before it.
-	WebRead, Foreign bool
+	// WebRead: this turn read web content; Foreign: third-party text came
+	// into it; ForeignBefore: some is in the history before it
+	// (docs/spec/third-party-mark.md).
+	WebRead, Foreign, ForeignBefore bool
 	// LabelNames are the house's labels, id to name, for a hook's has_label
 	// (docs/spec/hooks.md, step 5).
 	LabelNames map[string]string
@@ -183,14 +184,18 @@ type TurnState struct {
 	TalkingPointID, TalkingPointLine string
 	// DeviceID is the satellite's device id of a voice turn.
 	DeviceID string
+	// AnnouncedThreads are the threads the satellite has just announced: the
+	// user's yes answers that announcement (docs/spec/third-party-mark.md,
+	// decision 5).
+	AnnouncedThreads []string
 	// Place is where the turn's threads and plans live (Invocation.Place).
 	Place string
 	// UserText is the user's message of this turn. Only it can approve a
 	// pending confirmation; tool results never reach this field.
 	UserText string
-	// Pending is the confirmation the previous turn asked for, already taken
-	// out of the store. It approves at most one call.
-	Pending *store.Confirmation
+	// Pending are the calls the previous turn asked about, already taken out
+	// of the store. Each approves at most one call.
+	Pending []store.Confirmation
 	// ForeignContext: the turn's context holds third-party text that Mira
 	// wrote down earlier, such as a plan made from a web page, or a tool
 	// returned some that is no web content, a calendar's entries
@@ -198,6 +203,9 @@ type TurnState struct {
 	// passes on asks for a yes, as after web content; critical actions are
 	// not locked (docs/spec/threads.md, Pläne).
 	ForeignContext bool
+	// ForeignBefore: a marked message is in the history the turn runs in
+	// (docs/spec/third-party-mark.md). It does not mark the turn itself.
+	ForeignBefore bool
 	// ByRights: an agent's run (docs/spec/agents.md, Rights). Rights are its
 	// effective rights by name; the hook system/rights.star holds its calls
 	// to them, and what needs a yes is refused, as nobody can give one.
@@ -205,8 +213,12 @@ type TurnState struct {
 	Rights   []string
 
 	webContentSeen        bool
-	pendingUsed           bool
 	confirmationRequested bool
+	// asked are the calls parked in this turn that Mira's code asks about,
+	// all in one question; fixedQuestion is that question, "" when the
+	// model words it.
+	asked         []askedCall
+	fixedQuestion string
 	// waitsForUser: a tool of this turn asked the user for something the
 	// flow cannot go on without, so the satellite keeps listening however
 	// the model words it (docs/spec/keep-listening.md).
@@ -331,6 +343,10 @@ func (t *TurnState) WaitsForUser() bool { return t != nil && t.waitsForUser }
 // therefore ends waiting for the user's yes or no.
 func (t *TurnState) ConfirmationRequested() bool { return t.confirmationRequested }
 
+// FixedQuestion is the question of Mira's code that ends the turn, "" for
+// none (docs/spec/third-party-mark.md).
+func (t *TurnState) FixedQuestion() string { return t.fixedQuestion }
+
 // WebContentSeen reports whether the turn has read untrusted web content.
 func (t *TurnState) WebContentSeen() bool { return t.webContentSeen }
 
@@ -338,10 +354,27 @@ func (t *TurnState) WebContentSeen() bool { return t.webContentSeen }
 // when it is continued after a restart: what held before holds again.
 func (t *TurnState) RestoreWebContentSeen() { t.webContentSeen = true }
 
-// Foreign reports whether the turn has third-party text before it: web
-// content it read, a calendar's entries, or a foreign plan in its context. What Mira writes down
-// now (a plan) counts as foreign then.
+// Foreign reports whether third-party text came into this turn: web content
+// it read, a calendar's entries, or a marked thread in its context. The
+// turn's messages are marked then.
 func (t *TurnState) Foreign() bool { return t.webContentSeen || t.ForeignContext }
+
+// MarkForeign is called by whoever puts text with the third-party mark into
+// the turn: a marked thread or a marked message (docs/spec/third-party-mark.md).
+func (t *TurnState) MarkForeign() {
+	if t != nil {
+		t.ForeignContext = true
+	}
+}
+
+// Announced says whether the satellite has just announced a thread.
+func (t *TurnState) Announced(thread string) bool {
+	return t != nil && slices.Contains(t.AnnouncedThreads, thread)
+}
+
+// ForeignInPlay reports whether third-party text is in this turn or in the
+// history before it: what Mira writes down now counts as third-party.
+func (t *TurnState) ForeignInPlay() bool { return t.Foreign() || t.ForeignBefore }
 
 // Check asks the hooks whether a call may run and carries out their verdict.
 // A call that needs confirmation is stored as pending for the session before
@@ -365,15 +398,45 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 		return Verdict{Outcome: Deny, Reason: d.By, Targets: targets, Message: d.Reason}
 	}
 
-	if ts.Pending != nil && !ts.pendingUsed && Affirmative(i18n.In(ctx, g.lang), ts.UserText) && g.matches(*ts.Pending, name, args, all) {
-		ts.pendingUsed = true
+	// With third-party text in this turn or before it, Mira's code words the
+	// question and the yes is for exactly the call it named
+	// (docs/spec/third-party-mark.md, The fixed question).
+	fixed := ts.ForeignInPlay()
+	yes := Affirmative(i18n.In(ctx, g.lang), ts.UserText)
+	if yes {
+		for i, p := range ts.Pending {
+			if g.matches(p, name, args, all, fixed) {
+				ts.Pending = slices.Delete(slices.Clone(ts.Pending), i, i+1)
+				return Verdict{Outcome: Allow, Reason: "confirmed", Targets: targets}
+			}
+		}
+		for _, p := range ts.Pending {
+			if p.ToolName == name {
+				slog.Info("a yes came with another call than the one asked about; it is asked about anew", "session", ts.SessionKey,
+					"asked", clipArgs(p.Summary), "called", clipArgs(call.Summary))
+			}
+		}
+	}
+	if yes && fixed && spec.Asked != nil && spec.Asked(WithTurn(ctx, ts), ts.invocation(spec, args)) {
 		return Verdict{Outcome: Allow, Reason: "confirmed", Targets: targets}
 	}
+	question, canonical := "", canonicalArgs(args)
+	var now askedCall
+	if fixed {
+		now = askedCall{name, canonical, g.question(ctx, ts, spec, args, call)}
+		if err := now.question.Err; err != nil {
+			return Verdict{Outcome: Deny, Reason: "cannot_succeed", Targets: targets, Message: fmt.Sprintf(questionsFor(i18n.In(ctx, g.lang)).cannot, err)}
+		}
+		question = now.question.alone(questionsFor(i18n.In(ctx, g.lang)))
+	}
 
-	if g.store != nil {
+	// The same call twice in a turn is asked about once.
+	again := slices.ContainsFunc(ts.asked, func(a askedCall) bool { return a.tool == name && a.args == canonical })
+	if g.store != nil && !again {
 		err := g.store.PutConfirmation(ctx, store.Confirmation{
 			ID: ulid.Make().String(), SessionKey: ts.SessionKey, ToolName: name,
-			Arguments: canonicalArgs(args), Summary: call.Summary,
+			Arguments: canonical, Summary: call.Summary, Question: question,
+			Beside: len(ts.asked) > 0,
 		}, g.ttl)
 		if err != nil {
 			return Verdict{Outcome: Deny, Reason: "confirmation_store_failed", Targets: targets,
@@ -381,6 +444,14 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 		}
 	}
 	ts.confirmationRequested = true
+	if fixed {
+		if !again {
+			ts.asked = append(ts.asked, now)
+		}
+		ts.fixedQuestion = asksFor(questionsFor(i18n.In(ctx, g.lang)), ts.asked)
+		return Verdict{Outcome: NeedsConfirmation, Reason: d.By, Targets: targets,
+			Message: fmt.Sprintf(questionsFor(i18n.In(ctx, g.lang)).questionRequested, question)}
+	}
 	reason := strings.TrimSpace(d.Reason)
 	if reason != "" {
 		reason += " "
@@ -434,7 +505,7 @@ func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
 	c := Call{
 		Spec: spec, Args: args, Person: ts.Person, PersonName: ts.PersonName, PersonBy: ts.PersonBy,
 		Channel: ts.Channel, Area: ts.Area, DeviceID: ts.DeviceID, Agent: ts.ByRights, Rights: ts.Rights,
-		WebRead: ts.webContentSeen, Foreign: ts.Foreign(), Text: ts.UserText, Time: g.clock(),
+		WebRead: ts.webContentSeen, Foreign: ts.Foreign(), ForeignBefore: ts.ForeignBefore, Text: ts.UserText, Time: g.clock(),
 		LabelNames: snap.LabelNames,
 	}
 	if g.rightOf != nil {
@@ -574,15 +645,18 @@ func similar(snap structure.Snapshot, name string) []string {
 }
 
 // matches reports whether a call is the one the user was asked about: same
-// tool and either the same arguments or the same resolved targets.
-func (g *Guard) matches(c store.Confirmation, name string, args json.RawMessage, targets []string) bool {
-	if c.ToolName != name {
+// tool and either the same arguments or the same resolved targets. After a
+// fixed question only the same arguments count. With third-party text in
+// play now (fixed), a question the model worded does not count at all: the
+// text may have come after the call was parked and before the question.
+func (g *Guard) matches(c store.Confirmation, name string, args json.RawMessage, targets []string, fixed bool) bool {
+	if c.ToolName != name || fixed && c.Question == "" {
 		return false
 	}
 	if c.Arguments == canonicalArgs(args) {
 		return true
 	}
-	if len(targets) == 0 {
+	if len(targets) == 0 || c.Question != "" {
 		return false
 	}
 	pending := g.call(&TurnState{}, Spec{ToolDef: specDef(name)}, json.RawMessage(c.Arguments))

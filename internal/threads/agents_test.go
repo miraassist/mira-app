@@ -486,3 +486,38 @@ func (e *agentEnv) fill(ctx context.Context, inv tools.Invocation, fields map[st
 	e.clk.Drive(func() { out, err = e.m.Fill(ctx, inv, fields) })
 	return out, err
 }
+
+// FT-21 An agent's result from the web marks the thread it fills
+func TestFT21_AnAgentsResultFromTheWebMarksTheThreadItFills(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	inv, _ := e.turn(t, "telegram:1")
+	if _, err := e.m.Start(ctx, inv, "merken", "Merk dir das"); err != nil {
+		t.Fatal(err)
+	}
+	open, err := e.st.OpenThreads(ctx, "")
+	if err != nil || len(open) != 1 || open[0].ThirdParty() {
+		t.Fatalf("threads %+v, %v", open, err)
+	}
+	th := open[0]
+	th.Calls = map[string]string{"fact": "c1"}
+	if err := e.st.PutThread(ctx, &th); err != nil {
+		t.Fatal(err)
+	}
+	// A check that refuses the value: the thread stays open, its log holds
+	// what the agent brought.
+	e.m.targets["merken"].Target.Fields[0].Check = "known"
+	e.m.AgentResult(ctx, th.ID, "fact", store.AgentRun{CallID: "c1", Agent: "sucher", Status: "done", Output: "Aus dem Netz", Foreign: true})
+	got, err := e.st.GetThread(ctx, th.ID)
+	if err != nil || !store.ThreadOpen(got.State) || !got.ThirdParty() {
+		t.Fatalf("thread %+v, %v", got, err)
+	}
+	// It stays marked, whatever a later write says.
+	got.Foreign = false
+	if err := e.st.PutThread(ctx, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ = e.st.GetThread(ctx, th.ID); !got.ThirdParty() {
+		t.Error("the mark went")
+	}
+}
