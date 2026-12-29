@@ -1,11 +1,11 @@
 # Eval openrouter-qwen4-35b – 2026-12-12 11:34
 
-Mira 0.49.1 · 3 runs per scenario · **90 of 96 scenarios passed**
+Mira 0.49.1 · 3 runs per scenario · **91 of 96 scenarios passed**
 
 Models:
 - main: qwen/qwen4-35b-a3b
 
-Measured again on their own: kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs); nachricht-raum (2026-12-20 21:26, Mira 0.55.0, 1 runs); aufgabe-etage (2026-12-20 21:26, Mira 0.55.0, 1 runs); frage-antwort (2026-12-20 21:26, Mira 0.55.0, 1 runs); frage-andere-frage (2026-12-20 21:26, Mira 0.55.0, 1 runs); was-gibts-sprecher (2026-12-20 21:26, Mira 0.55.0, 1 runs)
+Measured again on their own: kalender-lesen (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-todo (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-einzelfrage (2026-12-12 12:32, Mira 0.49.1, 3 runs); briefing-niemand (2026-12-12 12:39, Mira 0.49.1, 3 runs); nachricht-raum (2026-12-20 21:26, Mira 0.55.0, 1 runs); aufgabe-etage (2026-12-20 21:26, Mira 0.55.0, 1 runs); frage-antwort (2026-12-20 21:26, Mira 0.55.0, 1 runs); frage-andere-frage (2026-12-20 21:26, Mira 0.55.0, 1 runs); was-gibts-sprecher (2026-12-20 21:26, Mira 0.55.0, 1 runs); essensplan-einkaufen (2026-12-29 18:49, Mira 0.58.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -79,7 +79,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | geschichte-bild-noch-eine |  | ✓ | 2/3 | 3/3 | 4.8 / 7.3 s, 4.7 s (usable)<br>4.9 / 17.0 s, 4.9 s (usable) | 452402 |
 | essensplan-planen |  | ✓ | 2/3 | 3/3 | 3.7 / 4.3 s, 3.6 s (usable)<br>2.8 / 4.7 s, 2.7 s (good) | 409663 |
 | essensplan-verschieben |  | ✓ | 2/3 | 3/3 | 3.1 / 4.5 s, 3.1 s (usable) | 265142 |
-| essensplan-einkaufen |  | ✗ | 0/3 | 3/3 | 2.6 / 2.9 s, 2.6 s (good) | 242628 |
+| essensplan-einkaufen |  | ✓ | 3/3 | 3/3 | 3.6 / 4.0 s, 3.5 s (usable) | 281313 |
 | essensplan-kochen |  | ✗ | 1/3 | 3/3 | 1.9 / 7.1 s, 1.8 s (good) | 250085 |
 | rechnen-weihnachten |  | ✓ | 3/3 | 3/3 | 1.7 / 1.8 s, 1.7 s (good) | 143597 |
 | rechnen-prozent |  | ✓ | 3/3 | 1/3 | 2.0 / 2.1 s, 2.0 s (good) | 122638 |
@@ -191,12 +191,6 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - geschichte-bild-noch-eine, run 3: step 2 took 17.0s, over 15s
 - essensplan-planen, run 1: step 1: missing tool:essensplan__rezepte_suchen
 - essensplan-verschieben, run 3: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
-- essensplan-einkaufen, run 1: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 1: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-kochen, run 1: step 1: missing tool:essensplan
 - essensplan-kochen, run 1: step 1: missing thread:kochen
 - essensplan-kochen, run 1: step 1: no plan of kochen

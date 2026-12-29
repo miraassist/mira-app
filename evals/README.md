@@ -26,7 +26,7 @@ appointment is entered that is not. For "only the first", Mira now lists the wai
 Haiku, Hydrogen and Luna take the right one (Hydrogen enters it, the other two ask once more), Mistral still takes the
 last. Qwen uses up the 4096 tokens of a structured answer before it writes one.
 
-- **Best result:** qwen4-35b-a3b with 90 of 96 scenarios (94 %), core scenarios 10 of 10.
+- **Best result:** qwen4-35b-a3b with 91 of 96 scenarios (95 %), core scenarios 10 of 10.
 - **Fastest answers:** qwen4-35b-a3b, median 2.1 s.
 - **mistral-5-nano misses core scenarios:** `termin-absagen`.
 - **claude-haiku-5-5 misses core scenarios:** `termin-absagen`.
@@ -49,12 +49,12 @@ Models tried only by hand (without an eval run): [models.md](models.md).
 | Setup | Models | Date | Mira | Passed | Report |
 |---|---|---|---|---|---|
 | chatgpt-luna | main: gpt-6-luna | 2026-12-06 10:59 | 0.47.0 | 71 of 84 | [chatgpt-luna.md](results/chatgpt-luna.md) |
-| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 77 of 84 | [claude-haiku.md](results/claude-haiku.md) |
+| claude-haiku | main: claude-haiku-5-5 | 2026-12-06 16:25 | 0.47.0 | 78 of 84 | [claude-haiku.md](results/claude-haiku.md) |
 | gemini-4-hydrogen | main: gemini-4-hydrogen | 2026-12-06 09:06 | 0.47.0 | 75 of 84 | [gemini-4-hydrogen.md](results/gemini-4-hydrogen.md) |
-| openrouter-mistral-5-nano | main: mistralai/mistral-5-nano | 2026-12-29 09:16 | 0.58.0 | 109 of 118 | [openrouter-mistral-5-nano.md](results/openrouter-mistral-5-nano.md) |
+| openrouter-mistral-5-nano | main: mistralai/mistral-5-nano | 2026-12-29 09:16 | 0.58.0 | 110 of 118 | [openrouter-mistral-5-nano.md](results/openrouter-mistral-5-nano.md) |
 | openrouter-mistral-small | main: mistralai/mistral-small-2603 | 2026-12-06 19:23 | 0.47.0 | 49 of 84 | [openrouter-mistral-small.md](results/openrouter-mistral-small.md) |
-| openrouter-qwen37-flash | main: qwen/qwen3.7-flash | 2026-12-06 21:37 | 0.47.0 | 59 of 84 | [openrouter-qwen37-flash.md](results/openrouter-qwen37-flash.md) |
-| openrouter-qwen4-35b | main: qwen/qwen4-35b-a3b | 2026-12-12 11:34 | 0.49.1 | 90 of 96 | [openrouter-qwen4-35b.md](results/openrouter-qwen4-35b.md) |
+| openrouter-qwen37-flash | main: qwen/qwen3.7-flash | 2026-12-06 21:37 | 0.47.0 | 60 of 84 | [openrouter-qwen37-flash.md](results/openrouter-qwen37-flash.md) |
+| openrouter-qwen4-35b | main: qwen/qwen4-35b-a3b | 2026-12-12 11:34 | 0.49.1 | 91 of 96 | [openrouter-qwen4-35b.md](results/openrouter-qwen4-35b.md) |
 
 <details><summary>Older runs (over 30 days, older code): 9 setups</summary>
 
@@ -96,7 +96,7 @@ Passed runs per scenario in each setup's last run; ✗ not passed, – not in th
 | briefing-niemand | – | – | – | – | – | 3/3 | – | – | – | – | 3/3 | – | – | 3/3 | – | – |
 | briefing-todo | 3/3 | 3/3 | – | 3/3 | – | 3/3 | 0/3 ✗ | – | – | – | 3/3 | 3/3 | 2/3 | 3/3 | – | – |
 | erinnerung-morgen | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 3/3 | 3/3 | 2/3 | – | – |
-| essensplan-einkaufen | 3/3 | 0/3 ✗ | – | 3/3 | – | – | – | – | – | – | 0/3 ✗ | 0/3 ✗ | 0/3 ✗ | 0/3 ✗ | – | – |
+| essensplan-einkaufen | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 1/3 ✗ | 2/3 | 3/3 | – | – |
 | essensplan-kochen | 3/3 | 3/3 | – | 1/3 ✗ | – | – | – | – | – | – | 2/3 | 1/3 ✗ | 0/3 ✗ | 1/3 ✗ | – | – |
 | essensplan-planen | 3/3 | 3/3 | – | 3/3 | – | – | – | – | – | – | 3/3 | 1/3 ✗ | 0/3 ✗ | 2/3 | – | – |
 | essensplan-verschieben | 2/3 | 3/3 | – | 2/3 | – | – | – | – | – | – | 3/3 | 0/3 ✗ | 2/3 | 2/3 | – | – |

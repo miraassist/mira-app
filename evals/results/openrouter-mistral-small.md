@@ -5,7 +5,7 @@ Mira 0.47.0 · 3 runs per scenario · **49 of 84 scenarios passed**
 Models:
 - main: mistralai/mistral-small-2603
 
-Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:59, Mira 0.47.0, 1 runs)
+Measured again on their own: postfach-teilweise (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:11, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:18, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:47, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:59, Mira 0.47.0, 1 runs); essensplan-einkaufen (2026-12-29 18:51, Mira 0.58.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -79,7 +79,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | geschichte-bild-noch-eine |  | ✓ | 3/3 | 2/3 | 7.7 / 8.8 s, 7.7 s (usable)<br>7.9 / 8.6 s, 7.9 s (usable) | 427887 |
 | essensplan-planen |  | ✗ | 1/3 | 2/3 | 4.3 / 6.6 s, 4.3 s (usable)<br>3.9 / 4.5 s, 3.8 s (usable) | 337300 |
 | essensplan-verschieben |  | ✗ | 0/3 | 3/3 | 4.5 / 5.4 s, 4.4 s (usable) | 285602 |
-| essensplan-einkaufen |  | ✗ | 0/3 | 0/3 | 3.8 / 19.0 s, 3.8 s (usable) | 303916 |
+| essensplan-einkaufen |  | ✗ | 1/3 | 1/3 | 7.5 / 8.5 s, 7.4 s (usable) | 205952 |
 | essensplan-kochen |  | ✗ | 1/3 | 3/3 | 8.7 / 9.9 s, 6.0 s (slow) | 243084 |
 | rechnen-weihnachten |  | ✓ | 2/3 | 3/3 | 2.4 / 5.8 s, 2.4 s (good) | 101851 |
 | rechnen-prozent |  | ✓ | 3/3 | 3/3 | 3.2 / 3.3 s, 3.2 s (usable) | 122080 |
@@ -358,11 +358,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - essensplan-verschieben, run 1: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
 - essensplan-verschieben, run 2: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
 - essensplan-verschieben, run 3: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
-- essensplan-einkaufen, run 1: step 1 took 19.0s, over 15s
-- essensplan-einkaufen, run 1: step 1: missing tool:essensplan_einkauf
-- essensplan-einkaufen, run 1: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 1: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 1 (answer): step 1: answer lacks "Salz|Pfeffer|Oregano|Brühe|Grundzutat|im Haus|habt ihr"
+- essensplan-einkaufen, run 2: step 1: missing tool:essensplan_einkauf
 - essensplan-einkaufen, run 2: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
 - essensplan-einkaufen, run 2: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-einkaufen, run 2 (answer): step 1: answer lacks "Salz|Pfeffer|Oregano|Brühe|Grundzutat|im Haus|habt ihr"

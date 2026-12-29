@@ -7902,41 +7902,35 @@
       "name": "essensplan-einkaufen",
       "description": "Essensplan, Beispieldialog 3: die Zutaten auf die Einkaufsliste, ohne Grundzutaten und ohne was schon draufsteht",
       "core": false,
-      "passed_runs": 0,
+      "passed_runs": 3,
       "answer_ok_runs": 3,
-      "passed": false,
+      "passed": true,
       "step_times": [
         {
           "say": "Setz die Zutaten für morgen auf die Einkaufsliste.",
-          "median_seconds": 4.614372852,
-          "max_seconds": 6.052929913,
-          "model_ms_median": 4564,
+          "median_seconds": 3.159120855,
+          "max_seconds": 3.461504572,
+          "model_ms_median": 3121,
           "rating": "usable"
         }
       ],
-      "tokens": 356832,
+      "tokens": 353885,
       "runs": [
         {
-          "passed": false,
+          "passed": true,
           "answer_ok": true,
-          "failures": [
-            "step 1: no item \"Rinderhackfleisch\" on todo.einkaufsliste",
-            "step 1: no item \"Spaghetti\" on todo.einkaufsliste"
-          ],
           "steps": [
             {
               "say": "Setz die Zutaten für morgen auf die Einkaufsliste.",
-              "text": "Für morgen, Spaghetti Bolognese, habe ich zehn Zutaten auf die Liste Wocheneinkauf gesetzt. Salz, Pfeffer, Oregano und Gemüsebrühe habt ihr ja vermutlich da.",
-              "seconds": 6.052929913,
-              "model_ms": 5997,
-              "rounds": 4,
-              "tokens": 143638,
+              "text": "Neun Zutaten sind auf der Einkaufsliste, darunter Rinderhackfleisch, Tomaten und Spaghetti. Salz, Pfeffer, Oregano und Gemüsebrühe habt ihr ja wohl da. Zwiebeln standen schon drauf.",
+              "seconds": 3.461504572,
+              "model_ms": 3355,
+              "rounds": 3,
+              "tokens": 118011,
               "trace": [
-                "round:main:1223ms",
+                "round:main:936ms",
                 "tool:skill_open:essensplan",
-                "round:main:2146ms",
-                "tool:essensplan",
-                "round:main:1452ms",
+                "round:main:1509ms",
                 "tool:essensplan_einkauf",
                 "action:todo.get_items",
                 "action:todo.add_item",
@@ -7948,31 +7942,26 @@
                 "action:todo.add_item",
                 "action:todo.add_item",
                 "action:todo.add_item",
-                "action:todo.add_item",
-                "round:main:1176ms"
+                "round:main:910ms"
               ]
             }
           ]
         },
         {
-          "passed": false,
+          "passed": true,
           "answer_ok": true,
-          "failures": [
-            "step 1: no item \"Rinderhackfleisch\" on todo.einkaufsliste",
-            "step 1: no item \"Spaghetti\" on todo.einkaufsliste"
-          ],
           "steps": [
             {
               "say": "Setz die Zutaten für morgen auf die Einkaufsliste.",
-              "text": "Ich habe zehn Sachen auf die Wocheneinkaufsliste gesetzt, etwa Hackfleisch, Tomaten und Spaghetti. Gemüsebrühe, Oregano, Salz und Pfeffer habt ihr ja wohl da.",
-              "seconds": 4.048067424,
-              "model_ms": 4007,
+              "text": "Ich habe neun Sachen auf die Einkaufsliste gesetzt. Gemüsebrühe, Oregano, Salz und Pfeffer habt ihr ja wohl da. Zwiebeln standen schon drauf.",
+              "seconds": 3.071431165,
+              "model_ms": 3041,
               "rounds": 3,
-              "tokens": 106603,
+              "tokens": 117930,
               "trace": [
-                "round:main:1310ms",
+                "round:main:855ms",
                 "tool:skill_open:essensplan",
-                "round:main:1638ms",
+                "round:main:1467ms",
                 "tool:essensplan_einkauf",
                 "action:todo.get_items",
                 "action:todo.add_item",
@@ -7984,31 +7973,26 @@
                 "action:todo.add_item",
                 "action:todo.add_item",
                 "action:todo.add_item",
-                "action:todo.add_item",
-                "round:main:1059ms"
+                "round:main:719ms"
               ]
             }
           ]
         },
         {
-          "passed": false,
+          "passed": true,
           "answer_ok": true,
-          "failures": [
-            "step 1: no item \"Rinderhackfleisch\" on todo.einkaufsliste",
-            "step 1: no item \"Spaghetti\" on todo.einkaufsliste"
-          ],
           "steps": [
             {
               "say": "Setz die Zutaten für morgen auf die Einkaufsliste.",
-              "text": "Ich habe zehn Sachen auf die Wocheneinkauf-Liste gesetzt, darunter Hackfleisch, Tomaten und Spaghetti. Gemüsebrühe, Oregano, Salz und Pfeffer habt ihr ja wohl da.",
-              "seconds": 4.614372852,
-              "model_ms": 4564,
+              "text": "Ich habe neun Sachen auf die Einkaufsliste gesetzt. Gemüsebrühe, Oregano, Salz und Pfeffer habt ihr ja wohl da. Zwiebeln standen schon drauf.",
+              "seconds": 3.159120855,
+              "model_ms": 3121,
               "rounds": 3,
-              "tokens": 106591,
+              "tokens": 117944,
               "trace": [
-                "round:main:1332ms",
+                "round:main:1036ms",
                 "tool:skill_open:essensplan",
-                "round:main:2181ms",
+                "round:main:1404ms",
                 "tool:essensplan_einkauf",
                 "action:todo.get_items",
                 "action:todo.add_item",
@@ -8020,8 +8004,7 @@
                 "action:todo.add_item",
                 "action:todo.add_item",
                 "action:todo.add_item",
-                "action:todo.add_item",
-                "round:main:1051ms"
+                "round:main:681ms"
               ]
             }
           ]
@@ -9551,6 +9534,7 @@
     "postfach-teilweise (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
     "postfach-auswahl (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
     "postfach-termin-frist (2026-12-07 19:13, Mira 0.47.0, 1 runs)",
-    "postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)"
+    "postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)",
+    "essensplan-einkaufen (2026-12-29 18:50, Mira 0.58.0, 3 runs)"
   ]
 }

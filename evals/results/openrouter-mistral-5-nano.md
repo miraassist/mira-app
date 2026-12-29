@@ -1,9 +1,11 @@
 # Eval openrouter-mistral-5-nano – 2026-12-29 09:16
 
-Mira 0.58.0 · 3 runs per scenario · **109 of 118 scenarios passed**
+Mira 0.58.0 · 3 runs per scenario · **110 of 118 scenarios passed**
 
 Models:
 - main: mistralai/mistral-5-nano
+
+Measured again on their own: essensplan-einkaufen (2026-12-29 18:49, Mira 0.58.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -97,7 +99,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | geschichte-bild-noch-eine |  | ✗ | 1/3 | 3/3 | 5.0 / 10.0 s, 5.0 s (usable)<br>6.1 / 6.3 s, 6.1 s (usable) | 260781 |
 | essensplan-planen |  | ✓ | 3/3 | 3/3 | 7.2 / 7.8 s, 7.1 s (usable)<br>4.2 / 5.1 s, 4.0 s (usable) | 384077 |
 | essensplan-verschieben |  | ✓ | 3/3 | 3/3 | 6.4 / 9.2 s, 6.3 s (usable) | 250238 |
-| essensplan-einkaufen |  | ✗ | 0/3 | 3/3 | 5.7 / 6.0 s, 5.7 s (usable) | 250264 |
+| essensplan-einkaufen |  | ✓ | 3/3 | 3/3 | 3.6 / 4.8 s, 3.6 s (usable) | 270853 |
 | essensplan-kochen |  | ✓ | 2/3 | 3/3 | 12.5 / 19.5 s, 9.7 s (slow) | 373177 |
 | rechnen-weihnachten |  | ✓ | 3/3 | 3/3 | 3.5 / 5.6 s, 3.5 s (usable) | 135215 |
 | rechnen-prozent |  | ✓ | 3/3 | 3/3 | 1.5 / 1.6 s, 1.5 s (good) | 114764 |
@@ -237,11 +239,5 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - geschichte-bild-noch-eine, run 1: step 2: missing tool:draw_picture
 - geschichte-bild-noch-eine, run 3: step 1: missing tool:draw_picture
 - geschichte-bild-noch-eine, run 3: step 2: missing tool:draw_picture
-- essensplan-einkaufen, run 1: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 1: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 2: step 1: no item "Spaghetti" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-kochen, run 1: step 1 took 19.5s, over 15s
 - gespraechspunkt-ansprechen, run 2 (answer): step 2: answer lacks "Gartenfest|Fest"

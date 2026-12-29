@@ -1,11 +1,11 @@
 # Eval openrouter-qwen37-flash – 2026-12-06 21:37
 
-Mira 0.47.0 · 3 runs per scenario · **59 of 84 scenarios passed**
+Mira 0.47.0 · 3 runs per scenario · **60 of 84 scenarios passed**
 
 Models:
 - main: qwen/qwen3.7-flash
 
-Measured again on their own: postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs)
+Measured again on their own: postfach-teilweise (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-termin-frist (2026-12-07 08:07, Mira 0.47.0, 3 runs); postfach-teilweise (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-auswahl (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-termin-frist (2026-12-07 19:15, Mira 0.47.0, 1 runs); postfach-teilweise (2026-12-07 19:57, Mira 0.47.0, 1 runs); essensplan-einkaufen (2026-12-29 18:50, Mira 0.58.0, 3 runs)
 
 Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_SECRET)
 
@@ -79,7 +79,7 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 | geschichte-bild-noch-eine |  | ✗ | 1/3 | 2/3 | 14.6 / 15.7 s, 14.6 s (slow)<br>11.6 / 17.0 s, 11.6 s (slow) | 422612 |
 | essensplan-planen |  | ✗ | 0/3 | 0/3 | 15.4 / 17.3 s, 15.3 s (slow)<br>13.4 / 22.1 s, 13.2 s (slow) | 455043 |
 | essensplan-verschieben |  | ✓ | 2/3 | 3/3 | 13.8 / 18.6 s, 13.7 s (slow) | 285071 |
-| essensplan-einkaufen |  | ✗ | 0/3 | 2/3 | 13.8 / 15.7 s, 13.7 s (slow) | 302555 |
+| essensplan-einkaufen |  | ✓ | 2/3 | 2/3 | 8.5 / 14.8 s, 8.5 s (slow) | 258820 |
 | essensplan-kochen |  | ✗ | 0/3 | 3/3 | 16.8 / 17.1 s, 8.2 s (slow) | 244056 |
 | rechnen-weihnachten |  | ✓ | 3/3 | 3/3 | 6.6 / 6.7 s, 6.6 s (usable) | 162591 |
 | rechnen-prozent |  | ✓ | 3/3 | 3/3 | 4.7 / 6.2 s, 4.7 s (usable) | 121604 |
@@ -293,15 +293,10 @@ Without these skills (variable missing in testenv/.env): x (MIRA_SKILL_X_CLIENT_
 - essensplan-verschieben, run 1: step 1 took 18.6s, over 15s
 - essensplan-verschieben, run 1: step 1: no event "Pfannkuchen" at +2  in calendar.essensplan
 - essensplan-verschieben, run 1: step 1: event "Pfannkuchen" still in calendar.essensplan on +1
-- essensplan-einkaufen, run 1: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 1: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-einkaufen, run 2: step 1: missing tool:essensplan_einkauf
 - essensplan-einkaufen, run 2: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
 - essensplan-einkaufen, run 2: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-einkaufen, run 2 (answer): step 1: answer lacks "Salz|Pfeffer|Oregano|Brühe|Grundzutat|im Haus|habt ihr"
-- essensplan-einkaufen, run 3: step 1 took 15.7s, over 15s
-- essensplan-einkaufen, run 3: step 1: no item "Rinderhackfleisch" on todo.einkaufsliste
-- essensplan-einkaufen, run 3: step 1: no item "Spaghetti" on todo.einkaufsliste
 - essensplan-kochen, run 1: step 1 took 16.8s, over 15s
 - essensplan-kochen, run 2: step 1 took 17.1s, over 15s
 - essensplan-kochen, run 3: step 1: missing tool:essensplan
