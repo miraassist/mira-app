@@ -182,7 +182,21 @@ func reminders(o ReminderOptions) []InternalTool {
 			},
 		},
 		{
-			Name:        ToolReminderSet,
+			Name: ToolReminderSet,
+			// For the speaker it only reminds them; for anyone else it passes
+			// something on (docs/spec/third-party-mark.md, decision 8).
+			AskAfterWebIf: func(inv Invocation) bool {
+				var a struct {
+					For string `json:"for"`
+				}
+				_ = json.Unmarshal(inv.Args, &a) // what does not parse is refused when it runs
+				to := ReceiverFor("", inv, o.Persons())
+				if strings.TrimSpace(a.For) != "" {
+					to = resolveReceiver(a.For, o.Persons())
+				}
+				return to != "" && (to.IsHouse() || to.Person() != inv.Person)
+			},
+			Question:    remindQuestion(o.Lang, receiverCalled),
 			Description: t.reminderSetDesc,
 			Schema: schema(`{"type":"object","properties":{"text":{"type":"string","description":%q},"at":{"type":"string","description":%q},"in_minutes":{"type":"integer","description":%q},"for":{"type":"string","description":%q}},"required":["text"]}`,
 				t.reminderText, t.reminderAt, t.reminderInMinutes, t.reminderFor),
@@ -290,6 +304,24 @@ func reminders(o ReminderOptions) []InternalTool {
 		},
 		{
 			Name:        ToolReminderCancel,
+			AskAfterWeb: true,
+			Question: func(ctx context.Context, inv Invocation) Question {
+				got, err := o.choice(ctx, inv)
+				if err != nil {
+					return Question{} // the general wording, with the id
+				}
+				id := idOf(inv)
+				all := slices.Clone(got.Messages)
+				for _, s := range got.Sent {
+					all = append(all, s.Message)
+				}
+				for _, m := range all {
+					if m.ID == id {
+						return Question{What: fmt.Sprintf(questionsFor(i18n.In(ctx, o.Lang)).cancel, sentence(m.Spoken))}
+					}
+				}
+				return Question{Err: errors.New(textsFor(i18n.In(ctx, o.Lang)).noSuchReminder)}
+			},
 			Description: t.reminderCancelDesc,
 			Schema:      `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`,
 			Run: func(ctx context.Context, inv Invocation) (string, error) {

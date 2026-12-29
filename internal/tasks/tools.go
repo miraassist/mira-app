@@ -76,7 +76,10 @@ func (m *Manager) Tools() []tools.InternalTool {
 			},
 		},
 		{
-			Name: ToolTaskDelete, Description: deleteDesc(l), DescribeIn: deleteDesc, Schema: idSchema(l), SchemaIn: idSchema,
+			Name: ToolTaskDelete, AskAfterWeb: true, Description: deleteDesc(l), DescribeIn: deleteDesc, Schema: idSchema(l), SchemaIn: idSchema,
+			Question: func(ctx context.Context, inv tools.Invocation) tools.Question {
+				return m.asks(ctx, inv, func(t texts, _ bool) string { return t.askDelete })
+			},
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				t := m.textsIn(ctx)
 				id, err := readID(inv.Args)
@@ -90,7 +93,15 @@ func (m *Manager) Tools() []tools.InternalTool {
 			},
 		},
 		{
-			Name: ToolTaskEnable, Description: enableDesc(l), DescribeIn: enableDesc,
+			Name: ToolTaskEnable, AskAfterWeb: true, Description: enableDesc(l), DescribeIn: enableDesc,
+			Question: func(ctx context.Context, inv tools.Invocation) tools.Question {
+				return m.asks(ctx, inv, func(t texts, on bool) string {
+					if on {
+						return t.askOn
+					}
+					return t.askOff
+				})
+			},
 			Schema: enableSchema(l), SchemaIn: enableSchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				t := m.textsIn(ctx)
@@ -126,6 +137,32 @@ func (m *Manager) Tools() []tools.InternalTool {
 			},
 		},
 	}, append(append(m.watchTools(), m.exceptionTool()...), m.checkTool()...)...)
+}
+
+// asks words the question for a call on a task by its title
+// (docs/spec/third-party-mark.md, decision 10). A task that is not there is
+// not asked about.
+func (m *Manager) asks(ctx context.Context, inv tools.Invocation, wording func(t texts, on bool) string) tools.Question {
+	t := m.textsIn(ctx)
+	var a struct {
+		ID string `json:"id"`
+		On bool   `json:"on"`
+	}
+	if err := tools.ParseArgs(inv, &a); err != nil {
+		return tools.Question{Err: err}
+	}
+	id := strings.TrimSpace(a.ID)
+	items, err := m.List(ctx)
+	for _, it := range items {
+		if it.ID == id {
+			return tools.Question{What: fmt.Sprintf(wording(t, a.On), it.Title)}
+		}
+	}
+	if err != nil {
+		m.log.Warn("could not read the tasks to name one in a question; the question names its id", "task", id, "error", err)
+		return tools.Question{}
+	}
+	return tools.Question{Err: errors.New(t.notFound)}
 }
 
 // DescribeTry says what a dry run found.

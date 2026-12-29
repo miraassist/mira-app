@@ -502,6 +502,9 @@ func (g *Guard) Observe(ts *TurnState, spec Spec) {
 func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
 	snap := g.structure()
 	args := parseArgs(raw)
+	if spec.AskAfterWebIf != nil && spec.AskAfterWebIf(ts.invocation(spec, raw)) {
+		spec.AskAfterWeb = true
+	}
 	c := Call{
 		Spec: spec, Args: args, Person: ts.Person, PersonName: ts.PersonName, PersonBy: ts.PersonBy,
 		Channel: ts.Channel, Area: ts.Area, DeviceID: ts.DeviceID, Agent: ts.ByRights, Rights: ts.Rights,

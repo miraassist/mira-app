@@ -8,6 +8,7 @@ import (
 )
 
 type texts struct {
+	askDelete, askOn, askOff string // what a question asks for, %s = the task's title
 	// Views.
 	viewFailed, viewUnknown, viewState, viewNoData string
 	viewMean, viewChange, viewHour, viewNoBaseline string
@@ -160,6 +161,7 @@ Otherwise answer only with a JSON object:
 
 var catalog = map[i18n.Lang]texts{
 	i18n.DE: {
+		askDelete: "die Aufgabe „%s“ löschen", askOn: "die Aufgabe „%s“ einschalten", askOff: "die Aufgabe „%s“ ausschalten",
 		viewFailed:     "nicht verfügbar (%v)",
 		viewUnknown:    "unbekannte Entität",
 		viewState:      "%s, seit %s",
@@ -269,6 +271,7 @@ JSON-Objekt:
 		notLabelled:  "Die Aufgabe ist gespeichert, aber nicht als Miras markiert; sie steht deshalb nicht in Miras Aufgaben.",
 	},
 	i18n.EN: {
+		askDelete: "delete the task “%s”", askOn: "switch the task “%s” on", askOff: "switch the task “%s” off",
 		viewFailed:     "not available (%v)",
 		viewUnknown:    "unknown entity",
 		viewState:      "%s, since %s",
@@ -378,6 +381,7 @@ JSON object:
 		notLabelled:  "The task is saved but not marked as Mira's, so it does not show among Mira's tasks.",
 	},
 	i18n.IT: {
+		askDelete: "eliminare l'attività «%s»", askOn: "attivare l'attività «%s»", askOff: "disattivare l'attività «%s»",
 		viewFailed:     "non disponibile (%v)",
 		viewUnknown:    "entità sconosciuta",
 		viewState:      "%s, da %s",

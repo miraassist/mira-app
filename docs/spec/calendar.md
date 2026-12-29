@@ -57,14 +57,14 @@ the rest of it, not web read:
 | | after web content | after a calendar (new) |
 |---|---|---|
 | critical actions (locks, alarm, what asks first) | denied (`deny_after_web`) | ask for a yes, as always |
-| keeping or passing on (`memory_save`, `message_send`, a reminder, `thread_confirm`, a skill's writing Starlark tool) | only after the user's yes (`ask_after_web`) | the same |
+| keeping or passing on (`memory_save`, `message_send`, a reminder for someone else, `thread_confirm`, a skill's writing Starlark tool) | only after the user's yes (`ask_after_web`) | the same |
 | changing a hook (`hook_save`, `hook_switch`, `hook_delete`) | denied (`rules_foreign`) | the same |
 | a plan Mira writes in this turn | third-party, in every later turn | the same |
 | later turns, while the text is in the history ([The third-party mark](third-party-mark.md)) | keeping, passing on, critical actions and hook changes: Mira's code words the question; what she writes down is third-party | the same |
 | a helper (agent) that reads it | its result counts as third-party for the caller | the same |
 
-So "was steht an, erinnere mich daran" still works, with one question: Mira says what she would set and asks for the
-yes. Every calendar counts, the household's own too (an invitation lands in it as well).
+So "was steht an, erinnere mich daran" still works; a reminder for someone else asks first ([The third-party
+mark](third-party-mark.md), decision 8). Every calendar counts, the household's own too (an invitation lands in it as well).
 
 **What reads a calendar's entries** and how each is marked:
 
@@ -206,7 +206,7 @@ core may name a **concern** about an action before it is called (below); the cal
 | 4 | An appointment from the mail with several proposals | Checked only when entering, as every event; reading out the proposals does not check |
 | 5 | Parcels the mail calendar enters | Not checked: nobody is asked there |
 | 6 | Home Assistant's `calendar__get_events` (2026-12-03, the maintainer, A; issue 7) | Hidden from the model, as Home Assistant's volume tools are ([Music players](music-players.md), decision 55): `registry.Hide`, so it is not listed and a call of it is an unknown tool. Its dates come without a weekday; asked "what is collected next week", a model worked the weekday out itself and said "Monday 8 December" for a Tuesday (Gemini 3.5 Flash Lite, Mira 0.44.0). `calendar_events` reads the same calendars through Home Assistant's action and writes the weekday in code (`timeline.dayLabel`). Before, "Deliberately not" said Mira did not use it, but the model saw it |
-| 7 | A calendar's entries (2026-12-18, the maintainer: third-party without web, every calendar) | Third-party text: after them the turn keeps and passes on nothing without the user's yes and changes no hook; critical actions are not locked but ask as always, so "was steht an, erinnere mich daran" keeps working with one question. Every calendar, the household's own too. Before, calendars did not count (system.md) |
+| 7 | A calendar's entries (2026-12-18, the maintainer: third-party without web, every calendar) | Third-party text: after them the turn keeps and passes on nothing without the user's yes and changes no hook; critical actions are not locked but ask as always, so "was steht an, erinnere mich daran" keeps working (since 2026-12-29 without a question: only a reminder for someone else asks, [The third-party mark](third-party-mark.md), decision 8). Every calendar, the household's own too. Before, calendars did not count (system.md) |
 
 **What it does, step by step** (skill `termin`, its finish `calendar.create`, in the thread's `Work` after the hooks):
 

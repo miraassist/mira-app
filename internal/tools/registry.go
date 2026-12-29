@@ -40,8 +40,12 @@ type Spec struct {
 	Internal   bool
 	// AskAfterWeb: the tool keeps or passes on what the model says (memory,
 	// messages to others, ending a thread). After web content in the same
-	// turn it runs only after the user's yes.
+	// turn it runs only after the user's yes. So does a tool that takes away
+	// or switches what Mira keeps (docs/spec/third-party-mark.md, decision 10).
 	AskAfterWeb bool
+	// AskAfterWebIf, when set, says it for one call: a reminder passes on
+	// only when it is for someone else.
+	AskAfterWebIf func(inv Invocation) bool
 	// Skill is the skill whose MCP server offers the tool: it is in no list
 	// until that skill is opened (docs/spec/skill-mcp.md).
 	Skill string
@@ -121,7 +125,8 @@ type InternalTool struct {
 	// ThirdParty: see Spec.
 	ThirdParty bool
 	// AskAfterWeb: see Spec.
-	AskAfterWeb bool
+	AskAfterWeb   bool
+	AskAfterWebIf func(inv Invocation) bool
 	// Enabled, when set, decides at each turn whether the tool is offered;
 	// a switched-off tool is unknown to the model.
 	Enabled func() bool
@@ -352,14 +357,14 @@ func internalSpec(t InternalTool) Spec {
 		WebContent:  t.WebContent,
 		ThirdParty:  t.ThirdParty,
 		Internal:    true,
-		AskAfterWeb: t.AskAfterWeb,
-		Skill:       t.Skill,
-		Skills:      t.Skills,
-		PlaysAfter:  t.PlaysAfter,
-		Confirm:     t.Confirm,
-		Personal:    t.Personal,
-		Question:    t.Question,
-		Asked:       t.Asked,
+		AskAfterWeb: t.AskAfterWeb, AskAfterWebIf: t.AskAfterWebIf,
+		Skill:      t.Skill,
+		Skills:     t.Skills,
+		PlaysAfter: t.PlaysAfter,
+		Confirm:    t.Confirm,
+		Personal:   t.Personal,
+		Question:   t.Question,
+		Asked:      t.Asked,
 	}
 }
 

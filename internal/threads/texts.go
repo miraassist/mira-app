@@ -21,7 +21,7 @@ type texts struct {
 	codeStarted                                                       string
 	checkFailed, started, working, workFailed, askUser, proposeUser   string
 	askedPrivately, chosenYes                                         string
-	cancelled, yesLogged, memorySaved                                 string
+	cancelled, yesLogged, memorySaved, memoryProposal                 string
 	noAction, notHere, actionProposal, actionDone, undoDesc           string
 	sourceReady                                                       string
 	undone, undoneLogged, nothingToUndo, undoRefused                  string
@@ -105,6 +105,7 @@ var catalog = map[i18n.Lang]texts{
 		cancelled:         "Vorgang abgebrochen.",
 		yesLogged:         "Ja",
 		memorySaved:       "Ergebnis: gemerkt. Inhalt: %s",
+		memoryProposal:    "Soll ich mir merken: %s?",
 		noAction:          "Ergebnis: nicht ausgeführt. Grund: Home Assistant hat an diesem Satelliten keine Aktion %s. Kennst du mit deinen Werkzeugen einen anderen passenden Weg, schlag ihn vor.",
 		notHere:           "Ergebnis: nicht ausgeführt. Grund: Das geht nur an einem Satelliten (es fehlt: %v).",
 		actionProposal:    "%s (%s)",
@@ -228,6 +229,7 @@ var catalog = map[i18n.Lang]texts{
 		cancelled:         "Thread cancelled.",
 		yesLogged:         "yes",
 		memorySaved:       "Result: remembered. Content: %s",
+		memoryProposal:    "Shall I remember: %s?",
 		noAction:          "Result: not done. Reason: Home Assistant has no action %s at this satellite. If your tools offer another fitting way, suggest it.",
 		notHere:           "Result: not done. Reason: that only works at a satellite (missing: %v).",
 		actionProposal:    "%s (%s)",
@@ -351,6 +353,7 @@ var catalog = map[i18n.Lang]texts{
 		cancelled:         "Pratica annullata.",
 		yesLogged:         "sì",
 		memorySaved:       "Risultato: memorizzato. Contenuto: %s",
+		memoryProposal:    "Devo ricordare: %s?",
 		noAction:          "Risultato: non eseguito. Motivo: Home Assistant non ha un'azione %s su questo satellite. Se con i tuoi strumenti conosci un altro modo adatto, proponilo.",
 		notHere:           "Risultato: non eseguito. Motivo: funziona solo su un satellite (manca: %v).",
 		actionProposal:    "%s (%s)",

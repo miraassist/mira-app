@@ -121,6 +121,9 @@ type signalFinisher struct {
 }
 
 func (f signalFinisher) Work(ctx context.Context, th store.Thread) (threads.Result, error) {
+	// The memory only shows here that the field was filled: without the
+	// third-party mark, which would ask for a yes first (FT-31).
+	th.Foreign = false
 	res, err := f.Finisher.Work(ctx, th)
 	f.done.add(th.ID)
 	return res, err

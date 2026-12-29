@@ -125,7 +125,7 @@ Everything is read only.
 | `call.tool.own` | one of Mira's own tools |
 | `call.tool.web_content` | its result is web content (web search, web page) |
 | `call.tool.third_party` | its result is third-party text that is no web content: a calendar's entries ([Calendars](calendar.md), decision 7) |
-| `call.tool.keeps_or_passes_on` | it keeps or passes on what the model says: memory, messages to others, ending a thread |
+| `call.tool.keeps_or_passes_on` | it keeps or passes on what the model says: memory, messages and reminders to others, ending a thread; or it takes away or switches what Mira keeps: a fact, a reminder, a task ([The third-party mark](third-party-mark.md), decisions 8 to 10) |
 | `call.tool.skill` | the skill whose MCP server brings it, if any |
 | `call.tool.confirm` | its server's entry names it under `confirm`: it runs only after a yes ([REWE shopping](rewe.md), decision 5; `default/skill_confirm.star` asks) |
 | `call.tool.right` | the right it needs in an agent run: `read_house`, `act_on_house`, `remember`, `messages`, `web` |

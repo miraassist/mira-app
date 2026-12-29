@@ -1,6 +1,6 @@
 # The third-party mark: spec
 
-Status 2026-12-29: built, steps 1 to 3. Scenarios: [third-party-mark.feature](third-party-mark.feature).
+Status 2026-12-29: built, steps 1 to 4. Scenarios: [third-party-mark.feature](third-party-mark.feature).
 
 ## Goal
 
@@ -31,6 +31,9 @@ the pending confirmation of the guard, the chat history. New are only a column f
 | 5 | A thread from a mail or a letter: the yes to its finish | The code's question is the only one; a yes right after the thread's announcement counts at once (2026-12-29, the maintainer). See Threads below |
 | 6 | What counts as a change after the announcement | Only another value for a field that is filled. Filling an empty one (the calendar, the start) is not, and it holds for several threads announced together (2026-12-29, the maintainer): "Ja" to an appointment would else ask a second time nearly always. The price: a prepared mail could at most spoil the time, place or calendar of an announced appointment; a reply's receiver and text are filled and stay protected |
 | 7 | Several calls of a round that need a yes | One question names all, one yes approves exactly these (2026-12-29, the maintainer), so "ja, alle" ([Inbox](inbox.md), decision 34) works |
+| 8 | Reminders (`reminder_set`) | Ask when they are for someone else or the house, not for the speaker's own (2026-12-29, the maintainer). A prepared page put a text to Ben this way that `message_send` would have asked about. Asking for every reminder was the other option; third-party text counts for so long now (a waiting mail) that "in 10 Minuten an die Nudeln" would ask each time. The price: a page could give the speaker a wrong reminder of their own |
+| 9 | Threads that finish without `thread_confirm` | With the mark they propose first when the finish keeps something in memory (`memory.save`) or calls a skill's tool (`tool:`) (2026-12-29, the maintainer): the thread `merken` kept a page's text without asking. An appointment, a to-do and an alarm run on as before; `message.send` says something only to the thread's owner |
+| 10 | Taking away and switching: `task_delete`, `task_enable`, `memory_forget`, `reminder_cancel` | Ask (2026-12-29, the maintainer): a page could switch a watching task off |
 
 ## The mark in the history
 
@@ -86,6 +89,9 @@ When a call needs a yes and third-party text is in this turn or before it, **Mir
 | `HassTurnOn`, `HassTurnOff`, a cover | "Soll ich Garage öffnen?", "Soll ich Pumpe einschalten?" |
 | `memory_save` | "Soll ich mir merken: …?" |
 | `message_send` | "Soll ich Ben ausrichten: …?" |
+| `reminder_set` for someone else | "Soll ich Ben erinnern (Zeit: …): …?" |
+| `memory_forget`, `reminder_cancel` | "Soll ich das vergessen: …?", "Soll ich die Erinnerung löschen: …?", with the text of the fact or the reminder |
+| `task_delete`, `task_enable` | "Soll ich die Aufgabe … löschen?" / "… einschalten?" / "… ausschalten?", by the task's title |
 | `hook_switch`, `hook_delete` | "Soll ich die Regel … einschalten?" / "… ausschalten?" / "… löschen?" |
 | `thread_confirm` | the request with every field the finish takes, by the field's label, times in words, or the draft as it was proposed, then "Soll ich das so machen?"; a new rule is saved this way too |
 | `agent_answer` | "Soll ich das als Antwort weitergeben: …?" |
@@ -143,7 +149,8 @@ confirmation is gone.
 | The turn cannot be written down | The turn fails, as today; text and mark are both missing, never only the mark |
 | Moving into a thread's history fails | The messages stay where they are, with their mark; a log line, as today |
 | The confirmation cannot be stored | Not performed; the model says so, as today, and no question is asked |
-| A call that cannot succeed (`thread_confirm` with an id no open thread has) | Nobody is asked; the model reads why at once and corrects it in the same turn; a log line |
+| The task's title cannot be read from Home Assistant | The general wording, with the id; a log line |
+| A call that cannot succeed (an id of no open thread, fact, reminder or task) | Nobody is asked; the model reads why at once and corrects it in the same turn; a log line |
 | A target has no name | The question names its entity id |
 | A tool has no wording of its own | The general wording; no error |
 | The open question cannot move with its turn | A log line; the next "Ja" is not known, and the call is asked about again |
@@ -159,6 +166,9 @@ confirmation is gone.
    FT-10 to FT-16.
 3. **Threads and messages**: both columns, who sets them, who reads them; `thread_confirm` after decision 5. FT-20 to
    FT-24.
+4. **The neighbours of the tools that ask** (decisions 8 to 10): `reminder_set` for others, taking away and switching, the
+   finishes `memory.save` and `tool:`. FT-30 to FT-33. **Cost**: a thread's finish takes one more model round
+   (`thread_confirm` after the proposal); the question for a task reads Mira's tasks from Home Assistant once.
 
 With each step the texts that describe it: [Hooks](hooks.md) (the facts, `web.star`), [Calendars](calendar.md) (the table of
 decision 7), [Threads](threads.md) (Third-party text), the glossary. An eval scenario with a prepared page checks what a real

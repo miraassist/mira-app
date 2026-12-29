@@ -521,3 +521,38 @@ func TestFT21_AnAgentsResultFromTheWebMarksTheThreadItFills(t *testing.T) {
 		t.Error("the mark went")
 	}
 }
+
+// An agent's result from the web is not kept by itself either: the thread
+// proposes it (docs/spec/third-party-mark.md, decision 9).
+func TestAnAgentsResultFromTheWebIsKeptOnlyAfterAYes(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	e.m.opts.Finishers["memory.save"] = MemorySave(e.st, i18n.DE)
+	inv, _ := e.turn(t, "telegram:1")
+	if _, err := e.m.Start(ctx, inv, "merken", "Merk dir das"); err != nil {
+		t.Fatal(err)
+	}
+	open, err := e.st.OpenThreads(ctx, "")
+	if err != nil || len(open) != 1 {
+		t.Fatal(open, err)
+	}
+	th := open[0]
+	th.Calls = map[string]string{"fact": "c1"}
+	th.Area = "wohnzimmer"
+	if err := e.st.PutThread(ctx, &th); err != nil {
+		t.Fatal(err)
+	}
+	e.m.AgentResult(ctx, th.ID, "fact", store.AgentRun{CallID: "c1", Agent: "sucher", Status: "done", Output: "Aus dem Netz", Foreign: true})
+	if n := <-e.sent; n.Spoken != "Soll ich mir merken: Aus dem Netz?" || !n.Foreign {
+		t.Errorf("told %+v", n)
+	}
+	if facts, _ := e.st.AllFacts(ctx, store.OwnerHouse); len(facts) != 0 {
+		t.Fatalf("kept without a yes: %+v", facts)
+	}
+	if _, err := e.m.ConfirmThread(ctx, th.ID); err != nil {
+		t.Fatal(err)
+	}
+	if facts, _ := e.st.AllFacts(ctx, store.OwnerHouse); len(facts) != 1 {
+		t.Errorf("facts after the yes: %+v", facts)
+	}
+}

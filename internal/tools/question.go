@@ -29,6 +29,8 @@ type questionTexts struct {
 	passOn, passOnAt  string // passOn: receiver, time or nothing, text
 	inMinutes         string // %d = the minutes
 	theHouse          string
+	remind, allRemind string // remind: whom, time or nothing, text
+	forget, cancel    string // %s = the text
 	questionRequested string // what the model reads: %s = the question
 	cannot            string // of a call that cannot succeed: %s = why
 }
@@ -42,6 +44,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		each:    "%d. %s.", all: "Soll ich das alles machen?",
 		remember: "mir%s merken: %s", forAll: " fürs ganze Haus", tags: " (Stichwörter: %s)",
 		passOn: "%s%s ausrichten: %s", passOnAt: " (Zeit: %s)", inMinutes: "in %d Minuten", theHouse: "allen im Haus",
+		remind: "%s erinnern%s: %s", allRemind: "alle im Haus", forget: "das vergessen: %s", cancel: "die Erinnerung löschen: %s",
 		questionRequested: "NICHT AUSGEFÜHRT. Mira hat den Nutzer gerade selbst gefragt: „%s“ Stimmt er in seiner nächsten Nachricht zu, rufe das Werkzeug mit genau denselben Argumenten noch einmal auf, ohne selbst nachzufragen. Sagt er etwas anderes, lass es.",
 		cannot:            "NICHT AUSGEFÜHRT, der Nutzer wurde nicht gefragt: %s. Korrigiere den Aufruf.",
 	},
@@ -53,6 +56,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		each:    "%d. %s.", all: "Shall I do all of that?",
 		remember: "remember%s: %s", forAll: " for the whole house", tags: " (keywords: %s)",
 		passOn: "tell %s%s: %s", passOnAt: " (time: %s)", inMinutes: "in %d minutes", theHouse: "everyone in the house",
+		remind: "remind %s%s: %s", allRemind: "everyone in the house", forget: "forget this: %s", cancel: "delete the reminder: %s",
 		questionRequested: "NOT PERFORMED. Mira has just asked the user herself: \"%s\" If they agree in their next message, call the tool again with exactly the same arguments, without asking yourself. If they say something else, leave it.",
 		cannot:            "NOT PERFORMED, the user was not asked: %s. Correct the call.",
 	},
@@ -64,6 +68,7 @@ var questionCatalog = map[i18n.Lang]questionTexts{
 		each:    "%d. %s.", all: "Devo fare tutto questo?",
 		remember: "ricordare%s: %s", forAll: " per tutta la casa", tags: " (parole chiave: %s)",
 		passOn: "dire a %s%s: %s", passOnAt: " (ora: %s)", inMinutes: "tra %d minuti", theHouse: "tutti in casa",
+		remind: "ricordare a %s%s: %s", allRemind: "tutti in casa", forget: "dimenticare questo: %s", cancel: "eliminare il promemoria: %s",
 		questionRequested: "NON ESEGUITO. Mira ha appena chiesto lei stessa all'utente: «%s» Se nel prossimo messaggio acconsente, richiama lo strumento con esattamente gli stessi argomenti, senza chiedere tu. Se dice altro, lascia perdere.",
 		cannot:            "NON ESEGUITO, all'utente non è stato chiesto nulla: %s. Correggi la chiamata.",
 	},
@@ -103,7 +108,7 @@ func asksFor(t questionTexts, calls []askedCall) string {
 	}
 	parts := make([]string, 0, len(calls)+1)
 	for i, c := range calls {
-		parts = append(parts, fmt.Sprintf(t.each, i+1, sentence(c.question.What)))
+		parts = append(parts, fmt.Sprintf(t.each, i+1, strings.TrimRight(c.question.What, " .?")))
 	}
 	return strings.Join(append(parts, t.all), " ")
 }
@@ -255,23 +260,60 @@ func passOnQuestion(start i18n.Lang, name func(to string) string) func(context.C
 		if json.Unmarshal(inv.Args, &a) != nil || strings.TrimSpace(a.Text) == "" {
 			return Question{}
 		}
-		to, when := a.To, ""
+		to := a.To
 		switch n := name(a.To); {
 		case n == "house":
 			to = t.theHouse
 		case n != "":
 			to = n
 		}
-		switch {
-		case a.At != "":
-			when = fmt.Sprintf(t.passOnAt, a.At)
-		case a.InMinutes != 0:
-			when = fmt.Sprintf(t.passOnAt, fmt.Sprintf(t.inMinutes, a.InMinutes))
+		return Question{What: fmt.Sprintf(t.passOn, to, t.when(a.At, a.InMinutes), sentence(a.Text))}
+	}
+}
+
+// when is a time as the model gave it, "" for none.
+func (t questionTexts) when(at string, inMinutes int) string {
+	switch {
+	case at != "":
+		return fmt.Sprintf(t.passOnAt, at)
+	case inMinutes != 0:
+		return fmt.Sprintf(t.passOnAt, fmt.Sprintf(t.inMinutes, inMinutes))
+	}
+	return ""
+}
+
+// remindQuestion is reminder_set's: whom, when and of what, in full. name is
+// as for passOnQuestion; without a "for" it is for the house here, as the
+// speaker's own does not ask.
+func remindQuestion(start i18n.Lang, name func(to string) string) func(context.Context, Invocation) Question {
+	return func(ctx context.Context, inv Invocation) Question {
+		t := questionsFor(i18n.In(ctx, start))
+		var a struct {
+			For       string `json:"for"`
+			Text      string `json:"text"`
+			At        string `json:"at"`
+			InMinutes int    `json:"in_minutes"`
 		}
-		return Question{What: fmt.Sprintf(t.passOn, to, when, sentence(a.Text))}
+		if json.Unmarshal(inv.Args, &a) != nil || strings.TrimSpace(a.Text) == "" {
+			return Question{}
+		}
+		whom := name(a.For)
+		if whom == "house" || whom == "" {
+			whom = t.allRemind
+		}
+		return Question{What: fmt.Sprintf(t.remind, whom, t.when(a.At, a.InMinutes), sentence(a.Text))}
 	}
 }
 
 // sentence is a text without the full stop at its end: the question mark
 // follows it.
 func sentence(s string) string { return strings.TrimRight(strings.TrimSpace(s), ".") }
+
+// idOf is the id a call names.
+func idOf(inv Invocation) string {
+	var a struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal(inv.Args, &a) // what does not parse has no id: the call fails with its own error
+	return a.ID
+}

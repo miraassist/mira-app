@@ -348,3 +348,35 @@ func TestCW36_MakingTheWatchByVoiceForgetsTheDecline(t *testing.T) {
 		t.Errorf("declines = %+v %v", declines, err)
 	}
 }
+
+// FT-33 Taking away and switching ask: a task by its title
+func TestFT33_DeletingAndSwitchingATaskAsk(t *testing.T) {
+	e, _ := watchSetup(t)
+	id := saveWatch(t, e)
+	items, err := e.m.List(context.Background())
+	if err != nil || len(items) != 1 {
+		t.Fatalf("tasks %+v, %v", items, err)
+	}
+	title := items[0].Title
+	reg := tools.NewRegistry(nil, e.m.Tools()...)
+	ask := func(name, args string) tools.Question {
+		spec, ok := reg.Lookup(name)
+		if !ok || !spec.AskAfterWeb {
+			t.Fatalf("%s does not ask: %+v", name, spec)
+		}
+		return spec.Question(context.Background(), tools.Invocation{Args: json.RawMessage(args)})
+	}
+	for _, c := range []struct{ tool, args, want string }{
+		{ToolTaskDelete, `{"id":"` + id + `"}`, "die Aufgabe „" + title + "“ löschen"},
+		{ToolTaskEnable, `{"id":"` + id + `","on":false}`, "die Aufgabe „" + title + "“ ausschalten"},
+		{ToolTaskEnable, `{"id":"` + id + `","on":true}`, "die Aufgabe „" + title + "“ einschalten"},
+	} {
+		if q := ask(c.tool, c.args); q.What != c.want || q.Err != nil {
+			t.Errorf("%s %s: %+v", c.tool, c.args, q)
+		}
+	}
+	// One that is not there is not asked about.
+	if q := ask(ToolTaskDelete, `{"id":"weg"}`); q.Err == nil {
+		t.Errorf("an unknown task: %+v", q)
+	}
+}

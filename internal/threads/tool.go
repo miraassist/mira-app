@@ -47,7 +47,7 @@ func (f toolFinish) Work(ctx context.Context, th store.Thread) (Result, error) {
 	c := toolCall{Tool: f.sk.Target.Finish.Tool, Args: f.args(th)}
 	content, _ := json.Marshal(c)
 	t := f.m.textsIn(ctx)
-	if f.sk.Target.Confirm || th.Source != "" {
+	if f.sk.Target.Confirm || th.Source != "" || th.ThirdParty() {
 		proposal := fmt.Sprintf(t.actionProposal, th.Request, describeData(c.Args))
 		if th.Source != "" {
 			// The person was offered it already; their answer is the yes.

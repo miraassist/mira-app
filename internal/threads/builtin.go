@@ -14,7 +14,8 @@ import (
 
 // MemorySave is the building block "memory.save": the field "fact" goes
 // to the memory of whoever started the thread (the house when unknown), at
-// once, without a yes.
+// once; with third-party text in the thread only after a yes
+// (docs/spec/third-party-mark.md, decision 9).
 func MemorySave(st *store.Store, lang i18n.Lang) Finisher { return memorySave{st, lang} }
 
 type memorySave struct {
@@ -29,6 +30,17 @@ func (f memorySave) Work(ctx context.Context, th store.Thread) (Result, error) {
 	if fact == "" {
 		return Result{}, errors.New("the field fact is missing")
 	}
+	if th.ThirdParty() {
+		return Result{Proposal: fmt.Sprintf(i18n.Pick(catalog, i18n.In(ctx, f.lang)).memoryProposal, strings.TrimRight(fact, "."))}, nil
+	}
+	done, err := f.save(ctx, th, fact)
+	if err != nil {
+		return Result{}, err
+	}
+	return Result{Done: done}, nil
+}
+
+func (f memorySave) save(ctx context.Context, th store.Thread, fact string) (string, error) {
 	owner, author := store.OwnerHouse, th.Person
 	if th.Person != "" {
 		owner = th.Person
@@ -37,13 +49,13 @@ func (f memorySave) Work(ctx context.Context, th store.Thread) (Result, error) {
 	}
 	if _, err := f.st.SaveFact(ctx, store.Fact{ID: ulid.Make().String(), Text: fact, Owner: owner, Author: author,
 		Source: "thread:" + th.ID}); err != nil {
-		return Result{}, err
+		return "", err
 	}
-	return Result{Done: fmt.Sprintf(i18n.Pick(catalog, f.lang).memorySaved, fact)}, nil
+	return fmt.Sprintf(i18n.Pick(catalog, f.lang).memorySaved, fact), nil
 }
 
-func (memorySave) Commit(context.Context, store.Thread) (string, error) {
-	return "", errors.New("memory.save needs no yes")
+func (f memorySave) Commit(ctx context.Context, th store.Thread) (string, error) {
+	return f.save(ctx, th, strings.TrimSpace(th.Fields["fact"]))
 }
 
 // MessageSend is the building block "message.send": the field "message" is

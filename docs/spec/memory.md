@@ -41,7 +41,8 @@ said, or needs what Mira knows of someone, uses this block instead of a store of
    has facts; a profile is replaced only when the text differs, so the cached prefix breaks at most once. The page can
    start it now (`POST /v1/ui/memory/compact`).
 5. **After third-party text, keeping asks first**: `memory_save` is a tool that keeps what the model says
-   (`AskAfterWeb`), so after a web page or a mail in the turn the guard asks before it saves.
+   (`AskAfterWeb`), so with a web page or a mail in the turn or its history the guard asks before it saves; so do
+   `memory_forget` and the thread `merken` ([The third-party mark](third-party-mark.md), decisions 9 and 10).
 
 ## How a feature uses it
 

@@ -12,4 +12,4 @@ target:
 ---
 # Remember something
 
-Briefly ask what to remember ("What is it?"), and enter the answer as `fact`. It is then saved; simply confirm that you have noted it.
+Briefly ask what to remember ("What is it?"), and enter the answer as `fact`. It is then saved; simply confirm that you have noted it. If you get a proposal back instead (after third-party text), nothing is saved yet: call thread_confirm, and Mira asks herself.

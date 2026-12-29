@@ -108,6 +108,17 @@ func internal(l i18n.Lang, st *store.Store) []InternalTool {
 		{
 			Name:        ToolMemoryForget,
 			Personal:    true,
+			AskAfterWeb: true,
+			Question: func(ctx context.Context, inv Invocation) Question {
+				f, err := st.GetFact(ctx, idOf(inv))
+				if errors.Is(err, store.ErrNotFound) || err == nil && !slices.Contains(store.Owners(inv.Person), f.Owner) {
+					return Question{Err: errors.New(textsFor(i18n.In(ctx, l)).noSuchFact)}
+				}
+				if err != nil {
+					return Question{} // the general wording, with the id
+				}
+				return Question{What: fmt.Sprintf(questionsFor(i18n.In(ctx, l)).forget, sentence(f.Text))}
+			},
 			Description: t.memoryForgetDesc,
 			Schema:      `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"]}`,
 			Run: func(ctx context.Context, inv Invocation) (string, error) {

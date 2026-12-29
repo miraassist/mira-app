@@ -11,4 +11,4 @@ target:
 ---
 # Ricordare qualcosa
 
-Chiedi in breve cosa ricordare ("Cosa devo ricordare?") e inserisci la risposta come `fact`. Viene così salvata; conferma semplicemente di averla annotata.
+Chiedi in breve cosa ricordare ("Cosa devo ricordare?") e inserisci la risposta come `fact`. Viene così salvata; conferma semplicemente di averla annotata. Se invece ricevi una proposta (dopo un testo di terzi), non è ancora salvato nulla: chiama thread_confirm, poi chiede Mira stessa.

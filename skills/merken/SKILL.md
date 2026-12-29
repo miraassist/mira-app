@@ -17,4 +17,4 @@ metadata:
 ---
 # Merken
 
-Frag kurz, was du dir merken sollst („Was denn?“), und trag die Antwort als fact ein. Danach ist es gespeichert; sag nur kurz, dass es notiert ist.
+Frag kurz, was du dir merken sollst („Was denn?“), und trag die Antwort als fact ein. Danach ist es gespeichert; sag nur kurz, dass es notiert ist. Bekommst du stattdessen einen Vorschlag zurück (nach fremdem Text), ist noch nichts gespeichert: Ruf thread_confirm auf, Mira fragt dann selbst.

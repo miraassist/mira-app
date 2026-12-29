@@ -82,6 +82,10 @@ func (m *Manager) confirmQuestion(ctx context.Context, inv tools.Invocation) too
 	if what == "" {
 		what = m.whatFields(ctx, target, th, fields)
 	}
+	// A draft may end with its own question.
+	if strings.HasSuffix(strings.TrimSpace(what), "?") {
+		return tools.Question{What: what, Ask: what}
+	}
 	return tools.Question{What: what, Ask: fmt.Sprintf(t.confirmAsk, strings.TrimRight(what, ".")+".")}
 }
 

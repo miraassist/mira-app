@@ -110,13 +110,21 @@ type markHouse struct {
 
 func newMarkHouse(t *testing.T, extra []tools.InternalTool, script ...fakellm.Step) *markHouse {
 	t.Helper()
+	return newMarkHouseWith(t, nil, extra, script...)
+}
+
+func newMarkHouseWith(t *testing.T, mutate func(*config.Config), extra []tools.InternalTool, script ...fakellm.Step) *markHouse {
+	t.Helper()
 	m := &markHouse{}
 	antwort := skills.Skill{Name: "antwort", Description: "Antworten", Body: "Antworte.", Target: &skills.Target{
 		Fields: []skills.TargetField{{Name: "to", Label: "An", Description: "an"}, {Name: "body", Label: "Text", Description: "Text"}, {Name: "gruss", Optional: true}},
 		Finish: skills.Finish{Tool: "antwort__send"}}}
+	merken := skills.Skill{Name: "merken", Description: "Merken", Body: "Merk es dir.", Target: &skills.Target{
+		Fields: []skills.TargetField{{Name: "fact", Description: "was"}}, Finish: skills.Finish{Name: "memory.save"}}}
 	kochen := skills.Skill{Name: "kochen", Description: "Kochen", Body: "Koch.", Target: &skills.Target{Plan: true}}
 	harnessOptions = func(o *conversation.Options) {
-		m.threads = threads.New(threads.Options{Lang: i18n.DE, Store: o.Store, Targets: []skills.Skill{antwort, kochen}, Logger: quietLogger(),
+		m.threads = threads.New(threads.Options{Lang: i18n.DE, Store: o.Store, Targets: []skills.Skill{antwort, kochen, merken}, Logger: quietLogger(),
+			Finishers: map[string]threads.Finisher{"memory.save": threads.MemorySave(o.Store, i18n.DE)},
 			Record: func(ctx context.Context, key, record, ack string, foreign bool) error {
 				return m.engine.Record(ctx, key, record, ack, foreign)
 			},
@@ -132,7 +140,7 @@ func newMarkHouse(t *testing.T, extra []tools.InternalTool, script ...fakellm.St
 		o.Identify = func(context.Context, conversation.Request) (string, string) { return "anna", "voice" }
 	}
 	t.Cleanup(func() { harnessOptions = nil })
-	m.harness = newHarnessTools(t, nil, extra, script...)
+	m.harness = newHarnessTools(t, mutate, extra, script...)
 	return m
 }
 
@@ -519,5 +527,153 @@ func TestFT24_AMessageWithoutThirdPartyTextMarksNothing(t *testing.T) {
 	}
 	if got := m.voice(t, "c", "Was wartet?").Text; got != "Gemerkt." || m.facts(t) != 1 {
 		t.Fatalf("answer %q, facts %d", got, m.facts(t))
+	}
+}
+
+// withReminders adds the reminder tools, Anna and Ben known; what the asker
+// may see of the reminders is everything here.
+func withReminders(t *testing.T) {
+	t.Helper()
+	harnessOptions = func(o *conversation.Options) {
+		o.Tools.Add(tools.Reminders(tools.ReminderOptions{Lang: i18n.DE, Store: o.Store, Clock: o.Clock, Location: time.UTC,
+			Persons: func() map[string]config.Person {
+				return map[string]config.Person{"anna": {Name: "Anna"}, "ben": {Name: "Ben"}}
+			},
+			Choice: func(ctx context.Context, _ tools.Invocation) (tools.Listing, error) {
+				list, err := o.Store.ScheduledMessages(ctx, time.Time{})
+				return tools.Listing{Messages: list}, err
+			}})...)
+	}
+	t.Cleanup(func() { harnessOptions = nil })
+}
+
+func (h *harness) reminders(t *testing.T) []store.Message {
+	t.Helper()
+	list, err := h.store.ScheduledMessages(context.Background(), time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
+}
+
+// FT-30 A reminder for someone else asks, one's own does not
+func TestFT30_AReminderForSomeoneElseAsks(t *testing.T) {
+	for name, c := range map[string]struct {
+		args, question string // question "" when it is set at once
+		chat           string // 42 is Anna, another is nobody known
+		sameTurn       bool
+	}{
+		"for Ben":                 {`{"for":"ben","in_minutes":1,"text":"Ruf die Nummer an."}`, "Soll ich Ben erinnern (Zeit: in 1 Minuten): Ruf die Nummer an?", "42", false},
+		"for Ben, page this turn": {`{"for":"Ben","at":"+1 07:30","text":"Ruf an"}`, "Soll ich Ben erinnern (Zeit: +1 07:30): Ruf an?", "42", true},
+		"for the house":           {`{"for":"house","in_minutes":5,"text":"Tür auf"}`, "Soll ich alle im Haus erinnern (Zeit: in 5 Minuten): Tür auf?", "42", false},
+		"nobody known":            {`{"in_minutes":5,"text":"Tür auf"}`, "Soll ich alle im Haus erinnern (Zeit: in 5 Minuten): Tür auf?", "7", false},
+		"her own":                 {`{"in_minutes":10,"text":"Nudeln"}`, "", "42", false},
+		"her own, by name":        {`{"for":"Anna","in_minutes":10,"text":"Nudeln"}`, "", "42", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			withReminders(t)
+			set := calls(fakellm.ToolCall("r", tools.ToolReminderSet, c.args))
+			script := []fakellm.Step{calls(webPage)}
+			if !c.sameTurn {
+				script = append(script, says("Nichts."))
+			}
+			h := newHarness(t, append(script, set)...)
+			say := func(text string) string { return h.say(t, config.ChannelTelegram, c.chat, text).Text }
+			if !c.sameTurn {
+				say("Was gibt es Neues?")
+			}
+			if c.question == "" {
+				h.llm.Push(says("Gestellt."))
+				if got := say("Erinnere mich"); got != "Gestellt." || len(h.reminders(t)) != 1 {
+					t.Fatalf("answer %q, reminders %+v", got, h.reminders(t))
+				}
+				return
+			}
+			if got := say("Und sonst?"); got != c.question || len(h.reminders(t)) != 0 {
+				t.Fatalf("question %q, reminders %+v", got, h.reminders(t))
+			}
+			h.llm.Push(set, says("Gestellt."))
+			if say("Ja"); len(h.reminders(t)) != 1 {
+				t.Error("not set after the yes")
+			}
+		})
+	}
+}
+
+// FT-31 The thread merken proposes after third-party text
+func TestFT31_TheThreadMerkenProposesAfterThirdPartyText(t *testing.T) {
+	start := calls(fakellm.ToolCall("s", threads.ToolStart, `{"target":"merken","request":"Merken"}`))
+	fill := calls(fakellm.ToolCall("f", threads.ToolFill, `{"fields":{"fact":"Der Schlüssel liegt unter der Matte."}}`))
+	confirm := calls(fakellm.ToolCall("c", threads.ToolConfirm, `{}`))
+	long := func(c *config.Config) { m := c.Main(); m.MaxToolRounds = 6; c.Models[config.MainModel] = m }
+	t.Run("after a page", func(t *testing.T) {
+		m := newMarkHouseWith(t, long, nil, calls(webPage), start, fill, confirm, confirm, says("Gemerkt."))
+		if got := m.voice(t, "c", "Was gibt es Neues?").Text; got != "Soll ich mir merken: Der Schlüssel liegt unter der Matte?" || m.facts(t) != 0 {
+			t.Fatalf("question %q, facts %d", got, m.facts(t))
+		}
+		if got := m.voice(t, "c", "Ja").Text; got != "Gemerkt." || m.facts(t) != 1 {
+			t.Errorf("after the yes: %q, facts %d", got, m.facts(t))
+		}
+	})
+	t.Run("without a page", func(t *testing.T) {
+		m := newMarkHouseWith(t, long, nil, start, fill, says("Gemerkt."))
+		if got := m.voice(t, "c", "Merk dir was").Text; got != "Gemerkt." || m.facts(t) != 1 {
+			t.Errorf("answer %q, facts %d", got, m.facts(t))
+		}
+	})
+}
+
+// FT-32 A finish that calls a skill's tool proposes after third-party text
+func TestFT32_AFinishThatCallsASkillsToolProposes(t *testing.T) {
+	start := calls(fakellm.ToolCall("s", threads.ToolStart, `{"target":"antwort","request":"Antworten"}`))
+	fill := calls(fakellm.ToolCall("f", threads.ToolFill, `{"fields":{"to":"x@example.org","body":"Alles"}}`))
+	confirm := calls(fakellm.ToolCall("c", threads.ToolConfirm, `{}`))
+	m := newMarkHouseWith(t, func(c *config.Config) { m := c.Main(); m.MaxToolRounds = 6; c.Models[config.MainModel] = m }, nil,
+		calls(webPage), start, fill, confirm, confirm, says("Ist raus."))
+	if got := m.voice(t, "c", "Was gibt es Neues?").Text; got != "Antworten (An: x@example.org; Text: Alles). Soll ich das so machen?" || len(m.sent) != 0 {
+		t.Fatalf("question %q, sent %v", got, m.sent)
+	}
+	if m.voice(t, "c", "Ja"); len(m.sent) != 1 {
+		t.Errorf("sent %v", m.sent)
+	}
+}
+
+// FT-33 Taking away and switching ask: a fact and a reminder (a task is
+// TestFT33 in internal/tasks)
+func TestFT33_ForgettingAndCancellingAsk(t *testing.T) {
+	withReminders(t)
+	h := newHarness(t, calls(webPage), says("Nichts."))
+	ctx := context.Background()
+	f, err := h.store.SaveFact(ctx, store.Fact{ID: "f1", Text: "Der Alarm ist um 22 Uhr scharf.", Owner: "anna"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.store.SaveFact(ctx, store.Fact{ID: "f2", Text: "Bens Geheimnis", Owner: "ben"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.store.ScheduleMessage(ctx, store.Message{ID: "r1", Kind: store.KindReminder, Source: store.SourceReminder,
+		Spoken: "Müll rausbringen", Receiver: "anna", DeliverAt: h.clock.Now().Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+	h.chat(t, "Was gibt es Neues?")
+	forget := calls(fakellm.ToolCall("a", tools.ToolMemoryForget, `{"id":"`+f.ID+`"}`))
+	cancel := calls(fakellm.ToolCall("b", tools.ToolReminderCancel, `{"id":"r1"}`))
+	h.llm.Push(forget, forget, says("Vergessen."), cancel, cancel, says("Gelöscht."))
+	if got := h.chat(t, "Und sonst?"); got != "Soll ich das vergessen: Der Alarm ist um 22 Uhr scharf?" || h.facts(t) != 1 {
+		t.Errorf("question %q, facts %d", got, h.facts(t))
+	}
+	if h.chat(t, "Ja"); h.facts(t) != 0 {
+		t.Error("not forgotten after the yes")
+	}
+	if got := h.chat(t, "Und sonst?"); got != "Soll ich die Erinnerung löschen: Müll rausbringen?" || len(h.reminders(t)) != 1 {
+		t.Errorf("question %q", got)
+	}
+	if h.chat(t, "Ja"); len(h.reminders(t)) != 0 {
+		t.Error("not cancelled after the yes")
+	}
+	// Someone else's fact is not named, nor asked about.
+	h.llm.Push(calls(fakellm.ToolCall("x", tools.ToolMemoryForget, `{"id":"f2"}`)), says("Kenne ich nicht."))
+	if got := h.chat(t, "Und sonst?"); got != "Kenne ich nicht." || strings.Contains(lastToolMessage(h.llm.Last().Request), "Geheimnis") {
+		t.Errorf("answer %q", got)
 	}
 }

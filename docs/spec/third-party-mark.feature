@@ -134,3 +134,33 @@ Feature: The third-party mark (docs/spec/third-party-mark.md)
     Given a message a person left and one an automation sent
     When a turn reads them
     Then the turn has no third-party text
+
+  # --- The neighbours of the tools that ask -------------------------------------------------------------------
+
+  @step4
+  Scenario: FT-30 A reminder for someone else asks, one's own does not
+    Given a web page in this turn or an earlier one
+    When the model sets a reminder for Ben or for the house
+    Then the fixed question names the receiver, the time and the whole text, and nothing is set before the yes
+    And a reminder for the speaker is set without a question
+
+  @step4
+  Scenario: FT-31 The thread merken proposes after third-party text
+    Given a web page in this turn
+    When the model starts the thread merken and fills its fact
+    Then nothing is kept, and the fixed question holds the whole fact
+    And after the yes it is kept once
+    And without third-party text it is kept at once, as before
+
+  @step4
+  Scenario: FT-32 A finish that calls a skill's tool proposes after third-party text
+    Given a thread with the third-party mark whose skill finishes with a tool
+    When its fields are complete
+    Then the tool runs only after the yes
+
+  @step4
+  Scenario: FT-33 Taking away and switching ask
+    Given a web page in an earlier turn
+    When the model calls task_delete, task_enable, memory_forget or reminder_cancel
+    Then the fixed question names the task's title or the text, and nothing changes before the yes
+    And an id that is not there is not asked about
