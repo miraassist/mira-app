@@ -378,7 +378,7 @@ func TestHK01_TheHooksRunHouseholdThenDefaultThenSystem(t *testing.T) {
 		ids = append(ids, h.id())
 	}
 	want := []string{"household/mine.star", "default/critical.star", "default/skill_confirm.star",
-		"system/rights.star", "system/background.star", "system/whole_area.star", "system/web.star", "system/self.star", "system/ask.star"}
+		"system/rights.star", "system/background.star", "system/whole_area.star", "system/address.star", "system/web.star", "system/self.star", "system/ask.star"}
 	if !slices.Equal(ids, want) {
 		t.Fatalf("chain %v, want %v", ids, want)
 	}

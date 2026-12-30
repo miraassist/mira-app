@@ -1216,7 +1216,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 		models[name] = c
 	}
 	guard := tools.NewGuard(a.lang, cfg.Security, a.store, snapshot, a.hooks,
-		tools.WithRightOf(func(s tools.Spec) string { return agent.RightFor(s).String() }))
+		append(a.addressOptions(), tools.WithRightOf(func(s tools.Spec) string { return agent.RightFor(s).String() }))...)
 	a.guard = guard
 	a.agents = a.newAgents(registry, guard)
 	// How far a spoken answer was heard (docs/spec/streaming.md, step 10).

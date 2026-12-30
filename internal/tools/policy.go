@@ -17,6 +17,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/config"
 	"github.com/miraassist/mira-app/internal/ha/structure"
+	"github.com/miraassist/mira-app/internal/homenet"
 	"github.com/miraassist/mira-app/internal/i18n"
 	"github.com/miraassist/mira-app/internal/prompt"
 	"github.com/miraassist/mira-app/internal/store"
@@ -91,7 +92,9 @@ type Call struct {
 	// UnknownScript: the call is a script's tool whose entity Mira does not
 	// find in the house (docs/spec/hooks.md, A script called as a tool).
 	UnknownScript bool
-	Summary       string
+	// Addresses are those the call has loaded (address.go).
+	Addresses []Address
+	Summary   string
 
 	Person, PersonName, PersonBy string
 	Channel                      config.Channel
@@ -130,6 +133,11 @@ type Guard struct {
 	policy    Policy
 	rightOf   func(Spec) string
 	clock     func() time.Time
+	// skillServers, haServers and lookup judge a call's addresses
+	// (address.go); nil for none.
+	skillServers func(ctx context.Context, ts *TurnState) []string
+	haServers    func(ctx context.Context) []string
+	lookup       homenet.Lookup
 }
 
 // GuardOption sets what the guard tells the hooks beyond the turn.
@@ -215,6 +223,13 @@ type TurnState struct {
 	// to them, and what needs a yes is refused, as nobody can give one.
 	ByRights bool
 	Rights   []string
+
+	// Skills are an agent's run's skills, whose servers its calls may load
+	// from.
+	Skills []string
+	// Servers are those an agent's instructions name.
+	Servers []string
+	addr    addresses
 
 	webContentSeen        bool
 	confirmationRequested bool
@@ -386,7 +401,7 @@ func (t *TurnState) ForeignInPlay() bool { return t.Foreign() || t.ForeignBefore
 func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.RawMessage) Verdict {
 	t := textsFor(i18n.In(ctx, g.lang))
 	name := spec.QualifiedName()
-	call := g.call(ts, spec, args)
+	call := g.call(ctx, ts, spec, args)
 	// All ids for matching a yes; the verdict carries a short list for the
 	// log.
 	all := targetIDs(call)
@@ -399,6 +414,9 @@ func (g *Guard) Check(ctx context.Context, ts *TurnState, spec Spec, args json.R
 	case Allow:
 		return Verdict{Outcome: Allow, Targets: targets}
 	case Deny:
+		if d.By == addressHook {
+			logRefused(spec, call, d.By)
+		}
 		return Verdict{Outcome: Deny, Reason: d.By, Targets: targets, Message: d.Reason}
 	}
 
@@ -472,7 +490,7 @@ func (g *Guard) Decide(ctx context.Context, ts *TurnState, spec Spec, args json.
 	if g.policy == nil {
 		return Decision{Outcome: Allow}
 	}
-	return g.policy.Decide(ctx, g.call(ts, spec, args))
+	return g.policy.Decide(ctx, g.call(ctx, ts, spec, args))
 }
 
 type turnKey struct{}
@@ -503,7 +521,7 @@ func (g *Guard) Observe(ts *TurnState, spec Spec) {
 }
 
 // call builds what the hooks see of a call.
-func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
+func (g *Guard) call(ctx context.Context, ts *TurnState, spec Spec, raw json.RawMessage) Call {
 	snap := g.structure()
 	args := parseArgs(raw)
 	if spec.AskAfterWebIf != nil && spec.AskAfterWebIf(ts.invocation(spec, raw)) {
@@ -532,6 +550,7 @@ func (g *Guard) call(ts *TurnState, spec Spec, raw json.RawMessage) Call {
 		}
 		targets = compact(append(targets, namedIn(snap, args)...))
 	}
+	c.Addresses = g.addressesOf(ctx, ts, spec, args)
 	c.Targets = entities(snap, targets)
 	c.Candidates = entities(snap, candidates)
 	c.Summary = describe(spec.QualifiedName(), raw, targetIDs(c))
@@ -725,7 +744,7 @@ func (g *Guard) matches(c store.Confirmation, name string, args json.RawMessage,
 	if _, script := scriptOf(Spec{ToolDef: specDef(name)}); script || len(targets) == 0 || c.Question != "" {
 		return false
 	}
-	pending := g.call(&TurnState{}, Spec{ToolDef: specDef(name)}, json.RawMessage(c.Arguments))
+	pending := g.call(context.Background(), &TurnState{}, Spec{ToolDef: specDef(name)}, json.RawMessage(c.Arguments))
 	return slices.Equal(targetIDs(pending), targets)
 }
 

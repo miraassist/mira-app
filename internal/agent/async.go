@@ -130,6 +130,9 @@ func (r *Runtime) start(ctx context.Context, parent *run, spec Spec, input strin
 		if out.res.Foreign && parent != nil {
 			parent.ts.ForeignContext = true
 		}
+		if parent != nil {
+			parent.ts.Know(out.res.Addresses)
+		}
 		return out.res, out.err
 	case <-timer.C():
 	case <-ctx.Done():
@@ -211,6 +214,7 @@ func (r *Runtime) takeUp(ctx context.Context, ex *execution, steps []store.Agent
 		return
 	}
 	started, have := map[string]bool{}, map[string]bool{}
+	before := len(ex.msgs)
 	last := -1
 	for _, st := range steps {
 		if st.Kind == stepState {
@@ -241,6 +245,9 @@ func (r *Runtime) takeUp(ctx context.Context, ex *execution, steps []store.Agent
 			ex.msgs = append(ex.msgs, m)
 			have[m.ToolCallID] = true
 		}
+	}
+	if r.o.Tools != nil {
+		ex.me.ts.Remember(ex.msgs[before:], r.o.Tools.Lookup)
 	}
 	if last < 0 {
 		return

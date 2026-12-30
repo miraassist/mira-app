@@ -136,6 +136,7 @@ func (a *app) conversationTool(d agent.Defined) (tools.InternalTool, bool) {
 		// It changes nothing when the agent may only read.
 		ReadOnly:   !spec.Rights.Has(agent.ActOnHouse) && !spec.Rights.Has(agent.Remember) && !spec.Rights.Has(agent.Messages),
 		WebContent: webContent,
+		ByModel:    true,
 		Skill:      d.Skill,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			res, err := a.agents.CallByName(ctx, spec.Name, inv.Args, a.engine.AgentCall(ctx))
@@ -386,7 +387,7 @@ func (a *app) dispatchForThread(ctx context.Context, th store.Thread, into, name
 	if area == th.Place {
 		area = ""
 	}
-	cc := agent.CallContext{CallID: callID, Origin: agent.FromCode,
+	cc := agent.CallContext{CallID: callID, Origin: agent.FromCode, Addresses: th.Addresses, InputByModel: true,
 		Person: th.Person, Place: area, Mode: agent.Mode{Async: true,
 			Delivery: agent.Delivery{Route: agent.ToThread, Thread: th.ID, Into: into}}}
 	if a.remote.Remote(name) {

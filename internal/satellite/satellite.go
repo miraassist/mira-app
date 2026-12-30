@@ -303,7 +303,7 @@ func cardTool(o Options) tools.InternalTool {
 			t.titleDesc, t.lineDesc, t.picDesc, t.secDesc)
 	}
 	return tools.InternalTool{
-		Name: ToolCard, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
+		Name: ToolCard, Loads: tools.Loads{Arg: "picture", Device: true}, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			t := i18n.PickIn(ctx, catalog, o.Lang)
 			var c Card

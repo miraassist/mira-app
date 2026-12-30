@@ -108,6 +108,7 @@ func (s *Search) Tools() []tools.InternalTool {
 		},
 		{
 			Name:        ToolPage,
+			Loads:       tools.Loads{Arg: "url"},
 			Description: i18n.Pick(allTexts, s.opts.Lang).pageDesc,
 			DescribeIn:  func(l i18n.Lang) string { return i18n.Pick(allTexts, l).pageDesc },
 			Schema:      pageSchema(s.opts.Lang),

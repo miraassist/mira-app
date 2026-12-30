@@ -109,7 +109,7 @@ func (p *Player) Tools() []tools.InternalTool {
 			t.argURL, t.argTitle, t.argSubtitle)
 	}
 	return []tools.InternalTool{{
-		Name: Tool, Description: describe(p.o.Lang), PlaysAfter: true,
+		Name: Tool, Loads: tools.Loads{Arg: "url", Device: true}, Description: describe(p.o.Lang), PlaysAfter: true,
 		Schema: schema(p.o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: p.play,
 	}}

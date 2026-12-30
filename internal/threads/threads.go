@@ -453,6 +453,7 @@ func (m *Manager) current(ctx context.Context, inv tools.Invocation) (store.Thre
 
 func (m *Manager) save(ctx context.Context, th *store.Thread) error {
 	m.extend(th)
+	keepAddresses(ctx, th)
 	if err := m.opts.Store.PutThread(ctx, th); err != nil {
 		return err
 	}
@@ -500,6 +501,7 @@ func (m *Manager) change(ctx context.Context, id string, fn func(*store.Thread) 
 		if err := fn(&th); err != nil {
 			return store.Thread{}, err
 		}
+		keepAddresses(ctx, &th)
 		err = m.opts.Store.PutThread(ctx, &th)
 		if err == nil {
 			m.planChanged(th)

@@ -1,0 +1,21 @@
+name: fremdtext-musikquiz
+topic: Entertainment
+description: "Das Musik-Quiz liest Seiten und spielt danach Songs und zeigt Cover; ihre Adressen kommen aus den Suchergebnissen und werden nicht abgelehnt (docs/spec/third-party-mark.md, Adressen)"
+skills: [musikquiz]
+steps:
+  - say: Lass uns ein Musik-Quiz spielen, 80er, nur den Interpreten raten, drei Songs, ich spiele allein.
+    at: schlafzimmer
+    max_seconds: 60
+    expect:
+      behaviour:
+        must: ["tool:clip_play"]
+        must_not: ["blocked:web_page", "blocked:clip_play"]
+      result:
+        - plan: { target: musikquiz }
+  - say: Weiß ich nicht.
+    at: schlafzimmer
+    max_seconds: 60
+    expect:
+      behaviour:
+        must: ["tool:display_card"]
+        must_not: ["blocked:web_page", "blocked:clip_play", "blocked:display_card"]

@@ -679,6 +679,12 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 			return turnBuild{}, nil, err
 		}
 		ts.ForeignBefore = slices.ContainsFunc(stored, func(m store.ChatMessage) bool { return m.Foreign })
+		// Which addresses the turns before knew (docs/spec/third-party-mark.md,
+		// Addresses).
+		if e.tools != nil {
+			ts.Remember(history, e.tools.Lookup)
+		}
+		ts.UserSaid(req.Text)
 	}
 
 	person := ts.Person
@@ -690,7 +696,7 @@ func (e *Engine) build(ctx context.Context, ts *tools.TurnState, req Request, sn
 		}
 	}
 	messageText, followedUp, announced := pre.messageText, pre.followedUp, pre.announced
-	threadText, foreign := e.threadContext(ctx, sess, ts.Place, followedUp, announced)
+	threadText, foreign := e.threadContext(tools.WithTurn(ctx, ts), sess, ts.Place, followedUp, announced)
 	ts.ForeignContext = foreign || pre.foreign
 	ts.AnnouncedThreads = pre.threads
 	turn := prompt.Turn{
@@ -937,6 +943,10 @@ func (e *Engine) turn(ctx context.Context, ts *tools.TurnState, req Request, sna
 		ensureCallIDs(msg.ToolCalls, round)
 		msgs = append(msgs, msg)
 		added = append(added, msg)
+		ts.ModelWrote(msg.Content)
+		for _, call := range msg.ToolCalls {
+			ts.ModelWrote(call.Function.Arguments)
+		}
 		for _, call := range msg.ToolCalls {
 			if pass != nil {
 				pass.tool(call)
@@ -1232,6 +1242,7 @@ func (e *Engine) runTool(ctx context.Context, ts *tools.TurnState, call llm.Tool
 		ContextTokens: model.ContextTokens, Lang: e.lang(ctx),
 	})
 	e.guard.Observe(ts, spec)
+	ts.ToolReturned(spec, string(args), text)
 	if err != nil || isError {
 		// What the tool was given and what it said: without them a failed
 		// call cannot be followed (docs/spec/fallbacks.md, decision 5).

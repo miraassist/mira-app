@@ -211,3 +211,18 @@ func (t Turn) Recorded() string {
 	b.WriteString(t.Text)
 	return b.String()
 }
+
+// UserWords are the user's own words in a turn as a history keeps it
+// (Recorded), "" for a message that is no turn, such as a thread's record.
+// What stands before them (an announced message, further context) is not the
+// user's.
+func UserWords(recorded string) string {
+	at, words := -1, ""
+	for _, l := range catalog {
+		header := "\n\n" + l.headerMessage + "\n"
+		if i := strings.LastIndex(recorded, header); i > at {
+			at, words = i, recorded[i+len(header):]
+		}
+	}
+	return words
+}

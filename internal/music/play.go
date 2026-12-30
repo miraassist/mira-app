@@ -119,7 +119,7 @@ func PlayTool(o Options) tools.InternalTool {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolPlay, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
+		Name: ToolPlay, Loads: tools.Loads{Arg: "media", Device: true}, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			t := i18n.PickIn(ctx, playCatalog, o.Lang)

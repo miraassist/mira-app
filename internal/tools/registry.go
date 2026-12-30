@@ -71,6 +71,12 @@ type Spec struct {
 	// call, so the user's yes counts at once (docs/spec/third-party-mark.md).
 	Question func(ctx context.Context, inv Invocation) Question
 	Asked    func(ctx context.Context, inv Invocation) bool
+	// Loads names the argument that holds an address the tool has loaded;
+	// ByModel says that a model wrote the result (a helper's answer), so its
+	// addresses are not known by it (docs/spec/third-party-mark.md,
+	// Addresses).
+	Loads   Loads
+	ByModel bool
 }
 
 // Invocation is a call as the conversation loop hands it over.
@@ -149,6 +155,9 @@ type InternalTool struct {
 	// Question, Asked: see Spec.
 	Question func(ctx context.Context, inv Invocation) Question
 	Asked    func(ctx context.Context, inv Invocation) bool
+	// Loads, ByModel: see Spec.
+	Loads   Loads
+	ByModel bool
 	// DescribeIn, when set, gives the description in a turn's language: for
 	// tools that list skills, whose texts may come in several languages
 	// (docs/spec/skill-languages.md). Description is then the one in the
@@ -365,6 +374,8 @@ func internalSpec(t InternalTool) Spec {
 		Personal:   t.Personal,
 		Question:   t.Question,
 		Asked:      t.Asked,
+		Loads:      t.Loads,
+		ByModel:    t.ByModel,
 	}
 }
 

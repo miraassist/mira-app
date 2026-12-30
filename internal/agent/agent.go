@@ -196,7 +196,13 @@ type CallContext struct {
 	// ForeignBefore: some is in the history of the turn that makes the call
 	// (docs/spec/third-party-mark.md); the run knows of it, but is not marked.
 	ForeignBefore bool
-	Mode          Mode
+	// Addresses are the addresses the run may take as known, those of its
+	// caller that its input names; InputByModel says that a model wrote the
+	// input, so its other addresses are not
+	// (docs/spec/third-party-mark.md, Addresses).
+	Addresses    []string `json:",omitempty"`
+	InputByModel bool     `json:",omitempty"`
+	Mode         Mode
 	// Skill is the skill the call runs for (a skill's schedule): the tools
 	// of its MCP server come along (docs/spec/skill-mcp.md).
 	Skill string
@@ -225,6 +231,9 @@ type Result struct {
 	// Foreign: the run read third-party text; for its caller it counts as
 	// if it had read it itself.
 	Foreign bool
+	// Addresses are the addresses of Text that the run knew; its caller
+	// knows them then too.
+	Addresses []string
 	// Model, its calls, their time and tokens.
 	Model string
 	// FallbackFrom is the model that failed when Model is its fallback.

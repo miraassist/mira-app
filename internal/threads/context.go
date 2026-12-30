@@ -39,9 +39,34 @@ func (m *Manager) Context(ctx context.Context, sess store.Session, place string,
 	return text, foreign
 }
 
+// keepAddresses notes on a thread which addresses of its text are known: those
+// the turn that writes it knows, and those noted before
+// (docs/spec/third-party-mark.md, Addresses).
+func keepAddresses(ctx context.Context, th *store.Thread) {
+	var b strings.Builder
+	b.WriteString(th.Request)
+	for _, v := range th.Fields {
+		b.WriteString("\n" + v)
+	}
+	for _, e := range th.Log {
+		b.WriteString("\n" + e.Text)
+	}
+	b.WriteString("\n" + string(th.Content))
+	text := b.String()
+	keep := tools.TurnOf(ctx).KnownIn(text)
+	for _, a := range tools.AddressesIn(text) {
+		if slices.Contains(th.Addresses, a) && !slices.Contains(keep, a) {
+			keep = append(keep, a)
+		}
+	}
+	slices.Sort(keep)
+	th.Addresses = keep
+}
+
 // inTurn marks the turn a thread's text comes into when the thread has the
 // third-party mark (docs/spec/third-party-mark.md).
 func inTurn(ctx context.Context, th store.Thread) {
+	tools.TurnOf(ctx).Know(th.Addresses)
 	if th.ThirdParty() {
 		tools.TurnOf(ctx).MarkForeign()
 	}
@@ -77,6 +102,7 @@ func (m *Manager) threadsInContext(ctx context.Context, sess store.Session, plac
 	}
 	if sess.ThreadID != "" {
 		if th, err := m.opts.Store.GetThread(ctx, sess.ThreadID); err == nil && store.ThreadOpen(th.State) {
+			tools.TurnOf(ctx).Know(th.Addresses)
 			return t.current(sess.Channel) + "\n" + m.describe(th, m.lang(ctx)), th.ThirdParty()
 		}
 	}
@@ -99,6 +125,7 @@ func (m *Manager) showWaiting(ctx context.Context, sess store.Session, threads [
 		m.openSkill(ctx, sess.Key, th.Target)
 		parts = append(parts, m.textsIn(ctx).headerWaiting+"\n"+m.describe(th, m.lang(ctx)))
 		foreign = foreign || th.ThirdParty()
+		tools.TurnOf(ctx).Know(th.Addresses)
 	}
 	return strings.Join(parts, "\n\n"), foreign
 }

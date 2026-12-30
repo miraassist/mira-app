@@ -73,7 +73,7 @@ The hierarchy runs from system to household: **the system has the last word.** T
 other way round:
 
 ```
-household (A→Z) → default (A→Z) → system (rights, background, web, self, ask) → the engine carries out the verdict
+household (A→Z) → default (A→Z) → system (rights, background, whole_area, address, web, self, ask) → the engine carries out the verdict
 ```
 
 - **Within a level** the files run in the order of their names. A household that needs a certain order names its
@@ -108,7 +108,7 @@ household (A→Z) → default (A→Z) → system (rights, background, web, self,
 - **A deny stays a deny**, also for the confirmed call: a turn that read web content does not unlock, even after "Ja".
 - **Texts**: `text(key)` gives Mira's own texts in the household's language, so the built-in hooks follow the language
   like everything else. Keys: `critical`, `ask_after_web`, `deny_after_web`, `deny_background`, `deny_no_confirm`,
-  `no_right` (with the missing right). A household hook writes its own text.
+  `no_right` (with the missing right), `address_unknown`, `address_home`. A household hook writes its own text.
 
 ## What a hook sees
 
@@ -130,6 +130,7 @@ Everything is read only.
 | `call.tool.confirm` | its server's entry names it under `confirm`: it runs only after a yes ([REWE shopping](rewe.md), decision 5; `default/skill_confirm.star` asks) |
 | `call.tool.right` | the right it needs in an agent run: `read_house`, `act_on_house`, `remember`, `messages`, `web` |
 | `call.args` | the arguments as a dict |
+| `call.addresses` | the addresses the call has loaded ([The third-party mark](third-party-mark.md), Addresses), empty for a tool that loads none; each with `url`, `host`, `known`, `trusted` (the user said it, or it is on a skill's or Home Assistant's server) and `home_network` (a device would load it from the home network; only looked at when it is not trusted) |
 | `call.domains` | the domains the arguments name (`domain`, lower case) |
 | `call.targets` | the entities the call surely reaches: from `entity_id`, from `name` (with `area`), or every entity of an `area` named alone (of the named domains, if any) |
 | `call.candidates` | entities the call *could* reach and Mira cannot narrow down: for a floor, a device class or only a domain every entity (of the area and domains, if named); for a name that resolves to nothing, the entities whose names resemble it |
@@ -299,6 +300,18 @@ def pre_tool(call, verdict):
 ```
 
 ```python
+# system/address.star (docs/spec/third-party-mark.md, Addresses)
+DESCRIPTION = "After third-party text only known addresses; a device loads none of the home network that nobody named."
+
+def pre_tool(call, verdict):
+    for a in call.addresses:
+        if a.home_network and not a.trusted:
+            return deny(text("address_home"))
+        if (call.turn.foreign or call.turn.foreign_before) and not a.known:
+            return deny(text("address_unknown"))
+```
+
+```python
 # system/web.star
 DESCRIPTION = "After web content nothing critical; keeping or passing something on only with a yes."
 
@@ -312,7 +325,7 @@ def pre_tool(call, verdict):
 ```python
 # system/self.star (docs/spec/hooks-writing.md, Who may; docs/spec/tasks-editing.md, Saving)
 TOOLS = ["hook_save", "hook_switch", "hook_delete"]
-PROTECTED = ["rights.star", "background.star", "web.star", "self.star", "ask.star", "critical.star", "skill_confirm.star"]
+PROTECTED = ["rights.star", "background.star", "address.star", "web.star", "self.star", "ask.star", "critical.star", "skill_confirm.star"]
 
 def pre_tool(call, verdict):
     # A change of a task: what it reaches is judged by critical.star.

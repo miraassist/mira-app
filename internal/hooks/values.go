@@ -173,6 +173,16 @@ func callNamed(c tools.Call, short string) starlark.Value {
 	for _, e := range c.Candidates {
 		candidates = append(candidates, entityValue(e))
 	}
+	addresses := make([]starlark.Value, 0, len(c.Addresses))
+	for _, a := range c.Addresses {
+		addresses = append(addresses, object(starlark.StringDict{
+			"url":          starlark.String(a.URL),
+			"host":         starlark.String(a.Host),
+			"known":        starlark.Bool(a.Known),
+			"trusted":      starlark.Bool(a.Trusted),
+			"home_network": starlark.Bool(a.HomeNetwork),
+		}))
+	}
 	server := c.Spec.Server
 	v := object(starlark.StringDict{
 		"tool": object(starlark.StringDict{
@@ -192,6 +202,7 @@ func callNamed(c tools.Call, short string) starlark.Value {
 		"domains":        strings_(c.Domains),
 		"targets":        starlark.NewList(targets),
 		"candidates":     starlark.NewList(candidates),
+		"addresses":      starlark.NewList(addresses),
 		"unknown_script": starlark.Bool(c.UnknownScript),
 		"summary":        starlark.String(c.Summary),
 		"who": object(starlark.StringDict{

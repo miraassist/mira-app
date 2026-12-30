@@ -103,7 +103,7 @@ func QueueTool(o Options) tools.InternalTool {
 		log = slog.New(slog.DiscardHandler)
 	}
 	return tools.InternalTool{
-		Name: ToolQueue, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
+		Name: ToolQueue, Loads: tools.Loads{Arg: "media", Device: true}, Description: describe(o.Lang), Schema: schema(o.Lang), DescribeIn: describe, SchemaIn: schema,
 		Enabled: func() bool { return len(o.Players()) > 0 },
 		Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 			q := i18n.PickIn(ctx, queueCatalog, o.Lang)

@@ -21,6 +21,7 @@ import (
 
 	"golang.org/x/net/html/charset"
 
+	"github.com/miraassist/mira-app/internal/homenet"
 	"github.com/miraassist/mira-app/internal/i18n"
 )
 
@@ -89,7 +90,7 @@ func New(opts Options) *Search {
 				if err != nil {
 					return err
 				}
-				if ip := net.ParseIP(host); ip == nil || private(ip) {
+				if ip := net.ParseIP(host); ip == nil || homenet.IP(ip) {
 					return errPrivate
 				}
 				return nil
@@ -311,14 +312,6 @@ func checkScheme(u *url.URL) error {
 		return errors.New("the address has no host")
 	}
 	return nil
-}
-
-// private: loopback, private, link-local and similar addresses.
-func private(ip net.IP) bool {
-	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() ||
-		ip.IsUnspecified() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() ||
-		// carrier-grade NAT, 100.64.0.0/10
-		(ip.To4() != nil && ip.To4()[0] == 100 && ip.To4()[1]&0xc0 == 64)
 }
 
 func region(l i18n.Lang) string { return i18n.Pick(regions, l) }

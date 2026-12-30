@@ -15,7 +15,7 @@ Feature: HK Hooks
     Given a household hook that logs its name
     When the model calls a tool
     Then the household hook runs before default/critical.star and before the system hooks
-    And the system hooks run in the order rights, background, web, ask
+    And the system hooks run in the order rights, background, address, web, ask
 
   @step1
   Scenario: HK-02 Within a level the files run in the order of their names

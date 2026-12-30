@@ -778,6 +778,12 @@ ALTER TABLE messages ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE message_entries ADD COLUMN foreign_text INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE confirmations ADD COLUMN question TEXT NOT NULL DEFAULT '';`,
 	},
+	{
+		// The known addresses of a thread's text
+		// (docs/spec/third-party-mark.md, Addresses).
+		name: "0053_thread_addresses",
+		stmt: `ALTER TABLE threads ADD COLUMN addresses TEXT NOT NULL DEFAULT '[]';`,
+	},
 }
 
 func (s *Store) migrate(ctx context.Context) error {

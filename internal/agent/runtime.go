@@ -250,6 +250,10 @@ func (r *Runtime) Call(ctx context.Context, spec Spec, input string, cc CallCont
 		// A skill's agent always runs for its skill.
 		cc.Skill = spec.Skill
 	}
+	if parent != nil {
+		cc.InputByModel = true
+		cc.Addresses = append(slices.Clone(cc.Addresses), parent.ts.KnownIn(input)...)
+	}
 	if cc.CallID == "" {
 		cc.CallID = strings.ToLower(ulid.Make().String())
 	}
@@ -263,6 +267,9 @@ func (r *Runtime) Call(ctx context.Context, spec Spec, input string, cc CallCont
 		// Third-party text read by this run counts for its caller.
 		if res.Foreign && parent != nil {
 			parent.ts.ForeignContext = true
+		}
+		if parent != nil {
+			parent.ts.Know(res.Addresses)
 		}
 		if parent != nil {
 			parent.usage.add(res)
@@ -346,7 +353,12 @@ func (r *Runtime) prepare(ctx context.Context, spec Spec, input string, cc CallC
 	rights := cc.Rights.And(spec.Rights)
 	ex.me = &run{agent: spec.Name, profile: spec.Profile, cc: cc, rights: rights,
 		ts: &tools.TurnState{SessionKey: sessionKey(cc), Channel: config.ChannelBackground, Person: cc.Person,
-			Area: cc.Place, DeviceID: cc.DeviceID, ForeignContext: cc.Foreign, ForeignBefore: cc.ForeignBefore, ByRights: true, Rights: rights.Names()}}
+			Area: cc.Place, DeviceID: cc.DeviceID, ForeignContext: cc.Foreign, ForeignBefore: cc.ForeignBefore, ByRights: true, Rights: rights.Names(),
+			Skills: append([]string{cc.Skill}, cc.Uses...), Servers: tools.HostsIn(spec.InstructionsIn(lang(cc)))}}
+	ex.me.ts.Know(cc.Addresses)
+	if !cc.InputByModel {
+		ex.me.ts.Know(tools.AddressesIn(input))
+	}
 	ctx = context.WithValue(ctx, runKey{}, ex.me)
 
 	b, offered, err := r.build(ctx, spec, input, cc)
@@ -487,6 +499,7 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 				}
 			}
 			ex.res.Text = text
+			ex.res.Addresses = ex.me.ts.KnownIn(text)
 			return Done, nil
 		}
 		for i := range msg.ToolCalls {
@@ -499,6 +512,10 @@ func (r *Runtime) loop(ctx context.Context, ex *execution) (Status, error) {
 		}
 		ex.msgs = append(ex.msgs, msg)
 		ex.saved.add(ctx, stepAnswer, msg)
+		ex.me.ts.ModelWrote(msg.Content)
+		for _, call := range msg.ToolCalls {
+			ex.me.ts.ModelWrote(call.Function.Arguments)
+		}
 		for _, call := range msg.ToolCalls {
 			ex.runTool(ctx, r, call)
 		}
@@ -732,6 +749,7 @@ func (r *Runtime) runTool(ctx context.Context, me *run, call llm.ToolCall, t tex
 	if r.o.Guard != nil {
 		r.o.Guard.Observe(me.ts, spec)
 	}
+	me.ts.ToolReturned(spec, string(args), text)
 	if err != nil {
 		return t.errorPrefix + err.Error()
 	}

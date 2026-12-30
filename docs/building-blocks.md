@@ -209,6 +209,7 @@ A block without a link to the spec that describes it (a hint to add one):
 | `internal/ha/ws` | Package ws is the service's direct WebSocket connection to Home Assistant. |
 | `internal/heard` | Package heard learns how far a spoken answer was heard (docs/spec/streaming.md, step 10): after a voice turn it watches the satellite's speaker, measures how long the answer played, and when it played clearly shorter than the answer takes, keeps a note for the conversation's next turn. |
 | `internal/history` | Package history is the tool state_history: questions about the past, answered from Home Assistant's recorder and condensed in code, so the model never reads a raw history (docs/spec/history.md). |
+| `internal/homenet` | Package homenet says whether an address lies in the home network (docs/spec/third-party-mark.md, Addresses). |
 | `internal/hooks` | Package hooks decides on the model's tool calls (docs/spec/hooks.md): small Starlark scripts on three levels, system, default and household, called household first so that the system has the last word. |
 | `internal/i18n` | Package i18n holds the languages Mira speaks and what all packages share about them: the language code and how a point in time is written. |
 | `internal/inbox` | Package inbox is Mira's inbox (docs/spec/inbox.md): what the user puts in it, Mira reads, and nothing else. |
