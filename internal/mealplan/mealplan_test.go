@@ -205,9 +205,10 @@ func TestEP01_TheMealPlanCalendarIsFoundByItsName(t *testing.T) {
 	if len(h.reads) != 1 || !strings.HasPrefix(h.reads[0], plan+" ") {
 		t.Fatalf("reads %v, want the meal plan calendar only", h.reads)
 	}
-	// The job template vorbereitung reads with it (Background).
+	// The job template vorbereitung reads with it, and the agent kochen.rezept
+	// with rezept (Background); what enters something stays out.
 	for _, tl := range p.Tools() {
-		if tl.Background != (tl.Name == ToolRead) {
+		if tl.Background != (tl.Name == ToolRead || tl.Name == ToolRecipe) {
 			t.Errorf("%s: background %v", tl.Name, tl.Background)
 		}
 	}

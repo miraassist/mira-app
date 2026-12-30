@@ -1,6 +1,6 @@
 # MCP servers in skills
 
-Status: built; step 3 (read-only per tool, decision 7) built 2026-11-24; step 4 (third-party text in a call's `_meta`, decision 8) built 2026-11-24. Step 5 (`skill_open`'s errors, decision 9) built 2026-12-10. Scenarios: [skill-mcp.feature](skill-mcp.feature).
+Status: built; step 3 (read-only per tool, decision 7) built 2026-11-24; step 4 (third-party text in a call's `_meta`, decision 8) built 2026-11-24. Step 5 (`skill_open`'s errors, decision 9) built 2026-12-10. Step 6 (Mira's own tools for a skill's agents, decision 10) built 2026-12-30. Scenarios: [skill-mcp.feature](skill-mcp.feature).
 
 ## Goal
 
@@ -76,6 +76,12 @@ skills:
 - **A run that calls a tool it was not given** (an unknown name, or a skill's tool outside the run's skill and the
   skills its job uses) reads "Unbekanntes Werkzeug …" as the tool's result, and Mira logs a warning with the agent,
   the tool, the run's skill and the skills it uses (added 2026-11-29: the refusal was silent before).
+- **Mira's own tools of a skill in the background** (added 2026-12-30, step 6): the skill's agents and schedules get
+  one only when it is marked for them (`Background` of `tools.InternalTool`); the others are for the conversation. A
+  tool an agent's list names must carry the mark: a test holds every shipped skill to it (SM-20).
+- **An agent whose `tools` list names a tool it does not get** (not marked, switched off, its server not reached, a
+  wrong name) runs without it, and Mira logs a warning at the run's start with the agent, the tools, the run's skill
+  and the skills it uses (added 2026-12-30, SM-21).
 - **The skill's agents** (`metadata.mira.agents`) get the tools their `tools` list names, whether the conversation,
   a thread or Home Assistant calls them (agents.md, Factory). Such an agent with `conversation: true` is a tool of
   the conversation once the skill is opened:
@@ -143,3 +149,7 @@ skills:
    call.
 9. **`skill_open` names why it cannot open a skill** (2026-12-10, the maintainer, B; step 5): a target skill without
    tools of its own points to `thread_start`, any other name is no skill (SM-18, SM-19).
+10. **What an agent's list names, it gets** (2026-12-30, the maintainer; step 6): `hook_reference`, `hook_try` (skill
+    `regel`) and `rezept` (skill `kochen`) lacked the mark `Background`, so `regel.schreiben` and `kochen.rezept` were
+    offered no tool; a model that keeps to the offered tools could not write a rule (issue #30). They are marked, a
+    test checks every shipped skill, and a missing tool leaves a log line (SM-20, SM-21).

@@ -89,6 +89,7 @@ func deliveryAppOn(t *testing.T, clk store.Clock, script ...fakellm.Step) (*app,
 		llm: llm.New(llm.Options{BaseURL: model.BaseURL(), Model: "test"})}
 	a.models = map[string]*llm.Client{config.MainModel: a.llm}
 	registry := tools.NewRegistry(nil)
+	a.tools = registry
 	guard := tools.NewGuard(i18n.DE, cfg.Security, st, nil, hooks.Load("", i18n.DE, nil))
 	a.agents = a.newAgents(registry, guard)
 	a.engine = conversation.New(conversation.Options{Config: cfg, LLM: a.llm, Store: st, Tools: registry,

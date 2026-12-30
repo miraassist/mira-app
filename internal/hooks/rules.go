@@ -358,7 +358,7 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 				}
 				return fmt.Sprintf(t.deleted, fileName(a.Name)), nil
 			}},
-		{Name: ToolTry, Description: tryDesc(l), DescribeIn: tryDesc, ReadOnly: true, Skill: skill,
+		{Name: ToolTry, Description: tryDesc(l), DescribeIn: tryDesc, ReadOnly: true, Skill: skill, Background: true,
 			Schema: trySchema(l), SchemaIn: trySchema,
 			Run: func(ctx context.Context, inv tools.Invocation) (string, error) {
 				t := e.textsIn(ctx)
@@ -371,7 +371,8 @@ func (e *Engine) Tools(skill string, house func() string) []tools.InternalTool {
 				}
 				return t.tryOK, nil
 			}},
-		{Name: ToolReference, Description: referenceDesc(l), DescribeIn: referenceDesc, ReadOnly: true, Skill: skill, Schema: empty(l), SchemaIn: empty,
+		{Name: ToolReference, Description: referenceDesc(l), DescribeIn: referenceDesc, ReadOnly: true, Skill: skill, Background: true,
+			Schema: empty(l), SchemaIn: empty,
 			Run: func(context.Context, tools.Invocation) (string, error) {
 				out := reference
 				if house != nil {

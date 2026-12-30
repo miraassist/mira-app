@@ -202,6 +202,8 @@ type evalRun struct {
 	overlay   map[string]any
 	dbPath    string
 	githubURL string
+	// hooksDir is the eval service's folder of rules, beside its mira.yaml.
+	hooksDir string
 	// managed are the settings prepare handed the eval service, which a
 	// scenario's persons go over and which come back after it.
 	managed map[string]any
@@ -633,6 +635,7 @@ func (r *evalRun) startAgent(ctx context.Context) (func(), error) {
 	if err := os.WriteFile(cfgPath, out, 0o600); err != nil {
 		return nil, err
 	}
+	r.hooksDir = filepath.Join(tmp, "hooks")
 	r.agentLog = filepath.Join(tmp, "agent.log")
 	logFile, err := os.Create(r.agentLog)
 	if err != nil {

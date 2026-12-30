@@ -122,3 +122,16 @@ Feature: SM MCP servers in skills
   Scenario: SM-19 Asking skill_open for no skill says there is none
     When the model calls skill_open with a name that is no switched-on skill
     Then the tool's error says "einen Skill "<name>" gibt es nicht", in English "there is no skill "<name>""
+
+  @step6
+  Scenario: SM-20 Every shipped skill's agent is offered the tools its list names
+    Given the shipped skills, with Mira's own tools, their tools.star and their MCP servers
+    When a skill's background agent with a tools list runs
+    Then every tool of that list is offered to it
+
+  @step6
+  Scenario: SM-21 A listed tool the agent does not get leaves a trace
+    Given a background agent whose tools list names a tool that is offered and one that is not
+    When it runs
+    Then it runs with the first
+    And Mira logs one warning with the agent, the missing tool and the run's skill

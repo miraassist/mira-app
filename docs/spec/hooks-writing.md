@@ -147,7 +147,8 @@ hooks like every tool call. A new system hook `self.star`:
    it held for one more look), the page's "off".
 2. **The system hook `self.star`** and the tools `hook_list`, `hook_switch`, `hook_delete` (built).
 3. **The skill `regel`** with the agent `regel.schreiben`, the check `hook.check` and the finish `hook.save`; the
-   reference `internal/hooks/reference.md` (built).
+   reference `internal/hooks/reference.md` (built). The agent got its two tools only since 2026-12-30
+   ([MCP servers in skills](skill-mcp.md), decision 10); the eval `regel-garagentor` runs the whole flow.
 4. **The guide** and the demo video.
 
 ## Later

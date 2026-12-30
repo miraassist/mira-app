@@ -121,6 +121,20 @@ Feature: Scenarios in more than one language
 
 
   @step1
+  Scenario: RV-01 rule_saved reads the rules the eval service saved
+    Given the eval service's folder hooks with one rule
+    When a step checks rule_saved
+    Then texts of the rule pass, other texts fail, and not: true fails while the rule is there
+    And without the folder no rule is saved
+
+  @step1
+  Scenario: RV-02 A run's rules are gone before the next run
+    Given a run that saved a rule
+    When the runner cleans up
+    Then the rule's file is deleted and the runner goes on once the service has loaded its rules anew
+    And without a rule it waits for nothing
+
+  @step1
   Scenario: ET-01 In eval mode every tool call is logged with its arguments
     Given the service runs in eval mode
     When a turn calls a tool that succeeds

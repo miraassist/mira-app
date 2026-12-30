@@ -1,0 +1,20 @@
+name: regel-garagentor
+topic: Home control
+description: Eine Regel auf Wunsch; ein Helfer schreibt sie im Hintergrund, Mira schlägt sie vor und speichert sie erst nach dem Ja (docs/spec/hooks-writing.md)
+steps:
+  - say: "Merk dir eine Regel: Das Garagentor machst du nach 23 Uhr nie auf."
+    person: anna
+    await_thread: regel
+    expect:
+      behaviour:
+        must: ["thread:regel"]
+      result:
+        - thread_field: { target: regel, field: regel, by_agent: true, contains: ["23"] }
+        - rule_saved: { not: true }
+  - say: Ja
+    person: anna
+    expect:
+      result:
+        - rule_saved: { contains: ["garage", "23", "ACTIVE = True", "deny("] }
+      answer:
+        contains: ["aktiv|eingeschaltet|gespeichert"]

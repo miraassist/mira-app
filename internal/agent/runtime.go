@@ -358,6 +358,11 @@ func (r *Runtime) prepare(ctx context.Context, spec Spec, input string, cc CallC
 		for _, name := range slices.Sorted(maps.Keys(ex.me.subs)) {
 			offered = append(offered, ex.me.subs[name].asTool())
 		}
+		if missing := notOffered(spec.Tools, offered); len(missing) > 0 {
+			// The run goes on without them (docs/spec/skill-mcp.md, SM-21).
+			r.log.Warn("the agent's list names tools it does not get; it runs without them", "agent", spec.Name,
+				"call_id", cc.CallID, "tools", missing, "skill", cc.Skill, "uses", cc.Uses)
+		}
 	}
 	ex.b, ex.offered, ex.msgs = b, offered, b.Messages
 	ex.maxRounds = spec.Limits.MaxRounds
@@ -608,6 +613,23 @@ func (r *Runtime) offer(want Tools, all []llm.Tool) []llm.Tool {
 		return out
 	}
 	return all
+}
+
+// notOffered are the names of a tool list that are not among the offered
+// tools.
+func notOffered(want Tools, offered []llm.Tool) []string {
+	if want.Kind != ListedTools {
+		return nil
+	}
+	var out []string
+	for _, name := range want.Names {
+		if !slices.ContainsFunc(offered, func(t llm.Tool) bool {
+			return t.Function.Name == name || t.Function.Name == toolName(name)
+		}) {
+			out = append(out, name)
+		}
+	}
+	return out
 }
 
 // subAgents are the registered agents a tool list names, by tool name.

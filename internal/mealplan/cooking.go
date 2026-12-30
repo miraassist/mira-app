@@ -93,7 +93,7 @@ func (p *Plan) cookTool() tools.InternalTool {
 			tx.pAddress, tx.pPortions)
 	}
 	return tools.InternalTool{
-		Name: ToolRecipe, Description: describe(p.opts.Lang), Skill: CookSkill, ReadOnly: true, WebContent: true,
+		Name: ToolRecipe, Description: describe(p.opts.Lang), Skill: CookSkill, Background: true, ReadOnly: true, WebContent: true,
 		Schema: schema(p.opts.Lang), DescribeIn: describe, SchemaIn: schema,
 		Run: p.recipe,
 	}

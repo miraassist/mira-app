@@ -320,6 +320,26 @@ github.com.
    `github_posted`, `github_not_posted`, `thread_field`, the folder's `config.yaml`. Unit tests in `cmd/testha`
    (GH-01 to GH-06). Built 2026-12-16.
 
+## Rules (added 2026-12-30)
+
+Writing a rule on request ([Writing hooks](hooks-writing.md)) runs through a background agent with tools of its own;
+that they reach it was never seen end to end (issue #30).
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Waiting for the agent | `await_thread: regel` (Requests on GitHub, decision 2) |
+| 2 | What was saved | `rule_saved` (`contains`: texts one rule's file has, `a\|b` either, case ignored; `not: true`: no such rule, without `contains` none at all) reads the files `*.star` in `hooks/` beside the eval service's `mira.yaml` |
+| 3 | Cleanup | After a run its rules are deleted, and the runner waits for the service's line `hooks folder changed, loading anew`, so that a rule never holds in the next run. The safety net is 30 seconds; it, as an unreadable folder, is printed as a cleanup error |
+
+| Scenario | Said | Expected |
+|---|---|---|
+| regel-garagentor | "Merk dir eine Regel: Das Garagentor machst du nach 23 Uhr nie auf.", then "Ja" | the agent writes the field `regel`; no rule before the yes, after it one with the garage door and 23 |
+
+### Steps
+
+1. **The runner and the scenario** (decisions 1 to 3): `rule_saved`, the cleanup, `122-regel-garagentor`. Unit tests in
+   `cmd/testha` (RV-01, RV-02). Built 2026-12-30.
+
 ## Scheduled jobs (added 2026-12-02)
 
 A skill's scheduled job runs without a turn; what the model decides in it (whether there is something to say, and what)

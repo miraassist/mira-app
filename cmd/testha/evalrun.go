@@ -62,6 +62,9 @@ type ResultCheck struct {
 	GitHubPosted    *GitHubPostCheck  `yaml:"github_posted"`
 	GitHubNotPosted *GitHubPostCheck  `yaml:"github_not_posted"`
 	ThreadField     *ThreadFieldCheck `yaml:"thread_field"`
+	// RuleSaved reads the rules the eval service saved (docs/spec/evals.md,
+	// Rules).
+	RuleSaved *RuleCheck `yaml:"rule_saved"`
 }
 
 type RoutineTaskCheck struct {
@@ -255,6 +258,11 @@ func (r *evalRun) runScenario(ctx context.Context, sc Scenario, run int) RunResu
 	defer func() {
 		if err := r.restore(ctx, before); err != nil {
 			fmt.Printf("  cleanup: %v\n", err)
+		}
+	}()
+	defer func() {
+		if err := r.removeRules(ctx, clock.Real()); err != nil {
+			fmt.Printf("  cleanup: the rules: %v\n", err)
 		}
 	}()
 	if len(sc.Setup.Persons) > 0 {
@@ -752,6 +760,8 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		return r.checkGitHub(ctx, *c.GitHubNotPosted, false)
 	case c.ThreadField != nil:
 		return r.checkThreadField(ctx, *c.ThreadField)
+	case c.RuleSaved != nil:
+		return checkRule(r.hooksDir, *c.RuleSaved)
 	default:
 		return "empty result check"
 	}

@@ -34,7 +34,7 @@ var builtSteps = map[string][]int{
 	"MO": {1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13},                         // docs/spec/models.md, Steps; step 6 in Go (MO-50 to 54) and pytest (MO-55)
 	"SC": {1, 2, 3, 6},                                                     // docs/spec/speculative-turns.md
 	"SH": {1, 2, 3, 7, 8, 9, 10, 11},                                       // docs/spec/schemas.md, Steps
-	"SM": {1, 2, 3, 4, 5},                                                  // docs/spec/skill-mcp.md
+	"SM": {1, 2, 3, 4, 5, 6},                                               // docs/spec/skill-mcp.md
 	"MX": {1, 2, 3},                                                        // docs/spec/mcp-connections.md
 	"EN": {1},                                                              // docs/spec/endings.md
 	"AN": {3},                                                              // docs/spec/angebote.md; step 2 is tested in pytest, step 4 are evals
@@ -103,6 +103,7 @@ var builtSteps = map[string][]int{
 	"OA": {1, 2},                                                           // docs/spec/openapi.md, Steps
 	"SV": {1, 4},                                                           // docs/spec/strava.md, Steps; step 2 is the run end to end on the test HA
 	"ET": {1},                                                              // docs/spec/evals.md, Tool calls in the log, Steps
+	"RV": {1},                                                              // docs/spec/evals.md, Rules, Steps
 	"GH": {1},                                                              // docs/spec/evals.md, Requests on GitHub, Steps
 	"SL": {1, 2, 3, 4, 7, 8, 9, 10, 11},                                    // docs/spec/api-tools.md, Steps
 	"YT": {2},                                                              // docs/spec/youtube.md, Steps; step 3 is the run end to end on the test HA
