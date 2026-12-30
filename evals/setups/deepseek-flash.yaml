@@ -6,4 +6,5 @@ models:
     model: "deepseek/deepseek-v4-flash"
     privacy: cloud
     context_tokens: 1048576
+    reasoning_effort: low
     timeout: 2m
