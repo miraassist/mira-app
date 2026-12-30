@@ -28,6 +28,7 @@ import (
 	"github.com/miraassist/mira-app/internal/clock"
 	"github.com/miraassist/mira-app/internal/excerpt"
 	"github.com/miraassist/mira-app/internal/i18n"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 	"github.com/miraassist/mira-app/internal/mailcal"
 	"github.com/miraassist/mira-app/internal/retry"
 )
@@ -404,7 +405,8 @@ type KindField struct {
 
 // readingSchema is the reading's schema for the kinds offered now
 // (docs/spec/schemas.md, step 2): per kind one alternative with exactly
-// the taking skill's fields; without a kind the items stay empty.
+// the taking skill's fields; without a kind the items stay empty. The keys
+// stand in the instruction's order, the fields in the target's (decision 13).
 func readingSchema(kinds map[string][]KindField) json.RawMessage {
 	names := make([]string, 0, len(kinds))
 	for k := range kinds {
@@ -416,7 +418,7 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 		// Only the field that makes the kind is required: the reading fills
 		// what the document says, the thread asks for the rest
 		// (docs/spec/schemas.md, step 2, decision 11).
-		props := map[string]any{}
+		props := jsonschema.Props{}
 		var required []string
 		for _, f := range kinds[k] {
 			p := map[string]any{"type": "string"}
@@ -429,7 +431,7 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 			if f.Description != "" {
 				p["description"] = f.Description
 			}
-			props[f.Name] = p
+			props.Set(f.Name, p)
 			if f.ReadingRequired {
 				required = append(required, f.Name)
 			}
@@ -439,8 +441,8 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 			fields["required"] = required
 		}
 		alts = append(alts, map[string]any{"type": "object", "additionalProperties": false,
-			"properties": map[string]any{"kind": map[string]any{"const": k}, "line": map[string]any{"type": "string"},
-				"expires": map[string]any{"type": "string"}, "fields": fields},
+			"properties": jsonschema.Props{{Name: "kind", Value: map[string]any{"const": k}}, {Name: "line", Value: map[string]any{"type": "string"}},
+				{Name: "expires", Value: map[string]any{"type": "string"}}, {Name: "fields", Value: fields}},
 			"required": []string{"kind", "line", "expires", "fields"}})
 	}
 	items := map[string]any{"type": "array", "maxItems": 0}
@@ -448,7 +450,7 @@ func readingSchema(kinds map[string][]KindField) json.RawMessage {
 		items = map[string]any{"type": "array", "items": map[string]any{"anyOf": alts}}
 	}
 	raw, _ := json.Marshal(map[string]any{"type": "object", "additionalProperties": false,
-		"properties": map[string]any{"summary": map[string]any{"type": "string"}, "items": items},
+		"properties": jsonschema.Props{{Name: "summary", Value: map[string]any{"type": "string"}}, {Name: "items", Value: items}},
 		"required":   []string{"summary", "items"}})
 	return raw
 }

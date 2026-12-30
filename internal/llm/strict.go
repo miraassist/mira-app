@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/miraassist/mira-app/internal/excerpt"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 )
 
 // anthropicHost is Anthropic's own server; only it gets the strict form of
@@ -20,64 +21,78 @@ var strictDrop = []string{"minimum", "maximum", "exclusiveMinimum", "exclusiveMa
 // form Anthropic's OpenAI SDK compatibility takes (docs/spec/models.md,
 // decision 12): strict true, every object without a word on further keys
 // closed with additionalProperties false, the keywords it does not take
-// left out. Any other response_format comes back as it is.
+// left out, the keys in their order. Any other response_format comes back as it is.
 func strictFormat(rf any) (any, error) {
 	raw, err := json.Marshal(rf)
 	if err != nil {
 		return nil, fmt.Errorf("response_format for %s: %w", anthropicHost, err)
 	}
-	var f map[string]any
-	if err := json.Unmarshal(raw, &f); err != nil {
-		return nil, fmt.Errorf("response_format for %s %q not understood: %w", anthropicHost, excerpt.Bytes(raw), err)
+	v, err := jsonschema.Ordered(raw) // the schema's keys keep their order (docs/spec/schemas.md, decision 13)
+	if err != nil {
+		return nil, fmt.Errorf("response_format for %s: %w", anthropicHost, err)
 	}
-	if f["type"] != "json_schema" {
+	f, ok := v.(jsonschema.Props)
+	if !ok {
+		return nil, fmt.Errorf("response_format for %s is not an object: %q", anthropicHost, excerpt.Bytes(raw))
+	}
+	if t, _ := f.Get("type"); t != "json_schema" {
 		return rf, nil
 	}
-	js, ok := f["json_schema"].(map[string]any)
+	inner, _ := f.Get("json_schema")
+	js, ok := inner.(jsonschema.Props)
 	if !ok {
 		return nil, fmt.Errorf("response_format for %s: json_schema is not an object: %q", anthropicHost, excerpt.Bytes(raw))
 	}
-	js["strict"] = true
-	if s, ok := js["schema"]; ok {
-		js["schema"] = strictSchema(s)
+	js.Set("strict", true)
+	if s, ok := js.Get("schema"); ok {
+		js.Set("schema", strictSchema(s))
 	}
+	f.Set("json_schema", js)
 	return f, nil
 }
 
 // strictSchema adapts one schema and the schemas within it; it goes only
 // where schemas stand, so a property named like a keyword stays.
 func strictSchema(v any) any {
-	n, ok := v.(map[string]any)
+	n, ok := v.(jsonschema.Props)
 	if !ok {
 		return v
 	}
 	for _, k := range strictDrop {
-		delete(n, k)
+		n.Delete(k)
 	}
-	if m, ok := n["minItems"].(float64); ok && m > 1 {
-		delete(n, "minItems")
+	if m, _ := n.Get("minItems"); m != nil {
+		if num, ok := m.(json.Number); ok {
+			if f, err := num.Float64(); err == nil && f > 1 {
+				n.Delete("minItems")
+			}
+		}
 	}
-	if _, isObject := n["properties"]; isObject || n["type"] == "object" {
-		if _, said := n["additionalProperties"]; !said {
-			n["additionalProperties"] = false
+	_, isObject := n.Get("properties")
+	if t, _ := n.Get("type"); isObject || t == "object" {
+		if _, said := n.Get("additionalProperties"); !said {
+			n.Set("additionalProperties", false)
 		}
 	}
 	for _, k := range []string{"properties", "patternProperties", "$defs", "definitions"} {
-		if m, ok := n[k].(map[string]any); ok {
-			for name, c := range m {
-				m[name] = strictSchema(c)
+		c, _ := n.Get(k)
+		if m, ok := c.(jsonschema.Props); ok {
+			for i := range m {
+				m[i].Value = strictSchema(m[i].Value)
 			}
 		}
 	}
 	for _, k := range []string{"items", "additionalProperties", "not"} {
-		if c, ok := n[k].(map[string]any); ok {
-			n[k] = strictSchema(c)
+		c, _ := n.Get(k)
+		if m, ok := c.(jsonschema.Props); ok {
+			n.Set(k, strictSchema(m))
 		}
 	}
 	for _, k := range []string{"anyOf", "allOf", "oneOf", "prefixItems"} {
-		if l, ok := n[k].([]any); ok {
-			for i, c := range l {
-				l[i] = strictSchema(c)
+		c, _ := n.Get(k)
+		if l, ok := c.([]any); ok {
+			for i := range l {
+				l[i] = strictSchema(l[i])
 			}
 		}
 	}

@@ -114,3 +114,20 @@ Feature: Schemas
   Scenario: SH-19 Every output schema of Mira's own has an object at its root
     Given each output schema Mira's own code sends to a model
     Then its root has type object and properties, and no anyOf, oneOf, allOf, enum, const or not
+
+  @step11
+  Scenario: SH-20 The task draft's schema names its keys in the instruction's order
+    Given the planner's schema and a blueprint's fill schema
+    Then the draft has title, summary, automation in this order
+    And the fill schema title, summary, inputs, the inputs in the blueprint's order
+
+  @step11
+  Scenario: SH-21 The reading's schema names the kind before its fields
+    Given a kind with the target fields title, proposals, description
+    Then summary stands before items, and an item has kind, line, expires, fields, the fields in the target's order
+
+  @step11
+  Scenario: SH-22 The schema reaches every server in its order
+    Given a schema whose keys are not in alphabetical order, with a bound Anthropic does not take
+    When it is sent to Anthropic's own server and to another one
+    Then the request has its keys in the schema's order

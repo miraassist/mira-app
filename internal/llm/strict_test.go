@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/miraassist/mira-app/internal/llm"
@@ -35,26 +36,53 @@ const strictTestSchema = `{"type":"object","properties":{
 
 func askWithSchema(t *testing.T, endpoint string) map[string]any {
 	t.Helper()
+	var body struct {
+		ResponseFormat struct {
+			JSONSchema map[string]any `json:"json_schema"`
+		} `json:"response_format"`
+	}
+	raw := sentWithSchema(t, endpoint, strictTestSchema)
+	if err := json.Unmarshal(raw, &body); err != nil {
+		t.Fatalf("request %s: %v", raw, err)
+	}
+	return body.ResponseFormat.JSONSchema
+}
+
+// sentWithSchema is the request's body as the server gets it.
+func sentWithSchema(t *testing.T, endpoint, schema string) []byte {
+	t.Helper()
 	srv := fakellm.New(fakellm.Step{Content: `{"importance":1}`})
 	defer srv.Close()
 	base, _ := url.Parse(srv.Server.URL)
 	c := llm.New(llm.Options{BaseURL: endpoint, Model: "claude-haiku-5-5",
 		HTTPClient: &http.Client{Transport: toServer{base}}})
 	rf := map[string]any{"type": "json_schema",
-		"json_schema": map[string]any{"name": "result", "schema": json.RawMessage(strictTestSchema)}}
+		"json_schema": map[string]any{"name": "result", "schema": json.RawMessage(schema)}}
 	if _, err := c.Chat(context.Background(), llm.ChatRequest{
 		Messages: []llm.Message{{Role: llm.RoleUser, Content: "Lies das"}}, ResponseFormat: rf}); err != nil {
 		t.Fatal(err)
 	}
-	var body struct {
-		ResponseFormat struct {
-			JSONSchema map[string]any `json:"json_schema"`
-		} `json:"response_format"`
+	return srv.Last().RawBody
+}
+
+// SH-22 The schema reaches every server in its order
+func TestSH22_TheSchemaReachesEveryServerInItsOrder(t *testing.T) {
+	// Given a schema whose keys are not in alphabetical order, with a bound Anthropic does not take
+	schema := `{"type":"object","properties":{"title":{"type":"string","maxLength":40},"answer":{"anyOf":[` +
+		`{"type":"object","properties":{"kind":{"const":"a"},"fields":{"type":"string"}},"required":["kind","fields"]}]}},"required":["title","answer"]}`
+	// When it is sent to Anthropic's own server and to another one
+	for _, endpoint := range []string{"https://api.anthropic.com/v1", "https://openrouter.ai/api/v1"} {
+		sent := string(sentWithSchema(t, endpoint, schema))
+		// Then the request has its keys in the schema's order
+		at := -1
+		for _, k := range []string{`"title":{`, `"answer":{`, `"kind":{`, `"fields":{`} {
+			i := strings.Index(sent, k)
+			if i <= at {
+				t.Errorf("%s: %s is missing or not in its place: %s", endpoint, k, sent)
+			}
+			at = i
+		}
 	}
-	if err := json.Unmarshal(srv.Last().RawBody, &body); err != nil {
-		t.Fatalf("request %s: %v", srv.Last().RawBody, err)
-	}
-	return body.ResponseFormat.JSONSchema
 }
 
 // MO-70: Anthropic's own server gets a strict schema it takes

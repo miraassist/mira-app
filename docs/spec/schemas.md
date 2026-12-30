@@ -1,6 +1,6 @@
 # Schemas – spec
 
-Status 2026-12-22: steps 1 to 3, 7 to 10 built. Scenarios: [schemas.feature](schemas.feature).
+Status 2026-12-30: steps 1 to 3, 7 to 11 built. Scenarios: [schemas.feature](schemas.feature).
 
 ## Goal
 
@@ -31,6 +31,7 @@ reading fails, after the work is lost. Seen 2026-12-06 in the eval runs:
 | 10 | A field that holds several values (2026-12-07, the maintainer) | **A list in the schema.** A target field may say `list: true` (today `proposals` of `termin`): the reading's schema has it as a list of texts, and Mira writes it into the thread one value per line, as the thread keeps it. Seen in the evals (2026-12-06/07): GPT-6 Luna wrote `proposals` as a list in 10 readings, which the text schema refused, and the mail stayed unread; the other four models wrote one text with a line per proposal. The target tools ([Target tools](target-tools.md), not built) take the same field as a list |
 | 11 | What a reading must fill (2026-12-07, the maintainer) | **Per kind the field that makes the thing**: a target field may say `reading_required: true` (`proposals` of `termin`, `item` of `todo`); the reading's alternative for the kind requires it, every other field stays optional (decision 1's correction holds). Seen (2026-12-07, Claude Haiku 5.5, post-zwei-lesen, the kept database): an appointment read with only `title`, no `proposals`, so no time |
 | 12 | The root of an output schema (2026-12-22, the maintainer; issue 21 of miraassist/mira-app) | **An object with `properties`, never `anyOf` (or `oneOf`, `allOf`, `enum`, `const`, `not`) at the root.** Alternatives stand one level down, under a key of the root. The task draft's forms come under `answer`. No provider takes both other roots: Anthropic refuses `type` beside a root `anyOf`, OpenAI refuses `anyOf` at the root with or without `type`, a strict OpenAI-compatible server refuses a root without `type: object` (see The root of an output schema, below) |
+| 13 | The order of a schema's keys (2026-12-30, the maintainer; issue 29 of miraassist/mira-app) | **As they are written, in the order the instruction to the model names them**: what is short or settles the rest (`title`, `kind`) before what is long and builds on it (`automation`, `fields`). Not alphabetical, as Go writes a map, and not after `required`, which does not name the optional keys. It holds for every output schema Mira's own code builds, and for the strict form for Anthropic; an author's schema (an agent in `mira.yaml`, a skill) is still sorted when the configuration is read |
 
 ## Where Mira reads a form from a model
 
@@ -151,6 +152,26 @@ it is). An author's schema (an agent in `mira.yaml`, a skill) is not checked for
 
 **Told to the model:** the task draft's instruction shows each form inside `{"answer": …}`, in every language.
 
+### The order of the keys (decision 13)
+
+A server that holds the model to the schema while it writes may also hold it to the order of the keys. Until
+2026-12-30 `properties` was a Go map, written sorted: the draft's form had `automation`, `summary`, `title`, the
+instruction `title`, `summary`, `automation`. Issue 29 reports for DeepSeek V4.1 Flash on a self-hosted
+OpenAI-compatible server that the draft then often came as `{"answer":{"error":"Kein Fehler – hier die
+Automation."}}`: 9 of 22 tasks were set up, 20 of 20 with the keys in the instruction's order (the reporter's
+numbers, not repeated here). That the order drives the model to `error` is an assumption these numbers support.
+
+| Schema | Order | Comes from |
+|---|---|---|
+| task draft | `title`, `summary`, `automation` | the code, as the instruction |
+| a blueprint's inputs | `title`, `summary`, `inputs`, `exclude`; the inputs as in the blueprint's file | the code; the blueprint |
+| inbox reading | `summary`, `items`; an item's `kind`, `line`, `expires`, `fields`; the fields as the target's | the code, as the instruction; the skill |
+| schemas written as text in the code | as written | unchanged |
+| a decision's answer (`internal/decide`) | by the questions' names | unchanged: the questions do not build on each other |
+
+`jsonschema.Props` is the object that keeps its order; the strict form for Anthropic ([Models](models.md), decision
+12) reads the schema with `jsonschema.Ordered`, which keeps it too.
+
 ### The thread tools, the random pick, authors' schemas
 
 Steps 4 to 6 (decisions 4 to 6).
@@ -186,6 +207,10 @@ Steps 4 to 6 (decisions 4 to 6).
     language with it; a check `jsonschema.RootObject`, and per package that builds an output schema a test that
     each of its schemas passes it. Fails: nothing new; an answer without `answer` does not follow the schema and is a
     refused draft as in step 3, made once more with the reason. SH-18, SH-19. Built 2026-12-22.
+11. **The order of the keys** (decision 13): the task draft, the blueprint's inputs, the inbox reading and the strict
+    form for Anthropic. Told to the model: nothing new, the schema now says what the instruction says. Fails: a
+    response format that cannot be read for the strict form is the call's error with its start, as before. SH-20 to
+    SH-22. Built 2026-12-30.
 
 ## The prompt cache when a skill's tools come in (measured 2026-12-06)
 

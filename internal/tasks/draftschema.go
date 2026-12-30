@@ -7,6 +7,7 @@ import (
 
 	"github.com/miraassist/mira-app/internal/agent"
 	"github.com/miraassist/mira-app/internal/excerpt"
+	"github.com/miraassist/mira-app/internal/jsonschema"
 	"github.com/miraassist/mira-app/internal/watch"
 )
 
@@ -17,38 +18,40 @@ import (
 // all blueprints' inputs in one schema are more optional parameters than
 // Anthropic takes (24; decided 2026-12-06). The forms stand under the
 // root's one key answer: no provider takes both an anyOf root with type and
-// one without (decision 12).
+// one without (decision 12). The keys stand in the order of the
+// instruction (decision 13).
 func draftSchema(blueprints []watch.Blueprint) json.RawMessage {
 	str := map[string]any{"type": "string"}
 	alts := []any{
-		form(map[string]any{"title": str, "summary": str,
-			"automation": map[string]any{"type": "string", "description": "the automation as Home Assistant YAML"}},
+		form(jsonschema.Props{{Name: "title", Value: str}, {Name: "summary", Value: str},
+			{Name: "automation", Value: map[string]any{"type": "string", "description": "the automation as Home Assistant YAML"}}},
 			"title", "summary", "automation"),
-		form(map[string]any{"question": str}, "question"),
-		form(map[string]any{"error": str}, "error"),
+		form(jsonschema.Props{{Name: "question", Value: str}}, "question"),
+		form(jsonschema.Props{{Name: "error", Value: str}}, "error"),
 	}
 	if len(blueprints) > 0 {
 		names := make([]string, len(blueprints))
 		for i, bp := range blueprints {
 			names[i] = bp.Name
 		}
-		alts = append(alts, form(map[string]any{"blueprint": map[string]any{"type": "string", "enum": names}}, "blueprint"))
+		alts = append(alts, form(jsonschema.Props{{Name: "blueprint", Value: map[string]any{"type": "string", "enum": names}}}, "blueprint"))
 	}
-	raw, _ := json.Marshal(form(map[string]any{"answer": map[string]any{"anyOf": alts}}, "answer"))
+	raw, _ := json.Marshal(form(jsonschema.Props{{Name: "answer", Value: map[string]any{"anyOf": alts}}}, "answer"))
 	return raw
 }
 
 // fillSchema is the second step's schema for the blueprint chosen: title,
-// summary and exactly its inputs; a group watch's exclude.
+// summary and exactly its inputs, in the blueprint's order; a group watch's
+// exclude.
 func fillSchema(bp watch.Blueprint) json.RawMessage {
 	str := map[string]any{"type": "string"}
-	inputs := map[string]any{}
+	inputs := jsonschema.Props{}
 	var required []string
 	for _, in := range bp.Inputs {
 		if in.Name == watch.MessageInput {
 			continue // the code fills it
 		}
-		inputs[in.Name] = inputSchema(in)
+		inputs.Set(in.Name, inputSchema(in))
 		if !in.HasDefault {
 			required = append(required, in.Name)
 		}
@@ -57,15 +60,15 @@ func fillSchema(bp watch.Blueprint) json.RawMessage {
 	if len(required) > 0 {
 		in["required"] = required
 	}
-	props := map[string]any{"title": str, "summary": str, "inputs": in}
+	props := jsonschema.Props{{Name: "title", Value: str}, {Name: "summary", Value: str}, {Name: "inputs", Value: in}}
 	if bp.Group() {
-		props["exclude"] = map[string]any{"type": "array", "items": str}
+		props.Set("exclude", map[string]any{"type": "array", "items": str})
 	}
 	raw, _ := json.Marshal(form(props, "title", "summary", "inputs"))
 	return raw
 }
 
-func form(props map[string]any, required ...string) map[string]any {
+func form(props jsonschema.Props, required ...string) map[string]any {
 	return map[string]any{"type": "object", "additionalProperties": false, "properties": props, "required": required}
 }
 
