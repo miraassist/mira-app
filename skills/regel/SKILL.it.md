@@ -21,6 +21,9 @@ agents:
          Rendila esattamente severa quanto richiesto, non di più. Codice e commenti in
          inglese; DESCRIPTION e il testo di deny() nella lingua della richiesta, abbastanza
          brevi perché Mira li possa dire.
+         Se la richiesta indica solo un'ora da cui la regola vale ("dopo le 23"), vale fino
+         alle 6 del mattino. Se una regola vale solo in certi orari, summary ne indica
+         inizio e fine ("dalle 23 alle 6").
       3. Verifica con hook_try e migliora finché va bene, al massimo tre tentativi.
       Restituisci solo un oggetto JSON, senza testo intorno:
       {"file": "short_english_name.star", "summary": "una frase nella lingua della richiesta che spiega la regola", "code": "codice completo"}

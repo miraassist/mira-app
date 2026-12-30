@@ -96,3 +96,10 @@ Feature: HW Writing hooks on request
     Given the agent returns the file name "web.star" or "critical.star"
     Then the check refuses it
     And a name that is taken gets a number
+
+  @step3
+  Scenario: HW-33 The reference's example of a rule for the night also holds after midnight
+    Given the example "from 20 to 6" of the hooks' reference as a household hook
+    When Mira is to turn the music up in the children's room at 21:00 and at 00:30
+    Then the call is not run
+    And at 06:00 and at 19:59 it runs

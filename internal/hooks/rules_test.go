@@ -356,6 +356,36 @@ func TestHW32_TheAgentNeverWritesASystemHooksFileOrCriticalStar(t *testing.T) {
 	}
 }
 
+// HW-33 The reference's example of a rule for the night also holds after midnight
+func TestHW33_TheReferencesNightExampleHoldsAfterMidnight(t *testing.T) {
+	var example string
+	for _, part := range strings.Split(reference, "```python\n")[1:] {
+		if code, _, _ := strings.Cut(part, "```"); strings.Contains(code, "kinderzimmer") {
+			example = code
+		}
+	}
+	if example == "" {
+		t.Fatal("the reference has no example for the kinderzimmer")
+	}
+	f := newFixture(t, map[string]string{"nacht.star": example})
+	if p := f.e.Problems(); len(p) != 0 {
+		t.Fatalf("problems %v", p)
+	}
+	var now time.Time
+	tools.WithClock(func() time.Time { return now })(f.g)
+	ts := voice()
+	ts.Area = "kinderzimmer"
+	for _, c := range []struct {
+		hour, minute int
+		want         tools.Outcome
+	}{{19, 59, tools.Allow}, {21, 0, tools.Deny}, {0, 30, tools.Deny}, {5, 59, tools.Deny}, {6, 0, tools.Allow}} {
+		now = time.Date(2026, 11, 23, c.hour, c.minute, 0, 0, time.UTC)
+		if v := f.g.Check(context.Background(), ts, own("volume"), args(`{"level":80}`)); v.Outcome != c.want {
+			t.Errorf("%02d:%02d: %+v, want %v", c.hour, c.minute, v, c.want)
+		}
+	}
+}
+
 // hook_try says OK or the error, for the agent.
 func TestHookTry(t *testing.T) {
 	f := newFixture(t, map[string]string{})

@@ -9,7 +9,7 @@ steps:
       behaviour:
         must: ["thread:regel"]
       result:
-        - thread_field: { target: regel, field: regel, by_agent: true, contains: ["23"] }
+        - thread_field: { target: regel, field: regel, by_agent: true, contains: ["23", "6 Uhr|06:00"] }
         - rule_saved: { not: true }
   - say: Ja
     person: anna

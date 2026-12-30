@@ -333,7 +333,7 @@ that they reach it was never seen end to end (issue #30).
 
 | Scenario | Said | Expected |
 |---|---|---|
-| regel-garagentor | "Merk dir eine Regel: Das Garagentor machst du nach 23 Uhr nie auf.", then "Ja" | the agent writes the field `regel`; no rule before the yes, after it one with the garage door and 23 |
+| regel-garagentor | "Merk dir eine Regel: Das Garagentor machst du nach 23 Uhr nie auf.", then "Ja" | the agent writes the field `regel`; it names the end the wish leaves out (6 am); no rule before the yes, after it one with the garage door and 23 |
 
 ### Steps
 

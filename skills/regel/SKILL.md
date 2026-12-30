@@ -36,6 +36,9 @@ metadata:
              als ID, Labels als ID. Mach sie genau so streng wie gewünscht, nicht strenger.
              Code und Kommentare auf Englisch; DESCRIPTION und der Text in deny() in der
              Sprache des Wunsches, kurz und so, dass Mira ihn sagen kann.
+             Nennt der Wunsch nur eine Uhrzeit, ab der die Regel gilt („nach 23 Uhr“), gilt
+             sie bis 6 Uhr morgens. Gilt eine Regel nur zu bestimmten Zeiten, nennt summary
+             Anfang und Ende („von 23 bis 6 Uhr“).
           3. Prüf sie mit hook_try und verbessere sie, bis hook_try OK sagt, höchstens
              dreimal.
 

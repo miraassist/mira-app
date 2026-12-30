@@ -57,6 +57,11 @@ make Mira stricter. Rules run before Mira's own; the system has the last word.
   Mira's label "Mira: nachfragen" is `"mira_confirm"`.
 - **Persons by key** (`call.who.person`), as the house below lists them; areas by id.
 
+## Times
+
+`call.time.hour` starts again at 0 at midnight, so `hour >= 23` alone ends at midnight. A span over midnight needs both
+sides: from 23 to 6 is `call.time.hour >= 23 or call.time.hour < 6`. "After 23" without an end holds until 6.
+
 ## Limits
 
 No `load()`, no files, no network, no clock but `call.time`. A rule that fails counts as deny for every call it
@@ -76,11 +81,13 @@ def pre_tool(call, verdict):
 ```
 
 ```python
-DESCRIPTION = "Im Kinderzimmer nach 20 Uhr keine laute Musik."
+DESCRIPTION = "Im Kinderzimmer von 20 bis 6 Uhr keine laute Musik."
 
 def pre_tool(call, verdict):
-    if call.tool.name != "volume" or call.where.area != "kinderzimmer" or call.time.hour < 20:
+    if call.tool.name != "volume" or call.where.area != "kinderzimmer":
+        return None
+    if 6 <= call.time.hour and call.time.hour < 20:
         return None
     if call.args.get("level", 0) > 30 or call.args.get("step", 0) > 0:
-        return deny("Nach 20 Uhr im Kinderzimmer höchstens 30 Prozent und nicht lauter.")
+        return deny("Von 20 bis 6 Uhr im Kinderzimmer höchstens 30 Prozent und nicht lauter.")
 ```

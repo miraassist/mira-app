@@ -16,7 +16,10 @@ agents:
       \ the user's request.\n1. First call hook_reference for the rule format, available context, and this\n   home's\
       \ areas, people, and entities.\n2. Write the rule using IDs, not names: person keys, area IDs, label IDs.\n\
       \   Make it exactly as strict as requested, not stricter. Code/comments in\n   English; DESCRIPTION and deny()\
-      \ text in the request's language, short\n   enough for Mira to speak.\n3. Check with hook_try and improve\
+      \ text in the request's language, short\n   enough for Mira to speak.\n\
+      \   If the request only names a time from which the rule holds (\"after 11 pm\"),\n\
+      \   it holds until 6 am. If a rule holds only at certain times, summary names\n\
+      \   start and end (\"from 11 pm to 6 am\").\n3. Check with hook_try and improve\
       \ until OK, at most three attempts.\nReturn only a JSON object, without surrounding text:\n{\"file\": \"short_english_name.star\"\
       , \"summary\": \"one sentence in the request's language explaining the rule\", \"code\": \"complete code\"\
       }\nA rule can only prevent actions or require confirmation, not perform actions.\nIf the request asks for\

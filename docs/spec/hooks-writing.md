@@ -29,6 +29,7 @@ in its head.
 | 6 | Checking a new rule | It must load and not fail on a first call; no automatic comparison for now. Mira says that the rule is not tested and suggests trying it |
 | 7 | Switching a rule off | A line `ACTIVE = False` in the file itself; the file stays the one truth |
 | 8 | The default `critical.star` (and `skill_confirm.star`, [hooks.md](hooks.md)) | Cannot be switched off and is never written by Mira; it can still be replaced by hand ([hooks.md](hooks.md)). The use case is a household rule that normally holds and just now should not |
+| 9 | A wish with a time but no end ("nach 23 Uhr"; 2026-12-30) | The rule holds until 6 am, and the proposal names start and end, so the household hears the assumption before its yes. Mira does not ask back for it |
 
 ## Rules in the file
 
@@ -81,10 +82,13 @@ Regel mit der Musik nicht". No fixed phrases in the code.
   limits), and the house: areas, persons by key, the entities of the domains rules are mostly about.
   `hook_try(code)` says whether the code loads and passes a first call, or the error; the agent improves the code
   until it does, at most three times (its instructions).
+- **Times**: the reference says that a span over midnight needs both sides (`hour >= 23 or hour < 6`), its example
+  shows one, and the agent's instructions carry decision 9. If the agent still leaves the end out, its `summary` is
+  what the user hears before the yes; no code checks it.
 - **Input**: the wish.
-- **Output** (JSON): `file`, `summary` (one sentence for the user, in the wish's language: what the rule does),
-  `code` (the whole file, with `DESCRIPTION`). Or `error`: one sentence why it cannot be a rule (a rule only prevents
-  or asks; it cannot switch or remind).
+- **Output** (JSON): `file`, `summary` (one sentence for the user, in the wish's language: what the rule does, with
+  start and end when it holds only at certain times), `code` (the whole file, with `DESCRIPTION`). Or `error`: one
+  sentence why it cannot be a rule (a rule only prevents or asks; it cannot switch or remind).
 
 ## Checking: `hook.check`
 
