@@ -1,0 +1,287 @@
+{
+ "query": "Home Assistant",
+ "results": [
+  {
+   "template": "default.html",
+   "title": "Home Assistant",
+   "content": "Use the official Home Assistant apps, a convenient companion to quickly control your devices and be notified when things happen in your home, even on your wrist using the Apple Watch.",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "google cse",
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    1,
+    1
+   ],
+   "score": 4.0,
+   "category": "general",
+   "url": "https://www.home-assistant.io/",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "www.home-assistant.io",
+    "/",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Installation - Home Assistant",
+   "content": "Install Home Assistant on a device of its own. Choose this if you have, or want to get, a device that only runs Home Assistant. For example, a Raspberry Pi or a ...",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "google cse",
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    2,
+    3
+   ],
+   "score": 1.6666666666666665,
+   "category": "general",
+   "url": "https://www.home-assistant.io/installation/",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "www.home-assistant.io",
+    "/installation/",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Home Assistant - Wikipedia",
+   "content": "Home Assistant ist entstanden, um eine Reihe von Problemen zu lösen, die sich bei der Hausautomatisierung ergeben können. Der folgende Abschnitt erklärt die Wichtigsten und zeigt auf, inwiefern diese durch Home Assistant gelöst werden.",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "google cse",
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    3,
+    4
+   ],
+   "score": 1.1666666666666665,
+   "category": "general",
+   "url": "https://de.wikipedia.org/wiki/Home_Assistant",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "de.wikipedia.org",
+    "/wiki/Home_Assistant",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Home Assistant einfach erklärt: Der Einstieg 2026 | tink Blog",
+   "content": "Was ist Home Assistant? Der Einsteiger-Guide Hue-Lampen, Thermostat und Lautsprecher arbeiten in einem Dashboard zusammen, und alles läuft lokal bei Dir zu Hause. So richtest Du Home Assistant Schritt für Schritt ein, von der Hardware bis zur ersten Automatisierung.",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "google cse",
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    8,
+    5
+   ],
+   "score": 0.65,
+   "category": "general",
+   "url": "https://www.tink.de/blog/was-ist-home-assistant/",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "www.tink.de",
+    "/blog/was-ist-home-assistant/",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Demo – Home Assistant",
+   "content": "Welcome. Home Demo by Home Assistant. Next demo. Welcome home! You've reached the Home Assistant demo where we showcase the best UIs created by our community ...",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "google cse",
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    10,
+    17
+   ],
+   "score": 0.3176470588235294,
+   "category": "general",
+   "url": "https://demo.home-assistant.io/",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "demo.home-assistant.io",
+    "/",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Home Assistant einrichten: Anleitung für Einsteiger",
+   "content": "Von der Hardware-Wahl bis zur ersten Automatisierung: Wie du Home Assistant 2026 aufbaust, was du brauchst und worauf du am Anfang verzichten kannst.",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    4
+   ],
+   "score": 0.25,
+   "category": "general",
+   "url": "https://technikheim.de/artikel/home-assistant-einrichten-anleitung/",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "technikheim.de",
+    "/artikel/home-assistant-einrichten-anleitung/",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "template": "default.html",
+   "title": "Home Assistant - GitHub",
+   "content": "Home Assistant is a project that lets you control your home devices locally and privately. Explore the code, documentation, integrations, and community of this open source software on GitHub.",
+   "img_src": "",
+   "iframe_src": "",
+   "audio_src": "",
+   "thumbnail": "",
+   "publishedDate": null,
+   "pubdate": "",
+   "length": null,
+   "views": "",
+   "author": "",
+   "metadata": "",
+   "priority": "",
+   "engines": [
+    "duckduckgo"
+   ],
+   "open_group": false,
+   "close_group": false,
+   "positions": [
+    5
+   ],
+   "score": 0.2,
+   "category": "general",
+   "url": "https://github.com/home-assistant",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "github.com",
+    "/home-assistant",
+    "",
+    "",
+    ""
+   ]
+  }
+ ],
+ "answers": [
+  {
+   "url": "https://de.wikipedia.org/wiki/Home_Assistant",
+   "engine": "duckduckgo",
+   "parsed_url": [
+    "https",
+    "de.wikipedia.org",
+    "/wiki/Home_Assistant",
+    "",
+    "",
+    ""
+   ],
+   "template": "answer/legacy.html",
+   "answer": "Home Assistant ist eine kostenlose und quelloffene Software zur Hausautomation, die als zentrales Steuerungssystem in einem Smart Home konzipiert ist. Das Hauptaugenmerk liegt auf lokaler Steuerung und Privatsphäre. More at Wikipedia (DE)"
+  }
+ ],
+ "corrections": [],
+ "infoboxes": [],
+ "suggestions": [],
+ "unresponsive_engines": []
+}

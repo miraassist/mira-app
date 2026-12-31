@@ -53,6 +53,8 @@ type Config struct {
 	Memory     Memory              `yaml:"memory"`
 	Skills     Skills              `yaml:"skills"`
 	WebSearch  WebSearch           `yaml:"web_search"`
+	// SearXNG is an own SearXNG server the web search asks first.
+	SearXNG SearXNG `yaml:"searxng"`
 	// MusicAssistant is Music Assistant's own interface, for the parts of
 	// an item (docs/spec/music-players.md, part 12).
 	MusicAssistant MusicAssistant `yaml:"music_assistant"`
@@ -863,6 +865,13 @@ type Bulletins struct {
 // integration switches it in its options.
 type WebSearch struct {
 	Enabled bool `yaml:"enabled"`
+}
+
+// SearXNG is the address of an own SearXNG server (docs/spec/web-search.md,
+// An own SearXNG server); empty, the search asks Bing. A section of its own:
+// the integration's switch writes web_search as a whole.
+type SearXNG struct {
+	URL string `yaml:"url"`
 }
 
 // MusicAssistant holds the token of a Music Assistant user with the role

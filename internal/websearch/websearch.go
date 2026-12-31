@@ -1,6 +1,6 @@
 // Package websearch is Mira's own web search (docs/spec/web-search.md): the
-// tools web_search, which asks DuckDuckGo's HTML results page, and web_page,
-// which reads the main text of one page. No browser, no key. Both only
+// tools web_search, which asks an own SearXNG server when one is set, then
+// Bing's and DuckDuckGo's results pages, and web_page, which reads the main text of one page. No browser, no key. Both only
 // read, and what they return is untrusted third-party text, so the guard
 // locks critical actions for the rest of the turn once they ran.
 package websearch
@@ -53,6 +53,9 @@ type Options struct {
 	Lang i18n.Lang
 	// Enabled says whether the tools are offered; nil means always.
 	Enabled func() bool
+	// SearXNG is the address of an own SearXNG server, tidied by
+	// SearXNGAddress; "" means none.
+	SearXNG string
 	// HTTP, BingURL and DuckDuckGoURL are for tests; AllowPrivate lets tests
 	// read pages on the loopback interface.
 	HTTP          *http.Client
@@ -65,7 +68,10 @@ type Options struct {
 type Search struct {
 	opts   Options
 	client *http.Client
-	log    *slog.Logger
+	// searxng is only for the SearXNG server: it may go into the home
+	// network, client may not.
+	searxng *http.Client
+	log     *slog.Logger
 }
 
 func New(opts Options) *Search {
@@ -107,7 +113,7 @@ func New(opts Options) *Search {
 			},
 		}
 	}
-	return &Search{opts: opts, client: client, log: opts.Logger}
+	return &Search{opts: opts, client: client, searxng: newSearXNGClient(), log: opts.Logger}
 }
 
 func (s *Search) enabled() bool {
@@ -119,9 +125,20 @@ type Result struct {
 	Title, URL, Snippet string
 }
 
-// Query asks Bing and, when that fails, DuckDuckGo; it returns up to five
-// hits.
+// Query asks SearXNG when a server is set, then Bing, then DuckDuckGo, each
+// when the one before failed; it returns up to five hits.
 func (s *Search) Query(ctx context.Context, query string) ([]Result, error) {
+	if s.opts.SearXNG != "" {
+		results, err := s.searXNG(ctx, query)
+		if err == nil {
+			return results, nil
+		}
+		// A turn broken off waits for no other source.
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		s.log.Warn("web search: SearXNG did not answer, asking Bing", "address", s.opts.SearXNG, "error", err)
+	}
 	results, err := s.bing(ctx, query)
 	if err == nil {
 		return results, nil

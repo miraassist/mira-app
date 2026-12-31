@@ -77,6 +77,7 @@ var builtSteps = map[string][]int{
 	"HC": {1},                                                              // docs/spec/ha-compat.md
 	"FB": {1, 2, 5, 7, 8},                                                  // docs/spec/fallbacks.md; steps 3 and 6 are tested in pytest
 	"MQ": {1},                                                              // docs/spec/music-quiz.md, Steps
+	"SX": {2, 3},                                                           // docs/spec/web-search.md, An own SearXNG server, Steps; step 1 was the trial, step 4 the documents
 	"RP": {1, 2},                                                           // docs/spec/random-pick.md, Steps
 	"PE": {1},                                                              // docs/spec/plan-end.md, Steps; step 2 is tested in pytest
 	"PS": {1, 2, 3},                                                        // docs/spec/schedule-receiver.md, Steps

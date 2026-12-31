@@ -1,0 +1,18 @@
+{
+ "query": "Home Assistant",
+ "results": [],
+ "answers": [],
+ "corrections": [],
+ "infoboxes": [],
+ "suggestions": [],
+ "unresponsive_engines": [
+  [
+   "bing",
+   "HTTP-Verbindungsfehler"
+  ],
+  [
+   "duckduckgo",
+   "HTTP-Verbindungsfehler"
+  ]
+ ]
+}

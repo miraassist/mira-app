@@ -153,10 +153,17 @@ mcp_servers:
   #   args: ["/opt/notes-mcp/index.js"]
   #   env: ["NOTES_KEY=${NOTES_KEY}"]
 
-# Mira's own web search (docs/spec/web-search.md): DuckDuckGo, no key. The
+# Mira's own web search (docs/spec/web-search.md): Bing, then DuckDuckGo, no key. The
 # integration's options ("General" → "Web search") win over this.
 web_search:
   enabled: true
+
+# Your own SearXNG server (docs/spec/web-search.md): with its address the web
+# search asks it first, and Bing only when it does not answer. In SearXNG's
+# settings.yml, search → formats must list json. Mira's page:
+# Setup → Connections → Web search.
+# searxng:
+#   url: http://192.168.1.20:8080
 
 # Music Assistant's own interface (docs/spec/music-players.md, part 12): with
 # the token of a Music Assistant user who is not an administrator, Mira plays

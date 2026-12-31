@@ -30,6 +30,9 @@ type Editor interface {
 	// SaveMusicAssistant writes or removes the token of Music Assistant's
 	// interface (docs/spec/music-players.md, decision 70).
 	SaveMusicAssistant(ctx context.Context, m MusicAssistantEdit) error
+	// SaveSearXNG tries the address of an own SearXNG server and writes it,
+	// or removes it (docs/spec/web-search.md); it holds after a restart.
+	SaveSearXNG(ctx context.Context, s SearXNGEdit) error
 	// CheckMCP connects to a skill's MCP server with what the form says.
 	CheckMCP(ctx context.Context, skill string, c MCPCheckRequest) MCPCheckResult
 	// ModelCheck tries a model with a real request and, when it answers,
@@ -71,6 +74,8 @@ type EditState struct {
 	// MusicAssistant says whether Music Assistant's token is set; never
 	// its value.
 	MusicAssistant MusicAssistantEdit `json:"music_assistant"`
+	// SearXNG is the own SearXNG server as the file says now.
+	SearXNG SearXNGEdit `json:"searxng"`
 	// Providers are the cloud providers the model form offers.
 	Providers []llm.Provider `json:"providers"`
 }
@@ -82,6 +87,13 @@ type MusicAssistantEdit struct {
 	Token    string `json:"token,omitempty"`
 	Remove   bool   `json:"remove,omitempty"`
 	TokenSet bool   `json:"token_set"`
+}
+
+// SearXNGEdit is the address of an own SearXNG server
+// (docs/spec/web-search.md); Remove takes it away.
+type SearXNGEdit struct {
+	URL    string `json:"url"`
+	Remove bool   `json:"remove,omitempty"`
 }
 
 // GettingToKnowEdit is the switch of getting to know.
@@ -288,6 +300,13 @@ func (h *Handler) editRoutes() {
 		}
 		return e.SaveMusicAssistant(ctx, m)
 	})))
+	h.mux.Handle(pageRoute(api.Route{Method: "PUT", Path: "/v1/ui/edit/searxng", Right: api.ConfigEdit, Summary: "Set or remove the address of an own SearXNG server", Request: SearXNGEdit{}, Response: EditState{}, Errors: []int{400, 403, 404, 422}}), h.auth(h.editSave(func(ctx context.Context, e Editor, _ string, raw json.RawMessage) error {
+		var s SearXNGEdit
+		if err := json.Unmarshal(raw, &s); err != nil {
+			return errBadBody
+		}
+		return e.SaveSearXNG(ctx, s)
+	})))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/skills/{name}/mcp-check", Right: api.SkillsTry, Summary: "Check a skill's MCP server", Request: MCPCheckRequest{}, Response: MCPCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.mcpCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-check", Right: api.SkillsTry, Summary: "Check a model before saving it", Request: ModelRequest{}, Response: ModelCheckResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelCheck))
 	h.mux.Handle(pageRoute(api.Route{Method: "POST", Path: "/v1/ui/edit/model-list", Right: api.SkillsTry, Summary: "List a server's models", Request: ModelRequest{}, Response: ModelListResult{}, Errors: []int{400, 403, 404}}), h.auth(h.modelList))
@@ -323,7 +342,7 @@ func (h *Handler) editSave(fn func(ctx context.Context, e Editor, name string, r
 			}
 		}
 		name := r.PathValue("name")
-		if err := fn(r.Context(), h.opts.Editor, name, raw); err != nil {
+		if err := fn(pageLang(r), h.opts.Editor, name, raw); err != nil {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}

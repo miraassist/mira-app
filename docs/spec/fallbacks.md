@@ -100,7 +100,7 @@ Found 2026-11-05, not changed yet. "Spec" says whether a spec decides the case.
 | 19 | `config/secrets.go` | the secrets file cannot be read: the environment only | no |
 | 20 | `tasks/manager.go`, `cmd/mira/home.go` | Home Assistant's `get_config` fails: Mira's own address of Home Assistant in links | partly |
 
-Decided already, and therefore no silent fallback: Bing → DuckDuckGo ([Web search](web-search.md)); speaker id
+Decided already, and therefore no silent fallback: SearXNG → Bing → DuckDuckGo ([Web search](web-search.md)); speaker id
 without an answer → nobody speaks, the rule "alone at home" decides ([Speaker id](speaker-id.md)); a hook that fails
 on an entity → it counts as critical, erring safe ([Hooks](hooks.md)); a matcher in doubt → a new entry
 ([Mail calendar](mail-calendar.md)); the person states unknown at a delivery → treated as someone home, erring towards

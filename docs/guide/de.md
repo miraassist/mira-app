@@ -1610,6 +1610,29 @@ Die Suche ist eingebaut und braucht keine Einrichtung. Ausschalten kannst du sie
 
 Aufwendige Fragen – Erklärungen, Vergleiche, Abwägungen („Erklär mir, wie eine Wärmepumpe funktioniert“) – gibt Mira mit dem mitgelieferten Skill **Nachdenken** an das stärkste Modell deiner Einrichtung ab und fasst das Ergebnis für dich zusammen. Welches das ist, steht in der `mira.yaml` unter `agents` bei `delegate` (siehe „Mehrere Modelle“); ohne Eintrag ist es `main`. Das Modell kann nachschlagen, aber nichts im Haus verändern. Braucht es länger als ein paar Sekunden, meldet sich Mira mit der Antwort als Nachricht. Der Skill ist ohne Eintrag an; mit `nachdenken: { enabled: false }` unter `skills` schaltest du ihn aus.
 
+<!-- id: searxng -->
+### Besser suchen mit SearXNG
+
+**Empfehlung:** Wenn du einen eigenen Server betreiben kannst, lass Mira über [SearXNG](https://docs.searxng.org) suchen. Das ist eine freie Suchmaschine für zu Hause: Sie gibt jede Anfrage an mehrere Suchmaschinen weiter und führt deren Treffer zusammen. Ohne sie fragt Mira Bing, und Bing liefert ihr oft unpassende Treffer. In unserem Vergleich mit 24 Alltagsfragen passten die Treffer von SearXNG bei allen 24, die von Bing nur bei 7.
+
+1. Installiere SearXNG, zum Beispiel als Container; wie das geht, steht in [seiner Anleitung](https://docs.searxng.org/admin/installation-docker.html).
+2. Erlaube ihm, seine Treffer an Programme herauszugeben. Dafür trägst du in seiner `settings.yml` zusätzlich `json` ein und startest SearXNG neu:
+
+   ```yaml
+   search:
+     formats:
+       - html
+       - json
+   ```
+
+3. Mira → Einrichtung → **Verbindungen** → **Websuche**: Trag die Adresse ein, unter der Mira SearXNG erreicht, etwa `http://192.168.1.20:8080`, und klick auf **Übernehmen**. Mira sucht dort einmal zur Probe. Klappt es, speichert sie die Adresse und startet neu; sonst steht dort, woran es liegt.
+
+Gut zu wissen:
+
+- Mira fragt SearXNG jetzt bei jeder Websuche zuerst, auch für das Briefing und beim Nachdenken. Antwortet es nicht oder findet es nichts, sucht sie über Bing.
+- SearXNG selbst fragt weiter Suchmaschinen im Internet. Nach vielen Suchen in kurzer Zeit kann eine davon es eine Weile aussperren; dann kommen die Treffer von den anderen.
+- Ein SearXNG, das Benutzername und Passwort verlangt, kann Mira nicht verwenden.
+
 <!-- id: reminders -->
 ## Erinnerungen, Timer und Wecker
 

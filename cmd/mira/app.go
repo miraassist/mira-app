@@ -93,7 +93,6 @@ import (
 	"github.com/miraassist/mira-app/internal/waiting"
 	"github.com/miraassist/mira-app/internal/watch"
 	"github.com/miraassist/mira-app/internal/weather"
-	"github.com/miraassist/mira-app/internal/websearch"
 	"github.com/miraassist/mira-app/internal/wifi"
 	"github.com/miraassist/mira-app/internal/zigbee"
 )
@@ -761,8 +760,7 @@ func build(ctx context.Context, cfg config.Config, opts buildOptions) (*app, err
 	}
 	// Mira's own web search (docs/spec/web-search.md); switched in the
 	// integration's options, so it is asked at every turn.
-	internal = append(internal, websearch.New(websearch.Options{Lang: a.lang, Logger: a.log,
-		Enabled: func() bool { return a.liveConfig().WebSearch.Enabled }}).Tools()...)
+	internal = append(internal, a.webSearch().Tools()...)
 	internal = append(internal, tools.MessagesRead(a.lang, a.readMessages))
 	internal = append(internal, tools.MessagesList(a.lang, a.openMessages))
 	internal = append(internal, tools.MessageAck(a.lang, a.openMessages, a.store))
@@ -2861,6 +2859,9 @@ func (a *app) allProblems() []haconv.Problem {
 	// The recorder is set to keep too little for the routines
 	// (docs/spec/routines.md, decision 30).
 	if p, ok := a.recorder.problem(a.lang); ok {
+		out = append(out, p)
+	}
+	if p, ok := a.searxngProblem(); ok {
 		out = append(out, p)
 	}
 	if a.pictures != nil {

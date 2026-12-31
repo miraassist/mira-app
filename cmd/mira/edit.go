@@ -102,6 +102,9 @@ func (e *editor) State(ctx context.Context) ui.EditState {
 	if tok := config.MapGet(config.MapGet(top, "music_assistant"), "token"); tok != nil && strings.TrimSpace(tok.Value) != "" {
 		st.MusicAssistant.TokenSet = true
 	}
+	if u := config.MapGet(config.MapGet(top, "searxng"), "url"); u != nil {
+		st.SearXNG.URL = shownSearXNG(u.Value)
+	}
 	return st
 }
 

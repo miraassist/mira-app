@@ -81,7 +81,7 @@ flowchart LR
 | `internal/tools` | Tool registry, the guard (the mechanism around the hooks: resolving a call's targets, the pending question and the user's yes), internal tools (memory, reminders, messages, `calculate`: an arithmetic expression computed exactly, since models add badly) |
 | `internal/hooks` | Hooks: small Starlark scripts that decide on every tool call (allow, confirm, deny), on three levels (system, default, the household's folder `hooks/`); what the guard decided before ([Hooks](spec/hooks.md)) |
 | `internal/mcp` | MCP host: HA Assist tools, further MCP servers |
-| `internal/websearch` | Built-in web search: `web_search` (DuckDuckGo HTML), `web_page` (main text of a page); read-only, third-party web text, can be switched off ([Web search](spec/web-search.md)) |
+| `internal/websearch` | Built-in web search: `web_search` (an own SearXNG server when one is set, then Bing, then DuckDuckGo), `web_page` (main text of a page); read-only, third-party web text, can be switched off ([Web search](spec/web-search.md)) |
 | `internal/radio` | `radio_play`: search for a station in HA's Radio Browser and start it on the speaker of the room ([Radio](spec/radio.md)) |
 | `internal/clip` | `clip_play`: a short clip from the web at the turn's satellite after the answer, as music, under a title the skill gives, so its screen does not tell what plays ([Music quiz](spec/music-quiz.md)) |
 | `internal/satellite` | `sound_play`, `display_card` and `keep_listening`: Mira's own sounds (embedded, CC0) on the speaker of the turn's satellite, a picture card on its screen (TECHO5 `notify_picture`), listening again without a question ([Sounds and cards](spec/satellite.md)) |
@@ -386,7 +386,8 @@ the one place for the schema.
 - **The built-in web search** (`web_search`, `web_page`) is marked as "read
   only" and "third-party web text" like an MCP server with `read_only`
   and `web_content`. `web_page` reads no addresses in the own network (also
-  not after a redirect), only `http`/`https`, at most 2 MB.
+  not after a redirect), only `http`/`https`, at most 2 MB. Only the search
+  request to the SearXNG server set on the page may go there.
 - **Secrets** are only in `.env`, for example tokens or the calendar URL
   with address. They reach no model.
 - **Integration and service** only talk to each other with a bearer token.

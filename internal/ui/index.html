@@ -822,6 +822,10 @@ const I18N = {
   "remote_title": "Miras Adresse für entfernte Agenten",
   "remote_hint": "Ein Agent, der auf einem anderen Gerät läuft, liefert sein Ergebnis meist direkt, solange Mira auf ihn wartet. Manche melden sich aber erst später von selbst bei Mira; dafür brauchen sie diese Adresse, so wie sie Mira im Netz erreichen. Steht bei einem Skill, dass die Adresse fehlt, trag sie hier ein. Danach Mira neu starten.",
   "remote_label": "Adresse",
+  "sx_title": "Websuche",
+  "sx_hint": "Mira sucht im Internet über Bing. Bessere Treffer bekommt sie oft über einen eigenen SearXNG-Server. Betreibst du einen, trag hier seine Adresse ein, dann fragt Mira ihn zuerst. Antwortet er nicht, sucht sie über Bing. Nach dem Speichern startet Mira neu.",
+  "sx_label": "Adresse von SearXNG",
+  "sx_remove": "Entfernen",
   "ma_title": "Music Assistant",
   "ma_hint": "Mit einem Token von Music Assistant kann Mira eine bestimmte Folge eines Podcasts spielen („Spiel Gartenfunk, Folge 12“; ein zufällig gewähltes Beispiel) und in Hörbüchern zu einem Kapitel springen („Nächstes Kapitel“). Ohne ihn spielt ein Podcast ab seiner ersten Folge. Lege in Music Assistant einen Benutzer an, der kein Administrator ist, erzeuge für ihn einen langlebigen Token und trag ihn hier ein. Danach startet Mira neu.",
   "ma_label": "Token",
@@ -1497,6 +1501,10 @@ const I18N = {
   "remote_title": "Mira's address for remote agents",
   "remote_hint": "An agent that runs on another device usually delivers its result directly while Mira waits for it. Some, though, report back to Mira later on their own; for that they need this address, as they reach Mira in the network. If a skill says the address is missing, enter it here. Then restart Mira.",
   "remote_label": "Address",
+  "sx_title": "Web search",
+  "sx_hint": "Mira searches the web with Bing. With a SearXNG server of your own she often finds better hits. If you run one, enter its address here, and Mira asks it first. If it does not answer, she searches with Bing. After saving, Mira restarts.",
+  "sx_label": "SearXNG's address",
+  "sx_remove": "Remove",
   "ma_title": "Music Assistant",
   "ma_hint": "With a token of Music Assistant, Mira can play a particular episode of a podcast (\"Play Gartenfunk, episode 12\"; an example chosen at random) and jump to a chapter in audiobooks (\"Next chapter\"). Without it, a podcast plays from its first episode. Create a user in Music Assistant who is not an administrator, make a long-lived token for it and enter it here. Mira restarts afterwards.",
   "ma_label": "Token",
@@ -2171,6 +2179,10 @@ const I18N = {
   "remote_title": "L'indirizzo di Mira per gli agenti remoti",
   "remote_hint": "Un agente che gira su un altro dispositivo di solito consegna il suo risultato direttamente mentre Mira lo aspetta. Alcuni però riferiscono a Mira più tardi di loro iniziativa; per questo serve loro questo indirizzo, così come raggiungono Mira nella rete. Se una skill dice che manca l'indirizzo, inseriscilo qui. Poi riavvia Mira.",
   "remote_label": "Indirizzo",
+  "sx_title": "Ricerca web",
+  "sx_hint": "Mira cerca sul web con Bing. Con un tuo server SearXNG trova spesso risultati migliori. Se ne hai uno, inserisci qui il suo indirizzo e Mira lo interroga per primo. Se non risponde, cerca con Bing. Dopo il salvataggio Mira si riavvia.",
+  "sx_label": "Indirizzo di SearXNG",
+  "sx_remove": "Rimuovi",
   "ma_title": "Music Assistant",
   "ma_hint": "Con un token di Music Assistant, Mira può riprodurre un episodio preciso di un podcast («Riproduci Gartenfunk, episodio 12»; un esempio scelto a caso) e saltare a un capitolo negli audiolibri («Capitolo successivo»). Senza, un podcast parte dal suo primo episodio. Crea in Music Assistant un utente che non sia amministratore, genera per lui un token di lunga durata e inseriscilo qui. Poi Mira si riavvia.",
   "ma_label": "Token",
@@ -3092,10 +3104,47 @@ async function connections() {
         placeholder="http://192.168.1.10:8787" autocomplete="off"></div>
       ${applyRow()}
     </form></section>` : ""}
+  <section class="card" id="web-search"></section>
   <section class="card" id="music-assistant"></section>
   <section class="card" id="tokens"></section>`;
+  webSearch();
   musicAssistant();
   tokens();
+}
+// ---- Web search (docs/spec/web-search.md, An own SearXNG server) ---------
+async function webSearch() {
+  const el = $("#web-search");
+  if (!el) return;
+  let addr = "";
+  try { addr = ((await api("GET", "/v1/ui/edit")).searxng || {}).url || ""; }
+  catch (e) {
+    el.innerHTML = `<h2>${T.sx_title}</h2><p class="msg err">${esc(e.message)}</p>`;
+    return;
+  }
+  const remove = addr ? `<button type="button" class="secondary" onclick="webSearchRemove()">${T.sx_remove}</button>` : "";
+  el.innerHTML = `<h2>${T.sx_title}</h2>
+    <p class="hint">${T.sx_hint}</p>
+    <form onsubmit="event.preventDefault(); webSearchSave(this)">
+      <div class="grid"><label>${T.sx_label}</label><input name="url" value="${esc(addr)}"
+        placeholder="http://192.168.1.20:8080" autocomplete="off" required></div>
+      ${applyRow(remove)}
+    </form>`;
+}
+async function webSearchSave(form) {
+  try {
+    await api("PUT", "/v1/ui/edit/searxng", { url: form.url.value.trim() });
+    if (window.miraEdited) miraEdited();
+    await webSearch();
+    const again = $("#web-search form");
+    if (again) applied(again);
+  } catch (e) { message(e.message, false); }
+}
+async function webSearchRemove() {
+  try {
+    await api("PUT", "/v1/ui/edit/searxng", { url: "", remove: true });
+    if (window.miraEdited) miraEdited();
+    await webSearch();
+  } catch (e) { message(e.message, false); }
 }
 // ---- Music Assistant (docs/spec/music-players.md, part 12) ---------------
 // The token of Music Assistant's own interface: the page shows only whether
