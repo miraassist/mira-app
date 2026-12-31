@@ -138,7 +138,7 @@ mcp_servers:
     disabled: true
     read_only: true
     # Results are untrusted web text: using this server locks critical
-    # actions (locks, alarm, garage) for the rest of the turn.
+    # actions (locks, alarm, garage) for the rest of the turn; after it, they ask.
     web_content: true
     # tools: [search]          # only these tools of the server; without it, all
     # confirm: [delete]        # these tools run only after the user's yes

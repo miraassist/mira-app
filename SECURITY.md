@@ -51,4 +51,8 @@ blueprints, automations and scripts there. Findings in these areas are especiall
   `X-Mira-Usage`), no token; what reaches the report, what could link it to a house, and the key's keeping;
 - the bulletins (docs/spec/bulletins.md): read once a day from mira-assist.com, sending nothing of the house, and shown
   to admins on Mira's page as plain text, links only to mira-assist.com and github.com/miraassist;
+- the third-party mark (docs/spec/third-party-mark.md): what text from outside (web pages, mails, calendar events) can
+  make Mira do, the fixed question before it, and which addresses she and the devices load after it;
+- the address of an own SearXNG server (`PUT /v1/ui/edit/searxng`, docs/spec/web-search.md): Mira calls it in the home
+  network when it is entered and at every web search;
 - anything that lets a voice, a chat message, a web page or a skill make Mira act beyond what the user allowed.
