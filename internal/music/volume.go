@@ -15,8 +15,9 @@ import (
 )
 
 // ToolVolume is the one tool for every volume (docs/spec/music-players.md,
-// part 7, decisions 51 to 55): the music that plays, found by Mira, or a
-// device the user names. Home Assistant's HassSetVolume and
+// part 7, decisions 51 to 55 and 79): the music that plays, found by Mira,
+// the satellite the user speaks to while nothing plays, or a device the user
+// names. Home Assistant's HassSetVolume and
 // HassSetVolumeRelative are hidden from the model (HiddenHATools).
 const ToolVolume = "volume"
 
@@ -29,16 +30,20 @@ const stepPoints = 0.10
 
 // VolumeRequest is what the tool asks for: Step whole steps or Level in
 // percent (exactly one); Name a device the user named and Area a room the
-// user named ("" for none); TurnArea the turn's area id.
+// user named ("" for none); TurnArea the turn's area id and TurnDevice its
+// device id ("" for none, as in a chat).
 type VolumeRequest struct {
 	Step                 *int
 	Level                *float64
 	Name, Area, TurnArea string
+	TurnDevice           string
 }
 
 // VolumeResult is what was done. Lowered: the players were lowered by Mira
 // and get the new volume when the turn ends; else they have it at once.
-// Players are the players with their new volume. Otherwise one of: Unknown
+// Players are the players with their new volume. NoMusic: no music played,
+// and the player is the speaker of the satellite the user speaks to
+// (decision 79). Otherwise one of: Unknown
 // an area Mira does not know (Areas the areas with media
 // players), UnknownName a name that reaches no media player, Ambiguous the
 // media players a name reaches, NoVolume a named player without a volume,
@@ -46,6 +51,7 @@ type VolumeRequest struct {
 // Players: no music plays there.
 type VolumeResult struct {
 	Lowered     bool
+	NoMusic     bool
 	Players     []PlayerVolume
 	Unknown     string
 	Areas       []string
@@ -160,7 +166,7 @@ func (d *Ducker) SetVolume(ctx context.Context, req VolumeRequest) (VolumeResult
 				return d.later(a, dk, []string{ids[0]}, req, player), nil
 			}
 		}
-		return d.now(ctx, []Player{player(ids[0])}, req, true)
+		return d.now(ctx, []Player{player(ids[0])}, req, true, nil)
 	}
 	// The music: what Mira lowered in the area (decision 51).
 	if dk := d.areas[area]; area != "" && dk != nil && len(dk.players) > 0 {
@@ -174,7 +180,17 @@ func (d *Ducker) SetVolume(ctx context.Context, req VolumeRequest) (VolumeResult
 			cands = append(cands, p)
 		}
 	}
-	return d.now(ctx, cands, req, false)
+	// While none plays, it is the speaker of the satellite the user speaks
+	// to (decision 79). The room the user speaks in counts as not named; in
+	// another room nothing is set.
+	var own *Player
+	if d.o.Speaker != nil && req.TurnDevice != "" && area == req.TurnArea {
+		if id := d.o.Speaker(ctx, req.TurnDevice); id != "" {
+			p := player(id)
+			own = &p
+		}
+	}
+	return d.now(ctx, cands, req, false, own)
 }
 
 // later gives lowered players their new volume, from their volume before:
@@ -195,14 +211,19 @@ func (d *Ducker) later(area string, dk *ducked, ids []string, req VolumeRequest,
 }
 
 // now sets players at once, from their volume now: those that play, or
-// with named the one player the user named, whatever its state.
-func (d *Ducker) now(ctx context.Context, cands []Player, req VolumeRequest, named bool) (VolumeResult, error) {
-	if len(cands) == 0 {
-		return VolumeResult{}, nil
-	}
-	ids := make([]string, len(cands))
+// with named the one player the user named, whatever its state. own is the
+// speaker of the satellite the user speaks to, taken when none plays (nil
+// for none).
+func (d *Ducker) now(ctx context.Context, cands []Player, req VolumeRequest, named bool, own *Player) (VolumeResult, error) {
+	ids := make([]string, len(cands), len(cands)+1)
 	for i, p := range cands {
 		ids[i] = p.Entity
+	}
+	if own != nil && !slices.Contains(ids, own.Entity) {
+		ids = append(ids, own.Entity)
+	}
+	if len(ids) == 0 {
+		return VolumeResult{}, nil
 	}
 	vols, err := d.o.Volumes(ctx, ids)
 	if err != nil {
@@ -225,6 +246,13 @@ func (d *Ducker) now(ctx context.Context, cands []Player, req VolumeRequest, nam
 		return VolumeResult{Several: targets}, nil
 	}
 	res := VolumeResult{}
+	if len(targets) == 0 && own != nil {
+		if !vols[own.Entity].Known {
+			d.log.Info("volume: no music plays and the satellite's speaker has no volume; nothing is set", "player", own.Entity, "state", vols[own.Entity].State)
+			return VolumeResult{NoVolume: own}, nil
+		}
+		targets, res.NoMusic = []Player{*own}, true
+	}
 	var done []string
 	for _, p := range targets {
 		from := vols[p.Entity].Level
@@ -236,7 +264,10 @@ func (d *Ducker) now(ctx context.Context, cands []Player, req VolumeRequest, nam
 		res.Players = append(res.Players, PlayerVolume{Player: p, Level: to})
 		done = append(done, fmt.Sprintf("%s %.2f->%.2f", p.Entity, from, to))
 	}
-	if len(done) > 0 {
+	switch {
+	case res.NoMusic:
+		d.log.Info("volume set: no music plays, so the satellite's speaker", "players", strings.Join(done, ", "))
+	case len(done) > 0:
 		d.log.Info("volume set", "players", strings.Join(done, ", "))
 	}
 	return res, nil
@@ -257,7 +288,7 @@ func playerAreas(players []Player) []string {
 
 type volumeTexts struct {
 	desc, stepDesc, levelDesc, nameDesc, areaDesc string
-	later, now, nonePlays, several, unknown       string
+	later, now, own, nonePlays, several, unknown  string
 	unknownName, ambiguous, noVolume              string
 }
 
@@ -265,7 +296,8 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 	i18n.DE: {
 		desc: "Stellt jede Lautstärke: lauter, leiser oder auf einen Wert („Musik lauter“, „Mach die Musik zwei Stufen leiser“, " +
 			"„Musik auf 20 Prozent“, „Fernseher leiser“). Ohne name ist es die Musik, die gerade läuft: den Player findet das Werkzeug " +
-			"selbst, den, der im Raum des Geräts spielt. Eine Stufe sind 10 Prozent, bei der Musik gerechnet von der Lautstärke, die sie " +
+			"selbst, den, der im Raum des Geräts spielt. Läuft dort nichts, ist es das Gerät, mit dem der Nutzer spricht („Stell die " +
+			"Lautstärke auf 40 Prozent“). Eine Stufe sind 10 Prozent, bei der Musik gerechnet von der Lautstärke, die sie " +
 			"hatte, bevor du zugehört hast. Genau eins von step und level.",
 		stepDesc:  "Um wie viele Stufen: positiv lauter, negativ leiser („lauter“ = 1, „zwei Stufen leiser“ = -2).",
 		levelDesc: "Auf welchen Wert, in Prozent von 0 bis 100 („auf 20 Prozent“ = 20).",
@@ -273,6 +305,7 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 		areaDesc:  "Nur wenn der Nutzer einen Raum nennt („Musik in der Küche lauter“). Sonst weglassen.",
 		later:     "Ergebnis: Nach deiner Antwort kommt die Musik mit dieser Lautstärke zurück: %s.",
 		now:       "Ergebnis: Die Lautstärke ist jetzt: %s.",
+		own:       "Ergebnis: Es läuft keine Musik; geändert ist die Lautstärke des Geräts, mit dem der Nutzer spricht. Sie ist jetzt: %s.",
 		nonePlays: "Ergebnis: nichts geändert. Dort läuft gerade keine Musik.",
 		several:   "Ergebnis: nichts geändert. Musik läuft in mehreren Räumen: %s. Frag den Nutzer, in welchem Raum, und ruf volume dann mit area auf.",
 		unknown:   "Ergebnis: nichts geändert. „%s“ ist kein Raum, den ich kenne. Die Räume mit Lautsprechern: %s.",
@@ -284,7 +317,8 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 	i18n.EN: {
 		desc: "Sets every volume: louder, quieter or to a value (\"Music louder\", \"Turn the music down two steps\", " +
 			"\"Music to 20 percent\", \"TV quieter\"). Without name it is the music that plays: the tool finds the player itself, the " +
-			"one that plays in the device's room. A step is 10 percent, for the music counted from the volume it had before you " +
+			"one that plays in the device's room. While nothing plays there, it is the device the user speaks to (\"Set the volume to " +
+			"40 percent\"). A step is 10 percent, for the music counted from the volume it had before you " +
 			"listened. Exactly one of step and level.",
 		stepDesc:  "By how many steps: positive louder, negative quieter (\"louder\" = 1, \"two steps down\" = -2).",
 		levelDesc: "To which value, in percent from 0 to 100 (\"to 20 percent\" = 20).",
@@ -292,6 +326,7 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 		areaDesc:  "Only when the user names a room (\"Music in the kitchen louder\"). Otherwise leave it out.",
 		later:     "Result: After your answer the music comes back at this volume: %s.",
 		now:       "Result: The volume is now: %s.",
+		own:       "Result: No music plays; what changed is the volume of the device the user speaks to. It is now: %s.",
 		nonePlays: "Result: nothing changed. No music plays there now.",
 		several:   "Result: nothing changed. Music plays in several rooms: %s. Ask the user which room, then call volume with area.",
 		unknown:   "Result: nothing changed. \"%s\" is no room I know. The rooms with speakers: %s.",
@@ -303,7 +338,8 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 	i18n.IT: {
 		desc: "Regola qualsiasi volume: più alto, più basso o a un valore (\"Musica più alta\", \"Abbassa la musica di due livelli\", " +
 			"\"Musica al 20 per cento\", \"TV più bassa\"). Senza name è la musica in riproduzione: lo strumento trova da solo il player, " +
-			"quello che suona nella stanza del dispositivo. Un livello è il 10 per cento, per la musica calcolato dal volume che aveva prima " +
+			"quello che suona nella stanza del dispositivo. Se lì non suona nulla, è il dispositivo con cui parla l'utente (\"Imposta il " +
+			"volume al 40 per cento\"). Un livello è il 10 per cento, per la musica calcolato dal volume che aveva prima " +
 			"che tu ascoltassi. Esattamente uno tra step e level.",
 		stepDesc:  "Di quanti livelli: positivo più alto, negativo più basso (\"più alto\" = 1, \"due livelli più basso\" = -2).",
 		levelDesc: "A quale valore, in percentuale da 0 a 100 (\"al 20 per cento\" = 20).",
@@ -311,6 +347,7 @@ var volumeCatalog = map[i18n.Lang]volumeTexts{
 		areaDesc:  "Solo quando l'utente nomina una stanza (\"Musica in cucina più alta\"). Altrimenti tralascialo.",
 		later:     "Risultato: dopo la tua risposta la musica torna con questo volume: %s.",
 		now:       "Risultato: il volume ora è: %s.",
+		own:       "Risultato: non suona musica; è cambiato il volume del dispositivo con cui parla l'utente. Ora è: %s.",
 		nonePlays: "Risultato: nulla cambiato. Lì al momento non suona musica.",
 		several:   "Risultato: nulla cambiato. La musica suona in più stanze: %s. Chiedi all'utente in quale stanza, poi chiama volume con area.",
 		unknown:   "Risultato: nulla cambiato. \"%s\" non è una stanza che conosco. Le stanze con altoparlanti: %s.",
@@ -359,7 +396,8 @@ func VolumeTool(lang i18n.Lang, d *Ducker) tools.InternalTool {
 			case a.Level != nil && (*a.Level < 0 || *a.Level > 100):
 				return "", fmt.Errorf("level of %s is outside 0 to 100: %.200q", ToolVolume, string(inv.Args))
 			}
-			res, err := d.Volume(ctx, VolumeRequest{Step: a.Step, Level: a.Level, Name: a.Name, Area: a.Area, TurnArea: inv.Area})
+			res, err := d.Volume(ctx, VolumeRequest{Step: a.Step, Level: a.Level, Name: a.Name, Area: a.Area, TurnArea: inv.Area,
+				TurnDevice: inv.DeviceID})
 			if err != nil {
 				return "", fmt.Errorf("%s: %w", ToolVolume, err)
 			}
@@ -391,6 +429,9 @@ func VolumeAnswer(lang i18n.Lang, res VolumeResult) string {
 	}
 	if res.Lowered {
 		return fmt.Sprintf(t.later, strings.Join(out, ", "))
+	}
+	if res.NoMusic {
+		return fmt.Sprintf(t.own, strings.Join(out, ", "))
 	}
 	return fmt.Sprintf(t.now, strings.Join(out, ", "))
 }

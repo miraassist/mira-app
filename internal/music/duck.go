@@ -34,6 +34,10 @@ type DuckOptions struct {
 	// tool volume sets those that play when Mira lowered none (decision
 	// 51); nil is Players.
 	Media func() []Player
+	// Speaker is the media player of a satellite's device, exposed or not;
+	// "" for none. The tool volume sets it while no music plays (decision
+	// 79); nil is none.
+	Speaker func(ctx context.Context, device string) string
 	// Area is the area id of an area's id, name or alias; "" for none.
 	Area func(name string) string
 	// Watch subscribes to the states of the satellites (filtered to the

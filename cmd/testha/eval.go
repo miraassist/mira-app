@@ -53,6 +53,9 @@ type ScenarioSetup struct {
 	Home []string `yaml:"home"`
 	// States sets entities before the scenario; they are restored after.
 	States map[string]string `yaml:"states"`
+	// Volumes sets media players to a volume in percent before the
+	// scenario; it is restored after.
+	Volumes map[string]float64 `yaml:"volumes"`
 	// Restore are further entities the scenario may change.
 	Restore []string `yaml:"restore"`
 	// Rewe is korb's state at the fake for a scenario with the skill rewe

@@ -387,7 +387,7 @@ Feature: MU Music with Music Assistant
 
   @step12
   Scenario: MU-56 Nothing plays, several rooms, an unknown area, a name
-    When no Music Assistant player plays in the area, the tool sets nothing and says no music plays there
+    When no player plays in the area and the turn has no satellite, the tool sets nothing and says no music plays there (with a satellite: MU-99)
     And in a turn without an area, with music in two areas, it sets nothing and names them
     And an area Mira does not know is said, with the areas that have media players
     And a name of one media player sets it at once from its volume now; a name of none is said
@@ -639,3 +639,31 @@ Feature: MU Music with Music Assistant
   @step21
   Scenario: MU-98 The model is told
     Then the descriptions of music_play and music_move say that a device without a player of its own uses the only one in the room
+
+  @step22
+  Scenario: MU-99 No music plays: the speaker of the satellite the user speaks to
+    Given two satellites in the living room, both idle at 70 %, and no player plays there
+    When a turn from the first one calls volume with level 40, or with step -2
+    Then only the first one's speaker is set at once, to 40 %, or to 50 %
+    And so it is with the living room as area: the room the user speaks in counts as not named
+    And the players of the area and the speaker are read in one call
+    And the result says that no music plays and names the device the user speaks to with its new volume
+    And a log line names the speaker with both volumes and that no music played
+
+  @step22
+  Scenario: MU-100 Music that plays goes before the satellite's speaker
+    Given an idle satellite in the living room, where another player plays
+    When a turn from the satellite calls volume with step 1
+    Then the player that plays gets the new volume, lowered or not, and the satellite's speaker is not set
+
+  @step22
+  Scenario: MU-101 No satellite's speaker to take: nothing is set
+    Given no player plays
+    Then volume with another area than the turn's sets nothing and says no music plays there
+    And so does a turn without a device, and one whose device has no media player; no other player is set
+    And a satellite's speaker without a volume is said to be off or not reachable
+    And Home Assistant refusing the speaker's volume is the tool's error naming it, with a log line
+
+  @step22
+  Scenario: MU-102 The model is told
+    Then the description of volume says in every language that while nothing plays it is the device the user speaks to

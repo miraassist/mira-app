@@ -107,3 +107,25 @@ func TestMU50_TheDeviceNamesComeFromTheDeviceRegistry(t *testing.T) {
 		t.Error("an unknown device was found")
 	}
 }
+
+// MU-99 … the satellite's speaker is the media player on the turn's device,
+// also when it is not exposed; it then goes by its device's name.
+func TestMU99_TheSpeakerAndItsNameComeFromTheTurnsDevice(t *testing.T) {
+	snap := structure.Build(structure.Registry{
+		Devices: []haws.Device{{ID: "sat", Name: "show", NameByUser: "Show"}, {ID: "phone", Name: "Phone"}},
+		Entities: []haws.Entity{
+			{EntityID: "assist_satellite.show", DeviceID: "sat"},
+			{EntityID: "media_player.show_speaker", DeviceID: "sat"},
+		},
+		Exposed: map[string]bool{},
+	})
+	if got := snap.DeviceEntity("sat", "media_player"); got != "media_player.show_speaker" {
+		t.Errorf("speaker %q", got)
+	}
+	if got := snap.DeviceEntity("phone", "media_player"); got != "" {
+		t.Errorf("speaker of a phone %q", got)
+	}
+	if got := playerLabel(snap, "media_player.show_speaker"); got != "Show" {
+		t.Errorf("label %q", got)
+	}
+}
