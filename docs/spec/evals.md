@@ -67,10 +67,10 @@ steps:
 cleanup: restore                # test HA back to its initial state
 ```
 
-- **Preparation**: appointments and list items relative to today, memory facts, who is at home (the sim switches of the test HA), waiting messages.
+- **Preparation**: appointments and list items relative to today, memory facts, who is at home (the sim switches of the test HA), waiting messages, media players' volumes in percent (`setup.volumes`, set back after the run).
 - **Steps**: sentence, place (satellite via its device ID) or person and channel. Several steps are one conversation.
 - **Days relative to today** in a step's sentence, as in a mail: `{{+40}}` is the German date 40 days on.
-- **Expectations** per step and level. Checks on the result exist as fixed building blocks (`event_exists`, `calendar_empty`, `todo_item`, `alarm_set` (a device's alarm), `mira_alarm` (Mira's alarm, [Alarm](alarm.md)), `fact_saved`, `message_for` (with `day` and `time` a reminder due then; `contains` may give alternatives with `|`, as `answer.contains` does) …). So a scenario stays readable and need not query anything itself.
+- **Expectations** per step and level. Checks on the result exist as fixed building blocks (`event_exists`, `calendar_empty`, `todo_item`, `alarm_set` (a device's alarm), `mira_alarm` (Mira's alarm, [Alarm](alarm.md)), `fact_saved`, `message_for` (with `day` and `time` a reminder due then; `contains` may give alternatives with `|`, as `answer.contains` does), `entity_state` (a state, or with `volume` a media player's volume in percent) …). So a scenario stays readable and need not query anything itself.
 - **Cleanup**: After each run the test HA is as before. Alarms on the Show are always deleted.
 
 ## Model setups

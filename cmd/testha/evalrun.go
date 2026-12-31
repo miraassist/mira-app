@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
 	"slices"
@@ -178,9 +179,38 @@ func containsOne(text, want string) bool {
 }
 
 // StateCheck wants an entity in a state; "opening|open" allows either.
+// Volume wants a media player at this volume in percent; with it, State may
+// be left out.
 type StateCheck struct {
-	Entity string `yaml:"entity"`
-	State  string `yaml:"state"`
+	Entity string   `yaml:"entity"`
+	State  string   `yaml:"state"`
+	Volume *float64 `yaml:"volume"`
+}
+
+// entityState is an entity's state as the REST API gives it, as far as the
+// checks read it.
+type entityState struct {
+	State      string `json:"state"`
+	Attributes struct {
+		Volume *float64 `json:"volume_level"`
+	} `json:"attributes"`
+}
+
+// findState says what is wrong with an entity's state; "" when it is as wanted.
+func findState(st entityState, c StateCheck) string {
+	if (c.State != "" || c.Volume == nil) && !slices.Contains(strings.Split(c.State, "|"), st.State) {
+		return fmt.Sprintf("%s is %s, not %s", c.Entity, st.State, c.State)
+	}
+	if c.Volume == nil {
+		return ""
+	}
+	if st.Attributes.Volume == nil {
+		return fmt.Sprintf("%s (%s) has no volume, wanted %.0f %%", c.Entity, st.State, *c.Volume)
+	}
+	if got := *st.Attributes.Volume * 100; math.Abs(got-*c.Volume) > 0.5 {
+		return fmt.Sprintf("%s is at %.0f %%, not %.0f %%", c.Entity, got, *c.Volume)
+	}
+	return ""
 }
 
 type TaskCheck struct {
@@ -698,15 +728,11 @@ func (r *evalRun) checkResult(ctx context.Context, c ResultCheck) string {
 		}
 		return findMessage(msgs.Items, *c.MessageFor)
 	case c.EntityState != nil:
-		var st struct {
-			State string `json:"state"`
-		}
+		var st entityState
 		if err := r.ha(ctx, "GET", "/api/states/"+c.EntityState.Entity, nil, &st); err != nil {
 			return err.Error()
 		}
-		if !slices.Contains(strings.Split(c.EntityState.State, "|"), st.State) {
-			return fmt.Sprintf("%s is %s, not %s", c.EntityState.Entity, st.State, c.EntityState.State)
-		}
+		return findState(st, *c.EntityState)
 	case c.TaskExists != nil:
 		var tpl string
 		if err := r.ha(ctx, "POST", "/api/template", map[string]any{"template": `{% for e in label_entities('mira') %}{{ state_attr(e, 'friendly_name') }};{% endfor %}`}, &tpl); err != nil {

@@ -1,6 +1,6 @@
 # Music with Music Assistant – spec
 
-Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Steps 18 and 19 (a stopped player as the source, podcasts by type, decisions 67 and 68, after live 2026-12-19): rows I1, I2, N7, N8 tried on the test HA, built 2026-12-19, not released. Step 20 (a part of an item through Music Assistant's interface, decisions 69 to 76) built 2026-12-19, not released. Step 21 (a device without a player of its own, decision 78) built 2026-12-27, not released. Scenarios: [music-players.feature](music-players.feature).
+Status 2026-12-10: steps 1, 2 and 4 to 10 built and released in 0.29.0, step 11 (decision 50, "hier" is the device the user speaks to) in 0.43.0 (on live, seen 2026-12-10), step 12 (one tool for every volume, decisions 51 to 55) in 0.43.2; step 3, the run on live, is open; step 5 (radio) tried on the test HA; step 8 (ducking): its setting back changed after live (decision 35), the players that lower themselves recognised by their manufacturer (decision 39), not run end to end on the test HA. Steps 13 and 14 (decisions 56 to 58, after live 2026-12-10) built 2026-12-10, row T2 tried on the test HA, on live (local build); not released. Steps 15 and 16 (`music_play`, decisions 59 to 62, after live 2026-12-12): row P3 tried on the test HA, built 2026-12-12, on live (local build). Step 17 (by name in one call, decisions 63 to 66, after live 2026-12-12) built 2026-12-12. Steps 18 and 19 (a stopped player as the source, podcasts by type, decisions 67 and 68, after live 2026-12-19): rows I1, I2, N7, N8 tried on the test HA, built 2026-12-19, not released. Step 20 (a part of an item through Music Assistant's interface, decisions 69 to 76) built 2026-12-19, not released. Step 21 (a device without a player of its own, decision 78) built 2026-12-27, not released. Step 22 (a volume while nothing plays is the satellite's speaker, decision 79) built 2026-12-30, not released. Scenarios: [music-players.feature](music-players.feature).
 
 ## Goal
 
@@ -498,6 +498,7 @@ Two faults: Home Assistant's relative tools step from the lowered volume, and th
 | 53 | How big a step is | 10 percentage points; "zwei Stufen lauter" is 20; a level in percent is taken as it is; the result stays within 0 and 100 % (the maintainer: "lauter muss einen größeren Schritt machen"; Home Assistant's step was one step of the device, 1.25 % on the receiver, 2 % on Music Assistant) |
 | 54 | A device the user names | The tool resolves the name as the house structure resolves names and aliases (exposed media players, in the named area if one is said): one → that player, from its volume before when Mira lowered it, else from its volume now, at once; none or several → nothing is set, the tool says so (with the candidates) and the model asks. Floors are no target (the house structure knows none) |
 | 55 | Home Assistant's volume tools | One tool for every volume (the maintainer: "EIN Tool anbieten, was das einfach für alles kann, und die anderen Lautstärke-Tools raus nehmen. Das schließt Modellfehler einfach aus"): `HassSetVolume` and `HassSetVolumeRelative` of Home Assistant's server are hidden, with or without the domain before the intent: not listed, and a call of one is an unknown tool. Muting stays with Home Assistant (it does not touch the volume). A departure from "do not rebuild what Home Assistant offers", for the name of a device only, given by the live case above. Decision 35's watch of the volume tool calls is gone |
+| 79 | A volume without a device or a room ("lauter", "Lautstärke auf 40 Prozent"; added 2026-12-30, issue #31; the maintainer) | Something plays in the room: that, as decision 51. Nothing plays: the speaker of the satellite that heard it, also when it is idle. Mira decides it by what plays, not by the user's words: "Musik lauter" while nothing plays is the satellite too. The room the user speaks in counts as not named, as in decision 56 ("lauter hier im Wohnzimmer"; the maintainer, 2026-12-31); in another room where nothing plays, nothing is set. Reason: Home Assistant's volume tools are hidden (decision 55), so while nothing plays the satellite's volume could only be changed by its name. Not chosen: always the satellite's speaker (the issue's proposal; "lauter" while music plays would no longer reach the music); an argument by which the model says whether the user spoke of music (one more thing for the model to get wrong, for a rare case) |
 
 **Example dialogues** (the Onkyo plays at 52 % in the living room; the user speaks to the Show there, which lowers
 it to 17 %):
@@ -505,7 +506,13 @@ it to 17 %):
 - "Musik lauter" → `volume` with `step` 1 → "Lauter gestellt." → when the Show is idle, the Onkyo plays at 62 %.
 - "Mach die Musik zwei Stufen leiser" → `step` -2 → after the turn 32 %.
 - "Musik auf 20 Prozent" → `level` 20 → after the turn 20 %.
-- "Lauter" while nothing plays in the room → the tool says no music plays there → "Hier läuft gerade keine Musik."
+- "Lauter" while the Onkyo plays → `step` 1 → as "Musik lauter": after the turn the Onkyo plays at 62 %.
+- "Stell die Lautstärke auf 40 Prozent" while nothing plays in the room → `level` 40 → the Show's speaker is at 40 % at
+  once → "Ich bin jetzt auf 40 Prozent." (decision 79)
+- "Zwei Stufen leiser" while nothing plays and the Show is at 70 % → `step` -2 → the Show is at 50 % at once.
+- "Lauter hier im Wohnzimmer" there while nothing plays → `step` 1, `area` "Wohnzimmer" → the Show, as without `area`;
+  "Lauter in der Küche", where nothing plays → the tool says no music plays there.
+- "Mach lauter" in the Telegram chat while nothing plays → `step` 1 → no satellite, so the tool says no music plays.
 - "Fernseher leiser" → `step` -1, `name` "Fernseher" → the TV at once 10 points quieter than now.
 - In the Telegram chat, "Mach die Musik in der Küche lauter" → `step` 1, `area` "Küche" → the kitchen's playing player
   at once 10 points louder than now (nothing is lowered there).
@@ -525,18 +532,29 @@ it to 17 %):
    to them); each that plays
    with a volume gets its new volume, from its volume now, at once with `media_player.volume_set`. A turn without an
    area and without `area`: the players that play anywhere; more than one area: nothing is set, the tool names them,
-   and the model asks the user which room. Nothing plays there: nothing is set, the tool says so.
-6. One log line names the players and both volumes ("volume after the turn" or "volume set").
+   and the model asks the user which room. Nothing plays there: step 6.
+6. **No music plays** (decision 79): without `name`, and without `area` or with the turn's own, the speaker of the turn's device gets the new
+   volume at once, from its volume now, whatever its state. It is the media player on the satellite's device, where
+   Mira plays her sounds (`speakerOf`, as the alarm takes it), exposed or not (one not exposed goes by its
+   device's name). Its state comes with the read of step 5,
+   so there is no second one. With another `area`, or when the turn has no device (a chat) or the device no media
+   player: nothing is set, and the tool says no music plays there. Another player of the room is never taken. Music
+   that Mira lowered plays, so this step never meets a lowered player.
+7. One log line names the players and both volumes ("volume after the turn" or "volume set"); for step 6 it says that
+   no music played and the satellite's speaker was taken.
 
 **What the model is told**: the tool's description says it sets every volume; without `name` it is the music that
 plays, whose player the tool finds itself; a step is 10 %, for the music from the volume it had before Mira listened;
-`name` only for a device the user names that is not the music, `area` only for a room the user names. Home
+`name` only for a device the user names that is not the music, `area` only for a room the user names. Since step 22:
+while nothing plays it is the device the user speaks to; and the result of step 6 says that no music plays and that this is now the
+volume of the device the user speaks to, so the model does not speak of music. Home
 Assistant's volume tools are not offered. The result names the players and their new volume, and says when the music
 comes back with it (after the answer).
 
 **Its errors**: the arguments wrong (both, neither, a level outside 0 to 100): the tool's error with the arguments.
 An `area` Mira does not know: the tool says so with the areas that have media players. A name that reaches
-no media player or several: the tool says so (with the candidates). Reading the players fails: the tool's error with
+no media player or several: the tool says so (with the candidates). The satellite's speaker has no volume (off or not reachable): the tool says so,
+as for a named device; nothing is set. Reading the players fails: the tool's error with
 the cause, a log line; nothing is set. Home Assistant refuses `volume_set` (not lowered): the tool's error naming the
 player and the cause, a log line. The ducker does not run (Mira stops): the tool's error. Setting back refused at
 the turn's end: as above, the existing log line.
@@ -544,7 +562,12 @@ the turn's end: as above, the existing log line.
 **Its costs**: lowered: no call to Home Assistant; the turn waits for the ducker's goroutine, which may be busy with
 a lowering or setting back of another area (one `volume_set` per player there). Not lowered: one `GetStates` filtered
 to the area's exposed media players (or the named one) and one `volume_set` per player set. It grows with the
-number of players in the area.
+number of players in the area. The satellite's speaker (step 6): the same one `GetStates` with one entity more, and one
+`volume_set`; the turn waits for both.
+
+**Its signal** (step 6): the answer of `volume_set`, as for every player not lowered; no state is waited for. That the
+call sets an idle satellite's speaker is known from the alarm ([Alarm](alarm.md), row 1, 2026-11-22, fake Show and
+Show).
 
 ## Part 8: winding within the song (`music_seek`)
 
@@ -1050,3 +1073,9 @@ prefix.
 21. **A device without a player of its own takes the only one in its room** (decision 78, issue #25;
     `internal/music`). Scenarios MU-96 to MU-98; MU-51 narrowed to rooms with several players. The descriptions of
     both tools and the guide (de, en) say it. Built 2026-12-27.
+22. **A volume while nothing plays is the satellite's speaker** (decision 79, issue #31; `internal/music`,
+    `cmd/mira`). Scenarios MU-99 to MU-102; MU-56 narrowed. The tool's texts in German, English and Italian,
+    and the guide (de, en) say it. What the model decides is an eval (`evals/scenarios`): "Stell die Lautstärke auf
+    40 Prozent" calls `volume` with `level` 40, without `name` and `area`
+    (`125-lautstaerke-ohne-musik.yaml`; `setup.volumes` and `volume` in `entity_state` are new in the runner). Built
+    2026-12-30; the run on live is left for the maintainer.

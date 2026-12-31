@@ -127,6 +127,16 @@ func hiddenPlayTool(players func() bool) func(string) bool {
 	}
 }
 
+// playerLabel is the name a player goes by: its own, or for one that is not
+// exposed (a satellite's speaker, docs/spec/music-players.md, decision 79)
+// its device's; "" for none.
+func playerLabel(snap structure.Snapshot, entity string) string {
+	if name := snap.EntityLabel[entity]; name != "" {
+		return name
+	}
+	return snap.Devices[snap.Entities[entity].DeviceID].DisplayName()
+}
+
 // duckOptions connect ducking (docs/spec/music-players.md, part 7) to Home
 // Assistant: the satellites' states from subscribe_entities filtered to the
 // domain assist_satellite, the players' volumes from a read filtered to them.
@@ -142,10 +152,11 @@ func (a *app) duckOptions(snapshot func() structure.Snapshot) music.DuckOptions 
 			}
 			return snap.DeviceArea[e.DeviceID]
 		},
-		Named: func(name, area string) []string { return snapshot().ResolveName(name, area) },
-		Label: func(entity string) string { return snapshot().EntityLabel[entity] },
-		Media: func() []music.Player { return mediaPlayers(snapshot()) },
-		Area:  func(name string) string { return snapshot().ResolveArea(name) },
+		Named:   func(name, area string) []string { return snapshot().ResolveName(name, area) },
+		Label:   func(entity string) string { return playerLabel(snapshot(), entity) },
+		Media:   func() []music.Player { return mediaPlayers(snapshot()) },
+		Speaker: a.speakerOf,
+		Area:    func(name string) string { return snapshot().ResolveArea(name) },
 		Watch: func(ctx context.Context, changed func()) (func() map[string]string, func(), error) {
 			w, err := a.ha.WatchStates(ctx, haws.StateFilter{Domains: []string{"assist_satellite"}}, changed)
 			if err != nil {

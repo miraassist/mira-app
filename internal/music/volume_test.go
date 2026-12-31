@@ -258,3 +258,148 @@ func TestMU55_AnAreaWithOnlyPlayersThatLowerThemselves(t *testing.T) {
 	}
 	wantCalls(t, ha, "media_player.wohnzimmer_dot 0.90", "media_player.wohnzimmer_echo 0.90")
 }
+
+// ownSpeaker is a house where nothing plays in the living room: the speakers
+// of two satellites there, idle at 70 %, and exposed is whether the first is
+// among the exposed media players.
+func ownSpeaker(ha *duckHA, logs *bytes.Buffer, exposed bool) *music.Ducker {
+	o := duckOptions(ha, logs)
+	for id := range ha.states {
+		ha.states[id] = "paused"
+	}
+	speakers := map[string]string{"dev-show": "media_player.show_speaker", "dev-couch": "media_player.couch_speaker"}
+	for _, id := range speakers {
+		ha.states[id], ha.volumes[id] = "idle", 0.7
+	}
+	o.Watch = func(context.Context, func()) (func() map[string]string, func(), error) {
+		return func() map[string]string { return map[string]string{"assist_satellite.wohnzimmer": "idle"} }, func() {}, nil
+	}
+	o.Speaker = func(_ context.Context, device string) string { return speakers[device] }
+	o.Label = func(id string) string { return map[string]string{"media_player.show_speaker": "Show"}[id] }
+	o.Media = func() []music.Player {
+		out := append(duckPlayers(), music.Player{Entity: "media_player.couch_speaker", Name: "Couch", Area: "wohnzimmer"})
+		if exposed {
+			out = append(out, music.Player{Entity: "media_player.show_speaker", Name: "Show", Area: "wohnzimmer"})
+		}
+		return out
+	}
+	d := music.NewDucker(o)
+	step(d, nil)
+	return d
+}
+
+// MU-99 No music plays: the speaker of the satellite the user speaks to, and
+// only that one; through the tool, with the device of the turn.
+func TestMU99_NoMusicPlaysTheSpeakerOfTheSatelliteTheUserSpeaksTo(t *testing.T) {
+	for _, exposed := range []bool{true, false} {
+		for args, want := range map[string]string{
+			`{"level":40}`: "media_player.show_speaker 0.40",
+			`{"step":-2}`:  "media_player.show_speaker 0.50",
+		} {
+			ha, logs := newDuckHA(), &bytes.Buffer{}
+			d := ownSpeaker(ha, logs, exposed)
+			out := runVolume(t, d, args, "wohnzimmer", "dev-show")
+			wantCalls(t, ha, want)
+			if len(ha.reads) != 1 || !slices.Contains(ha.reads[0], "media_player.show_speaker") || !slices.Contains(ha.reads[0], "media_player.onkyo") {
+				t.Errorf("reads %v, want one of the area's players and the speaker", ha.reads)
+			}
+			if !strings.Contains(out, "keine Musik") || !strings.Contains(out, "mit dem der Nutzer spricht") || !strings.Contains(out, "Show") {
+				t.Errorf("answer %q", out)
+			}
+			if !strings.Contains(logs.String(), "no music plays") || !strings.Contains(logs.String(), "media_player.show_speaker 0.70->") {
+				t.Errorf("log:\n%s", logs)
+			}
+		}
+	}
+	// The room the user speaks in counts as not named.
+	own := newDuckHA()
+	runVolume(t, ownSpeaker(own, &bytes.Buffer{}, false), `{"step":-2,"area":"Wohnzimmer"}`, "wohnzimmer", "dev-show")
+	wantCalls(t, own, "media_player.show_speaker 0.50")
+	// A turn without an area: the speaker too.
+	ha := newDuckHA()
+	runVolume(t, ownSpeaker(ha, &bytes.Buffer{}, false), `{"level":40}`, "", "dev-show")
+	wantCalls(t, ha, "media_player.show_speaker 0.40")
+}
+
+// runVolume runs the tool as a turn does, through the request the ducker's
+// goroutine answers.
+func runVolume(t *testing.T, d *music.Ducker, args, area, device string) string {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- d.Run(ctx) }()
+	defer func() { cancel(); <-done }()
+	out, err := music.VolumeTool(i18n.DE, d).Run(ctx, tools.Invocation{Args: json.RawMessage(args), Area: area, DeviceID: device})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// MU-100 Music that plays goes before the satellite's speaker, lowered or not.
+func TestMU100_MusicThatPlaysGoesBeforeTheSatellitesSpeaker(t *testing.T) {
+	req := music.VolumeRequest{Step: steps(1), TurnArea: "wohnzimmer", TurnDevice: "dev-show"}
+	// Not lowered: the player that plays, at once.
+	ha := newDuckHA()
+	d := ownSpeaker(ha, &bytes.Buffer{}, true)
+	ha.states["media_player.onkyo"] = "playing"
+	if res, err := d.SetVolume(context.Background(), req); err != nil || res.NoMusic {
+		t.Fatalf("%+v %v", res, err)
+	}
+	wantCalls(t, ha, "media_player.onkyo 0.80")
+	// Lowered: its volume after the turn.
+	ha = newDuckHA()
+	d = ownSpeaker(ha, &bytes.Buffer{}, true)
+	ha.states["media_player.onkyo"] = "playing"
+	step(d, map[string]string{"assist_satellite.wohnzimmer": "listening"})
+	if res, err := d.SetVolume(context.Background(), req); err != nil || !res.Lowered || res.NoMusic {
+		t.Fatalf("%+v %v", res, err)
+	}
+	step(d, nil)
+	wantCalls(t, ha, "media_player.onkyo 0.23", "media_player.onkyo 0.80")
+}
+
+// MU-101 No satellite's speaker to take: nothing is set, and it is said.
+func TestMU101_NoSatellitesSpeakerToTakeNothingIsSet(t *testing.T) {
+	ctx := context.Background()
+	for name, req := range map[string]music.VolumeRequest{
+		"another room":                  {Step: steps(1), Area: "Küche", TurnArea: "wohnzimmer", TurnDevice: "dev-show"},
+		"a room, from no area":          {Step: steps(1), Area: "Wohnzimmer", TurnDevice: "dev-show"},
+		"a chat":                        {Step: steps(1)},
+		"a device without media player": {Step: steps(1), TurnArea: "wohnzimmer", TurnDevice: "dev-phone"},
+	} {
+		ha := newDuckHA()
+		res, err := ownSpeaker(ha, &bytes.Buffer{}, true).SetVolume(ctx, req)
+		if err != nil || len(ha.calls) != 0 || !strings.Contains(music.VolumeAnswer(i18n.DE, res), "nichts geändert. Dort läuft gerade keine Musik") {
+			t.Errorf("%s: %+v %v, calls %v", name, res, err, ha.calls)
+		}
+	}
+	req := music.VolumeRequest{Step: steps(1), TurnArea: "wohnzimmer", TurnDevice: "dev-show"}
+	ha, logs := newDuckHA(), &bytes.Buffer{}
+	d := ownSpeaker(ha, logs, false)
+	delete(ha.volumes, "media_player.show_speaker")
+	res, err := d.SetVolume(ctx, req)
+	if err != nil || len(ha.calls) != 0 || !strings.Contains(music.VolumeAnswer(i18n.DE, res), "Show hat gerade keine Lautstärke") ||
+		!strings.Contains(logs.String(), "has no volume") {
+		t.Errorf("no volume: %+v %v\n%s", res, err, logs)
+	}
+	ha, logs = newDuckHA(), &bytes.Buffer{}
+	d = ownSpeaker(ha, logs, false)
+	ha.refuse["media_player.show_speaker"] = true
+	if _, err := d.SetVolume(ctx, req); err == nil || !strings.Contains(err.Error(), "Show") || !strings.Contains(logs.String(), "refused volume_set") {
+		t.Errorf("refused: %v\n%s", err, logs)
+	}
+}
+
+// MU-102 The model is told, in every language.
+func TestMU102_TheModelIsToldWhatAVolumeWithoutMusicMeans(t *testing.T) {
+	for lang, want := range map[i18n.Lang]string{
+		i18n.DE: "Läuft dort nichts, ist es das Gerät, mit dem der Nutzer spricht",
+		i18n.EN: "While nothing plays there, it is the device the user speaks to",
+		i18n.IT: "Se lì non suona nulla, è il dispositivo con cui parla l'utente",
+	} {
+		if desc := music.VolumeTool(lang, nil).Description; !strings.Contains(desc, want) {
+			t.Errorf("%s: description lacks %q:\n%s", lang, want, desc)
+		}
+	}
+}

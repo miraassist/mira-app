@@ -13,11 +13,12 @@ import (
 // snap is the test HA before a scenario run, to put it back afterwards:
 // events, to-do items, alarms on devices, entity states, Mira's tasks and alarms.
 type snap struct {
-	events map[string]map[string]bool // calendar -> uids
-	todos  map[string]map[string]bool // list -> uids
-	alarms map[string]map[string]bool // ESPHome node -> alarm ids
-	states map[string]string
-	tasks  map[string]bool
+	events  map[string]map[string]bool // calendar -> uids
+	todos   map[string]map[string]bool // list -> uids
+	alarms  map[string]map[string]bool // ESPHome node -> alarm ids
+	states  map[string]string
+	volumes map[string]float64 // media player -> volume, 0 to 1
+	tasks   map[string]bool
 }
 
 const (
@@ -81,6 +82,17 @@ func (r *evalRun) snapshot(ctx context.Context, sc Scenario) (snap, error) {
 		}
 		s.states[e] = st.State
 	}
+	s.volumes = map[string]float64{}
+	for e := range sc.Setup.Volumes {
+		var st entityState
+		if err := r.ha(ctx, "GET", "/api/states/"+e, nil, &st); err != nil {
+			return s, err
+		}
+		if st.Attributes.Volume == nil {
+			return s, fmt.Errorf("setup.volumes: %s (%s) has no volume", e, st.State)
+		}
+		s.volumes[e] = *st.Attributes.Volume
+	}
 	var tpl string
 	if err := r.ha(ctx, "POST", "/api/template", map[string]any{"template": `{% for e in label_entities('mira') + label_entities('mira_alarm') %}{{ e }};{% endfor %}`}, &tpl); err != nil {
 		return s, err
@@ -143,6 +155,11 @@ func (r *evalRun) restore(ctx context.Context, s snap) error {
 					errs = append(errs, err.Error())
 				}
 			}
+		}
+	}
+	for e, level := range s.volumes {
+		if err := r.setVolume(ctx, e, level); err != nil {
+			errs = append(errs, err.Error())
 		}
 	}
 	for e, state := range s.states {
@@ -244,6 +261,11 @@ func (r *evalRun) setUp(ctx context.Context, sc Scenario) error {
 			return err
 		}
 	}
+	for e, v := range sc.Setup.Volumes {
+		if err := r.setVolume(ctx, e, v/100); err != nil {
+			return err
+		}
+	}
 	for e, state := range sc.Setup.States {
 		if err := r.setState(ctx, e, state); err != nil {
 			return err
@@ -324,6 +346,14 @@ func withPersons(settings map[string]any, persons map[string]SetupPerson) (map[s
 	}
 	out["persons"] = merged
 	return out, nil
+}
+
+// setVolume sets a media player's volume, 0 to 1.
+func (r *evalRun) setVolume(ctx context.Context, entity string, level float64) error {
+	if err := r.ha(ctx, "POST", "/api/services/media_player/volume_set", map[string]any{"entity_id": entity, "volume_level": level}, nil); err != nil {
+		return fmt.Errorf("volume of %s: %w", entity, err)
+	}
+	return nil
 }
 
 // setState switches an on/off entity (or a cover) to a state. An entity
